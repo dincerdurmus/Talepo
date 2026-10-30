@@ -88,9 +88,7 @@ export function formatBudgetAnswer(value: string): string {
 }
 
 export function formatQuantityAnswer(value: string): string {
-  if (!/^\s*\d[\d.\s]*(?:\s*adet)?\s*$/iu.test(value)) return value.trim();
-  const amount = value.replace(/adet/giu, "").trim();
-  return `${formatBudgetDigits(amount)} adet`;
+  return value.trim();
 }
 
 const COMMON_KEYS = new Set<string>([

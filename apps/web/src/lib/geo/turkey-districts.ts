@@ -1421,26 +1421,40 @@ export function formatRealEstateCity(il: string, ilce: string): string {
   return `${il} / ${ilce}`;
 }
 
+/** A selected/plain district is enough only when the registry uniquely resolves it. */
+export function resolveDistrictLocation(value: string, province?: string | null): { il: string; ilce: string } | null {
+  const fold = (text: string) => text.trim().toLocaleLowerCase("tr-TR");
+  const hits = TURKEY_PROVINCES
+    .filter((p) => !province?.trim() || fold(p.il) === fold(province))
+    .flatMap((p) => p.ilceler.filter((d) => fold(d) === fold(value)).map((ilce) => ({ il: p.il, ilce })));
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/** Never override an explicitly supplied, conflicting province. */
+export function resolveLocationPair(city?: string | null, district?: string | null): { il: string; ilce: string } | null {
+  const raw = city?.trim() ?? "";
+  const suppliedDistrict = district?.trim() ?? "";
+  if (suppliedDistrict) {
+    const province = raw.toLocaleLowerCase("tr-TR") === suppliedDistrict.toLocaleLowerCase("tr-TR") ? "" : raw.includes("/") ? raw.split("/")[0].trim() : raw;
+    if (raw.includes("/") && raw.split("/").at(-1)?.trim().toLocaleLowerCase("tr-TR") !== suppliedDistrict.toLocaleLowerCase("tr-TR")) return null;
+    return resolveDistrictLocation(suppliedDistrict, province || undefined);
+  }
+  return parseRealEstateCity(raw);
+}
+
 export function parseRealEstateCity(
   city?: string | null,
 ): { il: string; ilce: string } | null {
   if (!city?.trim()) return null;
-  const parts = city.split(" / ").map((p) => p.trim()).filter(Boolean);
+  const parts = city.split("/").map((p) => p.trim());
   if (parts.length >= 2) {
     const il = parts[0];
     const ilce = parts[parts.length - 1];
-    if (getDistrictsForProvince(il).includes(ilce)) return { il, ilce };
+    return resolveDistrictLocation(ilce, il);
   }
   const ilOnly = TURKEY_PROVINCES.find((p) => p.il === parts[0]);
   if (ilOnly) return { il: ilOnly.il, ilce: "" };
-  for (const prov of TURKEY_PROVINCES) {
-    const match = prov.ilceler.find(
-      (d) =>
-        d.toLocaleLowerCase("tr-TR") === parts[0].toLocaleLowerCase("tr-TR"),
-    );
-    if (match) return { il: prov.il, ilce: match };
-  }
-  return null;
+  return resolveDistrictLocation(parts[0]);
 }
 
 function escapeRegExp(value: string): string {
@@ -1575,6 +1589,10 @@ export function findProvinceAndDistrictInText(
       b.ilce.length - a.ilce.length ||
       b.il.length - a.il.length,
   );
+  // A district shared by several provinces is not a unique completion.
+  if (hits.some((hit) => hit.score === hits[0].score && hit.il !== hits[0].il)) {
+    return null;
+  }
   return { il: hits[0].il, ilce: hits[0].ilce };
 }
 

@@ -7938,8 +7938,8 @@ export const COMMON_FIELD_DEFAULTS: Record<
     generated: true,
   },
   quantity: {
-    label: "Miktar",
-    placeholder: "Örn. 5.000 adet",
+    label: "Satın alma miktarı ve birimi",
+    placeholder: "Örn. yaklaşık 10 adet veya 5–10 metre",
   },
   city: {
     label: "Şehir",

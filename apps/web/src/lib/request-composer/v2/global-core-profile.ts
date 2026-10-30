@@ -3,6 +3,8 @@
  * Category profiles may add questions; they must never suppress these.
  */
 
+import { requiresPurchaseQuantity } from "../application-fields";
+import { resolveLocationPair } from "@/lib/geo/turkey-districts";
 import type { QuestionProfileDef } from "./question-profile-types";
 import {
   budgetBasisForListing,
@@ -52,6 +54,7 @@ export function globalCoreQuestionProfiles(
     needType?: string | null;
     /** Emlakta gayrimenkul türü — teslim/taşınma dilini belirler. */
     propertyType?: string | null;
+    verifiedOutsideProduct?: boolean;
   },
 ): QuestionProfileDef[] {
   const isRealEstate = categoryId === "real-estate";
@@ -87,6 +90,11 @@ export function globalCoreQuestionProfiles(
   const reBasis = isRealEstate ? budgetBasisForListing(listingRaw) : null;
 
   return [
+    ...(requiresPurchaseQuantity(categoryId, extras?.verifiedOutsideProduct) ? [{
+      fieldKey: "quantity", prompt: "Ne kadar satın alacaksınız? Miktar ve birimini belirtin.",
+      summaryLabel: "Satın alma miktarı ve birimi", importance: "publish_required" as const,
+      rank: 94, inputHint: "text" as const, allowUnknown: false, allowDontCare: false,
+    }] : []),
     {
       fieldKey: "budget",
       prompt: isRealEstate
@@ -95,7 +103,7 @@ export function globalCoreQuestionProfiles(
       summaryLabel: isRealEstate
         ? budgetSummaryLabelForListing(listingRaw, { isRealEstate: true })
         : "Bütçe",
-      // Kuzey yıldızı: bütçe + il/ilçe yayın için zorunlu tek iki alandır.
+      // Application-owned required field; never a model product question.
       importance: "publish_required",
       rank: 92,
       inputHint: "budget",
@@ -168,7 +176,8 @@ export function parseLocationStatus(
   if (
     fold === "unknown" ||
     fold === "bilmiyorum" ||
-    fold === "henüz bilmiyorum"
+    fold === "henüz bilmiyorum" ||
+    fold === "belirtilmedi" || fold === "bilinmiyor"
   ) {
     return "unknown";
   }
@@ -196,7 +205,8 @@ export function parseBudgetStatus(
   if (
     fold === "unknown" ||
     fold === "bilmiyorum" ||
-    fold === "henüz bilmiyorum"
+    fold === "henüz bilmiyorum" ||
+    fold === "belirtilmedi" || fold === "bilinmiyor"
   ) {
     return "unknown";
   }
@@ -209,8 +219,9 @@ export function parseBudgetStatus(
     return "no_preference";
   }
   // Numeric / range text
-  if (/\d/.test(fold) || /tl|₺|bin/.test(fold)) return "specified";
-  if (fold.length > 0) return "specified";
+  if (/\d/.test(fold)) return "specified";
+  // A non-empty arbitrary answer (including unknown) is not a budget.
+  return "missing";
   return null;
 }
 
@@ -230,8 +241,10 @@ export function isLocationSatisfiedForPublish(input: {
   districtValue?: string | null;
 }): boolean {
   if (input.categoryId === "real-estate") {
-    return input.realEstateComplete === true;
+    const location = resolveLocationPair(input.cityValue, input.districtValue);
+    return Boolean(location?.il && location.ilce) || input.realEstateComplete === true;
   }
+  if (input.districtValue?.trim()) return Boolean(resolveLocationPair(input.cityValue, input.districtValue));
   const fromCity = parseLocationStatus(input.cityValue);
   if (
     fromCity === "nationwide" ||

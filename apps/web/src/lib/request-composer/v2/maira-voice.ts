@@ -69,7 +69,7 @@ const BY_KEY: Record<string, string> = {
   budget: "Peki bütçe olarak aklında ne var? Aşağı yukarı söylesen yeter.",
   city: "Nerede arıyorsun; hangi il, hangi ilçe?",
   delivery: "Ne zamana kadar elinde olsun istersin?",
-  quantity: "Kaç tane lazım?",
+  quantity: "Ne kadar satın alacaksın? Miktar ve birimini belirt.",
   needType: "Tam olarak ne arıyorsun? Bunu bir netleştirelim.",
   brand: "Aklında bir marka var mı, yoksa markaya açık mısın?",
   model: "Belirli bir model düşünüyor musun?",

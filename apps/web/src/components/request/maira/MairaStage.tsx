@@ -357,7 +357,7 @@ export function MairaStage({
               {typeof remainingCriticalCount === "number" &&
               remainingCriticalCount > 0 ? (
                 <p className="mt-2 text-[13px] text-[#f2f2f2]/45">
-                  Yayına {remainingCriticalCount} soru
+                  Yayın için {remainingCriticalCount} form bilgisi
                 </p>
               ) : null}
             </div>

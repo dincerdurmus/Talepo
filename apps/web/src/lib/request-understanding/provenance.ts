@@ -64,6 +64,7 @@ export type Authority =
  * girdileri vardı; ölü oldukları için kaldırıldı.
  */
 const VERIFIED_SOURCES = [
+  "GEO_CATALOG",
   "PRODUCT_IDENTITY",
   "FUTURE_KNOWLEDGE",
 ] as const satisfies readonly UnderstandingSource[];

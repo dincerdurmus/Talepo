@@ -56,7 +56,7 @@ export function computeComposerV2Flow(
     input.hasUsableText ?? Boolean(input.requestText.trim());
 
   const schedule = scheduleComposerQuestions({
-    categoryId: input.categoryId || "technology",
+    categoryId: input.categoryId || "",
     needType: input.needType,
     candidates: input.candidates,
     values: input.values,
@@ -94,6 +94,7 @@ export function computeComposerV2Flow(
     schedule,
     realEstateLocationComplete: input.realEstateLocationComplete,
     categoryId: input.categoryId,
+    quantityValue: input.values.quantity,
     budgetValue: input.budgetValue ?? input.values.budget,
     cityValue: input.cityValue ?? input.values.city,
     locationMode: input.locationMode ?? input.values.locationMode,

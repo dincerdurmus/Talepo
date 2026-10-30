@@ -450,6 +450,9 @@ function detectManufactureProduct(text: string): {
   product: string;
   modifier?: string;
 } | null {
+  if (/(?:özel|ozel)\s+(?:ölçü|olcu)\s+dolap\s+(?:yaptır|yaptir)/iu.test(text)) {
+    return { product: "dolap", modifier: "özel ölçü" };
+  }
   const logo = /(?:^|[^\p{L}\p{N}])logolu(?=[^\p{L}\p{N}]|$)/iu.test(text)
     ? "logolu"
     : undefined;
@@ -1425,11 +1428,16 @@ function resolveSemanticSubjectCore(
     const specialtyService = text.match(
       /\b(?:web\s+tasarım|web\s+tasarim|yazılım(?:\s+geliştirme)?|yazilim(?:\s+gelistirme)?|logo\s+tasarımı|logo\s+tasarimi|grafik(?:\s+ve\s+logo)?\s+tasarımı|grafik(?:\s+ve\s+logo)?\s+tasarim)(?:\s+(?:hizmeti|danışmanlığı|danismanligi|danışmanlık|danismanlik))?/iu,
     )?.[0] ?? null;
-    const serviceName = specialtyService ?? (servicePhrase &&
+    // Commissioned digital objects are not a generic repair/service visit.
+    const commissionedDigital = text.match(
+      /(?:^|[^\p{L}\p{N}])((?:şirket\s+|sirket\s+)?logosu|logo|web\s+sitesi)\s+(?:yaptır|yaptir)\w*/iu,
+    )?.[1] ?? null;
+    const serviceName = commissionedDigital ?? specialtyService ?? (servicePhrase &&
       /(?:hizmet(?:i)?|danışmanl[ıi][kğ][ıi]?|danismanli[kğ]i?)$/iu.test(servicePhrase)
       ? servicePhrase : serviceLemma);
     const target = detectServiceTarget(text);
-    evidence.push(serviceLemma);
+    const serviceEvidence = commissionedDigital ?? specialtyService ?? serviceLemma;
+    evidence.push(serviceEvidence);
     if (target) evidence.push(target);
 
     const parent = buildParentEntity(
@@ -1446,7 +1454,7 @@ function resolveSemanticSubjectCore(
         provenance: "EXPLICIT",
         source: "USER_EXPLICIT",
         confidence: 0.85,
-        evidence: [serviceLemma],
+        evidence: [serviceEvidence],
       }),
       displayPhrase: uv(
         target && !serviceName.includes(target) ? `${target} ${serviceName}` : serviceName,
@@ -1461,7 +1469,7 @@ function resolveSemanticSubjectCore(
         provenance: "EXPLICIT",
         source: "USER_EXPLICIT",
         confidence: 0.85,
-        evidence: [serviceLemma],
+        evidence: [serviceEvidence],
       }),
       target: target
         ? uv(target, {
@@ -1508,7 +1516,7 @@ function resolveSemanticSubjectCore(
         evidence: [name],
       }),
       displayPhrase: uv(
-        [mfgProduct?.modifier, name].filter(Boolean).join(" "),
+        [mfgProduct?.modifier && !name.includes(mfgProduct.modifier) ? mfgProduct.modifier : null, name].filter(Boolean).join(" "),
         {
           provenance: "EXPLICIT",
           source: "NORMALIZED_EXPLICIT",

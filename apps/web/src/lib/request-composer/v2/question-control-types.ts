@@ -7,6 +7,7 @@ export type QuestionControlType =
   | "multi_choice"
   | "number_presets"
   | "number_with_unit"
+  | "purchase_quantity"
   | "money_range"
   | "location_picker"
   | "date_or_deadline"

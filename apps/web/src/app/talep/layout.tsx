@@ -3,11 +3,13 @@ import type { ReactNode } from "react";
 import { CompanyReadOnlyNotice } from "@/components/panel/CompanyWriteScope";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { canMutateCompanyWorkspace } from "@/lib/membership/company-permissions";
-import { assertCompanyMembership } from "@/lib/panel/company-workspace";
-import { AuthenticationError, requireUser } from "@/server/auth/require-user";
+import { isLocalRequestPreview } from "@/server/request/local-preview";
 
 /** Explain the role before a company analyst spends time composing a request. */
 export default async function RequestCreationLayout({ children }: { children: ReactNode }) {
+  if (isLocalRequestPreview()) return <><aside role="status" className="border-b border-amber-200 bg-amber-50 px-5 py-3 text-center text-sm text-amber-950">Yerel taslak denemesi · İlan yayımlanmaz · Kategori listesi yerel önizlemedir</aside>{children}</>;
+  const { assertCompanyMembership } = await import("@/lib/panel/company-workspace");
+  const { AuthenticationError, requireUser } = await import("@/server/auth/require-user");
   const options = await getCompanyContextOptions();
   if (!options.companyId || options.preferUserSubject) return children;
   let user;

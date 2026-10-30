@@ -1,5 +1,8 @@
 "use client";
 
+import { requiresPurchaseQuantity, statedQuantityText } from "@/lib/request-composer/application-fields";
+import { PurchaseQuantityControl } from "@/components/request/v2/FocusedQuestionsPanel";
+
 import { useCompanyCanWrite, CompanyReadOnlyNotice } from "@/components/panel/CompanyWriteScope";
 
 import Link from "next/link";
@@ -41,6 +44,7 @@ import {
 import { understandRequest } from "@/lib/request-understanding/understand-request";
 import {
   budgetDisplayFromUnderstanding,
+  locationDisplayFromUnderstanding,
   safeDraftAttributes,
   seedFieldValuesFromUnderstanding,
 } from "@/lib/request-understanding/activation-bridge";
@@ -216,7 +220,7 @@ export function EditRequestForm({
   const activeCategoryId = initial.categorySlug;
   const isRealEstate = activeCategoryId === "real-estate";
   const selectedCategory = resolveRequestCategory(activeCategoryId);
-  const visibleCommonFields = selectedCategory.commonFields.map(
+  const visibleCommonFields = [...selectedCategory.commonFields, ...(requiresPurchaseQuantity(activeCategoryId) && !selectedCategory.commonFields.some((f) => f.key === "quantity") ? [{ key: "quantity" as const }] : [])].map(
     resolveCommonField,
   );
 
@@ -274,7 +278,7 @@ export function EditRequestForm({
     () => seedFieldValuesFromUnderstanding(understanding),
     [understanding],
   );
-  const understandingCity = understanding.location?.city?.value ?? "";
+  const understandingCity = locationDisplayFromUnderstanding(understanding);
   const understandingBudgetDisplay =
     budgetDisplayFromUnderstanding(understanding);
 
@@ -313,7 +317,7 @@ export function EditRequestForm({
     quantity: visibleCommonFieldKeys.has("quantity")
       ? commonDraft.quantity ||
         (understanding.quantity?.value?.value != null
-          ? `${understanding.quantity.value.value} ${understanding.quantity.value.unit ?? "adet"}`
+          ? statedQuantityText(understanding.rawInput, understanding.quantity.value)
           : "")
       : "",
     city: isRealEstate
@@ -679,6 +683,7 @@ export function EditRequestForm({
                   key="real-estate-location"
                   il={realEstateLocation.il}
                   ilce={realEstateLocation.ilce}
+                    onLocationChange={(location) => updateRealEstateLocation({ ...location, mahalleler: [] })}
                   mahalleler={realEstateLocation.mahalleler}
                   onIlChange={(il) =>
                     updateRealEstateLocation({
@@ -716,6 +721,12 @@ export function EditRequestForm({
                 ...current,
                 [field.key]: next,
               }));
+
+            if (field.key === "quantity") return (
+              <div key={field.key}>
+                <PurchaseQuantityControl key={mergedCommonDraft.quantity} value={mergedCommonDraft.quantity} onAnswer={setFieldValue} />
+              </div>
+            );
 
             return (
               <label

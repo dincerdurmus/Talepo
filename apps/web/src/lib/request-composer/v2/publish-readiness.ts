@@ -2,6 +2,7 @@
  * Composer publish readiness — gates review CTA and hard publish.
  */
 
+import { requiresPurchaseQuantity, isPurchaseQuantityComplete } from "../application-fields";
 import { MODERATION_SLA_HOURS } from "@/lib/moderation/sla-hours";
 import { isUnsupportedRequestScope } from "@/lib/request-understanding/types";
 import type { RequestScope } from "@/lib/request-understanding/types";
@@ -134,6 +135,8 @@ export function computeComposerPublishReadiness(input: {
   schedule: ScheduleResult;
   realEstateLocationComplete?: boolean;
   categoryId?: string | null;
+  verifiedOutsideProduct?: boolean;
+  quantityValue?: string | null;
   budgetValue?: string | null;
   cityValue?: string | null;
   locationMode?: string | null;
@@ -167,6 +170,8 @@ export function computeComposerPublishReadiness(input: {
 
   const blocking = [...input.schedule.blockingLabels];
 
+  const quantityOk = !requiresPurchaseQuantity(input.categoryId, input.verifiedOutsideProduct) || isPurchaseQuantityComplete(input.quantityValue);
+  if (!quantityOk && !blocking.some((l) => /miktar/i.test(l))) blocking.push("Satın alma miktarı ve birimi");
   const budgetOk = isBudgetSatisfiedForPublish(input.budgetValue);
   const locationOk = isLocationSatisfiedForPublish({
     cityValue: input.cityValue,
@@ -190,11 +195,13 @@ export function computeComposerPublishReadiness(input: {
     input.hasUsableText &&
     input.schedule.canEnterReview &&
     budgetOk &&
+    quantityOk &&
     locationOk;
 
   const canPublish = canReview;
   const remainingCriticalCount = Math.max(
     input.schedule.remainingCriticalCount,
+    quantityOk ? 0 : 1,
     budgetOk ? 0 : 1,
     locationOk ? 0 : 1,
   );

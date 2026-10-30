@@ -1432,6 +1432,18 @@ model PriceObservation {
 }
 
 /// Phase 4B — idempotency for critical marketplace writes (header Idempotency-Key).
+/// Private backend state for request clarification; not marketplace chat.
+model RequestAssistantConversation {
+  id        String   @id @db.Uuid
+  owner     String   @db.Text
+  revision  Int      @default(0)
+  state     Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([owner, updatedAt, id])
+}
+
 model IdempotencyRecord {
   id         String   @id @default(cuid())
   userId     String

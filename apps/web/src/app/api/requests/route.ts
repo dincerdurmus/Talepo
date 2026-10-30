@@ -13,28 +13,32 @@ import {
   clientKeyFromRequest,
   userKey,
 } from "@/lib/observability/rate-limit";
-import { AuthenticationError, requireUser } from "@/server/auth/require-user";
-import { assertUserCanAct } from "@/server/auth/assert-user-can-act";
-import { createRequest } from "@/server/request/create-request";
 import { resolveJevBundle } from "@/server/request-decisions/resolve-jev-bundle";
-import { parseAvailableRequestInput } from "@/server/request/parse-available-request";
+import { isLocalRequestPreview } from "@/server/request/local-preview";
 import {
   parseJsonObject,
   RequestValidationError,
 } from "@/server/request/request-schema";
 
 function publishOperation(error: unknown): string {
-  if (error instanceof AuthenticationError) return "publish.auth";
+  if (error instanceof Error && error.name === "AuthenticationError") return "publish.auth";
   if (error instanceof RequestValidationError) return "publish.validate";
   if (error instanceof EntitlementError) return "publish.entitlement";
   return "publish.create";
 }
 
 export async function POST(request: Request) {
+  if (isLocalRequestPreview()) {
+    return NextResponse.json({ ok: false, message: "Yerel denemede talepler yayımlanmaz. Konuşman taslak olarak korunur." }, { status: 409 });
+  }
   const store = bindCorrelationFromRequest(request, { surface: "api.requests" });
 
   return runWithCorrelationAsync(store, async () => {
     try {
+      const { requireUser } = await import("@/server/auth/require-user");
+      const { assertUserCanAct } = await import("@/server/auth/assert-user-can-act");
+      const { createRequest } = await import("@/server/request/create-request");
+      const { parseAvailableRequestInput } = await import("@/server/request/parse-available-request");
       // Read the stream before auth/cookies so the body cannot be consumed twice.
       const rawBody = await request.text();
 

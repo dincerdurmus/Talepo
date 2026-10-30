@@ -55,6 +55,7 @@ import { CATEGORY_COVERAGE_V1 } from "./fixtures/category-coverage-v1";
 import { classifyNumbers } from "../src/lib/request-understanding/number-role";
 import { understandRequest } from "../src/lib/request-understanding/understand-request";
 import { deriveExplicitNeedType } from "../src/lib/request-composer/build-state";
+import { explicitFieldEvidence } from "../src/lib/request-understanding/explicit-field-evidence";
 import {
   SIMULATED_ANSWER_VALUE,
   walkQuestionWavesFromText,
@@ -397,6 +398,7 @@ function measureScenario(sc: ScenarioInput): Rec[] {
     let authorityCanonicalId = "";
     let evidenceDetail = "";
     let notMeasuredReason = "";
+    const normalizedEvidence = explicitFieldEvidence(sc.input, fieldKey, rawValue);
 
     if (!rawValue) {
       evidence = "MISSING";
@@ -405,6 +407,13 @@ function measureScenario(sc: ScenarioInput): Rec[] {
       // Buraya asla girilmemeli: kanıt YALNIZ yürüyüş öncesi durumdan okunur.
       evidence = "UNMEASURABLE";
       notMeasuredReason = "simulated_answer_leaked_into_evidence";
+    } else if (normalizedEvidence) {
+      evidence = normalizedEvidence.kind === "catalog" ? "AUTHORITY_VERIFIED_EQUIVALENT" : "EXPLICIT_TEXT";
+      evidenceDetail = normalizedEvidence.evidence;
+      if (normalizedEvidence.kind === "catalog") {
+        authorityFunction = "findProvinceAndDistrictInText";
+        authorityCanonicalId = normalizedEvidence.canonicalId;
+      }
     } else if (containsAsWholePhrase(rawFolded, rawValue)) {
       evidence = "EXPLICIT_TEXT";
       evidenceDetail = "phrase-match:value";
@@ -455,6 +464,7 @@ function measureScenario(sc: ScenarioInput): Rec[] {
       (() => {
         const seed = deriveExplicitNeedType(
           understandRequest({ rawInput: sc.input } as never) as never,
+          categoryId,
         );
         return seed?.value === rawValue;
       })()
@@ -530,7 +540,9 @@ function measureScenario(sc: ScenarioInput): Rec[] {
       coreOrCategory?.importance ?? fallbackProfile?.importance ?? "-";
     const suppressionPolicy: SuppressionPolicy = !inProfile
       ? "NOT_APPLICABLE"
-      : importance === "publish_required"
+      // A unique district→province registry completion is an accepted location,
+      // with catalog provenance; it does not need a repeated user declaration.
+      : importance === "publish_required" && !(fieldKey === "city" && normalizedEvidence?.kind === "catalog")
         ? "USER_DECISION_REQUIRED"
         : "AUTHORITY_MAY_SUPPRESS";
     const policySource = inProfile

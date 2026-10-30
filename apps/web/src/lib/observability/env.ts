@@ -63,10 +63,28 @@ export const ENV_CATALOG: EnvVarSpec[] = [
     description: "Price provider credential.",
   },
   {
-    name: "OPENAI_API_KEY",
+    name: "TALEPO_ANALYSIS_TOKEN",
     classification: "OPTIONAL",
     serverOnly: true,
-    description: "Optional AI assistant provider.",
+    description: "Private analysis service access credential.",
+  },
+  {
+    name: "TALEPO_ANALYSIS_URL",
+    classification: "OPTIONAL",
+    serverOnly: true,
+    description: "Private analysis service base URL.",
+  },
+  {
+    name: "TALEPO_ANALYSIS_ENABLED",
+    classification: "OPTIONAL",
+    serverOnly: true,
+    description: "Enable the request analysis connection.",
+  },
+  {
+    name: "TALEPO_IMAGE_CHECK_ENABLED",
+    classification: "OPTIONAL",
+    serverOnly: true,
+    description: "Enable the private image moderation connection.",
   },
   {
     name: "EMAIL_PROVIDER",
