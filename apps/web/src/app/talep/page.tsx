@@ -104,6 +104,12 @@ import {
   type CategoryConfirmationAction,
 } from "@/lib/request-composer/v2/category-confirmation";
 import {
+  buildPublishCategoryCheck,
+  categoryUserChoiceAtPublish,
+  resolvePublishCategorySlug,
+  type PublishCategoryCheckModel,
+} from "@/lib/request-composer/v2/publish-category-check";
+import {
   buildCategoryGuidance,
   categoryGuidanceToUserChoice,
   type CategoryGuidanceSelection,
@@ -296,6 +302,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     "manual" | "ai" | null
   >(null);
   const [publishAsUrgent, setPublishAsUrgent] = useState(false);
+  /**
+   * YAYIN ÖNCESİ KATEGORİ SORUSU (2026-11-28). Yayın penceresi açılırken bir
+   * kez hesaplanır: bu talep seçili kökle gönderilirse sunucu onu incelemeye
+   * alır mı? Alacaksa pencere kategoriyi sorar; almayacaksa `null` kalır ve
+   * pencere eskisi gibi görünür. Karar burada üretilmez, kanonik modelden
+   * okunur (`publish-category-check`).
+   */
+  const [publishCategoryCheck, setPublishCategoryCheck] =
+    useState<PublishCategoryCheckModel | null>(null);
   const [syncedQueryFromHome, setSyncedQueryFromHome] = useState(queryFromHome);
   const [syncedCategoryFromHome, setSyncedCategoryFromHome] =
     useState(categoryFromHome);
@@ -2771,6 +2786,20 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
     setPublishError(null);
     setPublishAsUrgent(false);
+    /*
+      Sunucu motorun kararını YALNIZ yayınlanacak metinden türetir; soru da
+      aynı metinden sorulur. Sayfadaki canlı anlama burada bilerek okunmaz
+      (bkz. `publish-category-check` başlığı).
+    */
+    setPublishCategoryCheck(
+      buildPublishCategoryCheck({
+        rawText: requestText,
+        descriptionText: professionalText,
+        categoryUserChoice,
+        categoryLockedByUser,
+        selectedCategoryId: selectedCategory.id,
+      }),
+    );
     setUrgencyPromptVersion(version);
   }
 
@@ -2819,20 +2848,39 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     if (isPublishing) return;
     setUrgencyPromptVersion(null);
     setPublishAsUrgent(false);
+    setPublishCategoryCheck(null);
   }
 
-  function confirmPublish() {
+  /**
+   * `categoryConfirmed` yalnız yayın penceresindeki kategori sorusuna "Evet,
+   * doğru" denildiğinde `true` gelir. O dokunuş karttaki onayla aynı kayıttır
+   * (`picked_candidate`); durum da güncellenir ki yayın başarısız olursa ya
+   * da giriş için sayfadan çıkılırsa onay kaybolmasın.
+   */
+  function confirmPublish(categoryConfirmed = false) {
     const version = urgencyPromptVersion;
     if (!version || isPublishing) return;
     const isUrgent = publishAsUrgent;
     setUrgencyPromptVersion(null);
     setPublishAsUrgent(false);
-    void publishRequest(version, isUrgent);
+    setPublishCategoryCheck(null);
+    if (categoryConfirmed && !categoryUserChoice) {
+      setCategoryUserChoice("picked_candidate");
+    }
+    void publishRequest(version, isUrgent, categoryConfirmed);
+  }
+
+  /** Yayın penceresinden kategori adımına dönüş: pencere kapanır, adım açılır. */
+  function changeCategoryFromPublishPrompt() {
+    if (isPublishing) return;
+    closeUrgencyPrompt();
+    reopenCategoryStep();
   }
 
   async function publishRequest(
     version: "manual" | "ai",
     isUrgent: boolean,
+    categoryConfirmedAtPublish = false,
   ) {
     if (isPublishing) return;
 
@@ -2861,13 +2909,17 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         : requestText.trim();
 
     const rawInputForPublish = sanitizeRawInput(requestText);
-    const persistCategorySlug =
-      categoryUserChoice === "defer_to_talepo" ||
-      categoryUserChoice === "none_of_these" ||
-      (categoryUserChoice === "other_domain" && !categoryLockedByUser) ||
-      !selectedCategory.id?.trim()
-        ? UNRESOLVED_CATEGORY_SLUG
-        : selectedCategory.id;
+    /* Yayın penceresindeki onay bu çağrıya parametreyle gelir: aynı olay
+       işleyicisinde yapılan durum güncellemesi bu kapanışta henüz görünmez. */
+    const publishCategoryUserChoice = categoryUserChoiceAtPublish({
+      categoryUserChoice,
+      confirmedAtPublish: categoryConfirmedAtPublish,
+    });
+    const persistCategorySlug = resolvePublishCategorySlug({
+      categoryUserChoice: publishCategoryUserChoice,
+      categoryLockedByUser,
+      selectedCategoryId: selectedCategory.id,
+    });
     const persistCategoryName =
       persistCategorySlug === UNRESOLVED_CATEGORY_SLUG
         ? "Belirsiz kategori (sistem)"
@@ -2895,7 +2947,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     const understandingSnapshot = buildPublishUnderstandingSnapshot({
       understanding,
       userSelected: categoryLockedByUser,
-      userChoice: categoryUserChoice,
+      userChoice: publishCategoryUserChoice,
       confirmedFieldKeys: userConfirmedFieldKeys,
       primarySlug:
         persistCategorySlug === UNRESOLVED_CATEGORY_SLUG
@@ -3059,7 +3111,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 realEstateDraft,
                 categoryOverride,
                 categoryLockedByUser,
-                categoryUserChoice,
+                categoryUserChoice: publishCategoryUserChoice,
                 cityTouched,
                 budgetTouched,
               }),
@@ -4513,14 +4565,64 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               görür.
             </p>
 
-            <div className="mt-6 space-y-2.5">
-              <button
-                type="button"
-                onClick={confirmPublish}
-                className="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#0d6a63]"
+            {publishCategoryCheck ? (
+              <div
+                data-testid="publish-category-check"
+                className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5"
               >
-                Yayınla
-              </button>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900/70">
+                  {publishCategoryCheck.eyebrow}
+                </p>
+                <p
+                  id="publish-category-check-prompt"
+                  className="mt-1 text-sm font-semibold text-[#0f1f1d]"
+                >
+                  {publishCategoryCheck.prompt}
+                </p>
+                <p className="mt-1 text-xs leading-5 text-[#0f1f1d]/60">
+                  {publishCategoryCheck.helper}
+                </p>
+                <button
+                  type="button"
+                  data-testid="publish-category-change"
+                  onClick={changeCategoryFromPublishPrompt}
+                  className="mt-2 text-xs font-semibold text-[#0f766e] underline underline-offset-2"
+                >
+                  {publishCategoryCheck.changeLabel}
+                </button>
+              </div>
+            ) : null}
+
+            <div className="mt-6 space-y-2.5">
+              {publishCategoryCheck ? (
+                <>
+                  <button
+                    type="button"
+                    data-testid="publish-category-confirm"
+                    aria-describedby="publish-category-check-prompt"
+                    onClick={() => confirmPublish(true)}
+                    className="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#0d6a63]"
+                  >
+                    {publishCategoryCheck.confirmLabel}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="publish-category-unsure"
+                    onClick={() => confirmPublish(false)}
+                    className="flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-[#0f1f1d]/15 bg-white px-4 text-sm font-semibold text-[#0f1f1d] transition hover:border-[#0f1f1d]/30"
+                  >
+                    {publishCategoryCheck.unsureLabel}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => confirmPublish()}
+                  className="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#0d6a63]"
+                >
+                  Yayınla
+                </button>
+              )}
               <button
                 type="button"
                 onClick={closeUrgencyPrompt}

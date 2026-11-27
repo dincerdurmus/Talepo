@@ -1,0 +1,183 @@
+/**
+ * YAYIN ÖNCESİ KATEGORİ SORUSU — kullanıcı uyarılmadan incelemeye düşmez
+ * (2026-11-28).
+ *
+ * NEDEN VAR. Kurucu kararı (2026-11-27): "emin değilse emin gibi davranmasın."
+ * Sunucu, arkasında motorun EMİN kararı ya da kullanıcının kendi seçimi
+ * olmayan bir kökü anında yayınlamıyor; talep inceleme kuyruğuna düşüyor.
+ * Kural doğru ama tek başına bırakılınca kullanıcı bunu ancak SONUÇ ekranında
+ * öğreniyordu: "Talebin incelemeye alındı". Oysa tek dokunuşla — kategoriyi
+ * onaylayarak — talebi hemen yayınlanabilirdi ve bunu ona kimse söylememişti.
+ *
+ * NE YAPAR. /talep'in yayın penceresi açılmadan hemen önce sorar: bu talep şu
+ * kökle gönderilirse sunucu onu tutar mı? Tutacaksa pencere kategoriyi sorar.
+ * Kullanıcı onaylarsa talep kullanıcı seçimiyle gider ve anında yayınlanır;
+ * "emin değilim" derse aynı talep incelemeye gider — ama artık bilerek.
+ * Kategori onayı yayın için hâlâ ZORUNLU DEĞİLDİR (kurucu kararı,
+ * 2026-09-12): iki yol da talebi gönderir, hiçbiri engellemez.
+ *
+ * İKİNCİ BİR KURAL YOKTUR. Karar `requestPublishDisposition` ile verilir —
+ * sunucu şemasının çağırdığı AYNI yayın hükmü. Motorun kararı da sunucunun
+ * yaptığı gibi YALNIZ yayınlanacak metinden türetilir; sayfadaki canlı anlama
+ * (gezinme sabitlemeleri, yapısal girdiler) burada OKUNMAZ, çünkü sunucu
+ * onları görmez. İki taraf farklı girdiden karar verseydi kullanıcı ya boşuna
+ * sorulur ya da sorulmadan incelemeye düşerdi; parite
+ * `verify-publish-category-check-v1` ile 473 cümlede ölçülür.
+ *
+ * VERİLEN SÖZ TUTULUR. Soru yalnız iki koşul birlikte doğruysa sorulur: talep
+ * onaysız giderse SIRF kategori yüzünden tutulacak, onaylı giderse anında
+ * yayınlanacak. Kapsamı şüpheli bir talep onaylansa da incelemeye gider;
+ * orada "onaylarsanız hemen yayınlanır" demek yalan olurdu, o yüzden sorulmaz.
+ *
+ * SAF MODÜL: ağ yok, veritabanı yok, yan etki yok. Metin de burada, tek yerde.
+ */
+import { getCategoryById } from "@/lib/request-category-engine";
+import {
+  UNRESOLVED_CATEGORY_SLUG,
+  isSystemCategorySlug,
+  sanitizeRawInput,
+} from "@/lib/request/raw-input";
+import type { CategoryUserChoice } from "@/lib/request/understanding-snapshot";
+import {
+  CATEGORY_UNCONFIRMED,
+  isCategoryChosenByUser,
+  requestPublishDisposition,
+} from "@/lib/request-understanding/publish-disposition";
+import { understandRequest } from "@/lib/request-understanding/understand-request";
+
+/**
+ * Yayınlanacak kategori — TEK TANIM. `/talep` yayın yükü ile yayın öncesi
+ * soru aynı fonksiyonu çağırır; "Talepo karar versin", "bunlardan hiçbiri"
+ * ve kilitlenmemiş "başka alan" seçimleri kök iddia ETMEZ.
+ */
+export function resolvePublishCategorySlug(input: {
+  categoryUserChoice: CategoryUserChoice;
+  categoryLockedByUser: boolean;
+  selectedCategoryId: string | null | undefined;
+}): string {
+  const selected = input.selectedCategoryId?.trim() ?? "";
+  if (
+    input.categoryUserChoice === "defer_to_talepo" ||
+    input.categoryUserChoice === "none_of_these" ||
+    (input.categoryUserChoice === "other_domain" &&
+      !input.categoryLockedByUser) ||
+    !selected
+  ) {
+    return UNRESOLVED_CATEGORY_SLUG;
+  }
+  return selected;
+}
+
+export const PUBLISH_CATEGORY_CHECK_COPY = {
+  eyebrow: "Kategori",
+  helper:
+    "Onaylarsanız talebiniz hemen yayınlanır. Emin değilseniz kategoriyi biz kontrol ederiz; talebiniz kısa bir incelemeden sonra yayınlanır.",
+  confirmLabel: "Evet, doğru. Yayınla",
+  unsureLabel: "Emin değilim, siz kontrol edin",
+  changeLabel: "Kategoriyi değiştir",
+} as const;
+
+export function publishCategoryCheckPrompt(categoryLabel: string): string {
+  return `Talebiniz "${categoryLabel}" kategorisinde yayınlansın mı?`;
+}
+
+export type PublishCategoryCheckModel = {
+  categoryId: string;
+  categoryLabel: string;
+  eyebrow: string;
+  prompt: string;
+  helper: string;
+  confirmLabel: string;
+  unsureLabel: string;
+  changeLabel: string;
+};
+
+export type PublishCategoryCheckInput = {
+  /** Kullanıcının kendi metni — sunucuya `rawInput` olarak gidecek olan. */
+  rawText: string;
+  /** `rawInput` boşsa sunucunun okuyacağı açıklama metni. */
+  descriptionText?: string | null;
+  categoryUserChoice: CategoryUserChoice;
+  categoryLockedByUser: boolean;
+  selectedCategoryId: string | null | undefined;
+};
+
+/**
+ * Sunucunun kapsam/kategori kararını türettiği metin. `request-schema`
+ * `rawInput` doluysa onu, değilse açıklamayı okur ve 3 karakterden kısa
+ * metinde hiç karar vermez; burada da aynısı yapılır.
+ */
+export function publishDecisionText(input: {
+  rawText: string;
+  descriptionText?: string | null;
+}): string {
+  const raw = sanitizeRawInput(input.rawText);
+  if (raw.length > 0) return raw;
+  return (input.descriptionText ?? "").trim();
+}
+
+/**
+ * Soru gerekiyorsa modeli, gerekmiyorsa `null` döndürür.
+ *
+ * `null` üç ayrı durumu kapsar ve üçü de "sorma" demektir: kök iddia
+ * edilmiyor, kullanıcı zaten seçmiş, ya da motor aynı kök için emin.
+ */
+export function buildPublishCategoryCheck(
+  input: PublishCategoryCheckInput,
+): PublishCategoryCheckModel | null {
+  const slug = resolvePublishCategorySlug(input);
+  if (isSystemCategorySlug(slug)) return null;
+  const known = getCategoryById(slug);
+  if (!known || known.id !== slug) return null;
+
+  const text = publishDecisionText(input);
+  if (text.length < 3) return null;
+
+  const categoryChosenByUser = isCategoryChosenByUser({
+    userSelected: input.categoryLockedByUser,
+    userChoice: input.categoryUserChoice,
+  });
+  if (categoryChosenByUser) return null;
+
+  const understood = understandRequest({ rawInput: text });
+  const verdict = (chosen: boolean) =>
+    requestPublishDisposition({
+      requestScope: understood.requestScope.value,
+      scopeConfidence: understood.requestScope.confidence,
+      scopeEvidence: understood.requestScope.evidence,
+      categoryEvidence: understood.category.evidence,
+      categoryDecision: understood.category,
+      publishedCategoryId: slug,
+      categoryChosenByUser: chosen,
+    });
+  const untouched = verdict(false);
+  const heldForCategory =
+    untouched.decision === "REVIEW" &&
+    untouched.evidence.includes(CATEGORY_UNCONFIRMED);
+  if (!heldForCategory) return null;
+  if (verdict(true).decision !== "PUBLISH") return null;
+
+  return {
+    categoryId: known.id,
+    categoryLabel: known.label,
+    eyebrow: PUBLISH_CATEGORY_CHECK_COPY.eyebrow,
+    prompt: publishCategoryCheckPrompt(known.label),
+    helper: PUBLISH_CATEGORY_CHECK_COPY.helper,
+    confirmLabel: PUBLISH_CATEGORY_CHECK_COPY.confirmLabel,
+    unsureLabel: PUBLISH_CATEGORY_CHECK_COPY.unsureLabel,
+    changeLabel: PUBLISH_CATEGORY_CHECK_COPY.changeLabel,
+  };
+}
+
+/**
+ * Kullanıcı yayın penceresinde kategoriyi onayladıysa yayın yüküne yazılacak
+ * seçim. Daha önce verilmiş bir karar EZİLMEZ: onay yalnız karar yokken
+ * `picked_candidate` olur — karttaki "Evet, doğru" ile aynı kayıt.
+ */
+export function categoryUserChoiceAtPublish(input: {
+  categoryUserChoice: CategoryUserChoice;
+  confirmedAtPublish: boolean;
+}): CategoryUserChoice {
+  if (input.categoryUserChoice) return input.categoryUserChoice;
+  return input.confirmedAtPublish ? "picked_candidate" : null;
+}
