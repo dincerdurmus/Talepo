@@ -13,6 +13,7 @@ import {
 import {
   UNRESOLVED_CATEGORY_NAME,
   UNRESOLVED_CATEGORY_SLUG,
+  isSystemCategorySlug,
   sanitizeRawInput,
 } from "@/lib/request/raw-input";
 import { outOfScopeNoticeFor } from "@/lib/request-composer/v2/publish-readiness";
@@ -177,6 +178,29 @@ export function resolvePersistCategorySlug(input: {
  * gerekir, yoksa yayın kapısı ile akışın geri kalanı iki ayrı beyinden karar
  * almış olur. Argüman verilmezse davranış birebir eskisidir.
  */
+/**
+ * Kullanıcı kategoriyi KENDİ ELİYLE seçti mi (2026-11-27).
+ *
+ * Yayın yükündeki understanding fotoğrafının `categoryResolution` kaydı tek
+ * kaynaktır: `userSelected` elle kilitlenen kategoriyi, `picked_candidate` ve
+ * `multi_candidates` karttaki onayı ya da aday seçimini taşır. Fotoğraf yoksa,
+ * bozuksa ya da tanınmayan bir değer taşıyorsa cevap HAYIR'dır: eksik
+ * metadata hiçbir koşulda "kullanıcı seçti" sayılmaz.
+ */
+export function readCategoryChosenByUser(rawProjection: unknown): boolean {
+  if (!rawProjection || typeof rawProjection !== "object") return false;
+  const understanding = (rawProjection as Record<string, unknown>).understanding;
+  if (!understanding || typeof understanding !== "object") return false;
+  const resolution = (understanding as Record<string, unknown>).categoryResolution;
+  if (!resolution || typeof resolution !== "object") return false;
+  const record = resolution as Record<string, unknown>;
+  return (
+    record.userSelected === true ||
+    record.userChoice === "picked_candidate" ||
+    record.userChoice === "multi_candidates"
+  );
+}
+
 export function parseCreateRequestInput(
   value: unknown,
   options?: { decisionBundle?: JevDecisionBundle | null; availableCategories?: readonly RequestCategory[] },
@@ -318,6 +342,21 @@ export function parseCreateRequestInput(
       scopeConfidence: scope.confidence,
       scopeEvidence: scope.evidence,
       categoryEvidence: understood.category.evidence,
+      /**
+       * ONAYSIZ + EMİN OLUNMAYAN KÖK ANINDA YAYINLANMAZ (2026-11-27).
+       *
+       * Motorun kararı burada da kullanıcının kendi metninden yeniden
+       * türetilir; istemcinin "motor emindi" demesi hiçbir şey ifade etmez.
+       * İstemciden okunan TEK şey kullanıcının kategoriyi kendi eliyle
+       * seçip seçmediğidir. Bu, "kanıt istemciden gelmez" ilkesini delmez:
+       * kategori zaten kullanıcının beyanıdır (elle seçebilir) ve bu işaret
+       * yalnız kategori bekletmesini kapatır; kapsam ve şüphe hükümleri
+       * yukarıda, ondan bağımsız verilir ve hiçbir istemci alanıyla
+       * atlanamaz.
+       */
+      categoryDecision: understood.category,
+      publishedCategoryId: isSystemCategorySlug(categorySlug) ? null : categorySlug,
+      categoryChosenByUser: readCategoryChosenByUser(raw.discoveryProjection),
     });
     if (disposition.decision === "BLOCK") {
       issues.push(outOfScopeNoticeFor(scope.value));

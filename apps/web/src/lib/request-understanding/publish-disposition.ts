@@ -65,6 +65,36 @@ export const LOW_SCOPE_CONFIDENCE_THRESHOLD = 0.6;
  */
 export const CATEGORY_DECISION_DIVERGENCE = "category-decision-divergence" as const;
 
+/**
+ * ONAYSIZ VE EMİN OLUNMAYAN KATEGORİ — KANIT ETİKETİ (kurucu kararı, 2026-11-27).
+ *
+ * "Emin değilse emin gibi davranmasın."
+ *
+ * ÖLÇÜLEN KUSUR (`verify-fresh-holdout-routing-v1`, 473 taze cümle): /talep
+ * sayfası kategoriyi EMİN karar > composer ipucu > TENTATIVE karar sırasıyla
+ * seçer ve kategori onayı yayın için zorunlu değildir. Kullanıcı karta
+ * dokunmadan yayınlarsa motorun EMİN OLMADIĞI kök de EMİN bir karar gibi
+ * yayınlanır; dağıtım yalnız o kökü seçmiş firmalara gider. Ölçüm: emin
+ * olunmayan 86 satırın 12'si yanlış köke düşüyordu ("beton mikseri" → Beyaz
+ * Eşya, "hasta karyolası" → Anne & Çocuk). Yanlış kökteki firma talebi görür,
+ * doğru kökteki para veren firma hiç görmez — ve bunu kimse fark etmez.
+ *
+ * KURAL. Yayınlanan kökün arkasında iki dayanaktan biri olmalıdır:
+ *   - motorun aynı kök için EMİN kararı (kullanıcının kendi metninden,
+ *     sunucuda yeniden türetilir), ya da
+ *   - kullanıcının kategoriyi kendi eliyle seçmesi / onaylaması.
+ * İkisi de yoksa talep kaydedilir ama anında YAYINLANMAZ; D-0032'nin mevcut
+ * inceleme kuyruğuna düşer ve admin onayıyla yayınlanır. Yeni tablo, yeni
+ * durum ya da yeni bayrak yoktur.
+ *
+ * NE DEĞİŞMEZ. Kategori onayı hâlâ yayın için ZORUNLU DEĞİLDİR (kurucu
+ * kararı, 2026-09-12): kullanıcı onaylamadan da gönderebilir, talebi
+ * reddedilmez ve kaybolmaz; yalnız anında yayın yerine incelemeye girer.
+ * Kategorisiz ("Belirsiz kategori") yayın bu kuralın DIŞINDADIR: orada hiçbir
+ * kök iddia edilmez, dolayısıyla emin gibi davranılan bir şey de yoktur.
+ */
+export const CATEGORY_UNCONFIRMED = "category-unconfirmed" as const;
+
 export type PublishDispositionInput = {
   /** Anlama katmanının kapsam kararı (bkz. RequestScope). */
   requestScope?: string | null;
@@ -83,6 +113,22 @@ export type PublishDispositionInput = {
    * engellendi — burada sorulan soru "bu talep yayınlanmalı mı"dır.
    */
   categoryEvidence?: readonly string[] | null;
+  /**
+   * Motorun kategori kararı (kök ve kesinlik). Verilmezse onaysız-kategori
+   * kuralı HİÇ çalışmaz ve hüküm birebir eskisidir: kuralı açan çağıranın
+   * bu alanı bilerek doldurmasıdır.
+   */
+  categoryDecision?: {
+    value?: string | null;
+    status?: string | null;
+  } | null;
+  /**
+   * Talebin yayınlanacağı kök. Kategorisiz yayında (sistem kategorisi)
+   * çağıran `null` verir; kök iddia edilmeyen yerde bu kural susar.
+   */
+  publishedCategoryId?: string | null;
+  /** Kullanıcı kategoriyi kendi eliyle seçti ya da kartta onayladı. */
+  categoryChosenByUser?: boolean | null;
 };
 
 export function requestPublishDisposition(
@@ -123,6 +169,31 @@ export function requestPublishDisposition(
       decision: "REVIEW",
       evidence: [...evidence, CATEGORY_DECISION_DIVERGENCE],
     };
+  }
+
+  /**
+   * ONAYSIZ + EMİN OLUNMAYAN KÖK (bkz. CATEGORY_UNCONFIRMED).
+   *
+   * Kapsam hükümlerinden SONRA okunur: kapsamı şüpheli ya da kapsam dışı bir
+   * talep zaten yukarıda karara bağlanmıştır ve kategori onayı o kararı
+   * değiştiremez. Kullanıcının seçimi yalnız BU dalı kapatır.
+   */
+  const published = input.publishedCategoryId ?? null;
+  const decision = input.categoryDecision ?? null;
+  if (decision && published && input.categoryChosenByUser !== true) {
+    const backedByEngine =
+      decision.status === "CONFIDENT" && decision.value === published;
+    if (!backedByEngine) {
+      return {
+        decision: "REVIEW",
+        evidence: [
+          ...evidence,
+          CATEGORY_UNCONFIRMED,
+          `published=${published}`,
+          `engine=${decision.value ?? "none"}:${decision.status ?? "UNKNOWN"}`,
+        ],
+      };
+    }
   }
 
   const noul = input.jevScopeNoul;

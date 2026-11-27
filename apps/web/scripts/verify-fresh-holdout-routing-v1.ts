@@ -32,6 +32,14 @@
  * geri verilebilir (`run-verify-battery.mjs` ile aynı gerekçe). Tabanı
  * yenilemek: `--write-baseline` (yalnız iyileşme ölçüldükten sonra, bilerek).
  *
+ * ONAYSIZ YAYIN KURALI (kurucu kararı, 2026-11-27: "emin değilse emin gibi
+ * davranmasın"). Sınıflar motorun KALİTESİNİ anlatır ve bu kuralla değişmez.
+ * Kuralın kendisi ayrıca ölçülür: her satır, kullanıcı kategoriye hiç
+ * dokunmamış sayılarak yayın hükmünden geçirilir. Emin olunmayan bir kökün
+ * anında yayınlanması SIFIR olmak zorundadır (sert kapı, taban değil); geriye
+ * kalan "anında yayınlanan yanlış kök" yalnız motorun EMİN-ama-yanlış
+ * kararlarıdır ve sayısı raporlanır.
+ *
  * SAF: ağ yok, veritabanı yok. Yalnız okur.
  */
 import fs from "node:fs";
@@ -89,6 +97,8 @@ function categoryAtPublish(text: string): {
   categoryId: string | null;
   sure: boolean;
   decision: "BLOCK" | "REVIEW" | "PUBLISH";
+  /** Kullanıcı kategoriye dokunmadan gönderirse yayın hükmü. */
+  untouchedDecision: "BLOCK" | "REVIEW" | "PUBLISH";
 } {
   const state = syncFromText(null, text).state;
   const u = state.understanding;
@@ -109,12 +119,30 @@ function categoryAtPublish(text: string): {
     categoryId = u.category.value;
   }
   if (categoryId && !ROOTS.has(categoryId)) categoryId = null;
-  return { categoryId, sure, decision: disposition.decision };
+  const untouched = requestPublishDisposition({
+    requestScope: u.requestScope?.value,
+    scopeConfidence: u.requestScope?.confidence,
+    scopeEvidence: u.requestScope?.evidence,
+    categoryEvidence: u.category?.evidence,
+    categoryDecision: u.category,
+    publishedCategoryId: categoryId,
+    categoryChosenByUser: false,
+  });
+  return {
+    categoryId,
+    sure,
+    decision: disposition.decision,
+    untouchedDecision: untouched.decision,
+  };
 }
 
-function classify(text: string, expected: string): Klass {
+/** Satır kimliği → kullanıcı dokunmadan gönderirse yayın hükmü. */
+const untouchedById: Record<string, "BLOCK" | "REVIEW" | "PUBLISH"> = {};
+
+function classify(id: string, text: string, expected: string): Klass {
   const accepted = new Set(expected.split("|"));
   const got = categoryAtPublish(text);
+  untouchedById[id] = got.untouchedDecision;
   const held = got.decision !== "PUBLISH";
   const roots = [...accepted].filter((value) => ROOTS.has(value));
 
@@ -137,7 +165,7 @@ const seenIds = new Set<string>();
 for (const [id, text, expected] of FRESH_HOLDOUT_2026_11_27) {
   if (seenIds.has(id)) throw new Error(`yinelenen satır kimliği: ${id}`);
   seenIds.add(id);
-  measured[id] = classify(text, expected);
+  measured[id] = classify(id, text, expected);
 }
 
 function tally(source: Record<string, Klass>, prefix: string) {
@@ -230,14 +258,51 @@ const silentWrong = Object.values(measured).filter(
     klass === "NONE_CLAIMED_SURE" ||
     klass === "NONE_CLAIMED_UNSURE",
 ).length;
-console.log(`SESSİZ YANLIŞ (yanlış köke yayın): ${silentWrong}`);
+console.log(`MOTORUN YANLIŞ KÖKÜ (emin + emin değil): ${silentWrong}`);
+
+/**
+ * ONAYSIZ YAYIN KURALI — sert kapı.
+ *
+ * Emin olunmayan kök (ipucu yolu ya da TENTATIVE karar) kullanıcı dokunmadan
+ * ANINDA yayınlanamaz. Bu bir taban değil, kuralın kendisidir: sıfırdan
+ * farklı her sayı kuralın delindiğini gösterir.
+ */
+const UNSURE: ReadonlySet<Klass> = new Set<Klass>([
+  "OK_UNSURE",
+  "WRONG_UNSURE",
+  "NONE_CLAIMED_UNSURE",
+]);
+const WRONG: ReadonlySet<Klass> = new Set<Klass>([
+  "WRONG_SURE",
+  "WRONG_UNSURE",
+  "NONE_CLAIMED_SURE",
+  "NONE_CLAIMED_UNSURE",
+]);
+const unsureInstant = Object.entries(measured).filter(
+  ([id, klass]) => UNSURE.has(klass) && untouchedById[id] === "PUBLISH",
+);
+const instantWrong = Object.entries(measured).filter(
+  ([id, klass]) => WRONG.has(klass) && untouchedById[id] === "PUBLISH",
+);
+const heldForConfirmation = Object.entries(measured).filter(
+  ([id, klass]) => UNSURE.has(klass) && untouchedById[id] === "REVIEW",
+);
+console.log(
+  `ONAYSIZ YAYIN: emin olunmayan kök anında yayınlanan=${unsureInstant.length} (kural: 0) · ` +
+    `onay ya da inceleme bekleyen=${heldForConfirmation.length} · ` +
+    `anında yayınlanan yanlış kök=${instantWrong.length}`,
+);
+for (const [id] of unsureInstant) {
+  console.log(`KURAL DELİNDİ ${id} "${textById.get(id)}"`);
+}
 
 const violations =
   worse.length +
   better.length +
   moved.length +
   unknownRows.length +
-  missingRows.length;
+  missingRows.length +
+  unsureInstant.length;
 if (violations > 0) {
   console.error(
     `KIRMIZI — ${violations} ihlal (kötüleşen ${worse.length}, iyileşen ${better.length}, değişen ${moved.length}). ` +
