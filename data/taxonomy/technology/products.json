@@ -111,7 +111,14 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "erp uyarlama",
+        "crm uyarlama",
+        "erp yazılımı",
+        "crm yazılımı",
+        "erp programı",
+        "crm programı"
+      ],
       "searchTerms": [],
       "applicableCapabilities": [
         "SERVICE_SCHEMA"
@@ -151,7 +158,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "yazılım bakım sözleşmesi",
+        "yazılım destek sözleşmesi"
+      ],
       "searchTerms": [],
       "applicableCapabilities": [
         "SERVICE_SCHEMA"
@@ -316,7 +326,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "seo",
+        "seo çalışması",
+        "site hızlandırma"
+      ],
       "searchTerms": [],
       "applicableCapabilities": [
         "SERVICE_SCHEMA"
@@ -336,7 +350,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "hosting",
+        "web hosting",
+        "alan adı"
+      ],
       "searchTerms": [],
       "applicableCapabilities": [
         "SERVICE_SCHEMA"
@@ -844,7 +862,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "klavye mouse seti",
+        "klavye mouse",
+        "klavye fare seti"
+      ],
       "searchTerms": [
         "Klavye / mouse seti"
       ],

@@ -400,7 +400,9 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "rulo açıcı"
+      ],
       "searchTerms": [
         "Rulo açıcı / straightener"
       ],
@@ -427,7 +429,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "punç pres",
+        "punch press",
+        "punç"
+      ],
       "searchTerms": [
         "Punç / punch press"
       ],
@@ -1237,7 +1243,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "cnc router",
+        "ahşap cnc"
+      ],
       "searchTerms": [
         "CNC router / ahşap kesim"
       ],
@@ -1627,7 +1636,8 @@
     },
     {
       "aliases": [
-        "gearbox"
+        "gearbox",
+        "redüktörlü motor"
       ],
       "searchTerms": [
         "Redüktör"
@@ -1770,7 +1780,9 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "conta seti"
+      ],
       "searchTerms": [
         "Conta / conta seti"
       ],
@@ -1793,7 +1805,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "plc",
+        "plc modülü",
+        "io modülü"
+      ],
       "searchTerms": [
         "PLC / IO modülü"
       ],

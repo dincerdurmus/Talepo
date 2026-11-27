@@ -128,7 +128,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "kayık tabak",
+        "sunum seti"
+      ],
       "searchTerms": [
         "Kayık tabak / sunum seti"
       ],
@@ -150,7 +153,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "çorba seti",
+        "çorba kasesi"
+      ],
       "searchTerms": [
         "Kase / çorba seti"
       ],
@@ -281,7 +287,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "chemex",
+        "pour over set"
+      ],
       "searchTerms": [
         "Chemex / pour over set"
       ],
@@ -325,7 +334,9 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "sürahi seti"
+      ],
       "searchTerms": [
         "Termos / sürahi seti"
       ],
@@ -540,7 +551,9 @@
     },
     {
       "aliases": [
-        "su bardağı"
+        "su bardağı",
+        "çay bardağı",
+        "kahve bardağı"
       ],
       "searchTerms": [
         "Bardak seti"

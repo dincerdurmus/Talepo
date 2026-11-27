@@ -1554,7 +1554,12 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "usb baskı",
+        "powerbank baskı",
+        "baskılı powerbank",
+        "baskılı usb"
+      ],
       "searchTerms": [
         "USB / powerbank baskı"
       ],
@@ -1576,7 +1581,12 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "defter baskı",
+        "ajanda baskı",
+        "baskılı defter",
+        "baskılı ajanda"
+      ],
       "searchTerms": [
         "Ajanda / defter baskı"
       ],
@@ -1598,7 +1608,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "baskılı şapka",
+        "promosyon şapka",
+        "şapka baskı"
+      ],
       "searchTerms": [
         "Şapka / tekstil aksesuar"
       ],
@@ -1620,7 +1634,13 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "rozet",
+        "baskılı magnet",
+        "promosyon magnet",
+        "magnet baskı",
+        "rozet baskı"
+      ],
       "searchTerms": [
         "Magnet / rozet"
       ],
@@ -1729,7 +1749,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "karton askı",
+        "hang tag",
+        "askı etiketi"
+      ],
       "searchTerms": [
         "Karton askı / hang tag"
       ],
@@ -1751,7 +1775,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "numune baskı",
+        "prototip baskı"
+      ],
       "searchTerms": [
         "Numune / prototip baskı"
       ],
@@ -1882,7 +1909,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "karton köşebent",
+        "ambalaj dolgu"
+      ],
       "searchTerms": [],
       "applicableCapabilities": [
         "COMMODITY_SCHEMA",

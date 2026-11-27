@@ -541,7 +541,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "bebek nest",
+        "baby nest",
+        "babynest"
+      ],
       "searchTerms": [
         "Yatak koruyucu / nest"
       ],
@@ -668,7 +672,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "bebek şampuanı",
+        "bebek losyonu"
+      ],
       "searchTerms": [],
       "applicableCapabilities": [
         "COMMODITY_SCHEMA",
@@ -759,7 +766,9 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "bebek tırnak makası"
+      ],
       "searchTerms": [
         "Tırnak makası / bakım seti"
       ],
@@ -844,7 +853,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "oyun parkı",
+        "bebek oyun parkı",
+        "activity gym"
+      ],
       "searchTerms": [
         "Oyun parkı / activity gym"
       ],
@@ -890,7 +903,9 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "emzirme minderi"
+      ],
       "searchTerms": [
         "Emzirme yastığı"
       ],

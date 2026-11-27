@@ -419,7 +419,9 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "tıbbi dolap"
+      ],
       "searchTerms": [
         "Tıbbi dolap / ecza dolabı"
       ],
@@ -442,7 +444,9 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "muayene lambası"
+      ],
       "searchTerms": [
         "Aydınlatma / muayene lambası"
       ],
@@ -579,7 +583,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "kavitron",
+        "scaler"
+      ],
       "searchTerms": [
         "Kavitron / scaler"
       ],

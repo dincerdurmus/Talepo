@@ -261,7 +261,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "minibüs",
+        "midibüs"
+      ],
       "searchTerms": [
         "Minibüs / midibüs"
       ],
@@ -13157,7 +13160,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "araç ekspertiz",
+        "araç ekspertizi",
+        "araba ekspertizi"
+      ],
       "searchTerms": [],
       "applicableCapabilities": [
         "SERVICE_SCHEMA"
@@ -13177,7 +13184,12 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "kaporta boya",
+        "kaporta düzeltme",
+        "oto kaporta",
+        "kaporta"
+      ],
       "searchTerms": [],
       "applicableCapabilities": [
         "SERVICE_SCHEMA"
@@ -13237,7 +13249,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "beyin güncelleme",
+        "araç yazılım güncelleme"
+      ],
       "searchTerms": [],
       "applicableCapabilities": [
         "SERVICE_SCHEMA"
@@ -13594,7 +13609,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "lastik oteli",
+        "lastik otel",
+        "lastik saklama"
+      ],
       "searchTerms": [],
       "applicableCapabilities": [
         "SERVICE_SCHEMA"
@@ -13728,7 +13747,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "oto ses sistemi",
+        "araç ses sistemi"
+      ],
       "searchTerms": [
         "Ses sistemi / amplifikatör"
       ],

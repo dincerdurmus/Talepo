@@ -608,7 +608,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "fabrika",
+        "imalathane",
+        "fabrika binası"
+      ],
       "searchTerms": [
         "Fabrika / imalathane"
       ],
@@ -652,7 +656,12 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "apart otel",
+        "satılık otel",
+        "kiralık otel",
+        "butik otel"
+      ],
       "searchTerms": [
         "Otel / apart"
       ],

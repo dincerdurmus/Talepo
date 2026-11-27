@@ -100,7 +100,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "halı yıkama",
+        "halı temizleme"
+      ],
       "searchTerms": [],
       "applicableCapabilities": [
         "SERVICE_SCHEMA"

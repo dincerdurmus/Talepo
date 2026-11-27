@@ -2993,7 +2993,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "eğitim sırası",
+        "seminer masası"
+      ],
       "searchTerms": [
         "Eğitim sırası / seminar table"
       ],
@@ -3190,7 +3193,10 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "lounge oturma",
+        "lounge oturma grubu"
+      ],
       "searchTerms": [
         "Banka / lounge oturma"
       ],
@@ -3319,7 +3325,11 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "marangoz işi",
+        "ahşap tornacı",
+        "marangoz"
+      ],
       "searchTerms": [
         "Ahşap tornacı / marangoz işi"
       ],
