@@ -842,7 +842,35 @@ export function understandRequest(
     relationDomain.categoryId !== category.value &&
     /* Ölçüldü: "Klima gaz dolumu" (3 sözcüklü kanonik hizmet yaprağı) tek
        sözcüklük "Klima" domain izine yenilip appliances'a taşınıyordu. */
-    !categoryFromCanonicalClaim()
+    !categoryFromCanonicalClaim() &&
+    /**
+     * DOĞRULANMAMIŞ ALAN İZİ, EMİN BİR KARARI GERİ ALAMAZ (2026-11-27).
+     *
+     * Ölçüldü (taze cümle seti, `verify-fresh-holdout-routing-v1`): "bebek
+     * arabası travel sistem" — kategori kapısı `baby` için 6 puanla EMİN
+     * karar vermişti; "sistem" sözcüğünün rol dağarcığı izi
+     * (`verified: false`) kararı `technology` TENTATIVE'e çevirdi. Yani EMİN
+     * ve doğru bir karar, kendisinin "kesinlik iddia etmiyorum" dediği bir
+     * kanıtla hem yanlış köke taşındı hem de belirsizleşti; onaysız yayında
+     * talep bebek ürünleri tedarikçisi yerine teknoloji tedarikçisine düşer.
+     * DOĞRULANMIŞ iz (kanonik parça taşıyan düğüm, katalog markası) eskisi
+     * gibi kazanır; yalnız doğrulanmamış iz emin bir ÜRÜN KÖKÜ kararının
+     * önüne geçemez.
+     *
+     * `services` BİLEREK DIŞARIDA. İlk yazımda koruma bütün emin kararları
+     * kapsıyordu ve batarya bunu yakaladı: "Sunucu bakım hizmeti arıyorum"
+     * (kapsam senaryosu tech-11) `technology` yerine `services`te kaldı,
+     * kapsam 7 → 8 düşüşe çıktı. Orada emin olan karar genel hizmet köküdür
+     * ve doğrulanmamış iz UZMANLIK ALANINI adlandırır (1I: uzmanlık alanı,
+     * ihtiyaç türünden ayrı bir eksendir); iz o kararı düzeltmek için vardır.
+     * Ürün kökünde ise iz, cümledeki tek bir genel sözcükten ("sistem")
+     * gelir ve ürünün kendi adının verdiği kararı geri alamaz.
+     */
+    !(
+      category.status === "CONFIDENT" &&
+      !relationDomain.verified &&
+      category.value !== "services"
+    )
   ) {
     category = {
       value: relationDomain.categoryId,
