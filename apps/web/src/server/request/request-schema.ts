@@ -17,7 +17,10 @@ import {
   sanitizeRawInput,
 } from "@/lib/request/raw-input";
 import { outOfScopeNoticeFor } from "@/lib/request-composer/v2/publish-readiness";
-import { requestPublishDisposition } from "@/lib/request-understanding/publish-disposition";
+import {
+  isCategoryChosenByUser,
+  requestPublishDisposition,
+} from "@/lib/request-understanding/publish-disposition";
 import {
   describeContactInfo,
   stripContactInfo,
@@ -193,12 +196,7 @@ export function readCategoryChosenByUser(rawProjection: unknown): boolean {
   if (!understanding || typeof understanding !== "object") return false;
   const resolution = (understanding as Record<string, unknown>).categoryResolution;
   if (!resolution || typeof resolution !== "object") return false;
-  const record = resolution as Record<string, unknown>;
-  return (
-    record.userSelected === true ||
-    record.userChoice === "picked_candidate" ||
-    record.userChoice === "multi_candidates"
-  );
+  return isCategoryChosenByUser(resolution as Record<string, unknown>);
 }
 
 export function parseCreateRequestInput(

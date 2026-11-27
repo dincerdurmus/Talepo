@@ -95,6 +95,47 @@ export const CATEGORY_DECISION_DIVERGENCE = "category-decision-divergence" as co
  */
 export const CATEGORY_UNCONFIRMED = "category-unconfirmed" as const;
 
+/**
+ * "KULLANICI KATEGORİYİ KENDİ SEÇTİ" — TEK TANIM (2026-11-28).
+ *
+ * Understanding fotoğrafının `categoryResolution` kaydı üstünden okunur:
+ * `userSelected` elle kilitlenen kategoriyi, `picked_candidate` ve
+ * `multi_candidates` karttaki onayı ya da aday seçimini taşır. Sunucu şeması
+ * ile /talep'in yayın öncesi sorusu AYNI tanımı okur; iki yüzey ayrı ayrı
+ * yazsaydı biri onay sayarken öteki saymaz, kullanıcı ya uyarılmadan
+ * incelemeye düşer ya da boşuna sorulurdu. Tanınmayan her değer HAYIR'dır.
+ */
+export function isCategoryChosenByUser(resolution: {
+  userSelected?: unknown;
+  userChoice?: unknown;
+}): boolean {
+  return (
+    resolution.userSelected === true ||
+    resolution.userChoice === "picked_candidate" ||
+    resolution.userChoice === "multi_candidates"
+  );
+}
+
+/**
+ * YAYINLANAN KÖKÜN DAYANAĞI VAR MI — TEK TANIM (2026-11-28).
+ *
+ * Kök iddia edilmiyorsa (kategorisiz yayın) sorulacak bir şey yoktur. Kök
+ * iddia ediliyorsa dayanak ya kullanıcının kendi seçimidir ya da motorun AYNI
+ * kök için EMİN kararıdır. Yayın hükmü de yayın öncesi soru da bu fonksiyonu
+ * çağırır; kural iki yerde yazılmaz.
+ */
+export function isPublishedCategoryBacked(input: {
+  categoryDecision?: { value?: string | null; status?: string | null } | null;
+  publishedCategoryId?: string | null;
+  categoryChosenByUser?: boolean | null;
+}): boolean {
+  const published = input.publishedCategoryId ?? null;
+  if (!published) return true;
+  if (input.categoryChosenByUser === true) return true;
+  const decision = input.categoryDecision ?? null;
+  return decision?.status === "CONFIDENT" && decision.value === published;
+}
+
 export type PublishDispositionInput = {
   /** Anlama katmanının kapsam kararı (bkz. RequestScope). */
   requestScope?: string | null;
@@ -180,20 +221,24 @@ export function requestPublishDisposition(
    */
   const published = input.publishedCategoryId ?? null;
   const decision = input.categoryDecision ?? null;
-  if (decision && published && input.categoryChosenByUser !== true) {
-    const backedByEngine =
-      decision.status === "CONFIDENT" && decision.value === published;
-    if (!backedByEngine) {
-      return {
-        decision: "REVIEW",
-        evidence: [
-          ...evidence,
-          CATEGORY_UNCONFIRMED,
-          `published=${published}`,
-          `engine=${decision.value ?? "none"}:${decision.status ?? "UNKNOWN"}`,
-        ],
-      };
-    }
+  if (
+    decision &&
+    published &&
+    !isPublishedCategoryBacked({
+      categoryDecision: decision,
+      publishedCategoryId: published,
+      categoryChosenByUser: input.categoryChosenByUser,
+    })
+  ) {
+    return {
+      decision: "REVIEW",
+      evidence: [
+        ...evidence,
+        CATEGORY_UNCONFIRMED,
+        `published=${published}`,
+        `engine=${decision.value ?? "none"}:${decision.status ?? "UNKNOWN"}`,
+      ],
+    };
   }
 
   const noul = input.jevScopeNoul;
