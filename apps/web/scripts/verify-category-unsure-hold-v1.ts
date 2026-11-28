@@ -5,10 +5,19 @@
  *
  * NEYİ MÜHÜRLER. Yayınlanan kökün arkasında iki dayanaktan biri olmalıdır:
  * motorun aynı kök için EMİN kararı ya da kullanıcının kategoriyi kendi
- * eliyle seçmesi. İkisi de yoksa talep reddedilmez, kaybolmaz; D-0032'nin
- * inceleme kuyruğuna düşer. Kural `requestPublishDisposition` içinde yaşar
- * (tek otorite) ve sunucu şeması onu kullanıcının kendi metninden türettiği
- * kararla besler.
+ * eliyle seçmesi. İkisi de yoksa talep reddedilmez, kaybolmaz. Kural
+ * `requestPublishDisposition` içinde yaşar (tek otorite) ve sunucu şeması onu
+ * kullanıcının kendi metninden türettiği kararla besler.
+ *
+ * 2026-11-28 DEĞİŞİKLİĞİ — BEKLETME YERİNE KATEGORİSİZ YAYIN. Hüküm aynı
+ * (`REVIEW` + `category-unconfirmed`), ama sunucu şeması bu hükmü artık
+ * inceleme kuyruğuna çevirmez: talebi KATEGORİ İDDİA ETMEDEN yayınlar ve
+ * istemcinin göndermek istediği kökü `categoryDowngradedFrom` ile kayda geçer.
+ * Sebep ölçümdür (popülasyon simülasyonu, 300 hesap): taleplerin yüzde 11'i
+ * bir yöneticinin elle onayını bekledi ve bekleyen kök taleplerin hepsinde
+ * öneri zaten doğruydu. Mühürlenen söz değişmedi: emin olunmayan kök, onaysız
+ * hiçbir zaman O KÖKLE yayınlanmaz. D bölümü bu yüzden "inceleme" değil
+ * "kategorisiz" bekler; A bölümündeki hüküm tablosu aynen durur.
  *
  * NEYİ KORUR. Kategori onayı yayın için ZORUNLU DEĞİLDİR (2026-09-12): bu
  * kapı hiçbir vakada BLOCK beklemez. Kapsam hükümleri kategori onayıyla
@@ -71,13 +80,21 @@ function payload(
   };
 }
 
-/** Gerçek sunucu ayrıştırıcısının hükmü; kural kapalıyken bekletme okunmaz. */
-function parsedDecision(value: unknown, ruleOff: boolean): "REVIEW" | "PUBLISH" {
+/**
+ * Gerçek sunucu ayrıştırıcısının hükmü.
+ *   PUBLISH       — gönderilen kökle anında yayın
+ *   UNCATEGORIZED — yayın var, ama kök iddia edilmeden (onaysız kök düşürüldü)
+ *   REVIEW        — kategori dışı bir sebeple inceleme
+ * Kural kapalıyken (mutasyon) kök düşürme okunmaz: gönderilen kök yayınlanmış
+ * sayılır, yani kapının yakalaması gereken kusurun ta kendisi.
+ */
+function parsedDecision(value: unknown, ruleOff: boolean): "REVIEW" | "PUBLISH" | "UNCATEGORIZED" {
   const parsed = parseCreateRequestInput(value);
-  const evidence = parsed.publishHold?.evidence ?? null;
-  if (!evidence) return "PUBLISH";
-  if (ruleOff && evidence.includes(CATEGORY_UNCONFIRMED)) return "PUBLISH";
-  return "REVIEW";
+  if (parsed.publishHold?.evidence) return "REVIEW";
+  if (parsed.categoryDowngradedFrom && !ruleOff) {
+    return parsed.category.slug === "unresolved" ? "UNCATEGORIZED" : "PUBLISH";
+  }
+  return "PUBLISH";
 }
 
 function run(ruleOff: boolean): Check[] {
@@ -158,7 +175,7 @@ function run(ruleOff: boolean): Check[] {
   const d1 = parsedDecision(payload(sure, "real-estate", "Emlak"), ruleOff);
   check("D1 emin + aynı kök → anında yayın", d1 === "PUBLISH", d1);
   const d2 = parsedDecision(payload(unsure, "appliances", "Beyaz Eşya"), ruleOff);
-  check("D2 emin değil + onaysız → inceleme", d2 === "REVIEW", d2);
+  check("D2 emin değil + onaysız → kategorisiz yayın", d2 === "UNCATEGORIZED", d2);
   const d3 = parsedDecision(payload(unsure, "appliances", "Beyaz Eşya", { userSelected: false, userChoice: "picked_candidate" }), ruleOff);
   check("D3 emin değil + kartta onay → anında yayın", d3 === "PUBLISH", d3);
   const d4 = parsedDecision(payload(unsure, "machinery", "Makine", { userSelected: true, userChoice: null }), ruleOff);
@@ -166,9 +183,9 @@ function run(ruleOff: boolean): Check[] {
   const d5 = parsedDecision(payload(unsure, "unresolved", "Belirsiz kategori (sistem)"), ruleOff);
   check("D5 kategorisiz yayın → anında yayın", d5 === "PUBLISH", d5);
   const d6 = parsedDecision(payload(sure, "furniture", "Mobilya"), ruleOff);
-  check("D6 emin karar başka kök + onaysız → inceleme", d6 === "REVIEW", d6);
+  check("D6 emin karar başka kök + onaysız → kategorisiz yayın", d6 === "UNCATEGORIZED", d6);
   const d7 = parsedDecision(payload("termos 1 litre arıyorum", "home-kitchen", "Ev ve Mutfak", { userSelected: "yes", userChoice: "evet" }), ruleOff);
-  check("D7 bozuk fotoğraf onay sayılmaz → inceleme", d7 === "REVIEW", d7);
+  check("D7 bozuk fotoğraf onay sayılmaz → kategorisiz yayın", d7 === "UNCATEGORIZED", d7);
   const d8 = parsedDecision(payload("  KADIKÖYDE 2+1 KİRALIK DAİRE 30 bine kadar ", "real-estate", "Emlak"), ruleOff);
   check("D8 büyük harf / boşluk emin kararı bozmaz → anında yayın", d8 === "PUBLISH", d8);
 

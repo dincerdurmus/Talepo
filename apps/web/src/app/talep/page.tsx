@@ -105,9 +105,11 @@ import {
 } from "@/lib/request-composer/v2/category-confirmation";
 import {
   buildPublishCategoryCheck,
+  buildPublishMissingCategoryNotice,
   categoryUserChoiceAtPublish,
   resolvePublishCategorySlug,
   type PublishCategoryCheckModel,
+  type PublishMissingCategoryNotice,
 } from "@/lib/request-composer/v2/publish-category-check";
 import {
   buildCategoryGuidance,
@@ -311,6 +313,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    */
   const [publishCategoryCheck, setPublishCategoryCheck] =
     useState<PublishCategoryCheckModel | null>(null);
+  /* Alan bulunamadıysa yayından önce ne olacağını söyleyen hatırlatma (soru değil). */
+  const [publishMissingCategory, setPublishMissingCategory] =
+    useState<PublishMissingCategoryNotice | null>(null);
   const [syncedQueryFromHome, setSyncedQueryFromHome] = useState(queryFromHome);
   const [syncedCategoryFromHome, setSyncedCategoryFromHome] =
     useState(categoryFromHome);
@@ -2791,15 +2796,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       aynı metinden sorulur. Sayfadaki canlı anlama burada bilerek okunmaz
       (bkz. `publish-category-check` başlığı).
     */
-    setPublishCategoryCheck(
-      buildPublishCategoryCheck({
-        rawText: requestText,
-        descriptionText: professionalText,
-        categoryUserChoice,
-        categoryLockedByUser,
-        selectedCategoryId: selectedCategory.id,
-      }),
-    );
+    const categoryCheckInput = {
+      rawText: requestText,
+      descriptionText: professionalText,
+      categoryUserChoice,
+      categoryLockedByUser,
+      selectedCategoryId: selectedCategory.id,
+    };
+    setPublishCategoryCheck(buildPublishCategoryCheck(categoryCheckInput));
+    setPublishMissingCategory(buildPublishMissingCategoryNotice(categoryCheckInput));
     setUrgencyPromptVersion(version);
   }
 
@@ -2849,6 +2854,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     setUrgencyPromptVersion(null);
     setPublishAsUrgent(false);
     setPublishCategoryCheck(null);
+    setPublishMissingCategory(null);
   }
 
   /**
@@ -2864,6 +2870,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     setUrgencyPromptVersion(null);
     setPublishAsUrgent(false);
     setPublishCategoryCheck(null);
+    setPublishMissingCategory(null);
     if (categoryConfirmed && !categoryUserChoice) {
       setCategoryUserChoice("picked_candidate");
     }
@@ -4593,6 +4600,31 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               </div>
             ) : null}
 
+            {!publishCategoryCheck && publishMissingCategory ? (
+              <div
+                data-testid="publish-missing-category"
+                className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900/70">
+                  {publishMissingCategory.eyebrow}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-[#0f1f1d]">
+                  {publishMissingCategory.prompt}
+                </p>
+                <p className="mt-1 text-xs leading-5 text-[#0f1f1d]/60">
+                  {publishMissingCategory.helper}
+                </p>
+                <button
+                  type="button"
+                  data-testid="publish-missing-category-choose"
+                  onClick={changeCategoryFromPublishPrompt}
+                  className="mt-3 flex min-h-[44px] w-full items-center justify-center rounded-2xl border border-[#0f766e]/30 bg-white px-4 text-sm font-semibold text-[#0f766e] transition hover:bg-teal-50"
+                >
+                  {publishMissingCategory.chooseLabel}
+                </button>
+              </div>
+            ) : null}
+
             <div className="mt-6 space-y-2.5">
               {publishCategoryCheck ? (
                 <>
@@ -4620,7 +4652,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   onClick={() => confirmPublish()}
                   className="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#0d6a63]"
                 >
-                  Yayınla
+                  {publishMissingCategory ? publishMissingCategory.publishLabel : "Yayınla"}
                 </button>
               )}
               <button

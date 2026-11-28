@@ -32,6 +32,7 @@ import { fileURLToPath } from "node:url";
 import { syncFromText } from "../src/lib/request-composer/sync";
 import {
   buildPublishCategoryCheck,
+  buildPublishMissingCategoryNotice,
   categoryUserChoiceAtPublish,
   resolvePublishCategorySlug,
   type PublishCategoryCheckInput,
@@ -39,7 +40,6 @@ import {
 } from "../src/lib/request-composer/v2/publish-category-check";
 import { getCategoryById } from "../src/lib/request-category-engine";
 import { talepoRootIds } from "../src/lib/request-decisions/category-membership-proof";
-import { CATEGORY_UNCONFIRMED } from "../src/lib/request-understanding/publish-disposition";
 import { parseCreateRequestInput } from "../src/server/request/request-schema";
 import { FRESH_HOLDOUT_2026_11_27 } from "./fixtures/fresh-holdout-2026-11-27";
 
@@ -87,9 +87,11 @@ type ServerView = "PUBLISH" | "HELD_CATEGORY" | "HELD_OTHER" | "REJECTED";
 function serverView(text: string, slug: string, userChoice: string | null): ServerView {
   try {
     const parsed = parseCreateRequestInput(payload(text, slug, userChoice));
-    const evidence = parsed.publishHold?.evidence ?? null;
-    if (!evidence) return "PUBLISH";
-    return evidence.includes(CATEGORY_UNCONFIRMED) ? "HELD_CATEGORY" : "HELD_OTHER";
+    /* 2026-11-28: onaysız kök artık bekletilmez, kategorisiz yayınlanır.
+       "HELD_CATEGORY" etiketi sözü korur: soru sorulmazsa talep kullanıcının
+       gördüğü kökle çıkmaz. Kategori dışı bir bekletme ayrı sınıftır. */
+    if (parsed.publishHold?.evidence) return "HELD_OTHER";
+    return parsed.categoryDowngradedFrom ? "HELD_CATEGORY" : "PUBLISH";
   } catch {
     return "REJECTED";
   }
@@ -174,6 +176,17 @@ function run(silenced: boolean): Check[] {
     "D2 onay işleyicisi düğmeye doğrudan bağlı değil (olay nesnesi onay sayılmaz)",
     !/onClick=\{confirmPublish\}/.test(page) && page.includes("confirmPublish(true)"),
   );
+
+  // E — alan bulunamadı hatırlatması (2026-11-28): soru değil, yayını tutmaz
+  const missingBase = { categoryUserChoice: null, categoryLockedByUser: false, selectedCategoryId: null } as const;
+  const e1 = buildPublishMissingCategoryNotice({ ...missingBase, rawText: "deri ceket arıyorum siyah erkek" });
+  check("E1 alan iddia edilmiyorsa yayından önce hatırlatılır", e1 !== null && e1.chooseLabel.length > 0 && e1.publishLabel.length > 0);
+  const e2 = buildPublishMissingCategoryNotice({ ...missingBase, categoryUserChoice: "none_of_these", rawText: "deri ceket arıyorum siyah erkek" });
+  check("E2 kullanıcı 'hiçbiri' dediyse hatırlatılmaz", e2 === null);
+  const e3 = buildPublishMissingCategoryNotice({ ...missingBase, rawText: "sahte kimlik yaptırmak istiyorum" });
+  check("E3 yayınlanamayacak talepte hatırlatma gösterilmez", e3 === null);
+  const e4 = buildPublishMissingCategoryNotice({ ...missingBase, categoryLockedByUser: true, selectedCategoryId: "furniture", rawText: "deri ceket arıyorum siyah erkek" });
+  check("E4 alan seçilmişse hatırlatılmaz", e4 === null);
 
   return checks;
 }

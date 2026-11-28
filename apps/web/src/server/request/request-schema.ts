@@ -19,6 +19,7 @@ import {
 import { outOfScopeNoticeFor } from "@/lib/request-composer/v2/publish-readiness";
 import {
   isCategoryChosenByUser,
+  CATEGORY_UNCONFIRMED,
   requestPublishDisposition,
 } from "@/lib/request-understanding/publish-disposition";
 import {
@@ -104,6 +105,12 @@ export type CreateRequestInput = {
    * olarak görünür.
    */
   publishHold?: { evidence: string[] } | null;
+  /**
+   * Onaylanmamış ve emin olunmayan kök, talep yayınlanırken sistem
+   * kategorisine indirildiyse istemcinin göndermek istediği kök. Yalnız
+   * kayıt ve ölçüm içindir; dağıtım öneriyi talebin metninden kendisi türetir.
+   */
+  categoryDowngradedFrom?: string | null;
   /**
    * D-0031: kullanıcının iletişim bilgisi seçimi. Metin bu seçime göre
    * sunucuda ZATEN uygulanmıştır; alan analitik ve denetim içindir.
@@ -290,6 +297,7 @@ export function parseCreateRequestInput(
     stripContacts && rawInputExplicit ? stripContactInfo(rawInputExplicit) : rawInputExplicit;
 
   let publishHold: { evidence: string[] } | null = null;
+  let categoryDowngradedFrom: string | null = null;
   // Kapsam kararı da TEMİZLENMİŞ metin üstünde verilir: yayınlanacak metin
   // hangisiyse kapının okuduğu da o olmalıdır, yoksa iki farklı cümle üstünde
   // iki farklı karar verilir.
@@ -335,7 +343,7 @@ export function parseCreateRequestInput(
      * kapsam gibi. Bugün bu alan yalnız Jev sağlayıcısı devredeyse dolabilir ve
      * o bayrak kapalıdır.
      */
-    const disposition = requestPublishDisposition({
+    const dispositionInput = {
       requestScope: scope.value,
       scopeConfidence: scope.confidence,
       scopeEvidence: scope.evidence,
@@ -355,9 +363,40 @@ export function parseCreateRequestInput(
       categoryDecision: understood.category,
       publishedCategoryId: isSystemCategorySlug(categorySlug) ? null : categorySlug,
       categoryChosenByUser: readCategoryChosenByUser(raw.discoveryProjection),
-    });
+    };
+    const disposition = requestPublishDisposition(dispositionInput);
     if (disposition.decision === "BLOCK") {
       issues.push(outOfScopeNoticeFor(scope.value));
+    } else if (
+      disposition.decision === "REVIEW" &&
+      disposition.evidence.includes(CATEGORY_UNCONFIRMED)
+    ) {
+      /**
+       * EMİN OLUNMAYAN KÖK BEKLETİLMEZ, İDDİA DA EDİLMEZ (2026-11-28).
+       *
+       * 2026-11-27 kuralı bu talebi inceleme kuyruğuna alıyordu. Ölçüm
+       * (popülasyon simülasyonu): taleplerin yüzde 11'i bir yöneticinin tek
+       * tek onayını bekledi ve bekleyen kök taleplerin hepsinde öneri zaten
+       * doğruydu. Kurucu kararı aynı: emin değilse emin gibi davranmasın.
+       * Artık talep KATEGORİSİZ yayınlanır; öneri yalnız "olası" etiketiyle
+       * dağıtımda kullanılır (tentative-routing.ts).
+       *
+       * Kategori dışındaki hükümler kategorisiz hâl üstünde yeniden sorulur:
+       * başka bir sebeple inceleme gerekiyorsa talep yine bekler ve o
+       * durumda da onaylanmamış kökle değil kategorisiz bekler.
+       */
+      categoryDowngradedFrom = categorySlug;
+      categorySlug = UNRESOLVED_CATEGORY_SLUG;
+      categoryName = UNRESOLVED_CATEGORY_NAME;
+      const rest = requestPublishDisposition({
+        ...dispositionInput,
+        publishedCategoryId: null,
+      });
+      if (rest.decision === "BLOCK") {
+        issues.push(outOfScopeNoticeFor(scope.value));
+      } else if (rest.decision === "REVIEW") {
+        publishHold = { evidence: rest.evidence };
+      }
     } else if (disposition.decision === "REVIEW") {
       publishHold = { evidence: disposition.evidence };
     }
@@ -467,6 +506,7 @@ export function parseCreateRequestInput(
     idempotencyKey:
       typeof raw.idempotencyKey === "string" ? raw.idempotencyKey : null,
     publishHold,
+    categoryDowngradedFrom,
     contactChoice,
     contactKinds,
   };

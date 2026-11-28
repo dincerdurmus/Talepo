@@ -30,6 +30,12 @@
  * orada "onaylarsanız hemen yayınlanır" demek yalan olurdu, o yüzden sorulmaz.
  *
  * SAF MODÜL: ağ yok, veritabanı yok, yan etki yok. Metin de burada, tek yerde.
+ *
+ * 2026-11-28 — BEKLETME KALKTI. Onaylanmamış kök artık inceleme kuyruğuna
+ * gitmez; sunucu talebi kategori iddia etmeden yayınlar ve motorun önerisini
+ * yalnız "olası" etiketiyle dağıtımda kullanır (tentative-routing.ts). Sorunun
+ * ne zaman sorulacağı değişmedi; "emin değilim" demenin sonucu değişti ve
+ * metin artık bir inceleme vaat etmez.
  */
 import { getCategoryById } from "@/lib/request-category-engine";
 import {
@@ -71,9 +77,9 @@ export function resolvePublishCategorySlug(input: {
 export const PUBLISH_CATEGORY_CHECK_COPY = {
   eyebrow: "Kategori",
   helper:
-    "Onaylarsanız talebiniz hemen yayınlanır. Emin değilseniz kategoriyi biz kontrol ederiz; talebiniz kısa bir incelemeden sonra yayınlanır.",
+    "Onaylarsanız talebiniz bu alandaki firmaların listesine kesin eşleşme olarak düşer. Emin değilseniz bekletmeyiz: talebiniz kategori iddia etmeden yayınlanır ve bu alandaki firmalara “olası” olarak gösterilir.",
   confirmLabel: "Evet, doğru. Yayınla",
-  unsureLabel: "Emin değilim, siz kontrol edin",
+  unsureLabel: "Emin değilim",
   changeLabel: "Kategoriyi değiştir",
 } as const;
 
@@ -180,4 +186,57 @@ export function categoryUserChoiceAtPublish(input: {
 }): CategoryUserChoice {
   if (input.categoryUserChoice) return input.categoryUserChoice;
   return input.confirmedAtPublish ? "picked_candidate" : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* ALAN BULUNAMADI HATIRLATMASI (2026-11-28)                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ölçülen kusur (popülasyon simülasyonu): motorun hiç öneri üretemediği kök
+ * talepler kategorisiz yayınlandı ve o alandaki ücretli firmaların hiçbiri
+ * görmedi (10 talep, 138 firma eşleşmesi). Kullanıcı bunu ancak sonradan
+ * gelen bir bildirimden öğreniyordu.
+ *
+ * Bu hatırlatma soru DEĞİLDİR ve yayını tutmaz: kategori seçimi isteğe bağlı
+ * kalır. Yalnız, alan seçilmezse ne olacağını yayından ÖNCE söyler ve tek
+ * dokunuşla alan seçme adımını açar. Kullanıcı "hiçbiri" dediyse ya da talep
+ * zaten yayınlanamayacak durumdaysa gösterilmez.
+ */
+export type PublishMissingCategoryNotice = {
+  eyebrow: string;
+  prompt: string;
+  helper: string;
+  chooseLabel: string;
+  publishLabel: string;
+};
+
+export const PUBLISH_MISSING_CATEGORY_COPY: PublishMissingCategoryNotice = {
+  eyebrow: "Kategori",
+  prompt: "Talebinizin alanını belirleyemedik.",
+  helper:
+    "Alan seçerseniz talebiniz o alandaki firmaların listesine düşer. Seçmeden yayınlarsanız talep yayında olur ama hiçbir firmanın listesine düşmez; alanı sonradan da seçebilirsiniz.",
+  chooseLabel: "Alan seç",
+  publishLabel: "Alan seçmeden yayınla",
+};
+
+export function buildPublishMissingCategoryNotice(
+  input: PublishCategoryCheckInput,
+): PublishMissingCategoryNotice | null {
+  if (!isSystemCategorySlug(resolvePublishCategorySlug(input))) return null;
+  if (input.categoryUserChoice === "none_of_these") return null;
+  const text = publishDecisionText(input);
+  if (text.length < 3) return null;
+  const understood = understandRequest({ rawInput: text });
+  const verdict = requestPublishDisposition({
+    requestScope: understood.requestScope.value,
+    scopeConfidence: understood.requestScope.confidence,
+    scopeEvidence: understood.requestScope.evidence,
+    categoryEvidence: understood.category.evidence,
+    categoryDecision: understood.category,
+    publishedCategoryId: null,
+    categoryChosenByUser: false,
+  });
+  if (verdict.decision !== "PUBLISH") return null;
+  return PUBLISH_MISSING_CATEGORY_COPY;
 }
