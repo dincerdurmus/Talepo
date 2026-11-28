@@ -82,6 +82,11 @@ export const FEATURE_META: Record<
     "Talepo Insights",
     "Anonim piyasa verisi — yetersiz veride insufficientData.",
   ),
+  pre_offer_questions: base(
+    "Kabulden önce soru-cevap",
+    "Teklif kabul edilmeden önce alıcıyla sınırlı sayıda soru-cevap. Telefon, e-posta ve platform dışı iletişim paylaşılamaz.",
+    "/panel/mesajlar",
+  ),
   team_management: base("Ekip yönetimi", "Davet, rol ve üye yönetimi.", "/panel/ekip"),
   hidden_inventory: base(
     "Gizli envanter",

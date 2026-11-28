@@ -17,6 +17,10 @@ import {
   getUserTrustSummary,
 } from "@/server/offer/trust-summary";
 import { getDealOutcomeForConversation } from "@/server/price-intelligence/deal-outcome";
+import {
+  isPreAcceptOfferStatus,
+  supplierHasPreOfferQuestions,
+} from "@/server/message/pre-accept-questions";
 
 export default async function ConversationDetailPage({
   params,
@@ -90,6 +94,14 @@ export default async function ConversationDetailPage({
    */
   const offerStatus = participant.conversation.offer.status;
   const offerAccepted = offerStatus === "ACCEPTED";
+  /* Kabulden önce soru-cevap: bekleyen teklif + teklifi veren taraf Profesyonel. */
+  const preAcceptQuestions =
+    !offerAccepted &&
+    isPreAcceptOfferStatus(offerStatus) &&
+    (await supplierHasPreOfferQuestions({
+      companyId: participant.conversation.offer.companyId,
+      submittedById: participant.conversation.offer.submittedById,
+    }));
   const { conversation } = participant;
   const request = conversation.offer.request;
   const isBuyer = request.createdById === user.id;
@@ -198,6 +210,7 @@ export default async function ConversationDetailPage({
       coverImageUrl={request.coverImageUrl}
       categorySlug={request.category?.slug ?? null}
       offerAccepted={offerAccepted}
+      preAcceptQuestions={preAcceptQuestions}
       isSupplier={isSupplier}
       providerTrust={providerTrust}
       processSteps={processSteps}

@@ -10,6 +10,7 @@ import { MessageCircle } from "lucide-react";
 import { IncomingOfferGallery } from "@/components/panel/IncomingOfferGallery";
 import { NegotiationHistory } from "@/components/panel/NegotiationHistory";
 import { OfferActions } from "@/components/panel/OfferActions";
+import { OfferQuestionButton } from "@/components/panel/OfferQuestionButton";
 import { OfferMessageBlock } from "@/components/panel/OfferMessageBlock";
 import { OfferArchiveActions } from "@/components/panel/OfferArchiveActions";
 import { OfferNegotiationPanel } from "@/components/panel/OfferNegotiationPanel";
@@ -309,6 +310,7 @@ export function OutgoingOfferCard({
                 : undefined
             }
           />
+          <OfferQuestionButton offerId={offer.id} />
         </div>
       ) : null}
 

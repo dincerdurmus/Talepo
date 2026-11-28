@@ -42,9 +42,13 @@ console.log("\n=== MESSAGE LIFECYCLE V1 ===\n");
 
 {
   const access = read("src/server/message/conversation-access.ts");
+  /* 2026-11-28: kapı aynı soruyu soruyor (teklif kabul edildi mi), yalnız
+     kabulden önce soru-cevap istisnası için ayrı bir dala alındı. Korunan
+     söz değişmedi: anlaşmanın tamamlanması gönderimi kapatmaz. */
   check(
     "send gate only blocks non-ACCEPTED offer",
-    access.includes('status !== "ACCEPTED"') &&
+    access.includes('const offerAccepted = status === "ACCEPTED"') &&
+      access.includes("if (!offerAccepted)") &&
       !access.includes("dealOutcome") &&
       !access.includes("dealCompleted"),
   );

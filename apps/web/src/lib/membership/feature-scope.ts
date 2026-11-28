@@ -27,6 +27,7 @@ export const PERSONAL_CAPABLE_FEATURES: readonly FeatureKey[] = [
   "advanced_filters",
   "basic_market_insights",
   "advanced_ai_pricing",
+  "pre_offer_questions",
   "hot_opportunities",
   "urgent_request_priority",
   "high_budget_opportunities",

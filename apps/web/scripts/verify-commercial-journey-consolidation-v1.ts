@@ -107,18 +107,35 @@ console.log("\n=== LEGACY CHAT PAZARLIK REMOVED FROM JOURNEY ===\n");
 
 console.log("\n=== CONVERSATION ONLY AFTER ACCEPT ===\n");
 {
+  /**
+   * 2026-11-28 — KABULDEN ÖNCE SORU-CEVAP (kurucu talimatı). "Mesajlaşma yalnız
+   * kabulden sonra" sözleşmesi duruyor; tek ve dar bir istisna eklendi:
+   * bekleyen teklifte, teklifi veren taraf Profesyonel ise sınırlı bir
+   * soru-cevap kanalı. Bu kontroller o yüzden bilerek yeniden yazıldı ve
+   * istisnanın SINIRLARINI da mühürler: iletişim bilgisi yok, taraf başına
+   * mesaj sınırı var, görsel yok. Serbest sohbet geri gelirse kırmızı verir.
+   */
   check(
-    "sendable conversation requires ACCEPTED",
-    access.includes('status !== "ACCEPTED"') &&
+    "sendable conversation requires ACCEPTED or the bounded pre-accept question channel",
+    access.includes('const offerAccepted = status === "ACCEPTED"') &&
+      access.includes("isPreAcceptOfferStatus(status)") &&
+      access.includes("supplierHasPreOfferQuestions") &&
       access.includes("Mesajlaşma yalnızca teklif kabul edildikten sonra açılır"),
+  );
+  check(
+    "pre-accept channel blocks contact info and caps messages per side",
+    sendMessage.includes("if (!access.offerAccepted)") &&
+      sendMessage.includes("describeContactInfo(trimmed).length > 0") &&
+      sendMessage.includes("alreadySent >= PRE_ACCEPT_MESSAGE_CAP_PER_SIDE"),
   );
   check(
     "sendMessage uses getSendableConversation",
     sendMessage.includes("getSendableConversation"),
   );
   check(
-    "conversation detail send only when accepted",
-    mesajDetail.includes("canSend={offerAccepted}"),
+    "conversation detail send only when accepted or pre-accept questions are open",
+    mesajDetail.includes("canSend={offerAccepted || preAcceptQuestions}") &&
+      mesajDetail.includes("canSendImages={offerAccepted && isSupplier}"),
   );
   check(
     "historical conversations stay readable",

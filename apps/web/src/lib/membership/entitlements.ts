@@ -33,6 +33,12 @@ export const FEATURE_KEYS = [
   "professional_analytics",
   "talepo_radar",
   "talepo_insights",
+  /**
+   * Kabulden önce soru-cevap (2026-11-28). Mesajlaşma yalnız kabulden sonra
+   * açılır; bu hak, Profesyonel tedarikçinin teklifinde alıcıyla sınırlı ve
+   * iletişim bilgisi süzgeçli bir soru-cevap kanalı açar.
+   */
+  "pre_offer_questions",
 
   // Corporate — automation + team + inventory + data
   "team_management",
@@ -91,6 +97,7 @@ const PROFESSIONAL_KEYS: readonly FeatureKey[] = [
   "professional_analytics",
   "talepo_radar",
   "talepo_insights",
+  "pre_offer_questions",
 ];
 
 const CORPORATE_KEYS: readonly FeatureKey[] = [

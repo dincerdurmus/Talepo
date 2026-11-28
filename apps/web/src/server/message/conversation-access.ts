@@ -3,6 +3,10 @@ import { getCompanyWorkspace } from "@/lib/panel/company-workspace";
 import { prisma } from "@/lib/prisma";
 
 import { MessageValidationError } from "./errors";
+import {
+  isPreAcceptOfferStatus,
+  supplierHasPreOfferQuestions,
+} from "./pre-accept-questions";
 
 export async function getSendableConversation(userId: string, conversationId: string) {
   await assertSelectedCompanyWriteAccess(userId);
@@ -54,10 +58,23 @@ export async function getSendableConversation(userId: string, conversationId: st
 
   // Messaging is only for agreed deals. Historical pre-accept chats remain
   // readable via the conversation page, but new sends are blocked.
-  if (status !== "ACCEPTED") {
-    throw new MessageValidationError(
-      "Mesajlaşma yalnızca teklif kabul edildikten sonra açılır. Fiyat için karşı teklif kullanın.",
-    );
+  //
+  // 2026-11-28: tek istisna kabulden önce soru-cevaptır. Bekleyen teklifte ve
+  // yalnız teklifi veren taraf Profesyonel ise dar bir kanal açılır; sınırları
+  // (adet, iletişim bilgisi, görsel) gönderen servisler uygular.
+  const offerAccepted = status === "ACCEPTED";
+  if (!offerAccepted) {
+    const preAccept =
+      isPreAcceptOfferStatus(status) &&
+      (await supplierHasPreOfferQuestions({
+        companyId: offer.companyId,
+        submittedById: offer.submittedById,
+      }));
+    if (!preAccept) {
+      throw new MessageValidationError(
+        "Mesajlaşma yalnızca teklif kabul edildikten sonra açılır. Fiyat için karşı teklif kullanın.",
+      );
+    }
   }
 
   const isSupplier =
@@ -70,7 +87,7 @@ export async function getSendableConversation(userId: string, conversationId: st
     senderCompanyId: isSupplier ? (workspace?.companyId ?? offer.companyId) : null,
     isSupplier,
     request: offer.request,
-    offerAccepted: true,
+    offerAccepted,
     canNegotiate: false,
   };
 }

@@ -28,6 +28,8 @@ type ConversationShellProps = {
   coverImageUrl?: string | null;
   categorySlug?: string | null;
   offerAccepted: boolean;
+  /** Kabulden önce soru-cevap açık mı (bekleyen teklif + Profesyonel tedarikçi). */
+  preAcceptQuestions?: boolean;
   isSupplier: boolean;
   providerTrust: TrustSummary | null;
   messages: MessageRow[];
@@ -65,6 +67,7 @@ export function ConversationShell({
   coverImageUrl,
   categorySlug,
   offerAccepted,
+  preAcceptQuestions = false,
   isSupplier,
   providerTrust,
   messages,
@@ -139,7 +142,7 @@ export function ConversationShell({
             Mesajlar
           </Link>
           <p className="talepo-conversation-header-status">
-            {offerAccepted ? "Yazışma açık" : "Salt okunur"}
+            {offerAccepted ? "Yazışma açık" : preAcceptQuestions ? "Soru-cevap açık" : "Salt okunur"}
           </p>
           <div className="talepo-conversation-header-identity">
             <span className="talepo-conversation-header-mark" aria-hidden>
@@ -182,7 +185,14 @@ export function ConversationShell({
         </details>
       ) : null}
 
-      {!offerAccepted ? (
+      {!offerAccepted && preAcceptQuestions ? (
+        <p className="talepo-activity-alert mt-3" role="status" data-testid="pre-accept-questions-notice">
+          Teklif henüz kabul edilmedi. Burada yalnız soru-cevap yapılabilir:
+          taraf başına en fazla 5 mesaj. Telefon, e-posta ve platform dışı
+          iletişim bilgisi paylaşılamaz; fiyat için karşı teklif kullanın.
+        </p>
+      ) : null}
+      {!offerAccepted && !preAcceptQuestions ? (
         <p className="talepo-activity-alert mt-3" role="status">
           Bu yazışma salt okunur. Fiyat pazarlığı karşı teklif turlarıyla
           yapılır; yeni mesaj ancak anlaşmadan sonra gönderilebilir.
@@ -207,7 +217,7 @@ export function ConversationShell({
 
             <MessageComposer
               conversationId={conversationId}
-              canSend={offerAccepted}
+              canSend={offerAccepted || preAcceptQuestions}
               canSendImages={offerAccepted && isSupplier}
             />
           </section>

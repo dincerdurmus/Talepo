@@ -617,7 +617,7 @@ export async function updateOffer(
   return updated;
 }
 
-async function ensureOfferConversation(
+export async function ensureOfferConversation(
   tx: Tx,
   input: {
     offerId: string;

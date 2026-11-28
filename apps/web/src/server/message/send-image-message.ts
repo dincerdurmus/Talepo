@@ -29,6 +29,11 @@ export async function sendImageMessages(
   }
 
   const access = await getSendableConversation(userId, conversationId);
+  if (!access.offerAccepted) {
+    throw new MessageValidationError(
+      "Görsel yalnız teklif kabul edildikten sonra gönderilebilir.",
+    );
+  }
 
   if (!access.offerAccepted) {
     throw new MessageValidationError(
