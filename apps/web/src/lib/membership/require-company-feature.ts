@@ -36,7 +36,7 @@ export async function requireCompanyFeature(
   if (entitlements.subject.type !== "company") {
     throw new EntitlementError(
       "PLAN_REQUIRED",
-      "Bu özellik firma çalışma alanında kullanılabilir.",
+      "Bu özellik firma çalışma alanında kullanılabilir. Firma profiliniz yoksa Panel > Firma bölümünden oluşturun; varsa üst menüden firma çalışma alanına geçin.",
       403,
     );
   }

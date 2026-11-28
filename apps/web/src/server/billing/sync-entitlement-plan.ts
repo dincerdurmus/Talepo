@@ -2,6 +2,10 @@ import type { PlanTierId } from "@/lib/membership/plans";
 import { prisma } from "@/lib/prisma";
 
 import type { BillingSubjectRef } from "@/lib/billing/types";
+import {
+  onCompanyPlanActivated,
+  onProfessionalActivated,
+} from "@/server/membership/professional-activated";
 
 /**
  * Billing → membership sync.
@@ -20,6 +24,7 @@ export async function syncSubjectPlanFromBilling(input: {
         planExpiresAt: input.planExpiresAt,
       },
     });
+    void onCompanyPlanActivated({ companyId: input.subject.id, planTier: input.planTier });
     return;
   }
 
@@ -30,6 +35,9 @@ export async function syncSubjectPlanFromBilling(input: {
       planExpiresAt: input.planExpiresAt,
     },
   });
+  /* Gerçek ödeme yolunda da aynı kanca: firma yoksa yönlendir, varsa açık
+     talepleri geri getir (2026-11-28). */
+  void onProfessionalActivated({ userId: input.subject.id, planTier: input.planTier });
 }
 
 export async function grantBonusCredits(input: {

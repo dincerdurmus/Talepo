@@ -26,6 +26,10 @@ import { prisma } from "@/lib/prisma";
 import { AuthenticationError, requireUser } from "@/server/auth/require-user";
 import { assertCanMutateBilling } from "@/server/billing/assert-billing-permission";
 import type { BillingSubjectRef } from "@/lib/billing/types";
+import {
+  onCompanyPlanActivated,
+  onProfessionalActivated,
+} from "@/server/membership/professional-activated";
 
 function billingSubjectFromEntitlements(
   ctx: EntitlementContext,
@@ -216,6 +220,7 @@ export async function POST(request: Request) {
             planExpiresAt: tier === "STANDARD" ? null : expiresAt,
           },
         });
+        void onCompanyPlanActivated({ companyId: ctx.subject.id, planTier: tier });
       } else {
         await prisma.user.update({
           where: { id: user.id },
@@ -224,6 +229,7 @@ export async function POST(request: Request) {
             planExpiresAt: tier === "STANDARD" ? null : expiresAt,
           },
         });
+        void onProfessionalActivated({ userId: user.id, planTier: tier });
       }
 
       return NextResponse.json({
