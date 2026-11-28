@@ -200,7 +200,7 @@ if (process.argv.includes("--write-baseline")) {
       {
         _not:
           "Olculen mevcut durum; onaylanmis hedef degildir. Yalniz degisimi yakalar. Sinir olcumden sonra yerlestirildi.",
-        _olcum: "2026-11-27, integration/talepo-dev + bu dilimin degisiklikleri",
+        _olcum: "2026-11-27 ilk olcum; 2026-11-28 yeniden sayim: yasakli urun ve ilan bicimi kapisi 15 satiri BLOCK_LEAK -> BLOCK_OK yapti (iki yarinin BLOCK satirlari kapi tasariminda goruldu, bu satirlar icin tutulan yari artik bagimsiz degildir)",
         rows: sorted,
       },
       null,

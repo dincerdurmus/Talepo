@@ -9,6 +9,7 @@ import {
   withinOneEdit,
   readPharmacyScope,
 } from "./pharmacy-scope-gate";
+import { readProhibitedScope, readSupplyListingForm } from "./prohibited-scope";
 import { lastikWheelOrServiceSignal } from "./category-gate";
 import {
   getRequestDecisionProvider,
@@ -2984,6 +2985,19 @@ export function understandRequest(
    */
   const scopeHay = foldTr(normalizedInput);
   /**
+   * YASAKLI ÜRÜN VE İLAN BİÇİMİ (2026-11-28). İki okuyucu da aynı katlanmış
+   * metni okur ve aşağıdaki TEK kapsam kararına girer. Yasaklı ürün en başta
+   * okunur: "kaçak sigara satıyorum" hem arz hem yasaklıdır ve kullanıcıya
+   * söylenmesi gereken yasak olduğudur. İlan biçimi, niyet motoru SELL
+   * demediğinde ("kiralık dairem var", "elimde 200 koli kağıt var") arzı
+   * yakalar; niyeti DEĞİŞTİRMEZ, yalnız kapsamı kapatır.
+   */
+  const prohibitedReading = readProhibitedScope(scopeHay);
+  const isProhibitedRequest = prohibitedReading.kind === "PROHIBITED";
+  const supplyListingReading = readSupplyListingForm(scopeHay);
+  const isSupplyListingForm =
+    !isUnsupportedSupply && supplyListingReading.kind === "LISTING";
+  /**
    * SORU SÖZCÜĞÜ İLE KİP BİRLİKTE ARANIR, SIRA ARANMAZ (2026-09-25).
    *
    * Eski kalıp soru sözcüğünün kipten ÖNCE gelmesini şart koşuyordu. Sıra bir
@@ -3117,7 +3131,9 @@ export function understandRequest(
     isRemovedMedicalTestingRequest(scopeHay);
 
   const requestScope: UnderstandingDecision<RequestScope> = {
-    value: isUnsupportedSupply
+    value: isProhibitedRequest
+      ? "UNSUPPORTED_PROHIBITED"
+      : isUnsupportedSupply || isSupplyListingForm
       ? "UNSUPPORTED_SUPPLY"
       : isMedicalAdviceQuestion
         ? "UNSUPPORTED_MEDICAL_ADVICE"
@@ -3128,7 +3144,11 @@ export function understandRequest(
             : isRemovedMedicalTestingScope
               ? "UNSUPPORTED_REMOVED_SCOPE"
               : "DEMAND",
-    confidence: isUnsupportedSupply
+    confidence: isProhibitedRequest
+      ? 0.95
+      : isSupplyListingForm
+      ? 0.9
+      : isUnsupportedSupply
       ? reconciled.intent.confidence
       : isMedicalAdviceQuestion
         ? 0.85
@@ -3142,7 +3162,11 @@ export function understandRequest(
               ? 0.95
               : 0.9,
     status: "CONFIDENT",
-    evidence: isUnsupportedSupply
+    evidence: isProhibitedRequest
+      ? ["prohibited-goods", ...prohibitedReading.evidence]
+      : isSupplyListingForm && supplyListingReading.kind === "LISTING"
+      ? ["supply-side-disposal", "listing-form", ...supplyListingReading.evidence]
+      : isUnsupportedSupply
       ? [
           "supply-side-disposal",
           `intent=${String(reconciled.intent.value)}`,

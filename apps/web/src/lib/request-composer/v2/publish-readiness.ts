@@ -94,6 +94,14 @@ export const OUT_OF_SCOPE_REMOVED_NOTICE =
  * eklendiği gün BU DOSYA DERLENMEZ ve metni yazmak zorunda kalırsınız.
  * Kapsam listesini elle sayan bir dal kalmaz.
  */
+/**
+ * YASAKLI ÜRÜN (2026-11-28). Neyin yasak olduğunu tek tek saymaz; kapının
+ * hangi sözcüğe takıldığını da söylemez. Meşru bir talep yanlışlıkla
+ * takıldıysa kullanıcıya ne yapacağını söyler.
+ */
+export const OUT_OF_SCOPE_PROHIBITED_NOTICE =
+  "Bu talep Talepo'da yayınlanamaz. Yasa dışı, ruhsata tabi ya da sahte ürün ve belgeler için talep oluşturulamaz. Talebiniz bunlardan biri değilse ne aradığınızı daha açık yazarak yeniden deneyin.";
+
 const OUT_OF_SCOPE_NOTICES: Record<
   Exclude<RequestScope, "DEMAND">,
   string
@@ -102,6 +110,7 @@ const OUT_OF_SCOPE_NOTICES: Record<
   UNSUPPORTED_MEDICAL_ADVICE: OUT_OF_SCOPE_MEDICAL_ADVICE_NOTICE,
   UNSUPPORTED_PHARMACY: OUT_OF_SCOPE_PHARMACY_NOTICE,
   UNSUPPORTED_REMOVED_SCOPE: OUT_OF_SCOPE_REMOVED_NOTICE,
+  UNSUPPORTED_PROHIBITED: OUT_OF_SCOPE_PROHIBITED_NOTICE,
   NEEDS_SCOPE_CLARIFICATION: SCOPE_CLARIFICATION_PHARMACY_NOTICE,
 };
 

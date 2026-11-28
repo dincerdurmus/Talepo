@@ -126,6 +126,12 @@ export type RequestScope =
   | "UNSUPPORTED_MEDICAL_ADVICE"
   | "UNSUPPORTED_PHARMACY"
   | "UNSUPPORTED_REMOVED_SCOPE"
+  /**
+   * UNSUPPORTED_PROHIBITED — kurucu talimatı 2026-11-28. Yasa dışı, ruhsata
+   * tabi ya da sahte ürün ve belge talepleri (uyuşturucu, ruhsatsız silah,
+   * sahte kimlik, kaçak mal, çalıntı mal). Okuyucu: prohibited-scope.ts.
+   */
+  | "UNSUPPORTED_PROHIBITED"
   | "NEEDS_SCOPE_CLARIFICATION";
 
 /**
@@ -141,6 +147,7 @@ export function isUnsupportedRequestScope(
     scope === "UNSUPPORTED_MEDICAL_ADVICE" ||
     scope === "UNSUPPORTED_PHARMACY" ||
     scope === "UNSUPPORTED_REMOVED_SCOPE" ||
+    scope === "UNSUPPORTED_PROHIBITED" ||
     // Karar verilememiş kapsam da kapıyı kapatır. "Emin değilsek geçir"
     // düzeltilen kusurun kendisiydi; fail-closed tek güvenli varsayılandır.
     scope === "NEEDS_SCOPE_CLARIFICATION"
