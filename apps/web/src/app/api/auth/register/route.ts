@@ -9,6 +9,7 @@ import {
   RegisterValidationError,
   registerUserWithPassword,
 } from "@/server/auth/register-user";
+import { sendVerificationEmail } from "@/server/auth/email-verification";
 
 function clean(value: unknown, max = 200) {
   if (typeof value !== "string") return "";
@@ -39,6 +40,10 @@ export async function POST(request: Request) {
       confirmPassword:
         typeof body.confirmPassword === "string" ? body.confirmPassword : "",
     });
+
+    /* Doğrulama bağlantısı kayıtla birlikte gider; gönderilemese de kayıt
+       düşmez (sağlayıcı bağlı değilse profil ekranından yeniden istenir). */
+    void sendVerificationEmail(user.id);
 
     return NextResponse.json(
       {

@@ -9,6 +9,7 @@ import {
 
 import { ProfilePasswordForm } from "./ProfilePasswordForm";
 import { SignalSection, signalSurface } from "./ProfileSignal";
+import { VerifyEmailButton } from "./VerifyEmailButton";
 
 export function ProfileSecurityPanel({
   authMethod,
@@ -65,6 +66,7 @@ export function ProfileSecurityPanel({
             tone={hasPhone ? "neutral" : "attention"}
           />
         </ul>
+        {!emailVerified ? <VerifyEmailButton /> : null}
       </SignalSection>
 
       {authMethod.oauthProviders.includes("google") ? (
