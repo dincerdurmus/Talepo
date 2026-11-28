@@ -426,15 +426,15 @@ check("every function that opens a span also has a catch that closes it", () => 
 /* ========================================================================== */
 
 check("an executed scan reports cap, found and a verdict", () => {
-  assert.deepEqual(executedScan("category_scan", 200), {
+  assert.deepEqual(executedScan("category_scan", 5000), {
     scanStatus: "executed",
-    cap: 200,
-    found: 200,
+    cap: 5000,
+    found: 5000,
     capSaturated: true,
   });
   assert.deepEqual(executedScan("category_scan", 0), {
     scanStatus: "executed",
-    cap: 200,
+    cap: 5000,
     found: 0,
     capSaturated: false,
   });
@@ -1017,13 +1017,28 @@ check("zero-match reason is deterministic across all four cases", () => {
 /* 8. BEHAVIOUR UNCHANGED (whitespace-insensitive)                             */
 /* ========================================================================== */
 
+/**
+ * DAVRANIŞ BİLEREK DEĞİŞTİ (2026-11-28, kurucu talimatı). Bu bölüm telemetri
+ * diliminin "karar değişmedi" mührüydü; aşağıdaki üç beklenti o günden beri
+ * ilk kez ve bilerek yeniden sayıldı. Ölçüm: 300 hesaplı popülasyon
+ * simülasyonu (scripts/e2e-a-z/run-population-v1.ts).
+ *   - Kategori taraması 200 → 5000 ve sıralı: 225 firmalı kategoride 25 firma
+ *     talebi almıyordu.
+ *   - Geriye dönük eşleştirme yalnız kategoriyle puanlar (100/80); yalnız
+ *     şehir (50) sebep olmaktan çıktı. Şehir puanı dağıtımda yalnız kurtarma
+ *     dalında durur.
+ *   - Yeni bir okuma: kategorisi kesinleşmemiş talebin "olası" kökü için
+ *     `category.findUnique`. Yeni bir yazma: kategori kesinleşince eski
+ *     "olası" satırın puanını yükselten `requestMatch.updateMany`.
+ * Bundan sonra bu beklentiler yine değişmezlik mührüdür.
+ */
 check("declared caps still match the caps in the source", () => {
-  assert.equal(FANOUT_CAPS.category_scan, 200);
+  assert.equal(FANOUT_CAPS.category_scan, 5000);
   assert.equal(FANOUT_CAPS.city_scan, 300);
   assert.equal(FANOUT_CAPS.city_only_fallback, 40);
   assert.equal(FANOUT_CAPS.backfill_scan, 100);
   assert.equal(FANOUT_CAPS.estimate_city_scan, 400);
-  assert.ok(includesSquashed("take: 200"));
+  assert.ok(includesSquashed("take: 5000"));
   assert.ok(includesSquashed("take: 300"));
   assert.ok(includesSquashed("if (cityOnlyAdded >= 40) break;"));
   assert.ok(includesSquashed("take: 100"));
@@ -1033,9 +1048,9 @@ check("declared caps still match the caps in the source", () => {
 check("scores and ordering are untouched", () => {
   assert.ok(includesSquashed("score: sameCity ? 100 : 80"));
   assert.ok(includesSquashed("score: 50"));
-  assert.ok(includesSquashed("score = 100"));
-  assert.ok(includesSquashed("score = 80"));
-  assert.ok(includesSquashed("let score = 50"));
+  assert.ok(includesSquashed("const score = cityHit ? 100 : 80"));
+  assert.ok(includesSquashed("score: TENTATIVE_MATCH_SCORE"));
+  assert.ok(!includesSquashed("let score = 50"));
   assert.ok(
     includesSquashed("[...scored.values()].sort((a, b) => b.score - a.score)"),
   );
@@ -1091,6 +1106,7 @@ check("the data-access surface is unchanged in shape and count", () => {
     .sort();
   assert.deepEqual(calls, [
     "category.findUnique",
+    "category.findUnique",
     "company.count",
     "company.findFirst",
     "company.findMany",
@@ -1108,6 +1124,7 @@ check("the data-access surface is unchanged in shape and count", () => {
     "request.findMany",
     "requestMatch.createMany",
     "requestMatch.createMany",
+    "requestMatch.updateMany",
   ]);
 });
 

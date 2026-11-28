@@ -78,7 +78,7 @@ export type FanoutEventName =
 
 /** Query caps present in the legacy fanout, keyed by the scan they bound. */
 export const FANOUT_CAPS = {
-  category_scan: 200,
+  category_scan: 5000,
   city_scan: 300,
   city_only_fallback: 40,
   backfill_scan: 100,

@@ -316,9 +316,12 @@ check(
  */
 {
   const distribute = read("src/server/request/distribute-request.ts");
+  /* 2026-11-28: `const now` taramalardan önceye taşındı (ücretli çalışma
+     alanı yüklemi onu kullanıyor); sıfır eşleşme bloğunun sonu artık eşleşme
+     yazımının başladığı satırdır. Korunan sözleşme aynı. */
   const zeroBlock = distribute.slice(
-    distribute.indexOf("logFanoutZeroMatch"),
-    distribute.indexOf("const now = new Date()"),
+    distribute.indexOf("if (matches.length === 0) {"),
+    distribute.indexOf('failureStage = "persist_matches"'),
   );
   check(
     "17 alert delivery also fires on zero company match",

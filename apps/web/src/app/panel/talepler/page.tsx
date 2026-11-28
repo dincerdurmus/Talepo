@@ -282,10 +282,18 @@ export default async function ExploreRequestsPage({
     };
 
     if (companyId) {
+      /**
+       * EŞLEŞME KAYDI KENDİ BAŞINA YETKİDİR (2026-11-28). Dağıtım artık
+       * yalnız kategoriyle (kesin ya da "olası") ve kurtarma durumunda şehirle
+       * eşleşme yazar; yalnız şehir diye düşen gürültü kalktı. Bu yüzden
+       * eşleşme satırı olan talep, kategorisi firmanın listesinde olmasa da
+       * (kategorisi kesinleşmemiş "olası" talep) burada görünür. Eskiden
+       * kategori süzgeci o talepleri listeden düşürürdü.
+       */
       const matches = await prisma.requestMatch.findMany({
         where: {
           companyId,
-          request: matchedRequestWhere,
+          request: { ...baseWhere, ...filterWhere },
         },
         orderBy: [{ score: "desc" }, { createdAt: "desc" }],
         take: 50,

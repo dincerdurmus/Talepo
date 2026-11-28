@@ -1,4 +1,5 @@
 import { COMPANY_STORED_WRITE_ROLES } from "@/lib/membership/company-permissions";
+import { payingWorkspaceWhere } from "@/lib/membership/paying-workspace";
 import { getPlanDefinition } from "@/lib/membership/plans";
 import { prisma } from "@/lib/prisma";
 import { publicRequestWhere } from "./public-visibility";
@@ -7,6 +8,12 @@ import { runAutomaticOpportunityHunter } from "@/server/monetization/opportunity
 import { deliverAlertRuleNotifications } from "@/server/monetization/alert-notifications";
 import { deliverMatchEmails } from "@/server/email/fanout-match-emails";
 import { notifyZeroReach } from "@/server/request/zero-reach-rescue";
+import { nudgeDormantWorkspaces } from "@/server/request/dormant-workspace-nudge";
+import {
+  notifyBuyerTentativeRouting,
+  resolveTentativeRoot,
+  TENTATIVE_MATCH_SCORE,
+} from "@/server/request/tentative-routing";
 import {
   deriveZeroMatchReason,
   executedScan,
@@ -105,6 +112,9 @@ export async function distributeRequestToCompanies(
         city: true,
         createdById: true,
         visibleToSuppliersAt: true,
+        rawInput: true,
+        description: true,
+        discoveryProjection: true,
         category: { select: { id: true, slug: true, name: true } },
       },
     });
@@ -145,8 +155,40 @@ export async function distributeRequestToCompanies(
       });
     }
 
+    const now = new Date();
+
+    /**
+     * OLASI KATEGORİ (2026-11-28). Talep kategori iddia etmiyorsa motorun
+     * kesinleşmemiş kök önerisine bakılır. Öneri varsa dağıtım o kökün
+     * firmalarına "olası" etiketiyle yapılır; talep yine kategorisiz kalır.
+     * Ayrıntı ve gerekçe: tentative-routing.ts.
+     */
+    const tentativeRootSlug = skipCategoryFanout
+      ? resolveTentativeRoot({
+          text: request.rawInput ?? request.description,
+          discoveryProjection: request.discoveryProjection,
+        })
+      : null;
+    const tentativeCategory = tentativeRootSlug
+      ? await prisma.category.findUnique({
+          where: { slug: tentativeRootSlug, isActive: true },
+          select: { id: true, name: true },
+        })
+      : null;
+    const scanCategory = skipCategoryFanout ? tentativeCategory : request.category;
+
     failureStage = "category_scan";
-    const categoryLinked = skipCategoryFanout
+    /**
+     * ÜCRETİ ÖDENEN ÇALIŞMA ALANI + ÜST SINIR (2026-11-28).
+     *
+     * Ölçülen iki kusur (popülasyon simülasyonu):
+     *   1. `take: 200` sırasız ve sessizdi: 225 firmalı kategoride 25 firma,
+     *      en son katılan ücretli firma dahil, talebi almadı.
+     *   2. Üyeliği biten firmalar talep almaya devam ediyordu.
+     * Üst sınır 5000'e çıktı ve sıra artık belirli (en eski firma önce); sınır
+     * dolarsa tarama olayı `capSaturated` taşır, yani sessiz değildir.
+     */
+    const categoryLinked = !scanCategory
       ? []
       : await prisma.company.findMany({
       where: {
@@ -155,7 +197,8 @@ export async function distributeRequestToCompanies(
         id: creatorCompanyIds.length
           ? { notIn: creatorCompanyIds }
           : undefined,
-        categories: { some: { categoryId: request.category.id } },
+        categories: { some: { categoryId: scanCategory.id } },
+        ...payingWorkspaceWhere(now),
       },
       select: {
         id: true,
@@ -163,10 +206,19 @@ export async function distributeRequestToCompanies(
         city: true,
         planTier: true,
       },
-      take: 200,
+      orderBy: { createdAt: "asc" },
+      take: 5000,
     });
 
-    if (!skipCategoryFanout) {
+    if (scanCategory) {
+      void nudgeDormantWorkspaces({
+        categoryId: scanCategory.id,
+        categoryName: scanCategory.name,
+        excludeUserId: request.createdById,
+      });
+    }
+
+    if (scanCategory) {
       logFanoutCategoryScan({
         requestId: request.id,
         found: categoryLinked.length,
@@ -175,8 +227,26 @@ export async function distributeRequestToCompanies(
     }
 
     failureStage = "city_scan";
+    /**
+     * ŞEHİR YALNIZ KURTARMADIR (2026-11-28).
+     *
+     * Ölçülen kusur: her talep, kategorisi ne olursa olsun aynı şehirdeki 40
+     * firmaya da "Size uygun yeni talep" diye gidiyordu. Simülasyonda firmalara
+     * düşen eşleşmelerin yüzde 72'si böyleydi; doğru kategorili bir talep
+     * ortalama 14 ilgili, 30 ilgisiz firmaya gitti.
+     *
+     * Şehir taraması artık yalnız GERÇEK bir kategoride hiç firma yoksa koşar
+     * ve bildirimi bunu açıkça söyler. Kategorisi belirsiz talepte hiç koşmaz:
+     * alanı bilinmeyen bir talebi şehirdeki herkese göstermek ulaşım değil
+     * gürültüdür. Şehrindeki bütün talepleri isteyen firma bunu Radar kuralıyla
+     * kendisi seçer.
+     */
+    const cityRescue =
+      !skipCategoryFanout &&
+      categoryLinked.length === 0 &&
+      Boolean(normalizeCity(request.city));
     const cityLinked =
-      normalizeCity(request.city)
+      cityRescue
         ? await prisma.company.findMany({
             where: {
               status: "ACTIVE",
@@ -188,6 +258,7 @@ export async function distributeRequestToCompanies(
                 ],
               },
               city: { not: null },
+              ...payingWorkspaceWhere(now),
             },
             select: {
               id: true,
@@ -199,7 +270,7 @@ export async function distributeRequestToCompanies(
           })
         : [];
 
-    if (hasCityInput) {
+    if (cityRescue) {
       logFanoutCityScan({
         requestId: request.id,
         found: cityLinked.length,
@@ -219,6 +290,15 @@ export async function distributeRequestToCompanies(
     >();
 
     for (const company of categoryLinked) {
+      if (tentativeCategory) {
+        scored.set(company.id, {
+          companyId: company.id,
+          score: TENTATIVE_MATCH_SCORE,
+          matchReason: `Olası kategori (${tentativeCategory.name})`,
+          planTier: company.planTier,
+        });
+        continue;
+      }
       const sameCity = citiesMatch(request.city, company.city);
       scored.set(company.id, {
         companyId: company.id,
@@ -302,8 +382,6 @@ export async function distributeRequestToCompanies(
       return { matchedCompanyCount: 0, notifiedUserCount: 0 };
     }
 
-    const now = new Date();
-
     failureStage = "persist_matches";
     await prisma.requestMatch.createMany({
       data: matches.map((match) => ({
@@ -315,6 +393,27 @@ export async function distributeRequestToCompanies(
       })),
       skipDuplicates: true,
     });
+
+    /**
+     * KESİNLEŞEN KATEGORİ ESKİ ETİKETİ YÜKSELTİR (2026-11-28). Talep önce
+     * "olası" ya da kurtarma diye dağıtıldıysa ve alıcı sonradan kategoriyi
+     * seçtiyse, `skipDuplicates` eski satırı düşük puanıyla bırakırdı. Kesin
+     * kategori dağıtımında aynı firmanın satırı kesin puanına çıkarılır.
+     */
+    if (!tentativeCategory && categoryLinked.length > 0) {
+      for (const tier of [100, 80] as const) {
+        const tierMatches = matches.filter((match) => match.score === tier);
+        if (tierMatches.length === 0) continue;
+        await prisma.requestMatch.updateMany({
+          where: {
+            requestId: request.id,
+            companyId: { in: tierMatches.map((match) => match.companyId) },
+            score: { lt: tier },
+          },
+          data: { score: tier, matchReason: tierMatches[0].matchReason },
+        });
+      }
+    }
 
     failureStage = "load_members";
     const members = await prisma.companyMember.findMany({
@@ -388,6 +487,38 @@ export async function distributeRequestToCompanies(
         };
       }
 
+      /**
+       * DÜRÜST ETİKET (2026-11-28). "Size uygun" yalnız firmanın kendi
+       * kategorisinden gelen talebe söylenir. Olası kategori ve şehir
+       * kurtarması kendi adıyla gider; firma neden gördüğünü bilir.
+       */
+      const matchScore = scored.get(member.companyId)?.score ?? 0;
+      if (!delayed && tentativeCategory) {
+        return {
+          userId: member.userId,
+          type: "NEW_REQUEST_MATCH" as const,
+          title: "Alanınıza uygun olabilecek yeni talep",
+          message: `“${request.title}” talebinin kategorisi kesinleşmedi; ${tentativeCategory.name} alanında olabilir${
+            request.city ? ` (${request.city})` : ""
+          }. Alanınızdaysa inceleyip teklif verebilirsiniz.`,
+          actionUrl: `/panel/talepler/${request.id}`,
+          requestId: request.id,
+          companyId: member.companyId,
+        };
+      }
+      if (!delayed && matchScore < TENTATIVE_MATCH_SCORE) {
+        return {
+          userId: member.userId,
+          type: "NEW_REQUEST_MATCH" as const,
+          title: "Şehrinizde yeni talep",
+          message: `“${request.title}” talebi (${request.category.name}${
+            request.city ? ` · ${request.city}` : ""
+          }) için bu alanda henüz kayıtlı firma yok. Aynı şehirde olduğunuz için gösteriyoruz; ilgi alanınızdaysa inceleyin.`,
+          actionUrl: `/panel/talepler/${request.id}`,
+          requestId: request.id,
+          companyId: member.companyId,
+        };
+      }
       return {
         userId: member.userId,
         type: "NEW_REQUEST_MATCH" as const,
@@ -433,6 +564,16 @@ export async function distributeRequestToCompanies(
       notificationCount: notifications.length,
       reminderCopy: Boolean(options.reminderCopy),
     });
+
+    if (tentativeCategory) {
+      void notifyBuyerTentativeRouting({
+        requestId: request.id,
+        buyerUserId: request.createdById,
+        requestTitle: request.title,
+        categoryName: tentativeCategory.name,
+        reachedCompanyCount: matches.length,
+      });
+    }
 
     // V2: background opportunity hunter (alert rules, inventory, profile).
     // Non-blocking — queue-ready service boundary.
@@ -541,6 +682,7 @@ export async function backfillMatchesForCompany(
         id: companyId,
         deletedAt: null,
         status: { in: [...BACKFILL_ELIGIBLE_COMPANY_STATUSES] },
+        ...payingWorkspaceWhere(new Date()),
       },
       select: {
         id: true,
@@ -567,7 +709,10 @@ export async function backfillMatchesForCompany(
     const location = safeResolveLocation(company.city);
 
     const categoryIds = company.categories.map((row) => row.categoryId);
-    if (categoryIds.length === 0 && !normalizeCity(company.city)) {
+    /* 2026-11-28: geriye dönük eşleştirme de yalnız kategoriyle çalışır; şehir
+       tek başına eşleşme sebebi değildir. Sebep adı kapalı listede olduğu için
+       korunur, "kategorisi yok" durumunu da kapsar. */
+    if (categoryIds.length === 0) {
       logBackfillCompleted({
         companyId,
         outcome: "skipped",
@@ -609,14 +754,7 @@ export async function backfillMatchesForCompany(
         ...(memberUserIds.length
           ? { createdById: { notIn: memberUserIds } }
           : {}),
-        OR: [
-          ...(categoryIds.length
-            ? [{ categoryId: { in: categoryIds } }]
-            : []),
-          ...(normalizeCity(company.city)
-            ? [{ city: { not: null } }]
-            : []),
-        ],
+        categoryId: { in: categoryIds },
       },
       select: {
         id: true,
@@ -639,23 +777,12 @@ export async function backfillMatchesForCompany(
     }[] = [];
 
     for (const request of candidates) {
-      const categoryHit = categoryIds.includes(request.categoryId);
+      if (!categoryIds.includes(request.categoryId)) continue;
       const cityHit = citiesMatch(request.city, company.city);
-
-      if (!categoryHit && !cityHit) continue;
-
-      let score = 50;
-      let matchReason = company.city
-        ? `Şehir (${company.city})`
-        : "Şehir eşleşmesi";
-
-      if (categoryHit && cityHit) {
-        score = 100;
-        matchReason = `Kategori (${request.category.name}) + şehir`;
-      } else if (categoryHit) {
-        score = 80;
-        matchReason = `Kategori (${request.category.name})`;
-      }
+      const score = cityHit ? 100 : 80;
+      const matchReason = cityHit
+        ? `Kategori (${request.category.name}) + şehir`
+        : `Kategori (${request.category.name})`;
 
       rows.push({
         requestId: request.id,
@@ -820,18 +947,21 @@ export async function countMatchingCompanies(input: {
     categoryResolved = true;
 
     failureStage = "count_category";
+    const now = new Date();
     const byCategory = await prisma.company.count({
       where: {
         status: "ACTIVE",
         deletedAt: null,
         id: excludeCompanyIds.length ? { notIn: excludeCompanyIds } : undefined,
         categories: { some: { categoryId: category.id } },
+        ...payingWorkspaceWhere(now),
       },
     });
 
     let byCity = 0;
     const city = normalizeCity(input.city);
-    if (city) {
+    /* Şehir yalnız kurtarmadır: kategoride firma varsa şehir sayılmaz. */
+    if (city && byCategory === 0) {
       failureStage = "scan_city";
       const cityCandidates = await prisma.company.findMany({
         where: {
@@ -840,6 +970,7 @@ export async function countMatchingCompanies(input: {
           city: { not: null },
           id: excludeCompanyIds.length ? { notIn: excludeCompanyIds } : undefined,
           categories: { none: { categoryId: category.id } },
+          ...payingWorkspaceWhere(now),
         },
         select: { city: true },
         take: 400,
