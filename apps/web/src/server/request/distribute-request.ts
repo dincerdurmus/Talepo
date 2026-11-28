@@ -605,7 +605,7 @@ export async function backfillMatchesForCompany(
         deletedAt: null,
         status: { in: ["PUBLISHED", "RECEIVING_OFFERS"] },
         ...publicRequestWhere(),
-        requestMatches: { none: { companyId } },
+        matches: { none: { companyId } },
         ...(memberUserIds.length
           ? { createdById: { notIn: memberUserIds } }
           : {}),

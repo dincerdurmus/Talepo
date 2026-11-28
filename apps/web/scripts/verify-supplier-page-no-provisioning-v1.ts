@@ -11,7 +11,7 @@
  * seçiyordu. `skipDuplicates` zaten yazılmış eşleşmeleri atlıyor ama sorgu
  * HER TURDA aynı 100 talebi seçtiği için 101. talebe hiç sıra gelmiyordu.
  * Çözüm kalıcı bir cursor DEĞİL, FAIL-CLOSED bir yüklem: yalnız o şirket için
- * eşleşmesi OLMAYAN talepler aday olur (`requestMatches: { none: { companyId } }`).
+ * eşleşmesi OLMAYAN talepler aday olur (`matches: { none: { companyId } }`).
  * Böylece her tur kalan gerçekten azalır ve migration gerekmez —
  * `@@unique([requestId, companyId])` zaten şemada vardır.
  *
@@ -440,6 +440,26 @@ async function measureCategoryProvisioning(): Promise<void> {
 
 type MatchRow = { requestId: string; companyId: string };
 
+/**
+ * İLİŞKİ ADI ŞEMADAN OKUNUR, ELLE YAZILMAZ (2026-11-28).
+ *
+ * Ölçülen kusur: backfill sorgusu `requestMatches: { none: ... }` yazıyordu,
+ * şemada `Request` modelindeki ilişkinin adı ise `matches`. Bu sahte istemci de
+ * aynı yanlış adı okuduğu için doğrulayıcı yeşildi; gerçek veritabanında sorgu
+ * her firmada `PrismaClientValidationError` ile düşüyordu (popülasyon
+ * simülasyonu: 133 firmadan 133'ü, sıfır geriye dönük eşleşme).
+ *
+ * Sahte istemci artık adı `schema.prisma`'dan alır. Üretim kodu şemada
+ * olmayan bir ad yazarsa yüklem uygulanmaz ve P5 kırmızıya döner.
+ */
+const REQUEST_MATCH_RELATION = (() => {
+  const schema = readFileSync(join(ROOT, "prisma", "schema.prisma"), "utf8");
+  const model = /^model Request \{([\s\S]*?)^\}/m.exec(schema)?.[1] ?? "";
+  const name = /^\s*(\w+)\s+RequestMatch\[\]/m.exec(model)?.[1];
+  if (!name) throw new Error("schema.prisma: Request modelinde RequestMatch[] ilişkisi bulunamadı.");
+  return name;
+})();
+
 function backfillDb(options: {
   companies: { id: string; city: string | null; categoryId: string }[];
   requests: { id: string; city: string | null; categoryId: string }[];
@@ -474,7 +494,7 @@ function backfillDb(options: {
       }) => {
         /* FAIL-CLOSED YÜKLEM: yalnız eşleşmesi OLMAYAN talepler aday. */
         const none = (
-          args.where?.["requestMatches"] as
+          args.where?.[REQUEST_MATCH_RELATION] as
             | { none?: { companyId?: string } }
             | undefined
         )?.none;

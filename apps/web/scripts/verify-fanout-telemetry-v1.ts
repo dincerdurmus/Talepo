@@ -1079,7 +1079,7 @@ check("RequestMatch and Notification writes are unchanged", () => {
  *      kaçarsa backfill gerçek veritabanı olmadan ölçülemez hale gelir.
  *
  * `requestMatch.findMany` LİSTEDE YOKTUR ve bu bilinçlidir: KB-22 Dilim 2
- * sınırsız `id: { notIn: matchedIds }` listesini `requestMatches: { none: ... }`
+ * sınırsız `id: { notIn: matchedIds }` listesini `matches: { none: ... }`
  * ilişki yüklemiyle değiştirdi. `company.findMany` bir artmıştır; yeni sorgu
  * `backfillMatchesForAllCompanies` turunun şirket taramasıdır.
  */
