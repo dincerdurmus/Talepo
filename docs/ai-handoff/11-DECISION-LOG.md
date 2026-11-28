@@ -1397,3 +1397,38 @@ söyleyiş ekler (D-0026 ölçümü, 2026-09-19).
 **Değişirse risk.** Maira kendi karar beynini kurarsa aynı talep iki ayrı
 otoriteden iki farklı anlayış alır; tek beyin sözleşmesi (Single Brain) ve
 ödenen Pro filtre kalitesi sessizce bölünür.
+
+## D-2026-11-28 — Popülasyon simülasyonu sonrası dağıtım, kapsam ve hesap kararları (kurucu talimatı)
+
+**Bağlam.** 300 sahte hesaplı uçtan uca simülasyon (`apps/web/scripts/e2e-a-z/run-population-v1.ts`,
+yalnız geçici yerel veritabanında koşar) ücretli tarafta ölçülebilir boşluklar gösterdi. Kurucu
+ödeme dışındaki hepsinin düzeltilmesini istedi. Aşağıdaki kurallar o talimatın kod karşılığıdır;
+her biri simülasyonda ve kendi doğrulayıcısında ölçüldü.
+
+| Konu | Önceki davranış (ölçüm) | Yeni kural | Kod |
+|--|--|--|--|
+| Geriye dönük eşleştirme | Sorgu şemada olmayan ilişki adını kullanıyordu; 133 firmadan 133'ünde düşüyordu, yeni firmaya eski talep hiç yazılmıyordu | İlişki adı `matches`; doğrulayıcının sahte istemcisi adı şemadan okur | `distribute-request.ts`, `verify-supplier-page-no-provisioning-v1` |
+| Kategori taraması üst sınırı | `take: 200`, sırasız; 225 firmalı kategoride 25 firma talebi almadı | 5000, en eski firma önce; sınır dolarsa tarama olayı `capSaturated` taşır | `distribute-request.ts`, `fanout-telemetry.ts` |
+| Şehir eşleşmesi | Her talep aynı şehirdeki 40 firmaya "Size uygun" diye gidiyordu; eşleşmelerin %72'si böyleydi | Şehir yalnız kurtarmadır: gerçek kategoride hiç firma yoksa koşar ve bildirimi bunu söyler. Kategorisiz talepte hiç koşmaz. Şehrindeki her talebi isteyen firma Radar kuralı kurar | `distribute-request.ts` |
+| Üyeliği biten firma | Talep almaya devam ediyordu | Dağıtım yalnız ücreti ödenen çalışma alanına yazar; sahibine yedi günde bir sebebi söylenir; yenilemede açık talepler geri gelir | `paying-workspace.ts`, `dormant-workspace-nudge.ts`, `professional-activated.ts` |
+| Emin olunmayan kök | 2026-11-27 kuralı inceleme kuyruğuna alıyordu; taleplerin %11'i elle onay bekledi, bekleyen kök taleplerin hepsinde öneri doğruydu | Talep kategori iddia etmeden yayınlanır; motorun önerisi yalnız "olası" etiketiyle o kökün firmalarına gösterilir (puan 70). Kurucu kararı aynı: emin değilse emin gibi davranmasın | `request-schema.ts`, `tentative-routing.ts` |
+| Yasaklı ürün ve ilan biçimi | Yayınlanmaması gereken 30 taze cümlenin 15'i yayına çıkıyordu | `UNSUPPORTED_PROHIBITED` kapsamı ve ilan biçimi okuyucusu; 443 meşru taze cümlede 0 yanlış engelleme | `prohibited-scope.ts`, `verify-prohibited-scope-v1` |
+| Profesyonel alıp firma açmayan | Hiçbir talep düşmüyor, sebebi söylenmiyordu | Plan başlarken firma kurulumuna yönlendirilir; firma gerektiren özelliklerin uyarısı ne yapılacağını söyler | `professional-activated.ts`, `require-company-feature.ts` |
+| E-posta doğrulama | Yol yoktu | İmzalı bağlantıyla doğrulama (tablo yok). Zorunluluk `REQUIRE_VERIFIED_EMAIL=true` ile açılır; varsayılan kapalı | `email-verification.ts`, `assert-user-can-act.ts` |
+| Kabulden önce soru-cevap | Konuşma yalnız kabulden sonra açılıyordu | Profesyonel tedarikçinin bekleyen teklifinde dar bir kanal: taraf başına 5 mesaj, iletişim bilgisi ve görsel yok (`pre_offer_questions`). Serbest sohbet açılmadı | `pre-accept-questions.ts`, `conversation-access.ts`, `send-message.ts` |
+
+**Bilerek yapılmayanlar.**
+- **Kurumsal paket açılmadı.** Karar D (2026-08-23) Premium ve Kurumsal'ı üründen kaldırdı ve "yeni
+  hiçbir yerde yeniden kullanılmazlar" diyor. Kapalı duran haklar (`lead_distribution`,
+  `automatic_opportunity_hunter`, `corporate_intelligence`, `inventory_import`, `erp_integration`) bu
+  yüzden kimseye açılmadı. Profesyonel'e dahil etmek ya da eklenti yapmak ayrı bir kurucu kararıdır.
+- **Ödeme bağlanmadı; fiyat uydurulmadı.** `company-addon-policy.ts` kuralı duruyor.
+- **Şema değişmedi.** Ek kategori paketi gibi satın alınan adet saklaması gereken eklentiler bu
+  yüzden eklenmedi.
+- **Motorun emin ama yanlış olduğu üç örnek** ("dalgıç pompa 2 hp", "tv sehpası", "oto döşeme deri
+  koltuk kaplama") düzeltilmedi; sözlük işi ayrı bir dilimdir.
+
+**Değişirse risk.** Şehir eşleşmesi geri açılırsa ücretli firmanın listesi yine ilgisiz taleplerle
+dolar. Ücretli çalışma alanı yüklemi hak tablosundan ayrışırsa bir firma ya hakkı olduğu hâlde talep
+almaz ya da üyeliği bittiği hâlde almaya devam eder (`verify-paying-workspace-v1`). Olası kategori
+dağıtımı kaldırılıp bekletme geri gelirse talepler yine bir yöneticinin elle onayını bekler.
