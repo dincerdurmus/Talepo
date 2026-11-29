@@ -2348,6 +2348,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    */
   function askCardField(fieldKey: string) {
     setAskingFieldKey(fieldKey);
+    /* İsteğe bağlı alanın sorusu "Detay ekle" kutusunda açılır; kutu açık gelir. */
+    if (!publishBlockingKeys.has(fieldKey)) setOptionalOpen(true);
     /*
       SATIRDAN/İZDEN GERİ AÇILAN SORU (kurucu, 2026-09-26). Bir önceki
       kapanışın duyurusu silinir — yoksa canlı bölge "Kategori kaydedildi"
@@ -3776,17 +3778,37 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   */
   const trailOpenKeyForRender = trailOpenNode ? trailOpenKey : null;
 
+  /*
+    İSTEĞE BAĞLI SORU YAYIN BUTONUNUN ALTINDA, KENDİ KUTUSUNDA AÇILIR
+    (kurucu, 2026-11-30). Talep hazırken "Detay ekle" kutusundaki bir alana
+    dokunulunca soru butonun ÜSTÜNDE açılıyordu; ekranda sırayla soru, yayın
+    butonu ve aynı biçimde çerçeveli alan kutusu diziliyor, kurucunun
+    deyişiyle "yerler birbirine giriyor" gibi görünüyordu. Artık yayını
+    kilitleyen bir alan sorulmuyorsa soru "Detay ekle" kutusunun içinde,
+    alan düğmelerinin altında açılır: yayın butonu zorunlu ile isteğe bağlıyı
+    ayıran tek çizgi olur. Yayını kilitleyen alan (bütçe, konum) eskisi gibi
+    butonun üstünde sorulur.
+  */
+  const askedOptional = Boolean(
+    askingFieldKey &&
+      composerReadiness.canReview &&
+      activeQuestion &&
+      activeQuestion.fieldKey === askingFieldKey &&
+      !publishBlockingKeys.has(askingFieldKey),
+  );
   const showQuestionAboveCta = Boolean(
     questionPanel &&
       !categoryStepShown &&
       !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
+      !askedOptional &&
       (!composerReadiness.canReview || askingFieldKey),
   );
   const showQuestionInDetails = Boolean(
     questionPanel &&
       !categoryStepActive &&
       composerReadiness.canReview &&
-      !askingFieldKey &&
+      !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
+      (askedOptional || !askingFieldKey) &&
       optionalOpen,
   );
 
@@ -4308,7 +4330,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                         yerleşim.
                       */}
                       {hybrid.isSyncing || !composerReadiness.canReview ? null : (
-                        <div className="grid gap-3">
+                        <div className="grid gap-4">
                           {publishError ? (
                             <p
                               role="alert"
@@ -4372,9 +4394,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             <details
                               data-testid="composer-optional-details"
                               open={optionalOpen}
-                              onToggle={(event) =>
-                                setOptionalOpen(event.currentTarget.open)
-                              }
+                              onToggle={(event) => {
+                                const isOpen = event.currentTarget.open;
+                                setOptionalOpen(isOpen);
+                                /* Kutu kapanınca içinde açık duran isteğe bağlı soru da kapanır. */
+                                if (!isOpen && askedOptional) setAskingFieldKey(null);
+                              }}
                               className="rounded-[18px] border border-[#0b1917]/[0.08] bg-white"
                             >
                               <summary className="cursor-pointer list-none px-4 py-3 text-[14px] font-medium text-[#0f766e] marker:content-none [&::-webkit-details-marker]:hidden">
@@ -4386,22 +4411,40 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                                     data-testid="talep-card-extras"
                                     className="flex flex-wrap gap-2"
                                   >
-                                    {requestCard.extras.map((extra) => (
-                                      <button
-                                        key={extra.key}
-                                        type="button"
-                                        onClick={() =>
-                                          setAskingFieldKey(extra.key)
-                                        }
-                                        className="inline-flex h-[34px] items-center gap-1.5 rounded-full border border-dashed border-[#0f766e]/30 px-3.5 text-[13.5px] text-[#0f766e] transition hover:bg-[#f0fdfa]"
-                                      >
-                                        <Plus className="h-3.5 w-3.5" aria-hidden />
-                                        {extra.label}
-                                      </button>
-                                    ))}
+                                    {requestCard.extras.map((extra) => {
+                                      /* Açık sorunun düğmesi dolu görünür: hangi alanın sorulduğu belli olsun. */
+                                      const extraActive =
+                                        showQuestionInDetails &&
+                                        activeQuestion?.fieldKey === extra.key;
+                                      return (
+                                        <button
+                                          key={extra.key}
+                                          type="button"
+                                          data-testid="talep-card-extra"
+                                          data-active={extraActive ? "true" : "false"}
+                                          aria-pressed={extraActive}
+                                          onClick={() => askCardField(extra.key)}
+                                          className={`inline-flex h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] transition ${
+                                            extraActive
+                                              ? "border-[#0f766e] bg-[#0f766e] text-white"
+                                              : "border-dashed border-[#0f766e]/30 text-[#0f766e] hover:bg-[#f0fdfa]"
+                                          }`}
+                                        >
+                                          <Plus className="h-3.5 w-3.5" aria-hidden />
+                                          {extra.label}
+                                        </button>
+                                      );
+                                    })}
                                   </div>
                                 ) : null}
-                                {showQuestionInDetails ? questionPanel : null}
+                                {showQuestionInDetails ? (
+                                  <div
+                                    data-testid="composer-optional-question"
+                                    className="mt-1 border-t border-[#0b1917]/[0.07] pt-4"
+                                  >
+                                    {questionPanel}
+                                  </div>
+                                ) : null}
                               </div>
                             </details>
                           ) : null}

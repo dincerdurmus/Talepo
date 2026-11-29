@@ -2136,6 +2136,25 @@ ok(
   );
 }
 
+/*
+  KURUCU BİLDİRİMİ 2026-11-30: talep hazırken "Detay ekle" kutusundan bir alan
+  seçilince soru yayın butonunun üstünde açılıyor, soru, buton ve alan kutusu
+  birbirine giriyor gibi görünüyordu. Yayını kilitlemeyen soru kutunun içinde,
+  alan düğmelerinin altında açılır; seçili düğme dolu görünür.
+*/
+ok(
+  "isteğe bağlı soru Detay ekle kutusunda açılır, yayın butonunun üstüne çıkmaz",
+  Boolean(
+    page &&
+      /const askedOptional = Boolean\(\s*askingFieldKey &&\s*composerReadiness\.canReview &&[\s\S]{0,200}?!publishBlockingKeys\.has\(askingFieldKey\)/.test(page) &&
+      /const showQuestionAboveCta = Boolean\([\s\S]{0,200}?!askedOptional &&/.test(page) &&
+      /const showQuestionInDetails = Boolean\([\s\S]{0,250}?\(askedOptional \|\| !askingFieldKey\) &&\s*optionalOpen/.test(page) &&
+      /data-testid="talep-card-extra"[\s\S]{0,300}?onClick=\{\(\) => askCardField\(extra\.key\)\}/.test(page) &&
+      /if \(!publishBlockingKeys\.has\(fieldKey\)\) setOptionalOpen\(true\);/.test(page) &&
+      /data-testid="composer-optional-question"[\s\S]{0,200}?\{questionPanel\}/.test(page),
+  ),
+);
+
 console.log(`\nkapi=${kapi} sorun=${sorun}`);
 console.log(sorun === 0 ? "SONUC=GECTI" : "SONUC=KALDI");
 process.exit(sorun === 0 ? 0 : 1);
