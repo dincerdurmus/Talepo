@@ -1,0 +1,41 @@
+name: Sync Hostinger deployment repository
+
+on:
+  push:
+    branches: [integration/talepo-dev]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: talepo-hostinger-mirror
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'dincerdurmus/Talepo' && github.ref == 'refs/heads/integration/talepo-dev' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fast-forward the private deployment branch
+        shell: bash
+        env:
+          MIRROR_DEPLOY_KEY: ${{ secrets.TALEPO_DEPLOY_MIRROR_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          : "${MIRROR_DEPLOY_KEY:?Missing the deployment repository key}"
+          printf '%s\n' "$MIRROR_DEPLOY_KEY" > "$scratch/key"
+          unset MIRROR_DEPLOY_KEY
+          printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$scratch/known_hosts"
+
+          branch=integration/talepo-dev
+          git clone --bare --single-branch --no-tags --branch "$branch" \
+            https://github.com/dincerdurmus/Talepo.git "$scratch/source.git"
+
+          export GIT_SSH_COMMAND="ssh -F /dev/null -i '$scratch/key' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$scratch/known_hosts'"
+          git -C "$scratch/source.git" push git@github.com:ardakayacan/talepo-deploy.git \
+            "refs/heads/$branch:refs/heads/$branch"
+          git -C "$scratch/source.git" rev-parse "refs/heads/$branch"
