@@ -488,9 +488,14 @@ for (const c of CONFIDENT_CASES) {
         card,
       ),
     );
+    /*
+      F16 bilerek güncellendi (2026-11-30). Kart, kategori adımı sırayı
+      tutarken yine "şimdi soruluyor" demez; tek istisna F17'deki durumdur:
+      kullanıcı karttaki bir satıra kendisi dokunduysa sıra o soruya geçer.
+    */
     check(
       "F16 kategori adımı sırayı tutarken kart 'şimdi soruluyor' demez",
-      /askingFieldKey:\s*categoryStepHoldsTurn\s*\?\s*null\s*:/.test(page) &&
+      /askingFieldKey:\s*categoryStepHoldsTurn && !rowTookTurn\s*\?\s*null\s*:/.test(page) &&
         /const categoryStepHoldsTurn =\s*!composerReadiness\.outOfScopeNotice && categoryStepForMaira !== null;/.test(
           page,
         ),
