@@ -3530,10 +3530,20 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   */
   const categoryStepHoldsTurn =
     !composerReadiness.outOfScopeNotice && categoryStepForMaira !== null;
+  /*
+    KARTTAN İSTENEN SORU SIRAYI ALIR (kurucu, 2026-11-30). Kategori sorusu
+    beklerken "Bütçe · sorulacak" satırına dokunan kişi hiçbir şey görmüyordu:
+    soru paneli kategori adımı yüzünden gizliydi (canlı sitede ölçüldü,
+    "10.000 adet kraft kutu"). Satıra dokunmak açık bir istektir; o soru
+    cevaplanana kadar ekranda o konuşur, kapanınca kategori sorusu geri gelir.
+    Kategori kararı atlanmaz, yalnız sırası bir adım kayar.
+  */
+  const rowTookTurn =
+    askingFieldKey !== null && activeQuestion?.fieldKey === askingFieldKey;
   const requestCard = buildRequestCardModel({
     facts: cardFacts,
     questions: criticalQuestions,
-    askingFieldKey: categoryStepHoldsTurn
+    askingFieldKey: categoryStepHoldsTurn && !rowTookTurn
       ? null
       : (activeQuestion?.fieldKey ?? null),
     optionalFields: [
@@ -3671,6 +3681,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     (categoryRejected ||
       categoryStepForMaira.mode === "confirm" ||
       categoryStepForMaira.mode === "choose");
+  /** Ekranda gerçekten kategori adımı mı konuşuyor? Karttan istenen soru varsa hayır. */
+  const categoryStepShown = categoryStepActive && !rowTookTurn;
 
   /**
    * TEK SORU DÜĞÜMÜ, İKİ OLASI YER. Yayın kapısı kapalıyken ya da kullanıcı
@@ -3719,7 +3731,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * kategoriler" bağlantısı adımın parçasıdır; iz yerinde açıldığında da onunla
    * birlikte taşınır ki alt kategori yolu hiçbir yerde kaybolmasın.
    */
-  const categoryStepBlock = categoryStepActive ? (
+  const categoryStepBlock = categoryStepShown ? (
     <>
       {categoryStepNode}
       {/*
@@ -3755,7 +3767,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             da aynı kapıyı kullanıyor), yoksa aynı anda iki adım bloğu
             ekranda durabilirdi.
           */
-          !categoryStepActive && activeQuestion?.fieldKey === trailOpenEntry.key
+          !categoryStepShown && activeQuestion?.fieldKey === trailOpenEntry.key
           ? questionPanel
           : null;
   /*
@@ -3766,7 +3778,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
   const showQuestionAboveCta = Boolean(
     questionPanel &&
-      !categoryStepActive &&
+      !categoryStepShown &&
       !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
       (!composerReadiness.canReview || askingFieldKey),
   );

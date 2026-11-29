@@ -495,6 +495,23 @@ for (const c of CONFIDENT_CASES) {
           page,
         ),
     );
+    /*
+      F17 — 2026-11-30 KURUCU BİLDİRİMİ. Kategori adımı beklerken karttaki
+      "Sorulacak" satırına dokunmak askingFieldKey'i yazıyordu ama kategori
+      adımı soru panelini gizlediği için seçenekler hiç görünmüyordu. Satıra
+      dokunmak artık sırayı o soruya verir: kategori kutusu geri çekilir,
+      soru panelde ve karttaki satırın altında açılır. Kategori kararı
+      silinmez; soru kapanınca adım geri gelir.
+    */
+    check(
+      "F17 karttaki satıra dokunmak kategori adımı beklerken de soruyu açar",
+      /const rowTookTurn =\s*askingFieldKey !== null && activeQuestion\?\.fieldKey === askingFieldKey;/.test(
+        page,
+      ) &&
+        /const categoryStepShown = categoryStepActive && !rowTookTurn;/.test(page) &&
+        /const categoryStepBlock = categoryStepShown \?/.test(page) &&
+        /const showQuestionAboveCta = Boolean\(\s*questionPanel &&\s*!categoryStepShown &&/.test(page),
+    );
   }
 }
 
