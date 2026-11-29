@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { hashProductFingerprint } from "@/lib/product-identity/fingerprint-hash";
 
 import {
   selectFingerprintFieldKeys,
@@ -46,5 +46,5 @@ export function buildProductFingerprint(input: {
   if (parts.length <= 1) return null;
 
   const canonical = parts.filter(Boolean).join("|");
-  return createHash("sha256").update(canonical).digest("hex").slice(0, 24);
+  return hashProductFingerprint(canonical);
 }
