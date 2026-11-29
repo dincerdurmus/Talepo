@@ -430,13 +430,21 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * `introDecided` KALDI ama artık tek bir şey söyler: kullanıcı cümlesini
    * gönderdi mi? Gönderene kadar başlangıç ekranı durur.
    */
-  const [introDecided, setIntroDecided] = useState(false);
+  /*
+    ANA SAYFADAN GELEN CÜMLE İKİNCİ KEZ GÖNDERİLMEZ (kurucu, 2026-11-30).
+    Ana sayfada "Ne arıyorsun?" kutusuna yazıp gönderen kişi /talep'te aynı
+    cümleyi aynı kutuda tekrar gönder diye bekletiliyordu. Sorgu geldiyse
+    sayfa doğrudan okuma anından başlar; boş girişte başlangıç ekranı durur.
+  */
+  const [introDecided, setIntroDecided] = useState(() => queryFromHome.length > 0);
   /**
    * "MAIRA OKUYOR" ANI. Cümle gönderildiğinde büyük puntoyla durur ve
    * anlaşılan parçalar sırayla vurgulanır; süre dolunca alıntıya döner ve
    * kart belirir. Yalnız bir SUNUM aşamasıdır — hiçbir cevabı etkilemez.
    */
-  const [readingPhase, setReadingPhase] = useState<"reading" | "quote">("quote");
+  const [readingPhase, setReadingPhase] = useState<"reading" | "quote">(() =>
+    queryFromHome.length > 0 ? "reading" : "quote",
+  );
   /**
    * Ekranda duran tek soru. Talep kartındaki satıra dokunmak da burayı
    * değiştirir; soru otoritesi değişmez, yalnız hangisinin görüneceği.
@@ -536,6 +544,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       setCategoryOverride(validCategoryFromHome);
       setCategoryLockedByUser(false);
       setWizardStep(1);
+      setIntroDecided(true);
+      setReadingPhase("reading");
       setOptionalOpen(false);
       setFiltersOpen(false);
       setAiCompanionOpen(false);

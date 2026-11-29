@@ -2004,6 +2004,19 @@ ok(
   ),
 );
 
+/*
+  KURUCU BİLDİRİMİ 2026-11-30. Ana sayfadan cümleyle gelen kişi /talep'te
+  aynı cümleyi ikinci kez göndermeye zorlanıyordu.
+*/
+ok(
+  "ana sayfadan gelen cümle başlangıç ekranını atlar, doğrudan okuma anı açılır",
+  Boolean(
+    page &&
+      /const \[introDecided, setIntroDecided\] = useState\(\(\) => queryFromHome\.length > 0\);/.test(page) &&
+      /useState<"reading" \| "quote">\(\(\) =>\s*queryFromHome\.length > 0 \? "reading" : "quote",?\s*\)/.test(page) &&
+      /hybrid\.resetWithText\(queryFromHome\);[\s\S]{0,1500}?setIntroDecided\(true\);\s*setReadingPhase\("reading"\);/.test(page),
+  ),
+);
 console.log(`\nkapi=${kapi} sorun=${sorun}`);
 console.log(sorun === 0 ? "SONUC=GECTI" : "SONUC=KALDI");
 process.exit(sorun === 0 ? 0 : 1);
