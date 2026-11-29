@@ -2155,6 +2155,29 @@ ok(
   ),
 );
 
+/*
+  KURUCU BİLDİRİMİ 2026-11-30: "Talebi yayınlamadan önce önizleme olması
+  lazım." Yayın penceresi yalnız acil sorusunu soruyordu. Pencere artık
+  tedarikçinin göreceği başlığı, bilgileri ve açıklamayı yayına giden
+  değerlerin kendisinden gösterir ve onaydan önce gelir.
+*/
+ok(
+  "yayın penceresi onaydan önce talebin önizlemesini gösterir",
+  Boolean(
+    page &&
+      (() => {
+        const dialog = page.indexOf('aria-labelledby="urgency-prompt-title"');
+        const preview = page.indexOf('data-testid="publish-preview"', dialog);
+        const confirm = page.indexOf("onClick={() => confirmPublish()}", dialog);
+        return dialog >= 0 && preview > dialog && confirm > preview;
+      })() &&
+      /data-testid="publish-preview-title"[\s\S]{0,200}?\{mergedCommonDraft\.title\}/.test(page) &&
+      /data-testid="publish-preview-facts"[\s\S]{0,300}?requestCard\.rows/.test(page) &&
+      /data-testid="publish-preview-description"[\s\S]{0,200}?\{professionalText\.trim\(\)\}/.test(page) &&
+      /data-testid="publish-preview-back"[\s\S]{0,300}?Düzenlemeye dön/.test(page),
+  ),
+);
+
 console.log(`\nkapi=${kapi} sorun=${sorun}`);
 console.log(sorun === 0 ? "SONUC=GECTI" : "SONUC=KALDI");
 process.exit(sorun === 0 ? 0 : 1);

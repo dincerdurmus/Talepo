@@ -4624,7 +4624,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             role="dialog"
             aria-modal="true"
             aria-labelledby="urgency-prompt-title"
-            className="w-full max-w-md rounded-[28px] border border-[#0f1f1d]/10 bg-white p-6 shadow-[0_24px_64px_rgba(15,31,29,0.18)] sm:p-7"
+            className="max-h-[calc(100dvh-48px)] w-full max-w-md overflow-y-auto overscroll-contain rounded-[28px] border border-[#0f1f1d]/10 bg-white p-6 shadow-[0_24px_64px_rgba(15,31,29,0.18)] sm:p-7"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f0fdfa] text-[#0f766e]">
@@ -4634,11 +4634,77 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               id="urgency-prompt-title"
               className="mt-4 text-xl font-semibold tracking-tight text-[#0f1f1d]"
             >
-              Talebinizi yayınlayın
+              Yayınlamadan önce son bir bakış
             </h2>
             <p className="mt-2 text-sm leading-6 text-[#0f1f1d]/50">
-              Yayınlamadan önce acil olup olmadığını belirtebilirsiniz.
+              Tedarikçiler talebini böyle görecek. Bir şey eksik ya da yanlışsa
+              düzenlemeye dön.
             </p>
+
+            {/*
+              YAYIN ÖNİZLEMESİ (kurucu, 2026-11-30). "Talebi yayınla" doğrudan
+              acil sorusuna geçiyordu; kişi tedarikçinin göreceği başlığı,
+              bilgileri ve açıklamayı yayından önce hiç görmüyordu. Önizleme
+              yayına giden değerleri aynı kaynaklardan okur: başlık
+              `mergedCommonDraft.title`, satırlar talep kartının dolu
+              satırları, açıklama `professionalText`. Yeni bir metin
+              üretilmez; burada görünen, yayınlanandır.
+            */}
+            <section
+              data-testid="publish-preview"
+              aria-label="Talep önizlemesi"
+              className="mt-5 rounded-2xl border border-[#0f1f1d]/10 bg-[#f7faf9] px-4 py-4"
+            >
+              {categoryConfident && schemaCategory.displayLabelSafe ? (
+                <p
+                  data-testid="publish-preview-category"
+                  className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#0f1f1d]/45"
+                >
+                  {[selectedCategory.label, activeSubcategoryLabel]
+                    .filter(Boolean)
+                    .join(" › ")}
+                </p>
+              ) : null}
+              <p
+                data-testid="publish-preview-title"
+                className="mt-1 text-[17px] font-semibold leading-snug tracking-tight text-[#0f1f1d]"
+              >
+                {mergedCommonDraft.title}
+              </p>
+              {requestCard.rows.some((row) => row.value) ? (
+                <dl
+                  data-testid="publish-preview-facts"
+                  className="mt-3 divide-y divide-[#0f1f1d]/[0.06] border-t border-[#0f1f1d]/[0.06]"
+                >
+                  {requestCard.rows
+                    .filter((row) => row.value)
+                    .map((row) => (
+                      <div
+                        key={row.key}
+                        className="flex items-baseline justify-between gap-4 py-2 text-[13.5px]"
+                      >
+                        <dt className="shrink-0 text-[#0f1f1d]/50">{row.label}</dt>
+                        <dd className="m-0 min-w-0 text-right font-medium text-[#0f1f1d]">
+                          {row.value}
+                        </dd>
+                      </div>
+                    ))}
+                </dl>
+              ) : null}
+              {professionalText.trim() ? (
+                <div className="mt-3 border-t border-[#0f1f1d]/[0.06] pt-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0f1f1d]/40">
+                    Açıklama
+                  </p>
+                  <p
+                    data-testid="publish-preview-description"
+                    className="mt-1 whitespace-pre-line text-[13.5px] leading-6 text-[#0f1f1d]/75"
+                  >
+                    {professionalText.trim()}
+                  </p>
+                </div>
+              ) : null}
+            </section>
 
             <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#0f1f1d]/10 bg-[#f7faf9] px-4 py-3.5 transition hover:border-[#0f1f1d]/15 hover:bg-[#eef6f4]">
               <input
@@ -4749,10 +4815,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               )}
               <button
                 type="button"
+                data-testid="publish-preview-back"
                 onClick={closeUrgencyPrompt}
-                className="flex min-h-[44px] w-full items-center justify-center rounded-2xl px-4 text-sm font-medium text-[#0f1f1d]/45 transition hover:text-[#0f1f1d]"
+                className="flex min-h-[44px] w-full items-center justify-center rounded-2xl px-4 text-sm font-medium text-[#0f1f1d]/55 transition hover:text-[#0f1f1d]"
               >
-                Vazgeç
+                Düzenlemeye dön
               </button>
             </div>
           </div>
