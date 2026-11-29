@@ -2105,6 +2105,37 @@ ok(
   );
 }
 
+/*
+  KURUCU EKRAN GÖRÜNTÜSÜ 2026-11-30: "Detay ekle" kutusunda Yakıt, Vites ve
+  Renk ikişer, üçer kez görünüyordu. Aynı anahtar iki kaynaktan farklı
+  etiketle geliyordu ("Yakıt" ve "Yakıt türü") ve düğmeler aynı React
+  anahtarını taşıyordu. Her alan tek düğmedir.
+*/
+{
+  const model = buildRequestCardModel({
+    facts: [{ key: "brand", label: "Marka", displayValue: "Mercedes" }],
+    questions: [],
+    optionalFields: [
+      { key: "fuel", label: "Yakıt" },
+      { key: "transmission", label: "Vites" },
+      { key: "fuel", label: "Yakıt türü" },
+      { key: "transmission", label: "Vites tipi" },
+      { key: "color", label: "Renk" },
+    ],
+  });
+  const keys = model.extras.map((e) => e.key);
+  ok(
+    "detay düğmeleri alan anahtarına göre tekildir",
+    keys.length === new Set(keys).size && keys.length === 3,
+    model.extras.map((e) => `${e.key}:${e.label}`).join(","),
+  );
+  ok(
+    "aynı alanın ilk gelen etiketi kalır",
+    model.extras.find((e) => e.key === "fuel")?.label === "Yakıt",
+    JSON.stringify(model.extras),
+  );
+}
+
 console.log(`\nkapi=${kapi} sorun=${sorun}`);
 console.log(sorun === 0 ? "SONUC=GECTI" : "SONUC=KALDI");
 process.exit(sorun === 0 ? 0 : 1);

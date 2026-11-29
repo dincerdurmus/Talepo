@@ -237,12 +237,23 @@ export function buildRequestCardModel(input: {
    * görmemeli. Anahtar tekilliği yetmez, gösterilen etiket de tekil olmalı.
    */
   const seenLabels = new Set<string>();
+  /**
+   * ANAHTAR DÜZEYİNDE TEKİLLEŞTİRME (canlı sitede ölçüldü 2026-11-30). Aynı
+   * anahtar iki kaynaktan farklı etiketle gelebiliyor: soru profili `fuel`
+   * alanına "Yakıt", kategori şeması aynı alana "Yakıt türü" diyor. Etiket
+   * süzgeci ikisini farklı sanıyordu; ekranda iki düğme aynı React anahtarını
+   * taşıyınca liste her güncellemede eski düğmeleri bırakıyor ve "Yakıt"
+   * dört kez görünüyordu. Aynı anahtarın ilk gelen etiketi kalır.
+   */
+  const seenExtraKeys = new Set<string>();
   const extras =
     rows.length > 0 && filledCount === rows.length
       ? (input.optionalFields ?? []).filter((field) => {
           if (!field.key || seen.has(field.key) || answered.has(field.key)) {
             return false;
           }
+          if (seenExtraKeys.has(field.key)) return false;
+          seenExtraKeys.add(field.key);
           const label = normalizeLabel(field.label, "");
           if (!label) return false;
           const id = label.toLocaleLowerCase("tr-TR");
