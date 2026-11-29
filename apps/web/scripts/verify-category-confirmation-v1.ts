@@ -488,12 +488,34 @@ for (const c of CONFIDENT_CASES) {
         card,
       ),
     );
+    /*
+      F16 bilerek güncellendi (2026-11-30). Kart, kategori adımı sırayı
+      tutarken yine "şimdi soruluyor" demez; tek istisna F17'deki durumdur:
+      kullanıcı karttaki bir satıra kendisi dokunduysa sıra o soruya geçer.
+    */
     check(
       "F16 kategori adımı sırayı tutarken kart 'şimdi soruluyor' demez",
-      /askingFieldKey:\s*categoryStepHoldsTurn\s*\?\s*null\s*:/.test(page) &&
+      /askingFieldKey:\s*categoryStepHoldsTurn && !rowTookTurn\s*\?\s*null\s*:/.test(page) &&
         /const categoryStepHoldsTurn =\s*!composerReadiness\.outOfScopeNotice && categoryStepForMaira !== null;/.test(
           page,
         ),
+    );
+    /*
+      F17 — 2026-11-30 KURUCU BİLDİRİMİ. Kategori adımı beklerken karttaki
+      "Sorulacak" satırına dokunmak askingFieldKey'i yazıyordu ama kategori
+      adımı soru panelini gizlediği için seçenekler hiç görünmüyordu. Satıra
+      dokunmak artık sırayı o soruya verir: kategori kutusu geri çekilir,
+      soru panelde ve karttaki satırın altında açılır. Kategori kararı
+      silinmez; soru kapanınca adım geri gelir.
+    */
+    check(
+      "F17 karttaki satıra dokunmak kategori adımı beklerken de soruyu açar",
+      /const rowTookTurn =\s*askingFieldKey !== null && activeQuestion\?\.fieldKey === askingFieldKey;/.test(
+        page,
+      ) &&
+        /const categoryStepShown = categoryStepActive && !rowTookTurn;/.test(page) &&
+        /const categoryStepBlock = categoryStepShown \?/.test(page) &&
+        /const showQuestionAboveCta = Boolean\(\s*questionPanel &&\s*!categoryStepShown &&/.test(page),
     );
   }
 }

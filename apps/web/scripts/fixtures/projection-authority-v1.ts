@@ -1,3 +1,9 @@
+/** 2026-11-30: tek satırlık bilinçli değişiklik. print-10 ("Kraft poşet
+ * ürettirmek istiyorum") ürünü "Kraft" ve alt kategoriyi "karton-kutu" olarak
+ * taşıyordu; "kraft" yalnız malzeme düğümüdür ve poşet karton kutu değildir.
+ * Ürün artık "kraft poşet", alt kategori boş (ağaçta poşet düğümü yok, düğüm
+ * uydurulmuyor). Kimlik ve otorite satırları değişmedi; yalnız bu imza
+ * yenilendi. Kalıcı koruma: verify-understanding-invariants-v1 I53. */
 /** 2026-09-24: bounded transfer maintenance, not a full rebase.
  * Six written model names now have USER_EXPLICIT provenance (12 rows);
  * four explicitly written detail values add 8 rows. Nine payload changes
@@ -757,7 +763,7 @@ export const FROZEN_PROJECTION_PAYLOAD_SIGNATURES: readonly string[] = [
   "print-07=f6a2e66a664f8dab",
   "print-08=67b91ca7e27ddb30",
   "print-09=4d13dd8807c98fb2",
-  "print-10=30598ff3041d2352",
+  "print-10=e84bcc3655812adb", /* kraft poşet: malzeme niteleyicisi ürün sayılmıyor (2026-11-30, I53) */
   "print-11=c148d241565c39ed",
   "print-12=1824963b8f57704b",
   "appl-01=0b765e95d26c1990",

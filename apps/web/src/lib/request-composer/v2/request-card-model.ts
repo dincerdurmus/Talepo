@@ -112,8 +112,19 @@ export type RequestCardModel = {
   extras: RequestCardOptionalField[];
 };
 
-/** Kartta en fazla kaç DOLU satır gösterilir. Eksik satırlar hiç kırpılmaz. */
-const DEFAULT_MAX_FILLED_ROWS = 6;
+/**
+ * KART KULLANICININ VERDİĞİ HİÇBİR BİLGİYİ SAKLAMAZ (kurucu, 2026-11-30).
+ *
+ * Kart altı dolu satırla sınırlıydı. Canlı sitede "Mercedes C200 arıyorum"
+ * akışında durum, talep türü, bütçe ve şehir cevaplanınca kart doldu; sonra
+ * verilen renk, kasa, yakıt ve model yılı karta hiç çıkmadı. Kullanıcı
+ * "renk yazdım ama gözükmüyor" dedi; adım izi de aynı satırı karttan okuduğu
+ * için "ÇEKİŞ ·" gibi değersiz kaldı. Kartın altında "Tedarikçiler talebini
+ * bu kart olarak görür" yazıyor; görünmeyen bilgi bu sözü yalanlar. Varsayılan
+ * artık sınırsızdır. Sınır isteyen çağıran `maxFilledRows` verebilir; o
+ * durumda çekirdek alanlar yine önce kalır.
+ */
+const DEFAULT_MAX_FILLED_ROWS = Number.POSITIVE_INFINITY;
 
 /**
  * KIRPMA SIRASI — ÇEKİRDEK ALANLAR ÖNCE (ölçüldü 2026-09-25, tarayıcıda).
@@ -226,12 +237,23 @@ export function buildRequestCardModel(input: {
    * görmemeli. Anahtar tekilliği yetmez, gösterilen etiket de tekil olmalı.
    */
   const seenLabels = new Set<string>();
+  /**
+   * ANAHTAR DÜZEYİNDE TEKİLLEŞTİRME (canlı sitede ölçüldü 2026-11-30). Aynı
+   * anahtar iki kaynaktan farklı etiketle gelebiliyor: soru profili `fuel`
+   * alanına "Yakıt", kategori şeması aynı alana "Yakıt türü" diyor. Etiket
+   * süzgeci ikisini farklı sanıyordu; ekranda iki düğme aynı React anahtarını
+   * taşıyınca liste her güncellemede eski düğmeleri bırakıyor ve "Yakıt"
+   * dört kez görünüyordu. Aynı anahtarın ilk gelen etiketi kalır.
+   */
+  const seenExtraKeys = new Set<string>();
   const extras =
     rows.length > 0 && filledCount === rows.length
       ? (input.optionalFields ?? []).filter((field) => {
           if (!field.key || seen.has(field.key) || answered.has(field.key)) {
             return false;
           }
+          if (seenExtraKeys.has(field.key)) return false;
+          seenExtraKeys.add(field.key);
           const label = normalizeLabel(field.label, "");
           if (!label) return false;
           const id = label.toLocaleLowerCase("tr-TR");

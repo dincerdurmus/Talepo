@@ -351,9 +351,16 @@ console.log("B) Talep kartı — çubuk render edilen satırları sayar");
  * SATIR SINIRINDA ÇEKİRDEK ALAN DÜŞMEZ (ölçüldü 2026-09-25): kart altı satır
  * sınırına dayandığında "Şehir", ikincil bir nitelik uğruna karttan
  * düşüyordu. Konum ve bütçe yayının ön koşulu — ikisi de kalmalı.
+ *
+ * 2026-11-30 bilerek güncellendi: kartın varsayılan altı satır sınırı
+ * kaldırıldı (kurucu: "renk yazdım ama gözükmüyor"). Sınır artık yalnız
+ * çağıran `maxFilledRows` verirse uygulanır; çekirdek alan kuralı o durum
+ * için aynen ölçülür. Varsayılan davranış dosyanın sonundaki "hiçbir bilgi
+ * karttan düşmez" kontrolünde.
  */
 {
   const many = buildRequestCardModel({
+    maxFilledRows: 6,
     facts: [
       { key: "brand", label: "Marka", displayValue: "Arçelik" },
       { key: "condition", label: "Durum", displayValue: "Sıfır" },
@@ -2001,6 +2008,173 @@ ok(
         trailModelSrc,
       ) &&
       !/^import /m.test(trailModelSrc),
+  ),
+);
+
+/*
+  KURUCU BİLDİRİMİ 2026-11-30. Ana sayfadan cümleyle gelen kişi /talep'te
+  aynı cümleyi ikinci kez göndermeye zorlanıyordu.
+*/
+ok(
+  "ana sayfadan gelen cümle başlangıç ekranını atlar, doğrudan okuma anı açılır",
+  Boolean(
+    page &&
+      /const \[introDecided, setIntroDecided\] = useState\(\(\) => queryFromHome\.length > 0\);/.test(page) &&
+      /useState<"reading" \| "quote">\(\(\) =>\s*queryFromHome\.length > 0 \? "reading" : "quote",?\s*\)/.test(page) &&
+      /hybrid\.resetWithText\(queryFromHome\);[\s\S]{0,1500}?setIntroDecided\(true\);\s*setReadingPhase\("reading"\);/.test(page),
+  ),
+);
+/*
+  KURUCU BİLDİRİMİ 2026-11-30. Yazdığı cümleyi değiştireceği iz soluk tek
+  satırdı ve dokunulabilir görünmüyordu.
+*/
+ok(
+  "cümle izi çerçeveli düzenleme alanıdır ve görünür bir Düzenle etiketi taşır",
+  Boolean(
+    trail &&
+      /if \(entry\.kind === "sentence"\) \{[\s\S]*?data-testid="talep-trail-sentence-edit"[\s\S]*?Düzenle/.test(trail) &&
+      /entry\.kind === "sentence"[\s\S]*?className=\{`(?=[^`]*\bborder\b)(?=[^`]*\brounded-xl\b)[^`]*`/.test(trail) &&
+      /entry\.kind === "sentence"[\s\S]*?onClick=\{\(\) => onOpen\(entry\)\}/.test(trail),
+  ),
+);
+
+/*
+  KURUCU BİLDİRİMİ 2026-11-30 (canlı site, "Mercedes C200 arıyorum"). Model
+  yılı sorusuna "Henüz bilmiyorum" diyen kişinin talep başlığı "Henüz
+  bilmiyorum Mercedes C200 siyah Sedan" oluyordu. Yıl alanı yalnız yıl taşır.
+*/
+{
+  const titleWith = (yearValues: Record<string, string>) =>
+    resolveSuggestedRequestTitle({
+      categoryId: "automotive",
+      rawText: "Mercedes C200 arıyorum",
+      composedText: "Mercedes C200 siyah Sedan",
+      autoTitle: "Mercedes C200",
+      yearValues,
+    });
+  const escapes = [
+    titleWith({ modelYear: "Henüz bilmiyorum" }),
+    titleWith({ yearMin: "Henüz bilmiyorum" }),
+    titleWith({ yearMin: "Fark etmez" }),
+    titleWith({ yearMax: "Esnek" }),
+  ];
+  ok(
+    "yıl sorusuna verilen kaçış cevabı talep başlığına girmez",
+    escapes.every((title) => !/bilmiyorum|fark etmez|esnek/i.test(title)),
+    escapes.join(" · "),
+  );
+  ok(
+    "gerçek yıl başlıkta kalır",
+    titleWith({ modelYear: "2018" }).startsWith("2018 model") &&
+      titleWith({ yearMin: "2022" }).startsWith("2022 ve üzeri"),
+    `${titleWith({ modelYear: "2018" })} · ${titleWith({ yearMin: "2022" })}`,
+  );
+}
+
+/*
+  KURUCU BİLDİRİMİ 2026-11-30. "Renk yazdım ama gözükmüyor": kart altı dolu
+  satırla sınırlıydı ve sonradan verilen renk, kasa, yakıt karttan düşüyordu.
+  Kart kullanıcının verdiği hiçbir bilgiyi saklamaz.
+*/
+{
+  const facts = [
+    { key: "brand", label: "Marka", displayValue: "Mercedes" },
+    { key: "model", label: "Model", displayValue: "C200" },
+    { key: "condition", label: "Durum", displayValue: "İkinci el" },
+    { key: "needType", label: "Talep türü", displayValue: "Aracın kendisi" },
+    { key: "budget", label: "Bütçe", displayValue: "1.500.000 TL" },
+    { key: "city", label: "Şehir", displayValue: "Türkiye geneli" },
+    { key: "color", label: "Renk", displayValue: "Siyah" },
+    { key: "bodyType", label: "Kasa", displayValue: "Sedan" },
+  ];
+  const full = buildRequestCardModel({ facts, questions: [] });
+  ok(
+    "kullanıcının verdiği hiçbir bilgi karttan düşmez",
+    full.rows.length === facts.length &&
+      full.rows.some((r) => r.key === "color" && r.value === "Siyah"),
+    full.rows.map((r) => r.key).join(","),
+  );
+  ok(
+    "kart sütunu masaüstünde ekrana sığar ve kendi içinde kayar",
+    Boolean(
+      page &&
+        /data-testid="talep-card-column"[\s\S]{0,200}?lg:max-h-\[calc\(100dvh-96px\)\][^"]*lg:overflow-y-auto/.test(
+          page,
+        ),
+    ),
+  );
+}
+
+/*
+  KURUCU EKRAN GÖRÜNTÜSÜ 2026-11-30: "Detay ekle" kutusunda Yakıt, Vites ve
+  Renk ikişer, üçer kez görünüyordu. Aynı anahtar iki kaynaktan farklı
+  etiketle geliyordu ("Yakıt" ve "Yakıt türü") ve düğmeler aynı React
+  anahtarını taşıyordu. Her alan tek düğmedir.
+*/
+{
+  const model = buildRequestCardModel({
+    facts: [{ key: "brand", label: "Marka", displayValue: "Mercedes" }],
+    questions: [],
+    optionalFields: [
+      { key: "fuel", label: "Yakıt" },
+      { key: "transmission", label: "Vites" },
+      { key: "fuel", label: "Yakıt türü" },
+      { key: "transmission", label: "Vites tipi" },
+      { key: "color", label: "Renk" },
+    ],
+  });
+  const keys = model.extras.map((e) => e.key);
+  ok(
+    "detay düğmeleri alan anahtarına göre tekildir",
+    keys.length === new Set(keys).size && keys.length === 3,
+    model.extras.map((e) => `${e.key}:${e.label}`).join(","),
+  );
+  ok(
+    "aynı alanın ilk gelen etiketi kalır",
+    model.extras.find((e) => e.key === "fuel")?.label === "Yakıt",
+    JSON.stringify(model.extras),
+  );
+}
+
+/*
+  KURUCU BİLDİRİMİ 2026-11-30: talep hazırken "Detay ekle" kutusundan bir alan
+  seçilince soru yayın butonunun üstünde açılıyor, soru, buton ve alan kutusu
+  birbirine giriyor gibi görünüyordu. Yayını kilitlemeyen soru kutunun içinde,
+  alan düğmelerinin altında açılır; seçili düğme dolu görünür.
+*/
+ok(
+  "isteğe bağlı soru Detay ekle kutusunda açılır, yayın butonunun üstüne çıkmaz",
+  Boolean(
+    page &&
+      /const askedOptional = Boolean\(\s*askingFieldKey &&\s*composerReadiness\.canReview &&[\s\S]{0,200}?!publishBlockingKeys\.has\(askingFieldKey\)/.test(page) &&
+      /const showQuestionAboveCta = Boolean\([\s\S]{0,200}?!askedOptional &&/.test(page) &&
+      /const showQuestionInDetails = Boolean\([\s\S]{0,250}?\(askedOptional \|\| !askingFieldKey\) &&\s*optionalOpen/.test(page) &&
+      /data-testid="talep-card-extra"[\s\S]{0,300}?onClick=\{\(\) => askCardField\(extra\.key\)\}/.test(page) &&
+      /if \(!publishBlockingKeys\.has\(fieldKey\)\) setOptionalOpen\(true\);/.test(page) &&
+      /data-testid="composer-optional-question"[\s\S]{0,200}?\{questionPanel\}/.test(page),
+  ),
+);
+
+/*
+  KURUCU BİLDİRİMİ 2026-11-30: "Talebi yayınlamadan önce önizleme olması
+  lazım." Yayın penceresi yalnız acil sorusunu soruyordu. Pencere artık
+  tedarikçinin göreceği başlığı, bilgileri ve açıklamayı yayına giden
+  değerlerin kendisinden gösterir ve onaydan önce gelir.
+*/
+ok(
+  "yayın penceresi onaydan önce talebin önizlemesini gösterir",
+  Boolean(
+    page &&
+      (() => {
+        const dialog = page.indexOf('aria-labelledby="urgency-prompt-title"');
+        const preview = page.indexOf('data-testid="publish-preview"', dialog);
+        const confirm = page.indexOf("onClick={() => confirmPublish()}", dialog);
+        return dialog >= 0 && preview > dialog && confirm > preview;
+      })() &&
+      /data-testid="publish-preview-title"[\s\S]{0,200}?\{mergedCommonDraft\.title\}/.test(page) &&
+      /data-testid="publish-preview-facts"[\s\S]{0,300}?requestCard\.rows/.test(page) &&
+      /data-testid="publish-preview-description"[\s\S]{0,200}?\{professionalText\.trim\(\)\}/.test(page) &&
+      /data-testid="publish-preview-back"[\s\S]{0,300}?Düzenlemeye dön/.test(page),
   ),
 );
 

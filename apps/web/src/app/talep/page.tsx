@@ -463,13 +463,21 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * `introDecided` KALDI ama artık tek bir şey söyler: kullanıcı cümlesini
    * gönderdi mi? Gönderene kadar başlangıç ekranı durur.
    */
-  const [introDecided, setIntroDecided] = useState(false);
+  /*
+    ANA SAYFADAN GELEN CÜMLE İKİNCİ KEZ GÖNDERİLMEZ (kurucu, 2026-11-30).
+    Ana sayfada "Ne arıyorsun?" kutusuna yazıp gönderen kişi /talep'te aynı
+    cümleyi aynı kutuda tekrar gönder diye bekletiliyordu. Sorgu geldiyse
+    sayfa doğrudan okuma anından başlar; boş girişte başlangıç ekranı durur.
+  */
+  const [introDecided, setIntroDecided] = useState(() => queryFromHome.length > 0);
   /**
    * "MAIRA OKUYOR" ANI. Cümle gönderildiğinde büyük puntoyla durur ve
    * anlaşılan parçalar sırayla vurgulanır; süre dolunca alıntıya döner ve
    * kart belirir. Yalnız bir SUNUM aşamasıdır — hiçbir cevabı etkilemez.
    */
-  const [readingPhase, setReadingPhase] = useState<"reading" | "quote">("quote");
+  const [readingPhase, setReadingPhase] = useState<"reading" | "quote">(() =>
+    queryFromHome.length > 0 ? "reading" : "quote",
+  );
   /**
    * Ekranda duran tek soru. Talep kartındaki satıra dokunmak da burayı
    * değiştirir; soru otoritesi değişmez, yalnız hangisinin görüneceği.
@@ -569,6 +577,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       setCategoryOverride(validCategoryFromHome);
       setCategoryLockedByUser(false);
       setWizardStep(1);
+      setIntroDecided(true);
+      setReadingPhase("reading");
       setOptionalOpen(false);
       setFiltersOpen(false);
       setAiCompanionOpen(false);
@@ -2429,6 +2439,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    */
   function askCardField(fieldKey: string) {
     setAskingFieldKey(fieldKey);
+    /* İsteğe bağlı alanın sorusu "Detay ekle" kutusunda açılır; kutu açık gelir. */
+    if (!publishBlockingKeys.has(fieldKey)) setOptionalOpen(true);
     /*
       SATIRDAN/İZDEN GERİ AÇILAN SORU (kurucu, 2026-09-26). Bir önceki
       kapanışın duyurusu silinir — yoksa canlı bölge "Kategori kaydedildi"
@@ -3631,10 +3643,20 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   */
   const categoryStepHoldsTurn =
     !composerReadiness.outOfScopeNotice && categoryStepForMaira !== null;
+  /*
+    KARTTAN İSTENEN SORU SIRAYI ALIR (kurucu, 2026-11-30). Kategori sorusu
+    beklerken "Bütçe · sorulacak" satırına dokunan kişi hiçbir şey görmüyordu:
+    soru paneli kategori adımı yüzünden gizliydi (canlı sitede ölçüldü,
+    "10.000 adet kraft kutu"). Satıra dokunmak açık bir istektir; o soru
+    cevaplanana kadar ekranda o konuşur, kapanınca kategori sorusu geri gelir.
+    Kategori kararı atlanmaz, yalnız sırası bir adım kayar.
+  */
+  const rowTookTurn =
+    askingFieldKey !== null && activeQuestion?.fieldKey === askingFieldKey;
   const requestCard = buildRequestCardModel({
     facts: cardFacts,
     questions: criticalQuestions,
-    askingFieldKey: categoryStepHoldsTurn
+    askingFieldKey: categoryStepHoldsTurn && !rowTookTurn
       ? null
       : (activeQuestion?.fieldKey ?? null),
     optionalFields: [
@@ -3772,6 +3794,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     (categoryRejected ||
       categoryStepForMaira.mode === "confirm" ||
       categoryStepForMaira.mode === "choose");
+  /** Ekranda gerçekten kategori adımı mı konuşuyor? Karttan istenen soru varsa hayır. */
+  const categoryStepShown = categoryStepActive && !rowTookTurn;
 
   /**
    * TEK SORU DÜĞÜMÜ, İKİ OLASI YER. Yayın kapısı kapalıyken ya da kullanıcı
@@ -3824,7 +3848,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * kategoriler" bağlantısı adımın parçasıdır; iz yerinde açıldığında da onunla
    * birlikte taşınır ki alt kategori yolu hiçbir yerde kaybolmasın.
    */
-  const categoryStepBlock = categoryStepActive ? (
+  const categoryStepBlock = categoryStepShown ? (
     <>
       {categoryStepNode}
       {/*
@@ -3860,7 +3884,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             da aynı kapıyı kullanıyor), yoksa aynı anda iki adım bloğu
             ekranda durabilirdi.
           */
-          !categoryStepActive && activeQuestion?.fieldKey === trailOpenEntry.key
+          !categoryStepShown && activeQuestion?.fieldKey === trailOpenEntry.key
           ? questionPanel
           : null;
   /*
@@ -3869,17 +3893,37 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   */
   const trailOpenKeyForRender = trailOpenNode ? trailOpenKey : null;
 
+  /*
+    İSTEĞE BAĞLI SORU YAYIN BUTONUNUN ALTINDA, KENDİ KUTUSUNDA AÇILIR
+    (kurucu, 2026-11-30). Talep hazırken "Detay ekle" kutusundaki bir alana
+    dokunulunca soru butonun ÜSTÜNDE açılıyordu; ekranda sırayla soru, yayın
+    butonu ve aynı biçimde çerçeveli alan kutusu diziliyor, kurucunun
+    deyişiyle "yerler birbirine giriyor" gibi görünüyordu. Artık yayını
+    kilitleyen bir alan sorulmuyorsa soru "Detay ekle" kutusunun içinde,
+    alan düğmelerinin altında açılır: yayın butonu zorunlu ile isteğe bağlıyı
+    ayıran tek çizgi olur. Yayını kilitleyen alan (bütçe, konum) eskisi gibi
+    butonun üstünde sorulur.
+  */
+  const askedOptional = Boolean(
+    askingFieldKey &&
+      composerReadiness.canReview &&
+      activeQuestion &&
+      activeQuestion.fieldKey === askingFieldKey &&
+      !publishBlockingKeys.has(askingFieldKey),
+  );
   const showQuestionAboveCta = Boolean(
     questionPanel &&
-      !categoryStepActive &&
+      !categoryStepShown &&
       !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
+      !askedOptional &&
       (!composerReadiness.canReview || askingFieldKey),
   );
   const showQuestionInDetails = Boolean(
     questionPanel &&
       !categoryStepActive &&
       composerReadiness.canReview &&
-      !askingFieldKey &&
+      !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
+      (askedOptional || !askingFieldKey) &&
       optionalOpen,
   );
 
@@ -4172,7 +4216,17 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               />
             </div>
 
-            <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-[84px] lg:self-start">
+            {/*
+              KART SÜTUNU EKRANA SIĞAR (2026-11-30). Kart artık verilen her
+              bilgiyi satır olarak taşıyor; masaüstünde yapışkan sütun ekrandan
+              uzun olunca alt satırlara hiç ulaşılamazdı. Sütun ekran
+              yüksekliğiyle sınırlanır ve kendi içinde kayar; yan pay kartın
+              gölgesi kırpılmasın diye bırakıldı.
+            */}
+            <div
+              data-testid="talep-card-column"
+              className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-[84px] lg:self-start lg:-mx-5 lg:max-h-[calc(100dvh-96px)] lg:overflow-y-auto lg:overscroll-contain lg:px-5 lg:pb-8 lg:[scrollbar-width:thin]"
+            >
               {readingPhase === "quote" ? (
                 <RequestCardPanel
                   model={requestCard}
@@ -4415,7 +4469,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                         yerleşim.
                       */}
                       {hybrid.isSyncing || !composerReadiness.canReview ? null : (
-                        <div className="grid gap-3">
+                        <div className="grid gap-4">
                           {publishError ? (
                             <p
                               role="alert"
@@ -4479,9 +4533,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             <details
                               data-testid="composer-optional-details"
                               open={optionalOpen}
-                              onToggle={(event) =>
-                                setOptionalOpen(event.currentTarget.open)
-                              }
+                              onToggle={(event) => {
+                                const isOpen = event.currentTarget.open;
+                                setOptionalOpen(isOpen);
+                                /* Kutu kapanınca içinde açık duran isteğe bağlı soru da kapanır. */
+                                if (!isOpen && askedOptional) setAskingFieldKey(null);
+                              }}
                               className="rounded-[18px] border border-[#0b1917]/[0.08] bg-white"
                             >
                               <summary className="cursor-pointer list-none px-4 py-3 text-[14px] font-medium text-[#0f766e] marker:content-none [&::-webkit-details-marker]:hidden">
@@ -4493,22 +4550,40 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                                     data-testid="talep-card-extras"
                                     className="flex flex-wrap gap-2"
                                   >
-                                    {requestCard.extras.map((extra) => (
-                                      <button
-                                        key={extra.key}
-                                        type="button"
-                                        onClick={() =>
-                                          setAskingFieldKey(extra.key)
-                                        }
-                                        className="inline-flex h-[34px] items-center gap-1.5 rounded-full border border-dashed border-[#0f766e]/30 px-3.5 text-[13.5px] text-[#0f766e] transition hover:bg-[#f0fdfa]"
-                                      >
-                                        <Plus className="h-3.5 w-3.5" aria-hidden />
-                                        {extra.label}
-                                      </button>
-                                    ))}
+                                    {requestCard.extras.map((extra) => {
+                                      /* Açık sorunun düğmesi dolu görünür: hangi alanın sorulduğu belli olsun. */
+                                      const extraActive =
+                                        showQuestionInDetails &&
+                                        activeQuestion?.fieldKey === extra.key;
+                                      return (
+                                        <button
+                                          key={extra.key}
+                                          type="button"
+                                          data-testid="talep-card-extra"
+                                          data-active={extraActive ? "true" : "false"}
+                                          aria-pressed={extraActive}
+                                          onClick={() => askCardField(extra.key)}
+                                          className={`inline-flex h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] transition ${
+                                            extraActive
+                                              ? "border-[#0f766e] bg-[#0f766e] text-white"
+                                              : "border-dashed border-[#0f766e]/30 text-[#0f766e] hover:bg-[#f0fdfa]"
+                                          }`}
+                                        >
+                                          <Plus className="h-3.5 w-3.5" aria-hidden />
+                                          {extra.label}
+                                        </button>
+                                      );
+                                    })}
                                   </div>
                                 ) : null}
-                                {showQuestionInDetails ? questionPanel : null}
+                                {showQuestionInDetails ? (
+                                  <div
+                                    data-testid="composer-optional-question"
+                                    className="mt-1 border-t border-[#0b1917]/[0.07] pt-4"
+                                  >
+                                    {questionPanel}
+                                  </div>
+                                ) : null}
                               </div>
                             </details>
                           ) : null}
@@ -4688,7 +4763,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             role="dialog"
             aria-modal="true"
             aria-labelledby="urgency-prompt-title"
-            className="w-full max-w-md rounded-[28px] border border-[#0f1f1d]/10 bg-white p-6 shadow-[0_24px_64px_rgba(15,31,29,0.18)] sm:p-7"
+            className="max-h-[calc(100dvh-48px)] w-full max-w-md overflow-y-auto overscroll-contain rounded-[28px] border border-[#0f1f1d]/10 bg-white p-6 shadow-[0_24px_64px_rgba(15,31,29,0.18)] sm:p-7"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f0fdfa] text-[#0f766e]">
@@ -4698,11 +4773,77 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               id="urgency-prompt-title"
               className="mt-4 text-xl font-semibold tracking-tight text-[#0f1f1d]"
             >
-              Talebinizi yayınlayın
+              Yayınlamadan önce son bir bakış
             </h2>
             <p className="mt-2 text-sm leading-6 text-[#0f1f1d]/50">
-              Yayınlamadan önce acil olup olmadığını belirtebilirsiniz.
+              Tedarikçiler talebini böyle görecek. Bir şey eksik ya da yanlışsa
+              düzenlemeye dön.
             </p>
+
+            {/*
+              YAYIN ÖNİZLEMESİ (kurucu, 2026-11-30). "Talebi yayınla" doğrudan
+              acil sorusuna geçiyordu; kişi tedarikçinin göreceği başlığı,
+              bilgileri ve açıklamayı yayından önce hiç görmüyordu. Önizleme
+              yayına giden değerleri aynı kaynaklardan okur: başlık
+              `mergedCommonDraft.title`, satırlar talep kartının dolu
+              satırları, açıklama `professionalText`. Yeni bir metin
+              üretilmez; burada görünen, yayınlanandır.
+            */}
+            <section
+              data-testid="publish-preview"
+              aria-label="Talep önizlemesi"
+              className="mt-5 rounded-2xl border border-[#0f1f1d]/10 bg-[#f7faf9] px-4 py-4"
+            >
+              {categoryConfident && schemaCategory.displayLabelSafe ? (
+                <p
+                  data-testid="publish-preview-category"
+                  className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#0f1f1d]/45"
+                >
+                  {[selectedCategory.label, activeSubcategoryLabel]
+                    .filter(Boolean)
+                    .join(" › ")}
+                </p>
+              ) : null}
+              <p
+                data-testid="publish-preview-title"
+                className="mt-1 text-[17px] font-semibold leading-snug tracking-tight text-[#0f1f1d]"
+              >
+                {mergedCommonDraft.title}
+              </p>
+              {requestCard.rows.some((row) => row.value) ? (
+                <dl
+                  data-testid="publish-preview-facts"
+                  className="mt-3 divide-y divide-[#0f1f1d]/[0.06] border-t border-[#0f1f1d]/[0.06]"
+                >
+                  {requestCard.rows
+                    .filter((row) => row.value)
+                    .map((row) => (
+                      <div
+                        key={row.key}
+                        className="flex items-baseline justify-between gap-4 py-2 text-[13.5px]"
+                      >
+                        <dt className="shrink-0 text-[#0f1f1d]/50">{row.label}</dt>
+                        <dd className="m-0 min-w-0 text-right font-medium text-[#0f1f1d]">
+                          {row.value}
+                        </dd>
+                      </div>
+                    ))}
+                </dl>
+              ) : null}
+              {professionalText.trim() ? (
+                <div className="mt-3 border-t border-[#0f1f1d]/[0.06] pt-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0f1f1d]/40">
+                    Açıklama
+                  </p>
+                  <p
+                    data-testid="publish-preview-description"
+                    className="mt-1 whitespace-pre-line text-[13.5px] leading-6 text-[#0f1f1d]/75"
+                  >
+                    {professionalText.trim()}
+                  </p>
+                </div>
+              ) : null}
+            </section>
 
             <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#0f1f1d]/10 bg-[#f7faf9] px-4 py-3.5 transition hover:border-[#0f1f1d]/15 hover:bg-[#eef6f4]">
               <input
@@ -4813,10 +4954,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               )}
               <button
                 type="button"
+                data-testid="publish-preview-back"
                 onClick={closeUrgencyPrompt}
-                className="flex min-h-[44px] w-full items-center justify-center rounded-2xl px-4 text-sm font-medium text-[#0f1f1d]/45 transition hover:text-[#0f1f1d]"
+                className="flex min-h-[44px] w-full items-center justify-center rounded-2xl px-4 text-sm font-medium text-[#0f1f1d]/55 transition hover:text-[#0f1f1d]"
               >
-                Vazgeç
+                Düzenlemeye dön
               </button>
             </div>
           </div>

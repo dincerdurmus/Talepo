@@ -21,6 +21,7 @@
  */
 
 import type { ReactNode } from "react";
+import { PencilLine } from "lucide-react";
 
 import { EASE_REVEAL, FOLD_MS } from "@/lib/motion/talep-motion";
 import type {
@@ -122,6 +123,48 @@ export function StepTrail({
           çünkü solma bir kilit değil, bir vurgu farkıdır.
         */
         const dimmed = openIndex >= 0 && index > openIndex;
+        /*
+          CÜMLE İZİ DÜZENLEME ALANIDIR VE ÖYLE GÖRÜNÜR (kurucu, 2026-11-30).
+          Soluk 12,5 punto tek satır, dokunulabilir olduğunu söylemiyordu;
+          kullanıcı yazdığı cümleyi nereden değiştireceğini bulamıyordu.
+          Yalnız cümle izi çerçeveli, koyu metinli ve sağında açık bir
+          "Düzenle" etiketiyle durur. Diğer izler sessiz kalır; davranış
+          (başlangıç ekranına dönüş) değişmedi.
+        */
+        if (entry.kind === "sentence") {
+          return (
+            <li key={entry.key} className="relative">
+              <button
+                type="button"
+                data-testid="talep-trail-entry"
+                data-trail-key={entry.key}
+                data-trail-kind={entry.kind}
+                data-trail-dimmed={dimmed ? "true" : "false"}
+                aria-expanded={open}
+                aria-label={entry.accessibleLabel}
+                onClick={() => onOpen(entry)}
+                className={`group flex min-h-11 w-full items-center gap-3 rounded-xl border border-[#0f766e]/25 bg-[#f7fdfb] px-3 py-2 text-left text-[14px] transition-colors duration-150 hover:border-[#0f766e]/45 hover:bg-[#f0fdfa] active:bg-[#e6f7f3] ${
+                  dimmed ? "opacity-40" : "opacity-100"
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className="absolute left-[-15px] top-[19px] h-[5px] w-[5px] rounded-full bg-[#0d9488]/45"
+                />
+                <span className="min-w-0 flex-1 truncate text-[#0f1f1d]/80">
+                  {entry.value}
+                </span>
+                <span
+                  data-testid="talep-trail-sentence-edit"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12.5px] font-semibold text-[#0f766e] ring-1 ring-[#0f766e]/20 group-hover:ring-[#0f766e]/40"
+                >
+                  <PencilLine className="h-3.5 w-3.5" aria-hidden />
+                  Düzenle
+                </span>
+              </button>
+            </li>
+          );
+        }
         return (
           <li key={entry.key} className="relative">
             <button

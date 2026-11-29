@@ -270,6 +270,57 @@ function extractTaxonomyProductHint(raw: string, minWords = 1) {
     };
   };
 
+  /*
+    MALZEME NİTELEYİCİSİ ÜRÜN DEĞİLDİR (ölçüldü 2026-11-30, canlı sitede
+    "10.000 adet kraft kutu"). Ağaçta "kraft" yalnız "Kraft karton" malzeme
+    düğümüne çözülüyor, "kraft kutu" ise tanımlı değil; tarama malzeme
+    düğümünü ürün sayıyor ve kart "Ürün: Kraft" diyordu. Aynı kusur "kraft
+    zarf" ve "kraft poşet"te de vardı. Türkçede baş isim sondadır: bir malzeme
+    düğümü kendinden sonra gelen bir ismi niteliyorsa ürün o isimdir. Ürün
+    kullanıcının ifadesiyle yazılır ("kraft kutu"); düğüm kimliği yalnız baş
+    isim malzemenin ait olduğu alt kategorinin adında geçiyorsa verilir,
+    yoksa uydurulmaz. Malzeme ayrıca kendi alanına yazılmaya devam eder.
+    Malzeme cümlenin sonundaysa ya da ardından sayı/birim/fiil geliyorsa
+    ("kraft karton 500 kg") niteleyici değildir ve eski davranış sürer.
+  */
+  const MATERIAL_GROUP = ":malzeme:";
+  const NOT_A_HEAD_NOUN = new Set([
+    "adet", "tane", "kg", "ton", "gr", "gram", "metre", "m2", "lazım", "lazim",
+    "arıyorum", "ariyorum", "istiyorum", "bakıyorum", "bakiyorum", "için",
+    "icin", "ve", "ile", "veya", "olsun", "olacak",
+  ]);
+  const foldTr = (value: string) =>
+    value
+      .toLocaleLowerCase("tr-TR")
+      .replace(/ç/g, "c")
+      .replace(/ğ/g, "g")
+      .replace(/ı/g, "i")
+      .replace(/ö/g, "o")
+      .replace(/ş/g, "s")
+      .replace(/ü/g, "u");
+  const materialModifierHint = (
+    hit: NonNullable<ReturnType<typeof tryAlias>>,
+    start: number,
+    length: number,
+  ) => {
+    const nodeId = hit.taxonomyNodeId ?? "";
+    if (!nodeId.includes(MATERIAL_GROUP)) return null;
+    const next = tokens[start + length];
+    if (!next || !/^[a-zçğıöşü]{3,}$/i.test(next)) return null;
+    if (NOT_A_HEAD_NOUN.has(next.toLocaleLowerCase("tr-TR"))) return null;
+    const subcategoryId = nodeId.split(MATERIAL_GROUP)[0];
+    const headInSubcategory = foldTr(subcategoryId).includes(foldTr(next));
+    return {
+      productType: [...tokens.slice(start, start + length), next]
+        .join(" ")
+        .toLocaleLowerCase("tr-TR"),
+      taxonomyNodeId: headInSubcategory ? subcategoryId : null,
+      canonicalExact: false,
+      categoryId: hit.categoryId ?? null,
+    };
+  };
+  let materialModifierFallback: ReturnType<typeof materialModifierHint> = null;
+
   for (let n = Math.min(7, tokens.length); n >= minWords; n--) {
     let aliasFallback: ReturnType<typeof tryAlias> = null;
     for (let i = 0; i + n <= tokens.length; i++) {
@@ -277,6 +328,11 @@ function extractTaxonomyProductHint(raw: string, minWords = 1) {
       if (n === 1 && phrase.length < 4) continue;
       const hit = tryAlias(phrase);
       if (!hit) continue;
+      const modifier = materialModifierHint(hit, i, n);
+      if (modifier) {
+        materialModifierFallback ??= modifier;
+        continue;
+      }
       /**
        * Aynı uzunluktaki n-gramlarda kanonik ad, bağlamlı alias'tan üstündür:
        * "kiralık yalı" alias'ı "Yalı"na giderken, hemen ardından gelen
@@ -288,7 +344,7 @@ function extractTaxonomyProductHint(raw: string, minWords = 1) {
     }
     if (aliasFallback) return aliasFallback;
   }
-  return null;
+  return materialModifierFallback;
 }
 
 /** Strip trailing "marka" from identity tokens like "Arçelik marka". */
