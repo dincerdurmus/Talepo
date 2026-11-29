@@ -351,9 +351,16 @@ console.log("B) Talep kartı — çubuk render edilen satırları sayar");
  * SATIR SINIRINDA ÇEKİRDEK ALAN DÜŞMEZ (ölçüldü 2026-09-25): kart altı satır
  * sınırına dayandığında "Şehir", ikincil bir nitelik uğruna karttan
  * düşüyordu. Konum ve bütçe yayının ön koşulu — ikisi de kalmalı.
+ *
+ * 2026-11-30 bilerek güncellendi: kartın varsayılan altı satır sınırı
+ * kaldırıldı (kurucu: "renk yazdım ama gözükmüyor"). Sınır artık yalnız
+ * çağıran `maxFilledRows` verirse uygulanır; çekirdek alan kuralı o durum
+ * için aynen ölçülür. Varsayılan davranış dosyanın sonundaki "hiçbir bilgi
+ * karttan düşmez" kontrolünde.
  */
 {
   const many = buildRequestCardModel({
+    maxFilledRows: 6,
     facts: [
       { key: "brand", label: "Marka", displayValue: "Arçelik" },
       { key: "condition", label: "Durum", displayValue: "Sıfır" },
