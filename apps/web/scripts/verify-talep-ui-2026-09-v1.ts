@@ -2031,6 +2031,39 @@ ok(
   ),
 );
 
+/*
+  KURUCU BİLDİRİMİ 2026-11-30 (canlı site, "Mercedes C200 arıyorum"). Model
+  yılı sorusuna "Henüz bilmiyorum" diyen kişinin talep başlığı "Henüz
+  bilmiyorum Mercedes C200 siyah Sedan" oluyordu. Yıl alanı yalnız yıl taşır.
+*/
+{
+  const titleWith = (yearValues: Record<string, string>) =>
+    resolveSuggestedRequestTitle({
+      categoryId: "automotive",
+      rawText: "Mercedes C200 arıyorum",
+      composedText: "Mercedes C200 siyah Sedan",
+      autoTitle: "Mercedes C200",
+      yearValues,
+    });
+  const escapes = [
+    titleWith({ modelYear: "Henüz bilmiyorum" }),
+    titleWith({ yearMin: "Henüz bilmiyorum" }),
+    titleWith({ yearMin: "Fark etmez" }),
+    titleWith({ yearMax: "Esnek" }),
+  ];
+  ok(
+    "yıl sorusuna verilen kaçış cevabı talep başlığına girmez",
+    escapes.every((title) => !/bilmiyorum|fark etmez|esnek/i.test(title)),
+    escapes.join(" · "),
+  );
+  ok(
+    "gerçek yıl başlıkta kalır",
+    titleWith({ modelYear: "2018" }).startsWith("2018 model") &&
+      titleWith({ yearMin: "2022" }).startsWith("2022 ve üzeri"),
+    `${titleWith({ modelYear: "2018" })} · ${titleWith({ yearMin: "2022" })}`,
+  );
+}
+
 console.log(`\nkapi=${kapi} sorun=${sorun}`);
 console.log(sorun === 0 ? "SONUC=GECTI" : "SONUC=KALDI");
 process.exit(sorun === 0 ? 0 : 1);

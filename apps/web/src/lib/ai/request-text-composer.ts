@@ -300,21 +300,19 @@ export function resolveSuggestedRequestTitle(
   if (input.categoryId === "automotive") {
     /* Yıl etiketi deponun tek yetkili yıl biçimleyicisinden türetilir. */
     const preference = formatModelYearPreference({
-      yearMin: input.yearValues?.yearMin?.trim() ?? "",
-      yearMax: input.yearValues?.yearMax?.trim() ?? "",
-      modelYear: input.yearValues?.modelYear?.trim() ?? "",
+      yearMin: input.yearValues?.yearMin,
+      yearMax: input.yearValues?.yearMax,
+      modelYear: input.yearValues?.modelYear,
     });
     const yearLabel = preference
       ? /^\d{4}$/u.test(preference)
         ? `${preference} model`
         : preference
       : "";
-    const numericYear = (
-      input.yearValues?.yearMin?.trim() ||
-      input.yearValues?.yearMax?.trim() ||
-      input.yearValues?.modelYear?.trim() ||
-      ""
-    ).trim();
+    const numericYear =
+      yearLikeValue(input.yearValues?.yearMin) ||
+      yearLikeValue(input.yearValues?.yearMax) ||
+      yearLikeValue(input.yearValues?.modelYear);
     if (yearLabel && numericYear && !base.includes(numericYear)) {
       base = `${yearLabel} ${base}`.trim();
     }
@@ -1003,12 +1001,28 @@ function collectDetailLines(
   return lines;
 }
 
+/*
+  YIL ALANI YALNIZ YIL TAŞIR (canlı sitede ölçüldü 2026-11-30). Model yılı
+  sorusuna "Henüz bilmiyorum" diyen kişinin talep başlığı "Henüz bilmiyorum
+  Mercedes C200" oluyordu: cevap etiketi dinamik alana yazılıyor ve bu
+  biçimleyici onu yıl sanıyordu. "Fark etmez" ve "Esnek" de aynı yoldan
+  girebiliyordu. İçinde dört haneli bir yıl olmayan değer yıl tercihi
+  değildir; başlığa, açılış cümlesine ve yıl satırına girmez. Cevabın
+  kendisi kartta kendi satırında görünmeye devam eder.
+*/
+function yearLikeValue(value: string | undefined): string {
+  const trimmed = (value ?? "").trim();
+  return /(?:^|\D)(?:19|20)\d{2}(?:\D|$)/u.test(trimmed) ? trimmed : "";
+}
+
 function formatModelYearPreference(
-  values: Record<string, string>,
+  values: Record<string, string | undefined>,
 ): string | undefined {
-  if (values.yearMin?.trim()) return `${values.yearMin.trim()} ve üzeri`;
-  if (values.yearMax?.trim()) return `${values.yearMax.trim()} ve altı`;
-  return values.modelYear?.trim() || undefined;
+  const yearMin = yearLikeValue(values.yearMin);
+  if (yearMin) return `${yearMin} ve üzeri`;
+  const yearMax = yearLikeValue(values.yearMax);
+  if (yearMax) return `${yearMax} ve altı`;
+  return yearLikeValue(values.modelYear) || undefined;
 }
 
 function resolveTitleQuantity(
