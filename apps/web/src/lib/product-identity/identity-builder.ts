@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
 import {
   buildProviderSearchQuery,
@@ -65,7 +66,7 @@ function buildFingerprint(input: {
   }
 
   if (parts.length <= 1) return null;
-  return createHash("sha256").update(parts.join("|")).digest("hex").slice(0, 24);
+  return bytesToHex(sha256(utf8ToBytes(parts.join("|")))).slice(0, 24);
 }
 
 function extractIdentifiers(
