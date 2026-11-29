@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "npx --yes tsx scripts/ensure-dev-next-cache.mts && next dev",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && next build --webpack",
     "start": "next start",
     "start:prod": "npx --yes tsx scripts/check-production-env.ts --production && next start",
     "lint": "eslint",
