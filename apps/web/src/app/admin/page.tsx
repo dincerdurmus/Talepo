@@ -37,8 +37,10 @@ export default async function AdminPage() {
 
   const mfaState = await prisma.user.findUnique({ where: { id: admin.id }, select: { adminMfaEnabled: true } });
   const cookieStore = await cookies();
-  if (!verifyMfaSession(cookieStore.get(ADMIN_MFA_COOKIE)?.value, admin.id)) {
-    return <div className="admin-signature admin-security-frame"><Link href="/panel" className="admin-security-brand">talepo.</Link><AdminSecurityGate enabled={Boolean(mfaState?.adminMfaEnabled)} allowBypass={process.env.NODE_ENV !== "production"} /></div>;
+  const enabled = Boolean(mfaState?.adminMfaEnabled);
+  const allowBypass = process.env.NODE_ENV !== "production";
+  if ((!enabled && !allowBypass) || !verifyMfaSession(cookieStore.get(ADMIN_MFA_COOKIE)?.value, admin.id)) {
+    return <div className="admin-signature admin-security-frame"><Link href="/panel" className="admin-security-brand">talepo.</Link><AdminSecurityGate enabled={enabled} allowBypass={allowBypass} /></div>;
   }
 
   const permissions = adminPermissions(admin.platformRole);

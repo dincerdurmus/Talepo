@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     if (body.action === "begin") {
       if (user.adminMfaEnabled) return NextResponse.json({ ok: false, message: "İkinci doğrulama zaten etkin." }, { status: 400 });
       const secret = createMfaSecret();
-      return NextResponse.json({ ok: true, secret, uri: `otpauth://totp/Talepo:${encodeURIComponent(user.email ?? admin.id)}?secret=${secret}&issuer=Talepo&digits=6&period=30` });
+      return NextResponse.json({ ok: true, secret, uri: `otpauth://totp/Talepo:${encodeURIComponent(user.email ?? admin.id)}?secret=${secret}&issuer=Talepo&digits=6&period=30` }, { headers: { "Cache-Control": "no-store" } });
     }
     if (body.action === "bypass") {
       if (process.env.NODE_ENV === "production") return NextResponse.json({ ok: false, message: "Production ortamında bypass kullanılamaz." }, { status: 403 });
@@ -50,10 +50,16 @@ export async function POST(request: Request) {
     if (body.action === "enable" && body.secret && body.code) {
       const secret = body.secret;
       if (!verifyTotp(secret, body.code)) return NextResponse.json({ ok: false, message: "Kod doğrulanamadı." }, { status: 400 });
-      await prisma.$transaction(async (tx) => {
-        await tx.user.update({ where: { id: admin.id }, data: { adminMfaEnabled: true, adminMfaSecretEncrypted: encryptMfaSecret(secret) } });
+      const enrolled = await prisma.$transaction(async (tx) => {
+        const result = await tx.user.updateMany({
+          where: { id: admin.id, adminMfaEnabled: false },
+          data: { adminMfaEnabled: true, adminMfaSecretEncrypted: encryptMfaSecret(secret) },
+        });
+        if (!result.count) return false;
         await writeAdminAudit(tx, { actorId: admin.id, targetUserId: admin.id, action: "MFA_ENABLED", reason: "Yönetici ikinci doğrulamayı etkinleştirdi", request });
+        return true;
       });
+      if (!enrolled) return NextResponse.json({ ok: false, message: "Kurulum başka bir sekmede tamamlandı. Sayfayı yenileyip güncel kodunuzu girin." }, { status: 409 });
       return verifiedResponse(admin.id, "İkinci doğrulama etkinleştirildi.");
     }
     if (body.action === "verify" && body.code && user.adminMfaSecretEncrypted) {
