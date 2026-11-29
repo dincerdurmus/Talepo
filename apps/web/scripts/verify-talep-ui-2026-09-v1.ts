@@ -2017,6 +2017,20 @@ ok(
       /hybrid\.resetWithText\(queryFromHome\);[\s\S]{0,1500}?setIntroDecided\(true\);\s*setReadingPhase\("reading"\);/.test(page),
   ),
 );
+/*
+  KURUCU BİLDİRİMİ 2026-11-30. Yazdığı cümleyi değiştireceği iz soluk tek
+  satırdı ve dokunulabilir görünmüyordu.
+*/
+ok(
+  "cümle izi çerçeveli düzenleme alanıdır ve görünür bir Düzenle etiketi taşır",
+  Boolean(
+    trail &&
+      /if \(entry\.kind === "sentence"\) \{[\s\S]*?data-testid="talep-trail-sentence-edit"[\s\S]*?Düzenle/.test(trail) &&
+      /entry\.kind === "sentence"[\s\S]*?className=\{`(?=[^`]*\bborder\b)(?=[^`]*\brounded-xl\b)[^`]*`/.test(trail) &&
+      /entry\.kind === "sentence"[\s\S]*?onClick=\{\(\) => onOpen\(entry\)\}/.test(trail),
+  ),
+);
+
 console.log(`\nkapi=${kapi} sorun=${sorun}`);
 console.log(sorun === 0 ? "SONUC=GECTI" : "SONUC=KALDI");
 process.exit(sorun === 0 ? 0 : 1);
