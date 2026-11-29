@@ -112,8 +112,19 @@ export type RequestCardModel = {
   extras: RequestCardOptionalField[];
 };
 
-/** Kartta en fazla kaç DOLU satır gösterilir. Eksik satırlar hiç kırpılmaz. */
-const DEFAULT_MAX_FILLED_ROWS = 6;
+/**
+ * KART KULLANICININ VERDİĞİ HİÇBİR BİLGİYİ SAKLAMAZ (kurucu, 2026-11-30).
+ *
+ * Kart altı dolu satırla sınırlıydı. Canlı sitede "Mercedes C200 arıyorum"
+ * akışında durum, talep türü, bütçe ve şehir cevaplanınca kart doldu; sonra
+ * verilen renk, kasa, yakıt ve model yılı karta hiç çıkmadı. Kullanıcı
+ * "renk yazdım ama gözükmüyor" dedi; adım izi de aynı satırı karttan okuduğu
+ * için "ÇEKİŞ ·" gibi değersiz kaldı. Kartın altında "Tedarikçiler talebini
+ * bu kart olarak görür" yazıyor; görünmeyen bilgi bu sözü yalanlar. Varsayılan
+ * artık sınırsızdır. Sınır isteyen çağıran `maxFilledRows` verebilir; o
+ * durumda çekirdek alanlar yine önce kalır.
+ */
+const DEFAULT_MAX_FILLED_ROWS = Number.POSITIVE_INFINITY;
 
 /**
  * KIRPMA SIRASI — ÇEKİRDEK ALANLAR ÖNCE (ölçüldü 2026-09-25, tarayıcıda).

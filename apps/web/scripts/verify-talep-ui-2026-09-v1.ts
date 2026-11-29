@@ -2064,6 +2064,40 @@ ok(
   );
 }
 
+/*
+  KURUCU BİLDİRİMİ 2026-11-30. "Renk yazdım ama gözükmüyor": kart altı dolu
+  satırla sınırlıydı ve sonradan verilen renk, kasa, yakıt karttan düşüyordu.
+  Kart kullanıcının verdiği hiçbir bilgiyi saklamaz.
+*/
+{
+  const facts = [
+    { key: "brand", label: "Marka", displayValue: "Mercedes" },
+    { key: "model", label: "Model", displayValue: "C200" },
+    { key: "condition", label: "Durum", displayValue: "İkinci el" },
+    { key: "needType", label: "Talep türü", displayValue: "Aracın kendisi" },
+    { key: "budget", label: "Bütçe", displayValue: "1.500.000 TL" },
+    { key: "city", label: "Şehir", displayValue: "Türkiye geneli" },
+    { key: "color", label: "Renk", displayValue: "Siyah" },
+    { key: "bodyType", label: "Kasa", displayValue: "Sedan" },
+  ];
+  const full = buildRequestCardModel({ facts, questions: [] });
+  ok(
+    "kullanıcının verdiği hiçbir bilgi karttan düşmez",
+    full.rows.length === facts.length &&
+      full.rows.some((r) => r.key === "color" && r.value === "Siyah"),
+    full.rows.map((r) => r.key).join(","),
+  );
+  ok(
+    "kart sütunu masaüstünde ekrana sığar ve kendi içinde kayar",
+    Boolean(
+      page &&
+        /data-testid="talep-card-column"[\s\S]{0,200}?lg:max-h-\[calc\(100dvh-96px\)\][^"]*lg:overflow-y-auto/.test(
+          page,
+        ),
+    ),
+  );
+}
+
 console.log(`\nkapi=${kapi} sorun=${sorun}`);
 console.log(sorun === 0 ? "SONUC=GECTI" : "SONUC=KALDI");
 process.exit(sorun === 0 ? 0 : 1);

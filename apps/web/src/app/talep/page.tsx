@@ -4076,7 +4076,17 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               />
             </div>
 
-            <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-[84px] lg:self-start">
+            {/*
+              KART SÜTUNU EKRANA SIĞAR (2026-11-30). Kart artık verilen her
+              bilgiyi satır olarak taşıyor; masaüstünde yapışkan sütun ekrandan
+              uzun olunca alt satırlara hiç ulaşılamazdı. Sütun ekran
+              yüksekliğiyle sınırlanır ve kendi içinde kayar; yan pay kartın
+              gölgesi kırpılmasın diye bırakıldı.
+            */}
+            <div
+              data-testid="talep-card-column"
+              className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-[84px] lg:self-start lg:-mx-5 lg:max-h-[calc(100dvh-96px)] lg:overflow-y-auto lg:overscroll-contain lg:px-5 lg:pb-8 lg:[scrollbar-width:thin]"
+            >
               {readingPhase === "quote" ? (
                 <RequestCardPanel
                   model={requestCard}
