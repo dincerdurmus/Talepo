@@ -6249,6 +6249,40 @@ check("I51d: uyumluluk alanı kalıcılıkta ve Pro filtresinde yaşamaya devam 
   );
 });
 
+check("I53: malzeme niteleyicisi ürün türü değildir (baş isim sonda)", () => {
+  /**
+   * 2026-11-30 canlı site ölçümü: "10.000 adet kraft kutu" kartta
+   * "Ürün: Kraft" görünüyordu. "kraft" ağaçta yalnız "Kraft karton" malzeme
+   * düğümüdür; tarama malzeme düğümünü ürün sayıyordu. Ölçümde dokuz ifade
+   * aynı sınıftaydı (kraft kutu/zarf/poşet/çanta, beyaz kuşe kutu, duplex
+   * karton kutu, greyboard kutu, kraft karton kutu). Malzeme kendi alanında
+   * kalmalı, ürün baş isim olmalı; tek başına malzeme ya da ardından birim
+   * gelen malzeme ("kraft karton 500 kg") eski davranışını korur.
+   */
+  const productOf = (raw: string) => {
+    const { state } = syncFromText(null, raw);
+    const fields = state.fields as Record<string, { value?: unknown }>;
+    return {
+      product: String(fields.productType?.value ?? ""),
+      material: String(fields.material?.value ?? ""),
+    };
+  };
+  const modifierCases: Array<[string, RegExp]> = [
+    ["10.000 adet kraft kutu", /kutu/i],
+    ["kraft zarf 500 adet", /zarf/i],
+    ["kraft poşet", /poşet/i],
+    ["kraft karton kutu 1000 adet", /kutu/i],
+    ["beyaz kuşe kutu 2000 adet", /kutu/i],
+  ];
+  for (const [raw, head] of modifierCases) {
+    const got = productOf(raw);
+    assert.ok(head.test(got.product), `'${raw}' ürünü baş ismi taşımalı → '${got.product}'`);
+    assert.ok(got.material.length > 0, `'${raw}' malzemesi kendi alanında kalmalı → boş`);
+  }
+  assert.equal(productOf("kraft karton 500 kg").product, "Kraft karton");
+  assert.equal(productOf("karton kutu").product, "Karton Kutu");
+});
+
 if (knownFailNotes.length) {
   console.log(`\nKNOWN_FAIL (bilinen açık — PASS sayılmaz, bataryayı kırmızıya çevirmez):`);
   for (const n of knownFailNotes) console.log(`  - ${n}`);
