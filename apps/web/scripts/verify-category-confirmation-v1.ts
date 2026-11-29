@@ -470,6 +470,31 @@ for (const c of CONFIDENT_CASES) {
       !/onAnswer\([^)]*__confirm__|onAnswer\([^)]*__reject__/.test(maira) &&
         !/setManualValues|applyQuickOption/.test(maira),
     );
+    /*
+      F15 / F16 — 2026-11-29 CANLI SİTE ÖLÇÜMÜ ("Araba arıyorum", mobil).
+      Kurucu ekran görüntüsüyle iki kusur bildirdi ve ikisini de bu doğrulayıcı
+      geçiriyordu:
+      F15: seçim kipinde kart adayları çizmiyor, yalnız bu kipte hiçbir şey
+           yapmayan "Evet, doğru" düğmesini gösteriyordu. Kart artık seçim
+           kipinde adayları modelden çizer ve onay düğmesini yalnız onay
+           kipinde gösterir.
+      F16: kategori adımı sırayı tutarken soru paneli gizleniyor ama talep
+           kartı bütçeyi "şimdi soruluyor" diye işaretliyordu. Kart modeli
+           artık kategori adımı açıkken soran alan almaz.
+    */
+    check(
+      "F15 kart seçim kipinde adayları modelden çizer, onay düğmesi göstermez",
+      /model\.mode === "choose"\s*\?[\s\S]*?model\.candidates\.map\([\s\S]*?kind: "pick_root"[\s\S]*?\)\s*:\s*\(\s*<div[\s\S]*?data-testid="category-confirmation-confirm"/.test(
+        card,
+      ),
+    );
+    check(
+      "F16 kategori adımı sırayı tutarken kart 'şimdi soruluyor' demez",
+      /askingFieldKey:\s*categoryStepHoldsTurn\s*\?\s*null\s*:/.test(page) &&
+        /const categoryStepHoldsTurn =\s*!composerReadiness\.outOfScopeNotice && categoryStepForMaira !== null;/.test(
+          page,
+        ),
+    );
   }
 }
 

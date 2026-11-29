@@ -84,6 +84,38 @@ export function CategoryConfirmationCard({ model, rejected, onAction }: Props) {
             </button>
           </div>
         </>
+      ) : model.mode === "choose" ? (
+        /*
+          SEÇİM KİPİNDE ONAYLANACAK TEK BİR KARAR YOKTUR (ölçüldü 2026-11-29,
+          canlı sitede "Araba arıyorum"). Kart eskiden adayları çizmiyor, yerine
+          bu kipte hiçbir şey yapmayan "Evet, doğru" düğmesini gösteriyordu:
+          kullanıcı neyin doğru olduğunu göremiyor, dokunuşu da boşa gidiyordu.
+          Maira aynı modeli adaylar + "Bunlardan hiçbiri" olarak çiziyor; form
+          da artık aynısını çizer. Adaylar modelden gelir, burada üretilmez.
+        */
+        <div className="mt-3 flex flex-wrap gap-2">
+          {model.candidates.map((candidate) => (
+            <button
+              key={candidate.id}
+              type="button"
+              data-testid={`category-candidate-${candidate.id}`}
+              onClick={() =>
+                onAction({ kind: "pick_root", categoryId: candidate.id })
+              }
+              className="min-h-11 rounded-full bg-[#0f766e] px-5 text-sm font-semibold text-white transition hover:bg-[#0d6a63]"
+            >
+              {candidate.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            data-testid="category-confirmation-reject"
+            onClick={() => onAction({ kind: "reject" })}
+            className="min-h-11 rounded-full border border-teal-900/12 bg-white px-5 text-sm font-medium text-[#0f1f1d] transition hover:border-[#0f766e]/30"
+          >
+            {model.rejectLabel}
+          </button>
+        </div>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           <button

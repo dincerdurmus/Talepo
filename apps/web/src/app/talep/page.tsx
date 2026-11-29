@@ -2252,12 +2252,17 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   function focusInsideCategoryStep(selector: string) {
     if (typeof window === "undefined") return;
     window.setTimeout(() => {
-      document
-        .querySelector<HTMLElement>(
-          '[data-testid="category-confirmation-card"]',
-        )
-        ?.querySelector<HTMLElement>(selector)
-        ?.focus({ preventScroll: true });
+      const card = document.querySelector<HTMLElement>(
+        '[data-testid="category-confirmation-card"]',
+      );
+      /*
+        Seçim kipinde "Evet, doğru" yoktur; geri dönüşte odak ilk adaya düşer
+        ki klavye kullanan kişi gövdeye fırlamasın.
+      */
+      (
+        card?.querySelector<HTMLElement>(selector) ??
+        card?.querySelector<HTMLElement>('[data-testid^="category-candidate-"]')
+      )?.focus({ preventScroll: true });
     }, 0);
   }
 
@@ -3505,10 +3510,22 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const optionalQuestions = focusedQuestions.filter(
     (question) => !publishBlockingKeys.has(question.fieldKey),
   );
+  /*
+    KATEGORİ ADIMI SIRAYI TUTARKEN KART "ŞİMDİ SORULUYOR" DEMEZ (ölçüldü
+    2026-11-29, canlı sitede mobil). Ekranda tek adım konuşur: kategori adımı
+    açıkken soru paneli bilerek gizlenir (`showQuestionAboveCta`). Kart ise
+    bütçeyi yine "şimdi soruluyor" diye işaretliyordu ve kullanıcı soruyu
+    ekranda arayıp bulamıyordu. Koşul `categoryStepActive` ile aynıdır; o
+    değişken bu satırdan sonra kurulduğu için burada aynı girdilerden okunur.
+  */
+  const categoryStepHoldsTurn =
+    !composerReadiness.outOfScopeNotice && categoryStepForMaira !== null;
   const requestCard = buildRequestCardModel({
     facts: cardFacts,
     questions: criticalQuestions,
-    askingFieldKey: activeQuestion?.fieldKey ?? null,
+    askingFieldKey: categoryStepHoldsTurn
+      ? null
+      : (activeQuestion?.fieldKey ?? null),
     optionalFields: [
       ...optionalQuestions.map((question) => ({
         key: question.fieldKey,
