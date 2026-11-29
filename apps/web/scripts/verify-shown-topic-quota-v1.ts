@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { scheduleNextQuestions } from '@/lib/request-composer/v2/question-scheduler';
+const input={categoryId:'furniture',hybridCandidates:[],values:{quantity:'10 adet',budget:'20000 TL',city:'Ankara'}};
+const first=scheduleNextQuestions(input).visible[0];assert(first?.consumesProductTopic);
+const shown=[first.fieldKey];
+const same=scheduleNextQuestions({...input,shownTopicKeys:shown,activeShownTopicKey:first.fieldKey});
+assert.equal(same.visible[0].fieldKey,first.fieldKey);
+const second=scheduleNextQuestions({...input,shownTopicKeys:shown,optionalSkippedKeys:shown}).visible[0];
+assert(second?.consumesProductTopic);assert.notEqual(first.fieldKey,second.fieldKey);
+const both=[first.fieldKey,second.fieldKey];
+assert.equal(scheduleNextQuestions({...input,shownTopicKeys:both,activeShownTopicKey:second.fieldKey,optionalSkippedKeys:shown}).visible[0].fieldKey,second.fieldKey);
+assert.equal(scheduleNextQuestions({...input,shownTopicKeys:both,optionalSkippedKeys:both}).visible.length,0);
+assert.equal(scheduleNextQuestions({...input,shownTopicKeys:[...both,...both]}).visible.length,0);
+assert.equal(scheduleNextQuestions({...input,shownTopicKeys:['old_plan_topic_1','old_plan_topic_2']}).visible.length,0);
+assert.equal(scheduleNextQuestions({...input,shownTopicKeys:['quantity','budget','city']}).visible[0].fieldKey,first.fieldKey);
+console.log('8 shown-topic quota checks passed: active control, answer/skip, redraw, plan change and fixed-form separation.');

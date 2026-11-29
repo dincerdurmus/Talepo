@@ -2,6 +2,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  productionBrowserSourceMaps: false,
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   /**
    * İKİNCİ BİR DEV SUNUCUSU AYNI ÇIKTI KLASÖRÜNÜ PAYLAŞMAZ (2026-09-25).

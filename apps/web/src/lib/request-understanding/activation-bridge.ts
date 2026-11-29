@@ -1,3 +1,4 @@
+import { statedQuantityText, statedBudgetText } from "../request-composer/application-fields";
 import type { SummaryChip } from "@/lib/request-brain/request-summary";
 import type { PriceStrategyKey } from "@/lib/price-intelligence/price-strategy-registry";
 import type { PriceStrategyResolution } from "@/lib/price-intelligence/strategy-resolver";
@@ -165,15 +166,15 @@ export function seedFieldValuesFromUnderstanding(
   }
 
   if (result.quantity?.value?.value != null) {
-    seeded.quantity = String(result.quantity.value.value);
+    seeded.quantity = statedQuantityText(result.rawInput, result.quantity.value);
   }
 
   // Preferences as soft display attrs (not fabricated numerics)
   if (result.preferences.mileagePreference?.value === "LOW") {
     if (!seeded.mileage) seeded.mileagePreference = "LOW";
   }
-  if (result.preferences.tenantOccupied?.value === true) {
-    seeded.tenantOccupied = "true";
+  if (typeof result.preferences.tenantOccupied?.value === "boolean") {
+    seeded.tenantOccupied = String(result.preferences.tenantOccupied.value);
   }
 
   return seedCatalogFactsIntoFields(result, seeded);
@@ -644,6 +645,8 @@ export function budgetDisplayFromUnderstanding(
   result: RequestUnderstandingResult,
 ): string {
   if (!result.budget?.value) return "";
+  const stated = statedBudgetText(result.rawInput);
+  if (stated) return stated;
   const { min, max } = result.budget.value;
   if (min != null && max != null && min !== max) {
     return `${new Intl.NumberFormat("tr-TR").format(min)}–${new Intl.NumberFormat("tr-TR").format(max)} TL`;
@@ -651,4 +654,15 @@ export function budgetDisplayFromUnderstanding(
   const amount = max ?? min;
   if (amount == null) return "";
   return new Intl.NumberFormat("tr-TR").format(amount) + " TL";
+}
+
+export function locationDisplayFromUnderstanding(result: RequestUnderstandingResult): string {
+  // A scope is a real answer; an unknown answer is never a scope.
+  const nationwide = /(?:türkiye|turkiye)\s+geneli(?:nde|nden)?/iu.exec(result.rawInput);
+  if (nationwide && !/istemiyorum|olmasın|olmasin|değil|degil/iu.test(result.rawInput.slice(nationwide.index, nationwide.index + nationwide[0].length + 24))) {
+    return "Türkiye geneli";
+  }
+  const city = result.location?.city?.value ?? "";
+  const district = result.location?.district?.value;
+  return district && !city.includes("/") ? [city, district].filter(Boolean).join(" / ") : city;
 }

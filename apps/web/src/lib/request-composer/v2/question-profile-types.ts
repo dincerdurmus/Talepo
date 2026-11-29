@@ -69,6 +69,10 @@ export type QuestionProfileDef = {
 };
 
 export type ScheduledQuestion = {
+  /** Application display receipt consumes one product-topic slot, not a form slot. */
+  consumesProductTopic?: boolean;
+  /** Explicit incomplete application answer, never an inferred suggestion. */
+  initialValue?: string;
   fieldKey: string;
   prompt: string;
   summaryLabel: string;
@@ -94,17 +98,7 @@ export type ScheduledQuestion = {
   suggestedValueAuthority?: "INFERENCE_ONLY";
 };
 
-/**
- * SORU AŞAMASI — KURUCU KARARI (2026-09-12).
- *
- * Her kategoride önce yalnız iki şey sorulur: bütçe ve il/ilçe. İkisi de
- * kapanmadan başka hiçbir soru görünmez. İkisi kapanınca kategori soruları
- * "Talebi detaylandır" başlığı altında gelir. Kullanıcı bütçeyi ya da
- * konumu metinde yazdıysa o soru zaten kapalıdır ve bu aşama atlanır.
- *
- *   essentials  bütçe / konum açık; görünen küme yalnız onlardır
- *   detail      bütçe / konum kapalı; kategoriye özel sorular görünür
- */
+/** Application-owned required form first; at most two optional product topics follow. */
 export type QuestionPhase = "essentials" | "detail";
 
 export type ScheduleResult = {

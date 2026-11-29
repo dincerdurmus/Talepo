@@ -3,6 +3,7 @@ import type { PriceStrategyKey } from "@/lib/price-intelligence/price-strategy-r
 export type UnderstandingProvenance = "EXPLICIT" | "INFERRED";
 
 export type UnderstandingSource =
+  | "GEO_CATALOG"
   | "USER_EXPLICIT"
   | "NORMALIZED_EXPLICIT"
   | "DETERMINISTIC_INFERENCE"

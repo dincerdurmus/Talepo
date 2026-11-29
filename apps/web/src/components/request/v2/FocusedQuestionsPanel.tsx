@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { ArrowUp, ChevronDown } from "lucide-react";
+import { isPurchaseQuantityComplete, splitPurchaseQuantity } from "@/lib/request-composer/application-fields";
 
 import {
   signalInput,
@@ -13,6 +14,8 @@ import type { QuestionPhase } from "@/lib/request-composer/v2/question-profile-t
 import {
   getDistrictsForProvince,
   TURKEY_IL_NAMES,
+  TURKEY_PROVINCES,
+  parseRealEstateCity,
 } from "@/lib/geo/turkey-districts";
 
 type Props = {
@@ -194,6 +197,27 @@ function parseLocationDraft(raw: string): LocationDraft {
   }
 }
 
+export function PurchaseQuantityControl(props: { value: string; onAnswer: (value: string) => void }) {
+  const initial = splitPurchaseQuantity(props.value);
+  const [amount, setAmount] = useState(initial.amount);
+  const [unit, setUnit] = useState(initial.unit);
+  const value = `${amount.trim()} ${unit.trim()}`.trim();
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="text-sm">Satın alma miktarı
+        <input aria-label="Satın alma miktarı" value={amount} onChange={(e) => setAmount(e.target.value)}
+          placeholder="Örn. yaklaşık 10 veya 5–10" className={signalInput} />
+      </label>
+      <label className="text-sm">Satın alma birimi
+        <input aria-label="Satın alma birimi" value={unit} onChange={(e) => setUnit(e.target.value)}
+          placeholder="Örn. adet, metre, kg, paket" className={signalInput} />
+      </label>
+      <button type="button" disabled={!isPurchaseQuantityComplete(value)} onClick={() => props.onAnswer(value)}
+        className="min-h-11 rounded-xl bg-[#0f766e] px-4 text-sm font-medium text-white disabled:opacity-40">Kaydet</button>
+    </div>
+  );
+}
+
 function LocationPickerControl(props: {
   control: QuestionControlDef;
   onAnswer: (value: string) => void;
@@ -213,7 +237,10 @@ function LocationPickerControl(props: {
   const allTurkey = parsed.all;
   const ilce = parsed.ilce;
   const filter = parsed.filter;
-  const setIlce = (value: string) => patchDraft({ ilce: value });
+  const setIlce = (value: string) => {
+    const completed = value.includes("/") ? parseRealEstateCity(value) : null;
+    patchDraft(completed ? { all: false, ils: [completed.il], ilce: completed.ilce } : { ilce: value });
+  };
   const setFilter = (value: string) => patchDraft({ filter: value });
 
   const foldTr = (s: string) =>
@@ -323,7 +350,7 @@ function LocationPickerControl(props: {
           ) : null}
         </div>
       </div>
-      {singleIl ? (
+      {!allTurkey && selectedIls.length <= 1 ? (
         <div>
           <label className={signalLabel} htmlFor="composer-ilce">
             İlçe
@@ -335,6 +362,11 @@ function LocationPickerControl(props: {
             onChange={(e) => setIlce(e.target.value)}
           >
             <option value="__all__">Tümü</option>
+            {!singleIl && TURKEY_PROVINCES.map((province) => (
+              <optgroup key={province.il} label={province.il}>
+                {province.ilceler.map((name) => <option key={name} value={`${province.il} / ${name}`}>{name} — {province.il}</option>)}
+              </optgroup>
+            ))}
             {districts.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -367,11 +399,6 @@ function MoneyRangeControl(props: {
   // Yarım kalan tutar ebeveyn taslağında durur (B3) — remount silmez.
   const amount = props.draft ?? "";
   const setAmount = props.onDraftChange;
-  // Yazarken binlik ayracı: 30000 değil 30.000 görünür.
-  const formatLive = (raw: string) => {
-    const digits = raw.replace(/\D/g, "");
-    return digits ? new Intl.NumberFormat("tr-TR").format(Number(digits)) : "";
-  };
   const basisLabel =
     props.control.budgetBasis === "monthly"
       ? "Aylık"
@@ -385,7 +412,8 @@ function MoneyRangeControl(props: {
               ? "Toplam"
               : null;
 
-  const digits = amount.replace(/\D/g, "");
+  const hasAmount = /[1-9]/.test(amount);
+  const answer = /(?:TL|₺|lira|TRY|USD|EUR|dolar|euro)/iu.test(amount) ? amount.trim() : `${amount.trim()} TL`;
 
   /*
     ETİKET PLACEHOLDER'A GÖMÜLÜ (kurucu, 2026-09-25). Soru başlığı zaten
@@ -407,14 +435,14 @@ function MoneyRangeControl(props: {
         <input
           id="budget-amount"
           aria-describedby={props.suggestionId}
-          inputMode="numeric"
+          inputMode="text"
           autoComplete="off"
           className={signalInput}
           value={amount}
-          onChange={(e) => setAmount(formatLive(e.target.value))}
+          onChange={(e) => setAmount(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && digits) {
-              props.onAnswer(`${formatLive(digits)} TL`);
+            if (e.key === "Enter" && hasAmount) {
+              props.onAnswer(answer);
             }
           }}
           onBlur={() => {
@@ -423,7 +451,7 @@ function MoneyRangeControl(props: {
                sayılıyor ve yayın kapısı "Bütçe" istemeye devam ediyordu
                (ölçüldü). Alandan çıkış yazılan değeri kanonik cevaba
                taşır; Kaydet klavye akışı için durur. */
-            if (digits) props.onAnswer(`${formatLive(digits)} TL`);
+            if (hasAmount) props.onAnswer(answer);
           }}
           placeholder={fieldPlaceholder}
         />
@@ -437,11 +465,11 @@ function MoneyRangeControl(props: {
       <div className="grid gap-2">
         <button
           type="button"
-          disabled={!digits}
+          disabled={!hasAmount}
           className="min-h-11 rounded-xl bg-[#0f766e] px-4 text-sm font-medium text-white transition hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-40"
           onClick={() => {
-            if (!digits) return;
-            props.onAnswer(`${formatLive(digits)} TL`);
+            if (!hasAmount) return;
+            props.onAnswer(answer);
           }}
         >
           Kaydet
@@ -951,7 +979,9 @@ export function FocusedQuestionsPanel({
           alana cevap verebilir. `key={active.fieldKey}` her soru değişiminde
           tam remount yaptırır ve iç state'i sıfırlar.
         */}
-        {control?.controlType === "location_picker" ? (
+        {control?.controlType === "purchase_quantity" ? (
+          <PurchaseQuantityControl key={`${active.fieldKey}-${active.initialValue ?? ""}`} value={draftByKey[active.fieldKey] ?? active.initialValue ?? ""} onAnswer={commit} />
+        ) : control?.controlType === "location_picker" ? (
           <>
             <SuggestionBadge
               id={`${baseId}-suggestion`}

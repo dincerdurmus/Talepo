@@ -367,7 +367,7 @@ console.log("\n=== API GATE (V1 COMPAT) ===\n");
   );
   check(
     "no LLM insights in commercial path",
-    !commercial.includes("openai") &&
+    !/\b(?:fetch|createEngineClient)\s*\(/.test(commercial) &&
       !commercial.includes("generateMarketInsight") &&
       metricsLib.includes("Deterministic insights only"),
   );

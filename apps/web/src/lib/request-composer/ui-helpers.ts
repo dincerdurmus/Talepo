@@ -104,7 +104,7 @@ const FIELD_LABELS: Record<string, string> = {
   city: "Şehir",
   roomCount: "Oda",
   budget: "Bütçe",
-  quantity: "Adet",
+  quantity: "Satın alma miktarı ve birimi",
   delivery: "Zaman",
   /**
    * KB-15: soruyu bastıran her değer kullanıcıya GÖRÜNMEK zorundadır.

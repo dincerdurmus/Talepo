@@ -87,6 +87,9 @@ import {
 } from "@/lib/request-composer/v2/answer-apply-plan";
 import { mergeAnswersIntoUnderstoodFacts } from "./ui-helpers";
 import { useHybridRequestComposer } from "@/hooks/useHybridRequestComposer";
+import { useRequestAssistant } from "@/hooks/useRequestAssistant";
+import { RequestAssistantStatus } from "@/components/request/RequestAssistantStatus";
+import type { FocusedQuestion } from "@/lib/request-composer/v2/focused-questions";
 import { usePublicCategories } from "@/hooks/usePublicCategories";
 import { useRequestBrain } from "@/hooks/useRequestBrain";
 import {
@@ -118,6 +121,7 @@ import {
 } from "@/lib/request-composer/v2/category-guidance";
 import { enrichUnderstoodFacts } from "@/lib/request-composer/v2/understood-facts";
 import { understandingMatchesComposerText } from "@/lib/request-composer/v2/text-match";
+import { assistantQuestionStage, catalogQuestionsManagedByApp } from "@/lib/request-composer/product-question-routing";
 import {
   applyResumePublishAction,
   decideResumePublishAction,
@@ -177,6 +181,7 @@ import {
   resolveEditQuestion,
   scheduledToFocusedQuestion,
 } from "@/lib/request-composer/v2/focused-questions";
+import { requiresPurchaseQuantity, statedQuantityText } from "@/lib/request-composer/application-fields";
 import { computeComposerPublishReadiness } from "@/lib/request-composer/v2/publish-readiness";
 import {
   PHASE_HEADINGS,
@@ -190,6 +195,7 @@ import {
 import { trackComposerEvent } from "@/lib/request-composer/v2/composer-analytics";
 import {
   budgetDisplayFromUnderstanding,
+  locationDisplayFromUnderstanding,
   resolveSchemaCategory,
   safeDraftAttributes,
   seedFieldValuesFromUnderstanding,
@@ -377,6 +383,32 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const [categoryLockedByUser, setCategoryLockedByUser] = useState(false);
   const hybrid = useHybridRequestComposer({ initialText: queryFromHome, categories, selectedCategoryId: categoryOverride });
   const requestText = hybrid.text;
+  const assistant = useRequestAssistant(requestText, hybrid.resetWithText);
+  useEffect(() => {
+    const snapshot = assistant.current;
+    const extraction = snapshot?.extraction;
+    if (!snapshot || !extraction) return;
+    const source = [snapshot.buyerText, ...(snapshot.replies ?? snapshot.turns).filter((t) => !t.skipped).map((t) => t.answer)].join("\n");
+    const stated = (key: string) => {
+      const value = extraction[key] as Record<string, unknown> | undefined;
+      return value?.status === "stated" && typeof value.source_text === "string" && source.includes(value.source_text) ? value : null;
+    };
+    const quantity = stated("purchase_quantity");
+    const budget = stated("budget_amount");
+    const location = stated("location");
+    const quantityText = quantity ? [quantity.value_text, quantity.unit_text].filter((v) => typeof v === "string" && v.trim()).join(" ") : "";
+    const budgetText = budget ? [budget.value_text, budget.unit_text].filter((v) => typeof v === "string" && v.trim()).join(" ") : "";
+    const cityText = location && typeof location.province === "string" ? [location.province, location.district].filter(Boolean).join(" / ") : "";
+    // Only explicit model-extracted values fill empty form drafts. No quantity=1,
+    // default unit/currency, inferred province, or overwrite of manual edits.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- apply newly received persisted server snapshot
+    setCommonDraft((prior) => ({ ...prior,
+      title: prior.title || (typeof extraction.product === "string" ? extraction.product : ""),
+      quantity: prior.quantity || quantityText,
+      budget: prior.budget || budgetText,
+      city: prior.city || cityText,
+    }));
+  }, [assistant.current]);
   const [categoryUserChoice, setCategoryUserChoice] =
     useState<CategoryUserChoice>(null);
   /**
@@ -391,6 +423,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const [confirmedFactKeys, setConfirmedFactKeys] = useState<string[]>([]);
   const [dismissedFactKeys, setDismissedFactKeys] = useState<string[]>([]);
   const [skippedQuestionKeys, setSkippedQuestionKeys] = useState<string[]>([]);
+  const [questionDisplay, setQuestionDisplay] = useState<{ keys: string[]; active: string | null }>({ keys: [], active: null });
   const [answeredQuestionKeys, setAnsweredQuestionKeys] = useState<string[]>(
     [],
   );
@@ -597,10 +630,27 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     return detectedCategoryId;
   })();
   const activeCategoryId = categories.some((category) => category.id === proposedCategoryId) ? proposedCategoryId : "";
+  const questionRoutingReady = understandingMatchesComposerText({
+    composerText: requestText,
+    understandingRawInput: understanding.rawInput,
+    isSyncing: hybrid.isSyncing,
+  });
+  const catalogProductQuestions = assistant.current?.questionsManagedByApp === true ||
+    (questionRoutingReady && catalogQuestionsManagedByApp(understanding, categoryLockedByUser ? activeCategoryId : null));
+  const assistantProductQuestions = assistant.enabled && !catalogProductQuestions;
+  const { pending: productQuestionsPending, verifiedOutsideProduct } = assistantQuestionStage({
+    managedExternally: assistantProductQuestions,
+    busy: assistant.busy,
+    conversation: assistant.current,
+  });
+  function startAssistant() {
+    if (!questionRoutingReady) return;
+    assistant.start(categoryLockedByUser ? activeCategoryId : undefined);
+  }
   const selectedCategory = resolveRequestCategory(activeCategoryId, categories);
   const visibleCommonFields = useMemo(
-    () => selectedCategory.commonFields.map(resolveCommonField),
-    [selectedCategory],
+    () => [...selectedCategory.commonFields, ...(requiresPurchaseQuantity(activeCategoryId) && !selectedCategory.commonFields.some((f) => f.key === "quantity") ? [{ key: "quantity" as const }] : [])].map(resolveCommonField),
+    [selectedCategory, activeCategoryId],
   );
   const visibleCommonFieldKeys = useMemo(
     () => new Set(visibleCommonFields.map((field) => field.key)),
@@ -664,10 +714,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     () => projectCanonicalCommonAnswers(hybrid.state?.fields ?? {}),
     [hybrid.state?.fields],
   );
-  const understandingCity = understanding.location?.city?.value ?? "";
+  const understandingCity = locationDisplayFromUnderstanding(understanding);
   const understandingBudgetDisplay = budgetDisplayFromUnderstanding(understanding);
   const understandingQuantity = understanding.quantity?.value?.value;
-  const understandingUnit = understanding.quantity?.value?.unit ?? "adet";
+  const understandingUnit = understanding.quantity?.value?.unit;
+  const understandingQuantityText = statedQuantityText(understanding.rawInput, understanding.quantity?.value);
   const seededFields = useMemo(
     () => seedFieldValuesFromUnderstanding(understanding),
     [understanding],
@@ -691,7 +742,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
   // AI autofills until the user edits; after that their choice sticks.
   const realEstateLocation = realEstateTouched
-    ? realEstateDraft
+    ? resolveRealEstateLocationFromSources({ preferManual: true, manual: realEstateDraft })
     : suggestedRealEstateLocation;
 
   const dynamicValues = useMemo(() => {
@@ -819,7 +870,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       quantity: visibleCommonFieldKeys.has("quantity")
         ? commonDraft.quantity || canonicalCommon.quantity ||
           (understandingQuantity != null
-            ? `${understandingQuantity} ${understandingUnit}`
+            ? understandingQuantityText
             : "")
         : "",
       city: isRealEstate
@@ -847,7 +898,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       canonicalCommon,
       understandingCity,
       understandingQuantity,
-      understandingUnit,
+      understandingQuantityText,
       aiSuggestedTitle,
       budgetTouched,
       cityTouched,
@@ -1300,7 +1351,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    */
   const enrichmentCandidates = useMemo(
     () =>
-      filterRenderableCandidates({
+      assistantProductQuestions ? [] : filterRenderableCandidates({
         hybridQuestionResult,
         visibleDynamicFields,
         missingFields,
@@ -1318,6 +1369,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         canonicalFields: hybrid.state?.fields ?? null,
       }),
     [
+      assistantProductQuestions,
       activeCategoryId,
       brain.strategy?.strategy,
       budgetRequired,
@@ -1436,6 +1488,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     });
     if (!live || !requestText.trim()) {
       return scheduleComposerQuestions({
+        productQuestionsPending: true,
         categoryId: activeCategoryId,
         candidates: [],
         values: {},
@@ -1449,13 +1502,16 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     const locationMode =
       (manualValues.locationMode ?? "").trim().toLocaleLowerCase("tr-TR") ||
       (dynamicValues.locationMode ?? "").trim().toLocaleLowerCase("tr-TR") ||
-      (/\buzaktan\b/i.test(requestText) ? "remote" : "");
+      (hybrid.state?.fields.locationMode?.kind === "VALUE" ? String(hybrid.state.fields.locationMode.value ?? "") : "");
     const isRemoteService =
       locationMode === "remote" ||
       locationMode === "uzaktan" ||
       locationMode === "uzaktan uygun";
 
     return scheduleComposerQuestions({
+      optionalProductQuestionsManagedExternally: assistantProductQuestions,
+      productQuestionsPending,
+      verifiedOutsideProduct,
       categoryId: activeCategoryId,
       needType,
       candidates: enrichmentCandidates,
@@ -1511,6 +1567,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         ]),
       ),
       answeredKeys: answeredQuestionKeys,
+      shownTopicKeys: questionDisplay.keys,
+      activeShownTopicKey: questionDisplay.active,
       optionalSkippedKeys: skippedQuestionKeys,
       realEstateLocationComplete: isRealEstate
         ? !realEstateLocationMissing
@@ -1519,7 +1577,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     });
   }, [
     activeCategoryId,
+    assistantProductQuestions,
+    productQuestionsPending,
+    verifiedOutsideProduct,
     answeredQuestionKeys,
+    questionDisplay,
     composerOutOfScope,
     dynamicValues,
     enrichmentCandidates,
@@ -1565,13 +1627,24 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       needType: valueOf("needType"),
       listingType: valueOf("listingType"),
       isRemoteService:
-        /\buzaktan\b/i.test(requestText) ||
+        valueOf("locationMode") === "remote" ||
         (manualValues.locationMode ?? "").toLocaleLowerCase("tr-TR") ===
           "remote",
     };
   }, [hybrid.state?.fields, manualValues.locationMode, requestText]);
 
   const focusedQuestions = useMemo(() => {
+    if (assistantProductQuestions && questionRoutingReady && assistant.current?.question && !assistant.busy && !composerOutOfScope) {
+      const q = assistant.current.question;
+      return [{ fieldKey: `assistant:${q.id}`, label: "Ürün tercihin", reason: q.reason,
+        humanPrompt: q.text, mairaPrompt: q.text, placeholder: q.example, helper: `${q.reason} Örnek cevap: ${q.example}`,
+        fieldClass: "OPTIONAL", importance: "optional", inputType: "text",
+        publishImpact: 0, matchingImpact: 0, priceImpact: 0, confidenceImpact: 0, priorityScore: 1,
+        allowUnknown: true, allowDontCare: true,
+        escapeChoices: [{ label: "Bu konuyu geç", value: "skip" }],
+        control: { controlType: "text_fallback", options: [], softOptions: [{ label: "Bu konuyu geç", value: "skip", soft: true }], allowCustom: true, customLabel: "Cevabın", commitOnSelect: false, placeholder: q.example },
+      } satisfies FocusedQuestion];
+    }
     const hybridByKey = new Map(
       enrichmentCandidates.map((c) => [c.fieldKey, c]),
     );
@@ -1585,6 +1658,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       }),
     );
   }, [
+    assistantProductQuestions, questionRoutingReady, assistant.current, assistant.busy, composerOutOfScope,
     enrichmentCandidates,
     focusedQuestionSchedule.visible,
     questionContext,
@@ -1599,6 +1673,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           ? !realEstateLocationMissing
           : undefined,
         categoryId: activeCategoryId,
+        quantityValue: mergedCommonDraft.quantity,
+        verifiedOutsideProduct,
         budgetValue: mergedCommonDraft.budget,
         cityValue: isRealEstate
           ? realEstateLocation.il
@@ -1608,7 +1684,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         locationMode:
           manualValues.locationMode ??
           dynamicValues.locationMode ??
-          (/\buzaktan\b/i.test(requestText) ? "remote" : null),
+          (hybrid.state?.fields.locationMode?.kind === "VALUE" ? String(hybrid.state.fields.locationMode.value ?? "") : null),
         // Kapsam kararı anlama katmanından gelir (kurucu kararı, 2026-08-25):
         // arz ilanında review/publish açılmaz.
         requestScope:
@@ -1618,9 +1694,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       activeCategoryId,
       dynamicValues.locationMode,
       focusedQuestionSchedule,
+      verifiedOutsideProduct,
       isRealEstate,
       manualValues.locationMode,
       mergedCommonDraft.budget,
+      mergedCommonDraft.quantity,
       mergedCommonDraft.city,
       realEstateLocation.il,
       realEstateLocation.ilce,
@@ -1628,6 +1706,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       requestText,
       understandingCity,
       hybrid.state?.understanding?.requestScope?.value,
+      hybrid.state?.fields.locationMode,
     ],
   );
 
@@ -1695,6 +1774,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         categoryUserChoice?: typeof categoryUserChoice;
         cityTouched?: boolean;
         budgetTouched?: boolean;
+        questionDisplay?: { keys: string[]; active: string | null };
       };
       if (
         !draft?.text?.trim() ||
@@ -1711,6 +1791,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       // donen kullanicinin butun cevaplari sessizce kaybolur.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setManualValues(draft.manualValues ?? {});
+      if (draft.questionDisplay && Array.isArray(draft.questionDisplay.keys) && draft.questionDisplay.keys.every((key) => typeof key === "string")) {
+        setQuestionDisplay({ keys: [...new Set(draft.questionDisplay.keys)], active: typeof draft.questionDisplay.active === "string" ? draft.questionDisplay.active : null });
+      }
       setCommonDraft({
         title: "",
         quantity: "",
@@ -2054,11 +2137,19 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
   useEffect(() => {
     if (focusedQuestions.length === 0) return;
+    if (introDecided) {
+      const shown = focusedQuestionSchedule.visible.find((q) => q.consumesProductTopic && focusedQuestions.some((f) => f.fieldKey === q.fieldKey));
+      if (shown && (questionDisplay.active !== shown.fieldKey || !questionDisplay.keys.includes(shown.fieldKey))) {
+        // Record an actual UI display, independently of answer/skip telemetry.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setQuestionDisplay((previous) => ({ keys: [...new Set([...previous.keys, shown.fieldKey])], active: shown.fieldKey }));
+      }
+    }
     trackComposerEvent("focused_question_shown", {
       count: focusedQuestions.length,
       keys: focusedQuestions.map((q) => q.fieldKey).join(","),
     });
-  }, [focusedQuestions]);
+  }, [focusedQuestions, focusedQuestionSchedule.visible, introDecided, questionDisplay]);
 
   useEffect(() => {
     if (!categoryGuidance) return;
@@ -2569,6 +2660,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * telemetri tek yerde kalır, ikinci bir cevap yolu doğmaz.
    */
   function handleFocusedAnswer(fieldKey: string, value: string) {
+    if (fieldKey.startsWith("assistant:")) {
+      if (assistantProductQuestions && assistant.current?.question && fieldKey === `assistant:${assistant.current.question.id}` && !assistant.busy) {
+        assistant.answer(value, ["skip", "skip_optional", "unknown"].includes(value));
+        setFocusedDraftByKey((prior) => ({ ...prior, [fieldKey]: "" }));
+      }
+      return;
+    }
                             if (
                               value === "skip" ||
                               value === "skip_optional"
@@ -2689,6 +2787,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
 
   function handleFocusedSkip(fieldKey: string) {
+    if (fieldKey.startsWith("assistant:")) {
+      if (assistantProductQuestions && assistant.current?.question && fieldKey === `assistant:${assistant.current.question.id}` && !assistant.busy) assistant.answer("Bilmiyorum, bu konuyu geçiyorum.", true);
+      return;
+    }
                             const importance = focusedQuestions.find(
                               (q) => q.fieldKey === fieldKey,
                             )?.importance;
@@ -2894,6 +2996,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     isUrgent: boolean,
     categoryConfirmedAtPublish = false,
   ) {
+    if (assistant.localPreview) {
+      surfacePublishFailure("Yerel denemede ilan yayımlanmaz. Konuşman taslak olarak korunur.");
+      return;
+    }
     if (isPublishing) return;
 
     if (!categories.length || (proposedCategoryId && !activeCategoryId)) {
@@ -2916,9 +3022,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     brain.setAnalysisStatus("PUBLISHING");
 
     const descriptionForPublish =
-      appliedProfessionalDescription || version === "ai"
+      (appliedProfessionalDescription || version === "ai"
         ? professionalText
-        : requestText.trim();
+        : requestText.trim()) + (assistant.answerText ? `\n\nVerdiğim ek bilgiler:\n${assistant.answerText}` : "");
 
     const rawInputForPublish = sanitizeRawInput(requestText);
     /* Yayın penceresindeki onay bu çağrıya parametreyle gelir: aynı olay
@@ -3126,6 +3232,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 categoryUserChoice: publishCategoryUserChoice,
                 cityTouched,
                 budgetTouched,
+                questionDisplay,
               }),
             );
           } catch {
@@ -3349,7 +3456,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   );
 
   const aiCompanionShell = (
-    <div id="talepo-ai-companion" className={`talepo-ai-panel min-h-0 scroll-mt-20 rounded-[2rem] ${ENABLE_FIXED_DESKTOP_WORKSPACE ? "lg:flex lg:h-full lg:min-h-0 lg:flex-col" : "lg:min-h-[32rem]"}`}>
+    <div id="talepo-ai-companion" className={`talepo-ai-panel min-h-0 scroll-mt-20 rounded-[2rem] lg:flex lg:flex-col ${ENABLE_FIXED_DESKTOP_WORKSPACE ? "lg:h-full lg:min-h-0" : "lg:max-h-[calc(100dvh-6rem)] lg:min-h-[min(32rem,calc(100dvh-6rem))]"}`}>
       <span className="talepo-ai-topline" aria-hidden />
       <button
         type="button"
@@ -3379,7 +3486,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         />
       </button>
 
-      <div className="relative z-[1] hidden items-center gap-3 px-5 pt-6 lg:flex">
+      <div className="relative z-[1] hidden shrink-0 items-center gap-3 px-5 pt-6 lg:flex">
         <span className="talepo-ai-emblem shrink-0">
           <TrendingUp className="h-5 w-5" />
         </span>
@@ -3394,7 +3501,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       </div>
 
       <div
-        className={`relative z-[1] min-w-0 px-4 pb-5 sm:px-6 sm:pb-7 lg:block lg:pt-4 ${ENABLE_FIXED_DESKTOP_WORKSPACE ? "lg:min-h-0 lg:flex-1 lg:overflow-y-auto" : ""} ${
+        className={`relative z-[1] min-w-0 px-4 pb-5 sm:px-6 sm:pb-7 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pt-4 lg:[scrollbar-width:thin] ${
           effectiveAiCompanionOpen
             ? "block border-t border-white/10 pt-4 lg:border-t-0"
             : "hidden lg:block"
@@ -3409,7 +3516,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * Kanonik cevaplardan türetilmiş "Yanıtlarım" satırları. İkinci depo
    * değildir; her render'da aynı kaynaktan yeniden türer.
    */
-  const userAnswerRows = projectUserAnswers({
+  const userAnswerRows = [...projectUserAnswers({
     fields: hybrid.state?.fields ?? {},
     commonDraft: {
       city: mergedCommonDraft.city,
@@ -3435,7 +3542,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         ? { city: String(understanding.location.city.value) }
         : {}),
     },
-  });
+  }), ...(assistant.current?.replies ?? assistant.current?.turns ?? []).map((turn, index) => ({
+    fieldKey: `assistant-turn:${index}`, label: turn.question, displayValue: turn.skipped ? "Bu konu geçildi." : turn.answer,
+    mode: (turn.skipped ? "UNKNOWN" : "VALUE") as import("@/lib/request-composer").FieldValueKind,
+    source: "canonical" as const,
+  }))];
 
   /**
    * TALEP KARTININ SATIRLARI. Anlaşılan olgular ile kullanıcının verdiği
@@ -3675,7 +3786,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       healthNotice={isHealthCategory}
       remainingCriticalCount={composerReadiness.remainingCriticalCount}
       phase={focusedQuestionSchedule.phase}
-      phaseHeading={focusedQuestionSchedule.phaseHeading}
+      phaseHeading={
+        assistantProductQuestions && assistant.current?.question && !assistant.busy
+          ? "Talebini netleştirelim"
+          : focusedQuestionSchedule.phaseHeading
+      }
       /*
         "İsteğe bağlı" etiketi de aynı kanonik listeden gelir: panel bir
         sorunun zorunlu olup olmadığına kendi karar vermez.
@@ -3829,6 +3944,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     setReadingPulse(0);
     setOptionalOpen(false);
     setReadingPhase("reading");
+    if (assistantProductQuestions && !assistant.current) {
+      startAssistant();
+    }
   }
 
   return (
@@ -4172,6 +4290,27 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                         </button>
                       </div>
                     </div>
+                  ) : null}
+
+                  {assistant.enabled ? (
+                    <RequestAssistantStatus
+                      current={assistant.current}
+                      busy={assistant.busy}
+                      error={assistant.error}
+                      questionsManagedByApp={catalogProductQuestions}
+                      canStart={questionRoutingReady && requestText.trim().length >= 5}
+                      onStart={() => {
+                        setIntroDecided(true);
+                        startAssistant();
+                      }}
+                      onRetry={assistant.retry}
+                      onShowQuestion={() => {
+                        setIntroDecided(true);
+                        document
+                          .querySelector('[data-testid="composer-questions"]')
+                          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                      }}
+                    />
                   ) : null}
 
                   {/*

@@ -1,3 +1,4 @@
+import { readExplicitPurchaseQuantity } from "../request-composer/application-fields";
 import {
   decisionStatus,
   UNDERSTANDING_CONFIDENCE_WEIGHTS,
@@ -67,7 +68,7 @@ import { detectCategoryResult, hasFurnitureObjectNoun } from "@/lib/ai/parser/ca
 import { findCanonicalCategoryClaim, isCanonicalWholeProductPhrase } from "@/lib/taxonomy/phrase-classification";
 import { extractBudgetFromText } from "@/lib/ai/parser/budget";
 import { detectCity } from "@/lib/ai/parser/entity";
-import { findProvinceAndDistrictInText } from "@/lib/geo/turkey-districts";
+import { findProvinceAndDistrictInText, textMentionsPlace } from "@/lib/geo/turkey-districts";
 import {
   getStrategyAttributeProfile,
   type PriceStrategyKey,
@@ -230,6 +231,7 @@ function extractCondition(
 
 function extractPreferences(
   normalized: string,
+  original: string = normalized,
 ): Record<string, UnderstandingValue<unknown>> {
   const prefs: Record<string, UnderstandingValue<unknown>> = {};
 
@@ -279,17 +281,21 @@ function extractPreferences(
       evidence: ["acil"],
     });
   }
+  // Rejected feature clauses must retain their negative meaning, not disappear
+  // with the affirmed-product text used by the category resolver.
+  const tenantText = original.toLocaleLowerCase("tr-TR");
   // JS \b is ASCII-word only — Turkish ı breaks word boundaries
   if (
-    normalized.includes("kiracılı") ||
-    normalized.includes("kiracili") ||
-    normalized.includes("kiracı") ||
-    normalized.includes("kiraci")
+    tenantText.includes("kiracılı") ||
+    tenantText.includes("kiracili") ||
+    tenantText.includes("kiracı") ||
+    tenantText.includes("kiraci")
   ) {
-    prefs.tenantOccupied = uv(true, {
+    const excluded = /kirac[ıi]l[ıi]\s+(?:olmas[ıi]n|istemiyorum|değil|degil)|kirac[ıi]s[ıi]z/iu.exec(tenantText);
+    prefs.tenantOccupied = uv(!excluded, {
       provenance: "EXPLICIT",
       source: "USER_EXPLICIT",
-      evidence: ["kiracılı"],
+      evidence: [excluded?.[0] ?? "kiracılı"],
     });
   }
 
@@ -1006,7 +1012,7 @@ export function understandRequest(
   });
 
   const attributes: Record<string, UnderstandingValue<unknown>> = {};
-  const preferences = extractPreferences(normalizedInput);
+  const preferences = extractPreferences(normalizedInput, rawInput);
 
   // Metin de verilir: çok ürünlü cümlede "10 adet lazım" gibi bir İHTİYAÇ
   // BEYANI, ortadaki ikinci ürüne bağlanmış sayıyı geçer (P1-5).
@@ -1547,7 +1553,13 @@ export function understandRequest(
   const location =
     cityRaw || geo?.il
       ? {
-          city: cityRaw
+          city: geo && !cityFromStructured
+            ? uv(geo.il, {
+                provenance: textMentionsPlace(geoEvidenceInput, geo.il) ? "EXPLICIT" : "INFERRED",
+                source: textMentionsPlace(geoEvidenceInput, geo.il) ? "USER_EXPLICIT" : "GEO_CATALOG",
+                evidence: textMentionsPlace(geoEvidenceInput, geo.il) ? [geo.il] : [geo.ilce, `geo:${geo.il}/${geo.ilce}`],
+              })
+            : cityRaw
             ? uv(cityRaw, {
                 provenance: "EXPLICIT",
                 source: cityFromStructured
@@ -1555,12 +1567,6 @@ export function understandRequest(
                   : "USER_EXPLICIT",
                 evidence: [cityRaw],
               })
-            : geo?.il
-              ? uv(geo.il, {
-                  provenance: "EXPLICIT",
-                  source: "USER_EXPLICIT",
-                  evidence: [geo.il],
-                })
               : undefined,
           district:
             structured?.district?.trim()
@@ -2352,6 +2358,8 @@ export function understandRequest(
       !relationDomain &&
       !categoryFromCanonicalClaim() &&
       category.value !== "automotive" &&
+      // A commissioned website is the existing software/technology flow.
+      !(category.value === "technology" && /web\s+sitesi|web\s+tasar[ıi]m|yaz[ıi]l[ıi]m/iu.test(String(requestSubject.serviceType?.value ?? ""))) &&
       // Matbaa üretim talebi hizmet fiiliyle yazılabilir ("kartvizit
       // yaptırmak"). Baskı alanı zaten ürünün ticari evidir; genel Hizmetler
       // yedeği bunu ezemez.
@@ -2384,6 +2392,12 @@ export function understandRequest(
   }
 
   if (semConfident && semKind === "MANUFACTURED_ITEM") {
+    // Custom furniture manufacture retains its object and commercial domain.
+    if (/(?:özel|ozel)\s+(?:ölçü|olcu)\s+dolap/iu.test(String(requestSubject.displayPhrase?.value ?? requestSubject.name?.value ?? ""))) {
+      category = { value: "furniture", confidence: 0.9, status: "CONFIDENT", evidence: ["özel ölçü dolap", "manufacture-furniture-object"] };
+      attributes.productType = uv("Özel ölçü dolap", { provenance: "EXPLICIT", source: "USER_EXPLICIT", evidence: ["özel ölçü dolap"] });
+      delete attributes.serviceType;
+    }
     intentDecision.value = "MANUFACTURE";
     intentDecision.confidence = Math.max(
       intentDecision.confidence,
@@ -3464,6 +3478,10 @@ export function understandRequest(
         )
         .slice(0, 5);
 
+  const purchaseQuantity = readExplicitPurchaseQuantity(rawInput);
+  if (purchaseQuantity) {
+    resolvedQuantity = uv(purchaseQuantity, { provenance: "EXPLICIT", source: "USER_EXPLICIT", evidence: ["explicit-total-purchase-quantity"] });
+  }
   const detectedCat = detectCategoryResult(rawInput);
 
   ensureAutomotiveCatalogRegistered();

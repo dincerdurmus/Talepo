@@ -20,7 +20,6 @@ import {
   popularBrandOptions,
   printDesignReadyOptions,
   printSizePresets,
-  quantityPresets,
   roomCountOptions,
   yesNoDontCareOptions,
 } from "./option-providers";
@@ -117,14 +116,13 @@ export function resolveQuestionControl(
 
   if (key === "quantity") {
     return {
-      controlType: "number_presets",
-      options: quantityPresets(ctx),
+      controlType: "purchase_quantity",
+      options: [],
       softOptions: ctx.allowUnknown
         ? [{ label: "Henüz bilmiyorum", value: "unknown", soft: true }]
         : [],
       allowCustom: true,
-      customLabel: "Özel adet",
-      unit: "adet",
+      customLabel: "Miktar ve birim",
       commitOnSelect: true,
     };
   }

@@ -1,8 +1,12 @@
+import { formatBudgetAnswer } from "@/lib/request-composer/v2/answer-apply-plan";
+import { requiresPurchaseQuantity, isPurchaseQuantityComplete } from "@/lib/request-composer/application-fields";
+import { isBudgetSatisfiedForPublish, isLocationSatisfiedForPublish } from "@/lib/request-composer/v2/global-core-profile";
 import { parseDiscoveryProjection } from "@/lib/discovery";
 import { parseNeighborhoods } from "@/lib/geo/neighborhoods";
 import {
   isValidRealEstateLocation,
   parseRealEstateCity,
+  resolveLocationPair,
 } from "@/lib/geo/turkey-districts";
 import { isValidNeighborhoodSelection } from "@/lib/geo/turkey-neighborhoods";
 import { getCategoryById, type RequestCategory } from "@/lib/request-category-engine";
@@ -433,21 +437,65 @@ export function parseCreateRequestInput(
         .filter((field) => field.key && field.label)
     : [];
 
-  for (const field of fields) {
-    if (field.required && !field.value) {
-      issues.push(`${field.label} alanı zorunludur.`);
+  const suppliedCity = asCleanString(raw.city, 120);
+  const suppliedDistrict = asCleanString(raw.district, 120);
+  const completedLocation = resolveLocationPair(suppliedCity, suppliedDistrict);
+  const district = suppliedDistrict || completedLocation?.ilce || "";
+  const city = completedLocation?.ilce
+    ? categorySlug === "real-estate" || suppliedCity.includes("/") ? `${completedLocation.il} / ${completedLocation.ilce}` : completedLocation.il
+    : suppliedCity;
+  if (!isBudgetSatisfiedForPublish(asCleanString(raw.budget, 120))) issues.push("Bütçe belirtin veya teklifleri görmek istediğinizi seçin.");
+  if (categorySlug !== "real-estate" && !isLocationSatisfiedForPublish({ cityValue: city, districtValue: district, categoryId: categorySlug })) issues.push("İlçe, il veya teslimat kapsamını belirtin.");
+  if (requiresPurchaseQuantity(categorySlug) && !isPurchaseQuantityComplete(asCleanString(raw.quantity, 120))) issues.push("Satın alma miktarı ve birimi zorunludur.");
+
+  // Store the same application answer in the editable form and dedicated payload.
+  // Otherwise direct API callers could validate one value and persist another.
+  for (const [key, label, value] of [
+    ["quantity", "Satın alma miktarı ve birimi", asCleanString(raw.quantity, 120)],
+    ["budget", "Bütçe", asCleanString(raw.budget, 120)],
+    ["city", "Konum", city],
+  ]) {
+    if (!value) continue;
+    const field = fields.find((f) => f.key === key);
+    if (field) {
+      // A known district completes the location even if the province control
+      // was left blank. Do this before required-field validation.
+      if (key === "city" && completedLocation?.ilce && !field.value.trim()) {
+        field.value = value;
+        field.mode = "VALUE";
+      }
+      const fieldLocation = key === "city" ? resolveLocationPair(field.value, suppliedDistrict) : null;
+      const sameValue = key === "budget" ? formatBudgetAnswer(field.value) === formatBudgetAnswer(value) :
+        key === "city" && fieldLocation && completedLocation ? fieldLocation.il === completedLocation.il && fieldLocation.ilce === completedLocation.ilce : field.value === value;
+      if (!sameValue && (field.mode === undefined || field.mode === "VALUE")) {
+        issues.push(`${label} bilgisi formdaki cevapla eşleşmiyor.`);
+      }
+      if (key === "quantity" && requiresPurchaseQuantity(categorySlug) && field.mode && field.mode !== "VALUE") {
+        issues.push("Satın alma miktarı bilinmiyor olarak yayınlanamaz.");
+      }
+      if (field.mode && field.mode !== "VALUE" &&
+          ((key === "budget" && value !== "open_to_offers" && value !== "Teklifleri görmek istiyorum") ||
+           (key === "city" && field.mode === "UNKNOWN"))) {
+        issues.push(`${label} için gerçek cevap veya uygun kapsam seçin.`);
+      }
+      // Numeric storage would discard the unit and approximation/range.
+      field.type = "text";
+      if (key === "city" && sameValue) field.value = value;
+    } else {
+      fields.push({ key, label, type: "text", value, mode: "VALUE" });
     }
   }
 
-  const city = asCleanString(raw.city, 120);
-  const district = asCleanString(raw.district, 120);
+  for (const field of fields) {
+    if (field.required && !field.value) issues.push(`${field.label} alanı zorunludur.`);
+  }
 
   if (categorySlug === "real-estate") {
     const parsed = parseRealEstateCity(city);
     const il = parsed?.il ?? "";
     const ilce = district || parsed?.ilce || "";
     if (!isValidRealEstateLocation(il, ilce)) {
-      issues.push("Emlak talepleri için il ve ilçe seçimi zorunludur.");
+      issues.push("Geçerli bir ilçe belirtin; aynı isimli ilçelerde ili de netleştirin.");
     } else {
       const neighborhoodsField = fields.find(
         (field) => field.key === "neighborhoods",

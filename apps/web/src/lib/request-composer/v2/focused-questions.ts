@@ -1,6 +1,5 @@
 /**
- * Focused question bridge: scheduler (1–3 visible) over hybrid candidates + profiles.
- * Total questions are NOT capped at 3 — only the visible group is.
+ * Focused question bridge for application controls and optional product topics.
  */
 
 import {
@@ -19,10 +18,12 @@ import {
 } from "./question-scheduler";
 import { resolveQuestionControl } from "./question-control-registry";
 import { toMairaVoice } from "./maira-voice";
+import { globalCoreQuestionProfiles } from "./global-core-profile";
 import { resolveProfileForField } from "./question-profiles";
 import type { QuestionControlDef } from "./question-control-types";
 
 export type FocusedQuestion = HumanizedQuestion & {
+  initialValue?: string;
   helper?: string;
   importance?: ScheduledQuestion["importance"];
   summaryLabel?: string;
@@ -129,6 +130,7 @@ export function scheduledToFocusedQuestion(
 
   return {
     fieldKey: q.fieldKey,
+    initialValue: q.initialValue,
     label: q.summaryLabel,
     reason: q.importance,
     publishImpact: q.importance === "publish_required" ? 1 : 0.5,
@@ -189,6 +191,8 @@ export function selectFocusedQuestions(input: {
   requiredDynamicKeys: string[];
   dynamicFields: DynamicField[];
   answeredKeys?: Set<string> | string[];
+  shownTopicKeys?: string[];
+  activeShownTopicKey?: string | null;
   skippedKeys?: Set<string> | string[];
   maxVisible?: number;
   /** Preferred: full scheduler with Talepo Standard profiles */
@@ -208,6 +212,8 @@ export function selectFocusedQuestions(input: {
       fieldStates: input.fieldStates,
       optionalSkippedKeys: input.skippedKeys,
       answeredKeys: input.answeredKeys,
+    shownTopicKeys: input.shownTopicKeys,
+    activeShownTopicKey: input.activeShownTopicKey,
       realEstateLocationComplete: input.realEstateLocationComplete,
       isRemoteService: input.isRemoteService,
     });
@@ -343,23 +349,33 @@ export function isSoftEscapeValue(value: string): boolean {
 }
 
 export function scheduleComposerQuestions(input: {
+  optionalProductQuestionsManagedExternally?: boolean;
+  productQuestionsPending?: boolean;
+  verifiedOutsideProduct?: boolean;
   categoryId: string;
   needType?: string | null;
   candidates: QuestionCandidate[];
   values: Record<string, string | undefined>;
   fieldStates?: Record<string, FieldAnswerState | undefined>;
   answeredKeys?: Set<string> | string[];
+  shownTopicKeys?: string[];
+  activeShownTopicKey?: string | null;
   optionalSkippedKeys?: Set<string> | string[];
   realEstateLocationComplete?: boolean;
   isRemoteService?: boolean;
 }): ScheduleResult {
   return scheduleNextQuestions({
+    optionalProductQuestionsManagedExternally: input.optionalProductQuestionsManagedExternally,
+    productQuestionsPending: input.productQuestionsPending,
+    verifiedOutsideProduct: input.verifiedOutsideProduct,
     categoryId: input.categoryId,
     needType: input.needType,
     hybridCandidates: input.candidates,
     values: input.values,
     fieldStates: input.fieldStates,
     answeredKeys: input.answeredKeys,
+    shownTopicKeys: input.shownTopicKeys,
+    activeShownTopicKey: input.activeShownTopicKey,
     optionalSkippedKeys: input.optionalSkippedKeys,
     realEstateLocationComplete: input.realEstateLocationComplete,
     isRemoteService: input.isRemoteService,
@@ -419,7 +435,7 @@ export function resolveEditQuestion(input: {
 }): EditQuestionResolution {
   const { fieldKey, categoryId } = input;
 
-  const profile = resolveProfileForField({
+  const profile = globalCoreQuestionProfiles(categoryId, { needType: input.needType, listingType: input.listingType }).find((p) => p.fieldKey === fieldKey) ?? resolveProfileForField({
     fieldKey,
     categoryId,
     needType: input.needType ?? null,

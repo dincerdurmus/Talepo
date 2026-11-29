@@ -63,10 +63,40 @@ export const ENV_CATALOG: EnvVarSpec[] = [
     description: "Price provider credential.",
   },
   {
+    name: "TALEPO_LUNA_ENABLED",
+    classification: "OPTIONAL",
+    serverOnly: true,
+    description: "Enable direct OpenAI (Luna) request assistant integration.",
+  },
+  {
+    name: "TALEPO_LUNA_API_KEY",
+    classification: "OPTIONAL",
+    serverOnly: true,
+    description: "OpenAI API key for Luna request assistant (falls back to OPENAI_API_KEY).",
+  },
+  {
+    name: "TALEPO_LUNA_MODEL",
+    classification: "OPTIONAL",
+    serverOnly: true,
+    description: "OpenAI model id for request assistant (default: gpt-6-luna).",
+  },
+  {
+    name: "TALEPO_LUNA_REASONING_EFFORT",
+    classification: "OPTIONAL",
+    serverOnly: true,
+    description: "Reasoning effort for request assistant (none|low|medium|high).",
+  },
+  {
     name: "OPENAI_API_KEY",
     classification: "OPTIONAL",
     serverOnly: true,
-    description: "Optional AI assistant provider.",
+    description: "OpenAI API key (used by image moderation and as fallback for Luna).",
+  },
+  {
+    name: "TALEPO_ANALYSIS_ENABLED",
+    classification: "OPTIONAL",
+    serverOnly: true,
+    description: "Legacy alias for TALEPO_LUNA_ENABLED.",
   },
   {
     name: "EMAIL_PROVIDER",

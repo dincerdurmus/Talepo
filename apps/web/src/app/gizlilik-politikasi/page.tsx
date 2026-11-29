@@ -191,7 +191,7 @@ export default function KvkkAydinlatmaPage() {
         <p>
           <strong>e) İçerik moderasyonu:</strong> mesajlaşmaya eklediğiniz
           görseller ve varsa açıklaması, uygunsuz içerik denetimi amacıyla
-          OpenAI moderasyon hizmetine iletilir. Bu denetim kapsamında adınız,
+          haricî yapay zekâ içerik denetim hizmetine iletilir. Bu denetim kapsamında adınız,
           e-postanız veya hesap kimliğiniz iletilmez.
         </p>
         <p>

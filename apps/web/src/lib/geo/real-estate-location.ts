@@ -8,6 +8,7 @@ import {
   formatRealEstateCity,
   isValidRealEstateLocation,
   parseRealEstateCity,
+  resolveDistrictLocation,
 } from "@/lib/geo/turkey-districts";
 
 export type RealEstateLocation = {
@@ -27,9 +28,10 @@ export function resolveRealEstateLocationFromSources(options: {
   const parsedMahalleler = parseNeighborhoods(options.parsedNeighborhoods);
 
   if (options.preferManual && options.manual) {
+    const completion = !options.manual.il && options.manual.ilce ? resolveDistrictLocation(options.manual.ilce) : null;
     return {
-      il: options.manual.il ?? "",
-      ilce: options.manual.ilce ?? "",
+      il: completion?.il ?? options.manual.il ?? "",
+      ilce: completion?.ilce ?? options.manual.ilce ?? "",
       mahalleler: options.manual.mahalleler ?? [],
     };
   }
@@ -76,14 +78,15 @@ export function resolveRealEstateLocationFromSources(options: {
 }
 
 export function realEstateLocationToCity(location: RealEstateLocation): string {
-  if (!isValidRealEstateLocation(location.il, location.ilce)) return "";
-  return formatRealEstateCity(location.il, location.ilce);
+  const complete = resolveDistrictLocation(location.ilce, location.il || undefined);
+  return complete ? formatRealEstateCity(complete.il, complete.ilce) : "";
 }
 
 export function realEstateLocationError(
   location: RealEstateLocation,
 ): string | null {
-  if (!location.il?.trim()) return "İl seçimi zorunludur.";
+  if (!location.il?.trim() && resolveDistrictLocation(location.ilce)) return null;
+  if (!location.il?.trim()) return location.ilce?.trim() ? "Bu ilçe için ili doğrulayamadık; ilini netleştirin." : "İlçe veya il belirtin.";
   if (!location.ilce?.trim()) return "İlçe seçimi zorunludur.";
   if (!isValidRealEstateLocation(location.il, location.ilce)) {
     return "Geçerli bir il ve ilçe seçiniz.";

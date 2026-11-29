@@ -1,3 +1,5 @@
+import { locationDisplayFromUnderstanding } from "../request-understanding/activation-bridge";
+import { statedQuantityText } from "./application-fields";
 /**
  * Build CanonicalRequestState from understandRequest() + optional browse bag.
  * Does not re-parse intent/category — maps RU output into hybrid field semantics.
@@ -1208,7 +1210,7 @@ export function mapUnderstandingToFields(
   }
 
   if (result.quantity?.value?.value != null) {
-    const qtyText = String(result.quantity.value.value);
+    const qtyText = statedQuantityText(result.rawInput, result.quantity.value);
     fields.quantity = valueField(
       qtyText,
       mapRuProvenance(result.quantity.provenance, result.quantity.source),
@@ -1245,6 +1247,9 @@ export function mapUnderstandingToFields(
 
   // Phase 2 — apply Single Brain constraint bundle (additive)
   withAny = applyConstraintBundleToFields(withAny, result.constraints);
+  if (result.quantity?.value && fields.quantity?.kind === "VALUE") {
+    withAny.quantity = fields.quantity;
+  }
 
   // If brand is ANY, drop conflicting concrete brand from weak identity
   if (withAny.brand?.kind === "ANY") {
@@ -1363,6 +1368,20 @@ export function mapUnderstandingToFields(
    * açıkça kullanıcı olmasını (`USER_EXPLICIT` / `EXPLICIT`) şart koşar,
    * böylece çıkarım sızıntısı sıfır kalır (KB-17).
    */
+  const locationDisplay = locationDisplayFromUnderstanding(result);
+  if (locationDisplay && (!withAny.city || withAny.city.kind === "UNKNOWN" || (withAny.city.kind === "VALUE" && withAny.city.provenance === "EXPLICIT_TEXT"))) {
+    const city = result.location?.city;
+    const district = result.location?.district;
+    const catalogCompletion = city?.source === "GEO_CATALOG";
+    withAny.city = {
+      ...valueField(locationDisplay, catalogCompletion ? "CATALOG_ENRICHED" : "EXPLICIT_TEXT", 0.95,
+        [...(city?.evidence ?? []), ...(district?.evidence ?? [])]),
+      components: {
+        ...(city?.value ? { province: { value: city.value, source: city.source, evidence: city.evidence } } : {}),
+        ...(district?.value ? { district: { value: district.value, source: district.source, evidence: district.evidence } } : {}),
+      },
+    };
+  }
   /**
    * ÇEKİNCELİ RAKAM BEYAN DEĞİLDİR (2026-09-25, ölçümle eklendi).
    *
@@ -1641,7 +1660,7 @@ function taxonomyFromUnderstanding(
                                     : hasPropertyPhrase("yalı", "yali")
                                       ? "yalı"
                                       : propHint.trim() &&
-                                          !/^(gayrimenkul|emlak|konut)$/i.test(propHint.trim())
+                                      !/^(gayrimenkul|emlak|konut|ev)$/i.test(propHint.trim())
                                         ? propHint.trim()
                                         : null;
       if (typeToken) {
@@ -2060,7 +2079,7 @@ export function buildCanonicalRequestState(input: {
   // the same need-type authority against that resolved category before merge.
   const mappedCategory = taxonomyFromUnderstanding(input.understanding, mapped).categoryId;
   const currentRaw = withoutRejectedRequestClauses(input.understanding.rawInput);
-  const serviceRequest = mappedCategory === "services" || input.understanding.requestSubject.kind.value === "SERVICE";
+  const serviceRequest = mappedCategory === "services" || input.understanding.requestSubject.kind.value === "SERVICE" || (mappedCategory === "technology" && TECH_SOFTWARE_SIGNAL.test(currentRaw) && !TECH_HARDWARE_SIGNAL.test(currentRaw));
   if (serviceRequest && isRemoteEligibleService(currentRaw) && /\b(?:uzaktan|online)\b/i.test(currentRaw) && !/\byerinde\b/i.test(currentRaw)) {
     mapped.city = valueField("Uzaktan", "EXPLICIT_TEXT", 0.95, ["uzaktan hizmet"]);
     mapped.locationMode = valueField("remote", "EXPLICIT_TEXT", 0.95, ["uzaktan hizmet"]);
@@ -2128,6 +2147,13 @@ export function buildCanonicalRequestState(input: {
       categoryId,
       String(input.understanding.rawInput ?? ""),
     );
+  }
+
+  // "Ev/konut" identifies housing, not an apartment subtype. A taxonomy
+  // alias must not make this narrower than the user's actual subject.
+  if (categoryId === "real-estate" && /^(ev|konut)$/iu.test(String(input.understanding.requestSubject.name?.value ?? "")) && fields.propertyType?.provenance !== "EXPLICIT_BROWSE") {
+    fields.propertyType = unknownField();
+    taxonomyNodeId = null;
   }
 
   // “Sıfır bina” emlakta ürün kondisyonu değildir. Seçenek bağlayıcısı

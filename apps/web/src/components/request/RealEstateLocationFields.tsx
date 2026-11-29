@@ -6,6 +6,8 @@ import { NeighborhoodMultiSelect } from "@/components/request/NeighborhoodMultiS
 import {
   getDistrictsForProvince,
   TURKEY_IL_NAMES,
+  TURKEY_PROVINCES,
+  parseRealEstateCity,
 } from "@/lib/geo/turkey-districts";
 
 type RealEstateLocationFieldsProps = {
@@ -14,6 +16,7 @@ type RealEstateLocationFieldsProps = {
   mahalleler?: string[];
   onIlChange: (il: string) => void;
   onIlceChange: (ilce: string) => void;
+  onLocationChange: (location: { il: string; ilce: string }) => void;
   onMahallelerChange?: (mahalleler: string[]) => void;
   /** Show that values came from AI but remain editable */
   aiSuggested?: boolean;
@@ -29,6 +32,7 @@ export function RealEstateLocationFields({
   mahalleler = [],
   onIlChange,
   onIlceChange,
+  onLocationChange,
   onMahallelerChange,
   aiSuggested = false,
   selectClassName = "h-12 w-full appearance-none rounded-2xl border border-black/[0.08] bg-[#fafaf8] px-4 pr-10 text-sm font-medium outline-none transition focus:border-[#0f766e]/40 focus:bg-white focus:shadow-[0_0_0_3px_rgba(15,118,110,0.1)]",
@@ -48,8 +52,8 @@ export function RealEstateLocationFields({
 
       <label>
         <div className="mb-2 flex items-center gap-2">
-          <span className={labelClassName}>İl *</span>
-          <span className={badgeClassName}>Zorunlu</span>
+          <span className={labelClassName}>İl</span>
+          <span className={badgeClassName}>İlçeden tamamlanır</span>
           {aiSuggested && il && (
             <span className="rounded-full bg-[#e8f3ea] px-2 py-0.5 text-[10px] font-semibold text-[#2f6b34]">
               Düzenlenebilir
@@ -83,13 +87,21 @@ export function RealEstateLocationFields({
         <div className="relative">
           <select
             value={ilce}
-            onChange={(event) => onIlceChange(event.target.value)}
-            disabled={!il}
+            onChange={(event) => {
+              const completed = event.target.value.includes("/") ? parseRealEstateCity(event.target.value) : null;
+              if (completed) onLocationChange(completed);
+              else onIlceChange(event.target.value);
+            }}
             className={`${selectClassName} disabled:cursor-not-allowed disabled:opacity-50`}
           >
             <option value="">
-              {il ? "İlçe seçiniz" : "Önce il seçiniz"}
+              İlçe seçiniz
             </option>
+            {!il && TURKEY_PROVINCES.map((province) => (
+              <optgroup key={province.il} label={province.il}>
+                {province.ilceler.map((name) => <option key={name} value={`${province.il} / ${name}`}>{name} — {province.il}</option>)}
+              </optgroup>
+            ))}
             {districts.map((name) => (
               <option key={name} value={name}>
                 {name}

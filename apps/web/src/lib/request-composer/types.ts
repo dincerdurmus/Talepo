@@ -59,6 +59,8 @@ export type CanonicalFieldState = {
   provenance: FieldProvenance;
   confidence?: number;
   evidence?: string[];
+  /** Preserve separate text/catalog origins when a display joins location parts. */
+  components?: Record<string, { value: string; source: string; evidence?: string[] }>;
   /** Phase 2 — MUST vs PREFERRED (optional additive). */
   strength?: ConstraintStrength;
   preferredValues?: string[];

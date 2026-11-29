@@ -1,0 +1,405 @@
+{
+  "extract": {
+    "type": "object",
+    "properties": {
+      "schema_version": {
+        "type": "string",
+        "enum": [
+          "talepo-extraction-lossless-v3"
+        ]
+      },
+      "product": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "maxLength": 180
+      },
+      "category_id": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "request_kind": {
+        "type": "string",
+        "enum": [
+          "product",
+          "part",
+          "service",
+          "manufacture",
+          "unsupported",
+          "uncertain"
+        ]
+      },
+      "attributes": {
+        "type": "object"
+      },
+      "part_condition": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "missing",
+              "unknown",
+              "uncertain"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "used",
+                  "either"
+                ]
+              }
+            ]
+          },
+          "source_text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "value",
+          "source_text"
+        ],
+        "additionalProperties": false
+      },
+      "purchase_quantity": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "unknown",
+              "missing"
+            ]
+          },
+          "value_text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit_text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "value_text",
+          "unit_text",
+          "source_text"
+        ],
+        "additionalProperties": false
+      },
+      "budget_amount": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "stated",
+              "unknown",
+              "missing"
+            ]
+          },
+          "value_text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit_text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "value_text",
+          "unit_text",
+          "source_text"
+        ],
+        "additionalProperties": false
+      },
+      "location": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "stated"
+                ]
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "city_wide"
+                ]
+              },
+              "province": {
+                "type": "string",
+                "minLength": 1
+              },
+              "district": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source_text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "status",
+              "scope",
+              "province",
+              "district",
+              "source_text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "stated",
+                  "unknown",
+                  "missing"
+                ]
+              },
+              "scope": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "nationwide",
+                      "district",
+                      "remote",
+                      "unspecified"
+                    ]
+                  }
+                ]
+              },
+              "province": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "district": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source_text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "scope",
+              "province",
+              "district",
+              "source_text"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "required": [
+      "schema_version",
+      "product",
+      "category_id",
+      "request_kind",
+      "attributes",
+      "part_condition",
+      "purchase_quantity",
+      "budget_amount",
+      "location"
+    ],
+    "additionalProperties": false
+  },
+  "analyze": {
+    "type": "object",
+    "properties": {
+      "product": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "product_understood": {
+        "type": "boolean"
+      },
+      "topics": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "topic": {
+              "type": "string"
+            },
+            "source_text": {
+              "type": "string"
+            },
+            "classification": {
+              "type": "string",
+              "enum": [
+                "counted",
+                "identity",
+                "form",
+                "trivial",
+                "special_exemption"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "topic",
+            "source_text",
+            "classification",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "product",
+      "product_understood",
+      "topics"
+    ],
+    "additionalProperties": false
+  },
+  "question": {
+    "type": "object",
+    "properties": {
+      "question": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "example": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "text",
+              "reason",
+              "example"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "question",
+      "reason"
+    ],
+    "additionalProperties": false
+  },
+  "interpret": {
+    "type": "object",
+    "properties": {
+      "closed": {
+        "type": "boolean"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "extra_topics": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "topic": {
+              "type": "string"
+            },
+            "source_text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "topic",
+            "source_text"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "closed",
+      "reason",
+      "extra_topics"
+    ],
+    "additionalProperties": false
+  }
+}
