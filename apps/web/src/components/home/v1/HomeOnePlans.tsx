@@ -46,7 +46,7 @@ export function HomeOnePlans() {
             return (
               <article
                 key={plan.id}
-                className={`talepo-home1-card-hover rounded-[1.5rem] p-7 sm:p-8 ${
+                className={`talepo-home1-card-hover flex flex-col rounded-[1.5rem] p-7 sm:p-8 ${
                   isPro
                     ? "bg-gradient-to-b from-[#0f766e]/30 to-white/[0.03] ring-1 ring-teal-400/18"
                     : "bg-white/[0.035] ring-1 ring-white/10"
@@ -65,13 +65,13 @@ export function HomeOnePlans() {
                       <span className="ml-1 text-base font-normal text-white/32">/ ay</span>
                     </p>
                   ) : (
-                    <p className="text-[2rem] font-semibold tracking-[-0.04em]">Ücretsiz</p>
+                    <p className="text-[2rem] font-semibold tracking-[-0.04em] leading-none">Ücretsiz</p>
                   )}
                   <p className="mt-2 text-sm text-white/42">
                     {PUBLIC_PLAN_TAGLINES[toPublicPlanId(plan.id)]}
                   </p>
                 </div>
-                <ul className="mt-7 space-y-3">
+                <ul className="mb-9 mt-7 space-y-3">
                   {PLAN_FEATURES[plan.id].slice(0, 5).map((feature) => (
                     <li
                       key={feature}
@@ -84,7 +84,7 @@ export function HomeOnePlans() {
                 </ul>
                 <Link
                   href={plan.id === "STANDARD" ? "/kayit" : "/panel/plan"}
-                  className={`mt-9 flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition ${
+                  className={`mt-auto flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition ${
                     isPro
                       ? "bg-white text-[#0f1f1d] hover:bg-[#f4f7f6]"
                       : "bg-white/10 text-white hover:bg-white/14"
