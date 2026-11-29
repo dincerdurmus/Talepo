@@ -10,8 +10,25 @@ import { requestDatabaseConfig } from "./request-database-config";
 const globalStore = globalThis as unknown as { requestStatePool?: { fingerprint: string; pool: Pool } };
 export function requestConversationRepository(): ConversationRepository<Conversation> {
   const kind = process.env.TALEPO_REQUEST_STORE;
-  if (kind === "postgres") {
-    const config = requestDatabaseConfig(process.env);
+  if (kind === "postgres" || (!kind && process.env.NODE_ENV === "production")) {
+    const fallbackUrl =
+      process.env.TALEPO_REQUEST_DATABASE_URL?.trim() ||
+      process.env.DIRECT_URL?.trim() ||
+      process.env.DATABASE_URL?.trim();
+    const hasStrictPin = Boolean(process.env.TALEPO_SUPABASE_PROJECT_REF?.trim());
+    const config =
+      hasStrictPin
+        ? requestDatabaseConfig(process.env)
+        : fallbackUrl
+          ? {
+              connectionString: fallbackUrl,
+              max: 3,
+              connectionTimeoutMillis: 8000,
+              idleTimeoutMillis: 15_000,
+              application_name: "talepo-request-state",
+              query_timeout: 15_000,
+            }
+          : requestDatabaseConfig(process.env);
     const fingerprint = createHash("sha256").update(JSON.stringify(config)).digest("hex");
     const cached = globalStore.requestStatePool;
     if (cached && cached.fingerprint !== fingerprint) throw new Error("request_database_configuration_changed_restart_required");

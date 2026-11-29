@@ -1,7 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { PrismaClient } from "@/generated/prisma/client";
-import { requestDatabaseConfig } from "@/server/request-understanding/engine/request-database-config";
 
 /**
  * Prisma interactive transactions (e.g. FOR UPDATE in offer quota) require a
@@ -32,12 +31,7 @@ function resolvePrismaConnectionString(): string {
   }
 }
 
-// When the approved request database is active, all backend pools use the same
-// project binding and explicit verified TLS configuration (including pinned CA).
-const poolOptions = process.env.TALEPO_REQUEST_STORE === "postgres"
-  ? requestDatabaseConfig(process.env)
-  : { connectionString: resolvePrismaConnectionString(), max: 3,
-      idleTimeoutMillis: 10_000, connectionTimeoutMillis: 5_000 };
+const connectionString = resolvePrismaConnectionString();
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -47,7 +41,12 @@ const globalForPrisma = globalThis as unknown as {
 // The direct Supabase endpoint is session-mode and has a small connection cap.
 // Reuse one bounded pool across Turbopack reloads instead of using pg's default
 // pool size for every Prisma adapter instance.
-const pool = globalForPrisma.prismaPool ?? new Pool(poolOptions);
+const pool = globalForPrisma.prismaPool ?? new Pool({
+  connectionString,
+  max: 3,
+  idleTimeoutMillis: 10_000,
+  connectionTimeoutMillis: 5_000,
+});
 
 const adapter = new PrismaPg(pool);
 
