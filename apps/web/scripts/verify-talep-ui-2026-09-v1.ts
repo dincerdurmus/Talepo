@@ -47,6 +47,8 @@ import {
   toRequestTitle,
 } from "../src/lib/ai/request-text-composer";
 import { createTextOnlyState } from "../src/lib/request-composer/sync";
+import { buildUnderstoodFacts } from "../src/lib/request-composer/ui-helpers";
+import { enrichUnderstoodFacts } from "../src/lib/request-composer/v2/understood-facts";
 import { composeNaturalRequestText } from "../src/lib/request-composer/compose-text";
 import { resolveRequestCategory } from "../src/lib/request-category-engine";
 import {
@@ -2180,6 +2182,69 @@ ok(
 );
 
 /*
+  KURUCU BİLDİRİMİ 2026-11-30: "Mercedes C200 siyah sedan" kartında hem
+  "Ürün: Sedan" hem "Kasa tipi: Sedan" vardı. 588 cümlelik ölçümde aynı sınıf
+  64 cümlede çıktı (emlakta Ürün/Konut tipi, parçada Ürün/Parça, lastikte
+  Talep türü/Ürün, araçta Model/Nesil). Aynı bilgi kartta iki satır olmaz.
+*/
+{
+  const cardRowsOf = (raw: string) => {
+    const state = createTextOnlyState(raw);
+    const facts = enrichUnderstoodFacts({
+      facts: buildUnderstoodFacts(state),
+      understanding: state.understanding,
+      categoryId: state.categoryId,
+    });
+    return buildRequestCardModel({ facts, questions: [] }).rows;
+  };
+  const duplicates = [
+    "Mercedes C200 siyah sedan arıyorum",
+    "Kadıköy'de kiralık 2+1 daire arıyorum",
+    "Renault Clio için ön far arıyorum",
+    "arabama 4 tane kışlık lastik bakıyorum 195 65 15",
+    "togg t10x sıfır teslim almak istiyorum",
+  ].flatMap((raw) => {
+    const values = cardRowsOf(raw).map((r) => (r.value ?? "").toLocaleLowerCase("tr-TR"));
+    return values.length === new Set(values).size ? [] : [raw];
+  });
+  ok(
+    "aynı bilgi kartta iki ayrı satır olarak görünmez",
+    duplicates.length === 0,
+    duplicates.join(" · "),
+  );
+  /* Canlı kartta "Kasa tipi" satırı cevap satırlarından gelir; birleşik hâl burada kurulur. */
+  const sedanRows = buildRequestCardModel({
+    facts: [
+      { key: "productType", label: "Ürün", displayValue: "Sedan" },
+      { key: "brand", label: "Marka", displayValue: "Mercedes" },
+      { key: "model", label: "Model", displayValue: "C200" },
+      { key: "color", label: "Renk", displayValue: "Siyah" },
+      { key: "bodyType", label: "Kasa tipi", displayValue: "Sedan" },
+    ],
+    questions: [],
+  }).rows;
+  ok(
+    "kalan satır daha belirli olandır (Kasa tipi, Ürün değil)",
+    sedanRows.some((r) => r.key === "bodyType" && r.value === "Sedan") &&
+      !sedanRows.some((r) => r.key === "productType"),
+    sedanRows.map((r) => `${r.label}=${r.value}`).join(", "),
+  );
+  const anyTwice = buildRequestCardModel({
+    facts: [
+      { key: "productType", label: "Ürün", displayValue: "Fark etmez" },
+      { key: "transmission", label: "Vites", displayValue: "Fark etmez" },
+      { key: "fuel", label: "Yakıt", displayValue: "Fark etmez" },
+    ],
+    questions: [],
+  });
+  ok(
+    "değer olmayan cevaplar birleştirilmez (iki alan da 'Fark etmez' olabilir)",
+    anyTwice.rows.length === 3,
+    anyTwice.rows.map((r) => r.key).join(","),
+  );
+}
+
+/*
   ÖLÇÜLDÜ 2026-11-30: başlık temizliği dolgu sözcüklerini ASCII sözcük
   sınırıyla arıyordu; Türkçe harf sınır sayıldığı için "değneği" içindeki
   "ne" ve "güneş" içindeki "ne" siliniyordu ("Koltuk değ ği", "Gü ş
@@ -2201,6 +2266,39 @@ ok(
     toRequestTitle("buzdolabı arıyorum lütfen acil").toLocaleLowerCase("tr-TR") === "buzdolabı",
     toRequestTitle("buzdolabı arıyorum lütfen acil"),
   );
+}
+
+/*
+  ÖLÇÜLDÜ 2026-11-30 (aynı 588 cümle): ürün kimliği dışında da aynı bilgi iki
+  satır oluyordu: "6 kişilik" hem "Kişi sayısı" hem "Kişi", "mat selefon" hem
+  "Kaplama" hem "Selefon", "256 GB" iki ayrı "Depolama" satırında. Aynı
+  değeri taşıyan bu çiftler tek satır olur; değerleri farklıysa ikisi durur.
+*/
+{
+  const rowsOf = (facts: Array<{ key: string; label: string; displayValue: string }>) =>
+    buildRequestCardModel({ facts, questions: [] }).rows.map((r) => `${r.label}=${r.value}`);
+  const seats = rowsOf([
+    { key: "seatingCapacity", label: "Kişi sayısı", displayValue: "6 kişilik" },
+    { key: "diningSeats", label: "Kişi", displayValue: "6 kişilik" },
+  ]);
+  const coat = rowsOf([
+    { key: "cardCoating", label: "Kaplama", displayValue: "Mat selefon" },
+    { key: "lamination", label: "Selefon", displayValue: "mat selefon" },
+  ]);
+  const storage = rowsOf([
+    { key: "storage", label: "Depolama", displayValue: "256 GB" },
+    { key: "storageCapacity", label: "Depolama", displayValue: "256 GB" },
+  ]);
+  ok(
+    "aynı ölçüyü taşıyan iki şema alanı tek satır olur",
+    seats.length === 1 && coat.length === 1 && storage.length === 1 && coat[0] === "Kaplama=Mat selefon",
+    [...seats, ...coat, ...storage].join(", "),
+  );
+  const differ = rowsOf([
+    { key: "seatingCapacity", label: "Kişi sayısı", displayValue: "6 kişilik" },
+    { key: "diningSeats", label: "Kişi", displayValue: "8 kişilik" },
+  ]);
+  ok("değerleri farklıysa iki satır da durur", differ.length === 2, differ.join(", "));
 }
 
 console.log(`\nkapi=${kapi} sorun=${sorun}`);

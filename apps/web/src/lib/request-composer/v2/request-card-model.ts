@@ -149,6 +149,81 @@ function corePriority(key: string): number {
   return index === -1 ? CORE_ROW_ORDER.length : index;
 }
 
+/**
+ * AYNI BİLGİ İKİ SATIR OLMAZ (kurucu, 2026-11-30; 588 cümlede ölçüldü).
+ *
+ * "Mercedes C200 siyah sedan" kartında hem "Ürün: Sedan" hem "Kasa tipi:
+ * Sedan" duruyordu. Ölçüm aynı sınıfı başka köklerde de buldu: emlakta
+ * "Ürün: Daire" ile "Konut tipi: Daire" (16 cümle), parçada "Ürün: Ön far"
+ * ile "Parça: ön far" (13), lastikte "Talep türü: Lastik" ile "Ürün:
+ * Lastik", araçta "Model: T10X" ile "Nesil: T10X". Etiketler farklı olduğu
+ * için etiket+değer birleştirmesi bunları yakalamıyordu.
+ *
+ * Kural yalnız ÜRÜN KİMLİĞİ alanları içindir ve yalnız sunumdadır: genel
+ * "Ürün" ya da "Talep türü" satırı, aynı değeri taşıyan daha belirli bir
+ * satır varsa çekilir; "Nesil" yalnız aynı değerli "Model" satırına yer
+ * verir. Veri, yayın ve tedarikçi filtresi değişmez. "Fark etmez" gibi
+ * değer olmayan cevaplar birleştirilmez: iki ayrı alanın ikisi de "Fark
+ * etmez" olabilir.
+ */
+const YIELDS_TO_SAME_VALUE: Record<string, (otherKey: string) => boolean> = {
+  needType: (other) => other !== "needType",
+  productType: (other) => other !== "needType" && other !== "productType",
+  generation: (other) => other === "model",
+  /*
+    Aynı ölçüyü iki şemadan taşıyan alanlar (aynı ölçümde bulundu): "6
+    kişilik" hem "Kişi sayısı" hem "Kişi"/"Kişilik", "mat selefon" hem
+    "Kaplama" hem "Selefon", "256 GB" iki ayrı "Depolama" anahtarında.
+    Yalnız AYNI değeri taşıdıklarında birleşirler; farklıysa ikisi de durur.
+  */
+  diningSeats: (other) => other === "seatingCapacity",
+  serviceCount: (other) => other === "seatingCapacity",
+  lamination: (other) => other === "cardCoating",
+  storageCapacity: (other) => other === "storage",
+};
+const NON_VALUE_DISPLAY = new Set([
+  "fark etmez",
+  "farketmez",
+  "henüz bilmiyorum",
+  "esnek",
+  "teklifleri görmek istiyorum",
+  "konum fark etmez",
+]);
+
+function sameValueYieldingKeys(facts: readonly RequestCardFact[]): Set<string> {
+  const norm = (value: string) =>
+    value.trim().toLocaleLowerCase("tr-TR").replace(/\s+/gu, " ");
+  const collapsed = new Set<string>();
+  for (const fact of facts) {
+    const yields = YIELDS_TO_SAME_VALUE[fact.key];
+    if (!yields) continue;
+    const value = norm(fact.displayValue ?? "");
+    if (!value || NON_VALUE_DISPLAY.has(value)) continue;
+    const specific = facts.some(
+      (other) =>
+        other.key !== fact.key &&
+        !collapsed.has(other.key) &&
+        yields(other.key) &&
+        norm(other.displayValue ?? "") === value,
+    );
+    if (specific) collapsed.add(fact.key);
+  }
+  /*
+    Etiketi ve değeri aynı iki satır, anahtarları farklı olsa da aynı
+    bilgidir ("Depolama: 256 GB" iki kez). İlk gelen kalır.
+  */
+  const seenLabelValue = new Set<string>();
+  for (const fact of facts) {
+    if (collapsed.has(fact.key)) continue;
+    const value = norm(fact.displayValue ?? "");
+    if (!value || NON_VALUE_DISPLAY.has(value)) continue;
+    const id = `${norm(fact.label ?? "")}=${value}`;
+    if (seenLabelValue.has(id)) collapsed.add(fact.key);
+    else seenLabelValue.add(id);
+  }
+  return collapsed;
+}
+
 function normalizeLabel(value: string | undefined, fallback: string): string {
   const trimmed = (value ?? "").trim();
   return trimmed.length > 0 ? trimmed : fallback;
@@ -181,8 +256,10 @@ export function buildRequestCardModel(input: {
     candidateKeys.add(fact.key);
     candidates.push(fact);
   }
+  const collapsed = sameValueYieldingKeys(candidates);
   const kept = new Set(
     candidates
+      .filter((fact) => !collapsed.has(fact.key))
       .map((fact, index) => ({ fact, index }))
       .sort(
         (a, b) =>
@@ -195,7 +272,7 @@ export function buildRequestCardModel(input: {
 
   for (const fact of candidates) {
     seen.add(fact.key);
-    if (!kept.has(fact.key)) continue;
+    if (collapsed.has(fact.key) || !kept.has(fact.key)) continue;
     rows.push({
       key: fact.key,
       label: normalizeLabel(fact.label, fact.key),
