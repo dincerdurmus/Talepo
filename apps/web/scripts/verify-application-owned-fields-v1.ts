@@ -101,7 +101,6 @@ check("server allows equivalent budget display formatting", () => {
 check("quantity form keeps the supplied amount and asks for its missing unit", () => {
   const html = renderToStaticMarkup(createElement(PurchaseQuantityControl, { value: "10", onAnswer: () => {} }));
   assert(html.includes('aria-label="Satın alma miktarı"'));
-  assert(html.includes('aria-label="Satın alma birimi"'));
   assert(html.includes('value="10"'));
   assert(html.includes('disabled=""'));
 });

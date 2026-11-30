@@ -198,19 +198,13 @@ function parseLocationDraft(raw: string): LocationDraft {
 }
 
 export function PurchaseQuantityControl(props: { value: string; onAnswer: (value: string) => void }) {
-  const initial = splitPurchaseQuantity(props.value);
-  const [amount, setAmount] = useState(initial.amount);
-  const [unit, setUnit] = useState(initial.unit);
-  const value = `${amount.trim()} ${unit.trim()}`.trim();
+  const [text, setText] = useState(props.value);
+  const value = text.trim();
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <label className="text-sm">Satın alma miktarı
-        <input aria-label="Satın alma miktarı" value={amount} onChange={(e) => setAmount(e.target.value)}
-          placeholder="Örn. yaklaşık 10 veya 5–10" className={signalInput} />
-      </label>
-      <label className="text-sm">Satın alma birimi
-        <input aria-label="Satın alma birimi" value={unit} onChange={(e) => setUnit(e.target.value)}
-          placeholder="Örn. adet, metre, kg, paket" className={signalInput} />
+    <div className="grid gap-3">
+      <label className="text-sm">Satın alma miktarı ve birimi
+        <input aria-label="Satın alma miktarı" value={text} onChange={(e) => setText(e.target.value)}
+          placeholder="Örn. 10 adet veya yaklaşık 5 paket" className={signalInput} />
       </label>
       <button type="button" disabled={!isPurchaseQuantityComplete(value)} onClick={() => props.onAnswer(value)}
         className="min-h-11 rounded-xl bg-[#0f766e] px-4 text-sm font-medium text-white disabled:opacity-40">Kaydet</button>

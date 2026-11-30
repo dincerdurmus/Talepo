@@ -659,8 +659,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   }
   const selectedCategory = resolveRequestCategory(activeCategoryId, categories);
   const visibleCommonFields = useMemo(
-    () => [...selectedCategory.commonFields, ...(requiresPurchaseQuantity(activeCategoryId) && !selectedCategory.commonFields.some((f) => f.key === "quantity") ? [{ key: "quantity" as const }] : [])].map(resolveCommonField),
-    [selectedCategory, activeCategoryId],
+    () => [...selectedCategory.commonFields, ...(requiresPurchaseQuantity(activeCategoryId, verifiedOutsideProduct) && !selectedCategory.commonFields.some((f) => f.key === "quantity") ? [{ key: "quantity" as const }] : [])].map(resolveCommonField),
+    [selectedCategory, activeCategoryId, verifiedOutsideProduct],
   );
   const visibleCommonFieldKeys = useMemo(
     () => new Set(visibleCommonFields.map((field) => field.key)),
@@ -1560,22 +1560,51 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           dynamicValues.locationMode ??
           (isRemoteService ? "remote" : undefined),
       },
-      fieldStates: Object.fromEntries(
-        Object.entries(hybrid.state?.fields ?? {}).map(([key, field]) => [
-          key,
-          {
-            kind: field?.kind,
-            value:
-              field?.kind === "VALUE"
-                ? String(field.value ?? "")
-                : field?.kind === "ANY"
-                  ? "no_preference"
-                  : null,
-            // KB-17: kaynak taşınmazsa scheduler çıkarımı cevap sanar.
-            provenance: field?.provenance ?? null,
-          },
-        ]),
-      ),
+      fieldStates: {
+        ...Object.fromEntries(
+          Object.entries(hybrid.state?.fields ?? {}).map(([key, field]) => [
+            key,
+            {
+              kind: field?.kind,
+              value:
+                field?.kind === "VALUE"
+                  ? String(field.value ?? "")
+                  : field?.kind === "ANY"
+                    ? "no_preference"
+                    : null,
+              // KB-17: kaynak taşınmazsa scheduler çıkarımı cevap sanar.
+              provenance: field?.provenance ?? null,
+            },
+          ]),
+        ),
+        ...(mergedCommonDraft.quantity.trim()
+          ? {
+              quantity: {
+                kind: "VALUE" as const,
+                value: mergedCommonDraft.quantity,
+                provenance: "EXPLICIT_BROWSE" as const,
+              },
+            }
+          : {}),
+        ...(commonDraft.budget.trim()
+          ? {
+              budget: {
+                kind: "VALUE" as const,
+                value: mergedCommonDraft.budget,
+                provenance: "EXPLICIT_BROWSE" as const,
+              },
+            }
+          : {}),
+        ...(commonDraft.city.trim()
+          ? {
+              city: {
+                kind: "VALUE" as const,
+                value: mergedCommonDraft.city,
+                provenance: "EXPLICIT_BROWSE" as const,
+              },
+            }
+          : {}),
+      },
       answeredKeys: answeredQuestionKeys,
       shownTopicKeys: questionDisplay.keys,
       activeShownTopicKey: questionDisplay.active,
@@ -1957,6 +1986,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const categoryChoice = useMemo(() => {
     if (categoryConfirmation) return null;
     if (categoryUserChoice) return null;
+    if (assistantProductQuestions) return null;
     if (!categoryGuidance) return null;
     return buildCategoryChoice({
       guidance: categoryGuidance,
@@ -1964,6 +1994,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     });
   }, [
     activeCategoryId,
+    assistantProductQuestions,
     categoryConfirmation,
     categoryGuidance,
     categoryUserChoice,
@@ -2677,6 +2708,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         assistant.answer(value, ["skip", "skip_optional", "unknown"].includes(value));
         setFocusedDraftByKey((prior) => ({ ...prior, [fieldKey]: "" }));
       }
+      setAskingFieldKey((current) => (current === fieldKey ? null : current));
       return;
     }
                             if (
@@ -3594,8 +3626,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       : null;
   const questionsForPanel = editQuestion ? [editQuestion] : focusedQuestions;
   const activeQuestion =
-    questionsForPanel.find((q) => q.fieldKey === askingFieldKey) ??
-    (askingFieldKey ? null : questionsForPanel[0] ?? null);
+    (askingFieldKey ? questionsForPanel.find((q) => q.fieldKey === askingFieldKey) : null) ??
+    questionsForPanel[0] ??
+    null;
 
   /**
    * KARTTAKİ EKSİK SATIR = YAYINI KİLİTLEYEN SORU (kurucu, 2026-09-25).
@@ -3904,8 +3937,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     ayıran tek çizgi olur. Yayını kilitleyen alan (bütçe, konum) eskisi gibi
     butonun üstünde sorulur.
   */
+  const isAssistantQuestionActive = Boolean(
+    activeQuestion?.fieldKey.startsWith("assistant:"),
+  );
   const askedOptional = Boolean(
-    askingFieldKey &&
+    !isAssistantQuestionActive &&
+      askingFieldKey &&
       composerReadiness.canReview &&
       activeQuestion &&
       activeQuestion.fieldKey === askingFieldKey &&
@@ -3916,7 +3953,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       !categoryStepShown &&
       !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
       !askedOptional &&
-      (!composerReadiness.canReview || askingFieldKey),
+      (!composerReadiness.canReview || askingFieldKey || isAssistantQuestionActive),
   );
   const showQuestionInDetails = Boolean(
     questionPanel &&
@@ -4360,9 +4397,14 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                       onRetry={assistant.retry}
                       onShowQuestion={() => {
                         setIntroDecided(true);
-                        document
-                          .querySelector('[data-testid="composer-questions"]')
-                          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        if (assistant.current?.question) {
+                          setAskingFieldKey(`assistant:${assistant.current.question.id}`);
+                        }
+                        window.setTimeout(() => {
+                          document
+                            .querySelector('[data-testid="composer-questions"]')
+                            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        }, 50);
                       }}
                     />
                   ) : null}
@@ -4605,6 +4647,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     aynı işleyici; kartla ikinci bir kategori mantığı yoktur.
                   */}
                   {composerReadiness.outOfScopeNotice ? null : categoryGuidance &&
+                  (!assistantProductQuestions || categoryRejected) &&
                   !categoryUserChoice &&
                   !categoryStepActive ? (
                     <CategoryGuidanceCard
