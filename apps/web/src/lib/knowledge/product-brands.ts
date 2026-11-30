@@ -11,7 +11,15 @@
 import productBrands from "../../../../../data/taxonomy-sources/mediamarkt-product-brands.json";
 import brandProductLines from "../../../../../data/taxonomy-sources/brand-product-lines.json";
 
-import { isAccessoryLeaf, matchesHeadPhrase, nameFragments } from "./head-noun";
+import {
+  APPLIANCE_BRANDS,
+  BABY_BRANDS,
+  HOME_KITCHEN_BRANDS,
+  MACHINERY_BRANDS,
+  TECHNOLOGY_BRANDS,
+} from "@/lib/ai/parser/brand-catalog";
+
+import { foldWords, isAccessoryLeaf, matchesHeadPhrase, nameFragments } from "./head-noun";
 
 type ProductBrandFile = {
   source: string;
@@ -151,7 +159,93 @@ export function brandsForProductName(
     if (entry && entry.brands.length >= 3) return entry.brands;
     return null;
   }
-  return null;
+  return harvestBrandsForProductName(fragments, categoryId);
+}
+
+/**
+ * ÜRÜN → MARKA, 2026-11-30 HASADINDAN (kurucu: "bildiğimiz tüm şeyleri
+ * entegre ettiğimize emin ol").
+ *
+ * MediaMarkt ve Teknosa hasadı (brand-product-lines.json) yalnız marka →
+ * ürün yönünde okunuyordu; ürün yazan kişinin marka listesi 2026-08-22'nin 35
+ * ürün tipine bakıyordu. Yukarıdaki kurallar eşleşmezse aynı hasat ters
+ * yönden okunur: ürün hattını satan markalar, ürün sayısı çarpı site sayısı
+ * sırasıyla.
+ *
+ * Kapsam ve eşleşme bilerek dar:
+ *  - Yalnız hasadın pazarı olan köklerde (beyaz eşya, teknoloji, ev ve
+ *    mutfak). Sağlıktaki "hasta monitörü" ya da makinedeki bir yaprak bu
+ *    perakendecilerin marka listesini almaz.
+ *  - Hat adı ürün adının TAMAMIYLA eşleşir (çekim eki ve ünsüz yumuşaması
+ *    serbest). Öndeki niteleyici ürünü değiştirebildiği için baş isim
+ *    eşleşmesi burada yetmez: "Kesintisiz Güç Kaynağı" bir güç kaynağı
+ *    (bilgisayar parçası) değildir ve ilk denemede o markaları alıyordu.
+ *  - İsimler katalogdan gelir: hasat anahtarı katalogda yoksa marka listeye
+ *    çıkmaz. En az üç marka yoksa liste açılmaz.
+ *  - Tek ürünle görülen markalar, en az üç marka kalıyorsa gösterilmez; bu
+ *    bir görünüm eşiğidir, ölçümden türemiş bir hedef değildir.
+ */
+const HARVEST_BRAND_ROOTS = new Set(["appliances", "technology", "home-kitchen"]);
+const HARVEST_BRAND_LIMIT = 15;
+
+let harvestIndex: {
+  labels: Array<{ index: number; words: string[] }>;
+  brandsByLabel: Map<number, Array<{ name: string; score: number; count: number }>>;
+} | null = null;
+
+let catalogSpelling: Map<string, string> | null = null;
+
+/** Katlanmış ad → kataloğun yazdığı ad. Katalog tek marka otoritesidir. */
+function catalogSpellings(): Map<string, string> {
+  if (catalogSpelling) return catalogSpelling;
+  const canonical = new Map<string, string>();
+  for (const list of [APPLIANCE_BRANDS, TECHNOLOGY_BRANDS, HOME_KITCHEN_BRANDS, MACHINERY_BRANDS, BABY_BRANDS]) {
+    for (const entry of list) {
+      const key = foldBrand(entry.canonical);
+      if (!canonical.has(key)) canonical.set(key, entry.canonical);
+    }
+  }
+  catalogSpelling = canonical;
+  return canonical;
+}
+
+function buildHarvestIndex() {
+  const canonical = catalogSpellings();
+  const brandsByLabel = new Map<number, Array<{ name: string; score: number; count: number }>>();
+  for (const [key, entry] of Object.entries(LINES.brands)) {
+    const name = canonical.get(key) ?? canonical.get(foldBrand(entry.n));
+    if (!name) continue;
+    for (const [labelIndex, sites, count] of entry.l) {
+      const rows = brandsByLabel.get(labelIndex) ?? [];
+      rows.push({ name, score: count * siteCount(sites), count });
+      brandsByLabel.set(labelIndex, rows);
+    }
+  }
+  const labels = LINES.labels
+    .map((label, index) => ({ index, words: foldWords(label) }))
+    .filter((row) => row.words.length > 0 && brandsByLabel.has(row.index));
+  return { labels, brandsByLabel };
+}
+
+function harvestBrandsForProductName(
+  fragments: string[][],
+  categoryId?: string | null,
+): string[] | null {
+  if (!categoryId || !HARVEST_BRAND_ROOTS.has(categoryId)) return null;
+  harvestIndex ??= buildHarvestIndex();
+  const hit = harvestIndex.labels.find((label) =>
+    fragments.some((words) =>
+      words.length === label.words.length && matchesHeadPhrase(words, label.words.join(" ")),
+    ),
+  );
+  if (!hit) return null;
+  const rows = [...(harvestIndex.brandsByLabel.get(hit.index) ?? [])].sort(
+    (a, b) => b.score - a.score || b.count - a.count || a.name.localeCompare(b.name, "tr-TR"),
+  );
+  const sturdy = rows.filter((row) => row.count >= 2);
+  const picked = sturdy.length >= 3 ? sturdy : rows;
+  const names = [...new Set(picked.map((row) => row.name))].slice(0, HARVEST_BRAND_LIMIT);
+  return names.length >= 3 ? names : null;
 }
 
 /** Kaç ürün tipinin gerçek marka listesi var (doğrulayıcılar için). */
