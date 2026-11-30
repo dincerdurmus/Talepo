@@ -3775,3 +3775,30 @@ tabanı (`canonical-field-baseline.ts`) tek satırla tazelendi: tech-09'da tekno
 `platform: Web` düştü (1313 → 1312, attributes/constraints 300 → 299, UNKNOWN 977 aynı).
 `verify-approved-answer-source-fixes-v1` içindeki web sitesi satırı kurucu kararına göre `services`
 bekler. Kalan sınıflar yukarıdaki gibi açıktır.
+
+---
+
+## KB-25 — Eski pazar listesinde katalogda karşılığı olmayan beş marka adı
+
+**Durum: AÇIK, kurucu kararı bekliyor.** Kayıt 2026-11-30 bilgi envanteri sırasında açıldı.
+
+**Hangi kontrol / ne bekleniyordu / ne oluyor.**
+`verify-knowledge-integration-v1` K1b: marka kolonuna çıkan her ad katalogda olmalı (kural: katalog
+tek marka otoritesidir). `data/taxonomy-sources/mediamarkt-product-brands.json` içindeki 337 satırın
+26'sı katalogdan farklı yazılmıştı (15 ayrı ad). On tanesi yalnız yazım farkıydı (İsy, İnfinix,
+Karcher, Hyperx, Steelseries, Peaq, Sjcam, Babyliss, Xgimi, Wmf) ve okuma anında katalog yazımına
+çevriliyor. Beş adın katalogda karşılığı yok ve bugün listede olduğu gibi görünüyor: `Epson`
+(yazıcı, projeksiyon, tarayıcı), `Amazfit` (akıllı saat, bileklik), `Roborock` (süpürge), `Black`
+(süpürge; büyük olasılıkla kesilmiş "Black+Decker"), `Bood` (fotoğraf makinesi, kamera, drone, oyun
+kolu; ne olduğu doğrulanamadı). K1b bu beş adı adıyla tanır ve altıncısında kırmızı verir.
+
+**Ne zamandan beri.** Dosyanın bu depoda görünen ilk commit'inde (`643592e`, 2026-09-01) beş ad da
+var (`git show 643592e:data/taxonomy-sources/mediamarkt-product-brands.json` ile ölçüldü); dosyanın
+kendi tarihi 2026-08-22. Üreteci kayıp olduğu için (KB-3) kaynakta düzeltilemiyor.
+
+**Karar gereken.** Epson, Amazfit ve Roborock gerçek markalar; kataloğa eklenmeleri tanımayı da
+etkiler ve kürasyon kararıdır. `Black` ve `Bood` için seçenek listeden çıkarmak ya da doğru ada
+bağlamak. Ayrıca aynı dosya `Wmf` adını fare listesinde de taşıyor; bu bir yazım değil kaynak
+hatasıdır ve dokunulmadı.
+
+**Sahibi.** Dinçer (karar), Claude (uygulama).
