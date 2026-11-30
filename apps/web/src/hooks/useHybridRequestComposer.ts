@@ -33,6 +33,10 @@ import {
   selectBrowseWalkAtColumn,
   softFillFromComposerState,
 } from "@/lib/request-composer/ui-helpers";
+import {
+  browseGroupSeedText,
+  seedBrowseGroupState,
+} from "@/lib/request-composer/browse-seed";
 
 const DEBOUNCE_MS = 250;
 
@@ -424,43 +428,13 @@ export function useHybridRequestComposer(
           setBrowseDegraded(false);
           return;
         }
-        const seed =
-          node.meta?.listingType
-            ? `${node.meta.listingType} konut arıyorum.`
-            : stackLabels() || `${node.label} arıyorum.`;
+        const seed = browseGroupSeedText(node, stackLabels());
         try {
-          const result = syncFromText(null, seed, {
-            force: true,
-            structured: {
-              categoryId: walkCategoryId ?? undefined,
-              fieldValues:
-                walkSubSlug === "yedek-parca"
-                  ? { needType: "part" }
-                  : walkSubSlug === "arac-satin-alma"
-                    ? { needType: "vehicle" }
-                    : walkSubSlug === "arac-bakim"
-                      ? { needType: "service" }
-                      : walkSubSlug === "lastik-ve-jant"
-                        ? { needType: "tire" }
-                        : undefined,
-            },
-          });
-          const seeded: CanonicalRequestState = {
-            ...result.state,
-            categoryId:
-              node.kind === "category"
-                ? node.categoryId || node.id
-                : walkCategoryId ?? result.state.categoryId,
-            subcategorySlug:
-              node.kind === "subcategory" && node.meta?.subcategorySlug
-                ? String(node.meta.subcategorySlug)
-                : walkSubSlug ?? result.state.subcategorySlug,
-            lastComposedText: seed,
-            lastUserAction: "browse",
-          };
-          const nextState = pinBrowseSemanticContext(seeded, {
-            categoryId: seeded.categoryId,
-            subcategorySlug: seeded.subcategorySlug,
+          const nextState = seedBrowseGroupState({
+            seed,
+            node,
+            walkCategoryId,
+            walkSubSlug,
           });
           applyState(nextState);
           setTextState(nextState.lastComposedText ?? seed);
