@@ -156,7 +156,7 @@ export function brandsForProductName(
     );
     if (!hit) continue;
     const entry = DATA.productTypes[rule.type];
-    if (entry && entry.brands.length >= 3) return entry.brands;
+    if (entry && entry.brands.length >= 3) return spellLikeCatalog(entry.brands);
     return null;
   }
   return harvestBrandsForProductName(fragments, categoryId);
@@ -207,6 +207,20 @@ function catalogSpellings(): Map<string, string> {
   }
   catalogSpelling = canonical;
   return canonical;
+}
+
+/**
+ * 2026-08-22 dosyası adları sitenin yazdığı gibi taşıyor: "İsy", "İnfinix",
+ * "Karcher", "Hyperx". Aynı markayı katalog "ISY", "Infinix", "Kärcher",
+ * "HyperX" yazıyor; kullanıcı listeden seçince alana katalogda olmayan bir
+ * yazım düşüyordu. Yalnız YAZIM düzeltilir: katalogda karşılığı olmayan ad
+ * (2026-11-30 ölçümü: Bood, Epson, Roborock, Black, Amazfit) olduğu gibi
+ * kalır, silinmez ve başka markaya çevrilmez; o beş ad KNOWN-BROKEN'da
+ * kayıtlıdır ve kurucu kararı bekler.
+ */
+function spellLikeCatalog(names: string[]): string[] {
+  const canonical = catalogSpellings();
+  return [...new Set(names.map((name) => canonical.get(foldBrand(name)) ?? name))];
 }
 
 function buildHarvestIndex() {
