@@ -1,6 +1,8 @@
 /**
- * At most two useful product topics precede the required application fields.
- * One control is visible at a time; required fields still gate publication.
+ * Question scheduler: show at most 1–3 highest-importance unanswered questions.
+ * Publish-required questions (product identity, quantity, budget, location)
+ * come first; total question count is NOT capped — the detail phase keeps
+ * every category question askable.
  */
 
 import type { QuestionCandidate } from "@/lib/request-brain/types";
@@ -38,7 +40,17 @@ import {
 } from "./global-core-profile";
 
 import { APPLICATION_FIELD_KEYS, isPurchaseQuantityComplete } from "../application-fields";
-const MAX_VISIBLE = 1;
+import { marketProductTypesForBrand } from "@/lib/knowledge/product-brands";
+const MAX_VISIBLE = 3;
+
+/** Yalnız marka yazılınca sorulan ürün sorusunun alanı (kanonik alan değildir). */
+export const PRODUCT_IDENTITY_KEY = "productIdentity";
+/** Talebin hangi ürün olduğunu söyleyen kanonik alanlar. */
+const PRODUCT_IDENTITY_FIELD_KEYS = [
+  "productType", "applianceType", "solutionType", "furnitureType", "babyProductType",
+  "kitchenProductType", "machineType", "propertyType", "serviceType", "tireItemType",
+  "model", "partName", "printProduct",
+];
 
 /**
  * AŞAMA BAŞLIKLARI — TEK YETKİLİ (kurucu, 2026-09-12).
@@ -47,6 +59,9 @@ const MAX_VISIBLE = 1;
  * kurmaz. Başlık bir cevap alanı değildir, hiçbir yüzeye değer olarak
  * yazılmaz.
  */
+/** Ürün sorularını asistan sorarken panelin başlığı (aynı yetkili kaynak). */
+export const ASSISTANT_PHASE_HEADING = "Talebini netleştirelim";
+
 export const PHASE_HEADINGS: Record<QuestionPhase, string> = {
   essentials: "Talebin gerekli bilgilerini tamamla",
   detail: "Talebi detaylandır, daha gerçek teklif al",
@@ -306,6 +321,8 @@ export function scheduleNextQuestions(input: {
   verifiedOutsideProduct?: boolean;
   categoryId: string;
   needType?: string | null;
+  /** Talep metni: kiralama gibi satın alma olmayan ihtiyaç miktar sorulmaz. */
+  rawText?: string | null;
   /**
    * Detected product/appliance type — activates product-scoped questions
    * (TV → screen size, klima → BTU) and keeps them silent otherwise.
@@ -410,6 +427,7 @@ export function scheduleNextQuestions(input: {
     needType: needTypeContext,
     propertyType: propertyTypeFromValues,
     verifiedOutsideProduct: input.verifiedOutsideProduct,
+    rawText: input.rawText,
   });
   const profileByKey = new Map<string, (typeof globalCore)[number]>();
   for (const p of categoryProfiles) profileByKey.set(p.fieldKey, p);
@@ -648,6 +666,52 @@ export function scheduleNextQuestions(input: {
     });
   }
 
+  /**
+   * YALNIZ MARKA ÜRÜN DEĞİLDİR; ÜRÜN SORULUR (kurucu, 2026-11-30).
+   *
+   * "Dyson yazmışım, 1 adet belirtmişim ama dysonun neyini istediğimi
+   * yazmamışım; yine de talebi onaylıyorsun." Metin bir marka söylüyor ama
+   * ne ürünü ne modeli söylüyorsa tedarikçi neye teklif vereceğini bilemez.
+   * Bu durumda ürün sorusu yayın kapısıdır ve ilk sorulur. Seçenekler
+   * markanın pazar verisinden gelir (uydurulmaz); veri yoksa soru yazmalıdır.
+   * Araçta marka aracın kendisini söyler; emlakta marka yoktur.
+   */
+  const brandValue =
+    (input.fieldStates?.brand?.kind === "VALUE" ? input.fieldStates.brand.value : null) ??
+    (input.fieldStates?.brand ? null : input.values.brand) ??
+    "";
+  const identityKnown = PRODUCT_IDENTITY_FIELD_KEYS.some((key) => {
+    const field = input.fieldStates?.[key];
+    return field ? field.kind === "VALUE" && Boolean(field.value?.trim()) : Boolean(input.values[key]?.trim());
+  });
+  const needTypeKnown = Boolean(needTypeContext);
+  if (
+    brandValue.trim() &&
+    !identityKnown &&
+    !needTypeKnown &&
+    input.categoryId !== "automotive" &&
+    input.categoryId !== "real-estate" &&
+    !input.values[PRODUCT_IDENTITY_KEY]?.trim() &&
+    !answered.has(PRODUCT_IDENTITY_KEY)
+  ) {
+    const brand = brandValue.trim();
+    pending.push({
+      fieldKey: PRODUCT_IDENTITY_KEY,
+      prompt: `${brand} markasından hangi ürünü arıyorsunuz?`,
+      summaryLabel: "Ürün",
+      importance: "publish_required",
+      allowUnknown: false,
+      allowDontCare: false,
+      inputHint: "select",
+      priorityScore: 1,
+      quickChoices: marketProductTypesForBrand(brand),
+      escapeChoices: [],
+      placeholder: `Örn. ${brand} süpürge, ${brand} V15`,
+      categoryId: input.categoryId,
+      sortScore: Number.POSITIVE_INFINITY,
+    });
+  }
+
   pending.sort((a, b) => b.sortScore - a.sortScore);
 
   // Required application fields gate publication; product-topic questions remain optional.
@@ -681,46 +745,28 @@ export function scheduleNextQuestions(input: {
     ),
   ];
 
-  // Product identity/routing is application context, not an optional product topic.
+  /**
+   * ÖNCE ZORUNLULAR, SONRA DETAY (kurucu, 2026-09-12; 2026-11-30'da
+   * yeniden onaylandı: "alışılagelmiş hangisi ise o olsun").
+   *
+   * Yayını kilitleyen bir soru açıkken (ürün kimliği, miktar, bütçe,
+   * il/ilçe) ekrana yalnız onlar çıkar; hepsi kapanınca "Talebi
+   * detaylandır" aşamasında kalan bütün kategori soruları sırayla gelir.
+   * Hiçbir soru düşmez ("bir şey atlanmasın, kalsın sorulsun ama elzem
+   * olmasın"); detay sorusu atlanabilir ve yayını kilitlemez. 2026-11-30
+   * gecesi gelen "en çok iki ürün konusu, kalanlar yalnız çip" kuralı bu
+   * yüzden geri alındı. Ekranda en çok üç soru durur (MAX_VISIBLE).
+   */
   const isProductTopic = (key: string) => !APPLICATION_FIELD_KEYS.has(key) && key !== "title" &&
+    key !== PRODUCT_IDENTITY_KEY &&
     profileByKey.get(key)?.importance !== "routing_critical" &&
     !["needType", "productType", "applianceType", "solutionType", "furnitureType", "babyProductType", "kitchenProductType", "machineType", "propertyType", "listingType"].includes(key);
-  // Required application fields do not consume the two product-topic slots.
-  const usedTopics = new Set([...answered, ...optionalSkipped, ...(input.shownTopicKeys ?? [])].filter((key) =>
-    isProductTopic(key)));
-  // A named whole vehicle (e.g. BMW 3.20d) is product identity, not two
-  // independently answered feature questions. Only exempt explicit initial
-  // identity; actual shown/answered questions above still consume their slots.
-  // A target vehicle on a spare-part request remains compatibility information.
-  const namedWholeVehicle = input.categoryId === "automotive" && needTypeContext === "vehicle" &&
-    ["brand", "model"].every((key) => {
-      const field = input.fieldStates?.[key];
-      return field?.kind === "VALUE" && !!field.value?.trim() && field.provenance === "EXPLICIT_TEXT";
-    });
-  // Explicit answers in the request also count towards the topic budget.
-  for (const key of keySet) {
-    if (namedWholeVehicle && (key === "brand" || key === "model")) continue;
-    if (isProductTopic(key) &&
-      isFieldSatisfied({ fieldKey: key, state: input.fieldStates?.[key] ?? { value: input.values[key] },
-        importance: "optional", allowUnknown: true, allowDontCare: true })) usedTopics.add(key);
-  }
-  const detailBudget = Math.max(0, 2 - usedTopics.size);
-  const applicationContext = pending.filter((q) => !isProductTopic(q.fieldKey));
-  // An already visible unanswered topic stays active. It is not a new slot;
-  // spending the second slot must not make its own answer control disappear.
-  const activeShown = pending.filter((q) => isProductTopic(q.fieldKey) && q.fieldKey === input.activeShownTopicKey && usedTopics.has(q.fieldKey));
-  const newTopics = pending.filter((q) => isProductTopic(q.fieldKey) && !usedTopics.has(q.fieldKey));
-  // Product identity must be known before choosing its questions. The
-  // required quantity/budget/location form follows the product stage.
-  const prerequisites = applicationContext.filter((q) =>
-    ["needType", "productType", "applianceType", "solutionType", "furnitureType", "babyProductType", "kitchenProductType", "machineType", "propertyType", "listingType"].includes(q.fieldKey));
-  const visibleSource = input.productQuestionsPending ? [] : [
-    ...prerequisites,
-    ...activeShown,
-    ...newTopics.slice(0, detailBudget),
-    ...publishRequired,
-    ...applicationContext.filter((q) => !prerequisites.includes(q) && !publishRequired.includes(q)),
-  ];
+  const essentialsPhase = resolveQuestionPhase(pending);
+  const visibleSource = input.productQuestionsPending
+    ? []
+    : essentialsPhase === "essentials"
+      ? publishRequired
+      : pending;
   const visible = visibleSource.slice(0, MAX_VISIBLE).map((item) => {
     const { sortScore: _score, ...q } = item;
     void _score;
@@ -734,7 +780,7 @@ export function scheduleNextQuestions(input: {
   return {
     visible,
     remainingCriticalCount: blockingCritical.length,
-    remainingOptionalCount: Math.min(detailBudget, pending.length - blockingCritical.length),
+    remainingOptionalCount: pending.length - blockingCritical.length,
     canEnterReview,
     blockingFieldKeys: blocking,
     blockingLabels: blockingCritical.map((c) => c.summaryLabel),

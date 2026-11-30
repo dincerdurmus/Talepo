@@ -15,6 +15,7 @@
  * Maira ile standart görünüm aynı planı üretip aynı şekilde uygular; iki
  * yüzeyin ayrışması bu yüzden yapısal olarak mümkün değildir.
  */
+import { normalizePurchaseQuantity } from "../application-fields";
 import type { FieldValueKind } from "@/lib/request-composer/types";
 import type { CanonicalFieldState } from "@/lib/request-composer/types";
 import { softStatusFromAnswerValue } from "./question-scheduler";
@@ -88,7 +89,8 @@ export function formatBudgetAnswer(value: string): string {
 }
 
 export function formatQuantityAnswer(value: string): string {
-  return value.trim();
+  /* Yalnız sayı "adet"tir: "2" → "2 adet" (application-fields). */
+  return normalizePurchaseQuantity(value);
 }
 
 const COMMON_KEYS = new Set<string>([
@@ -275,7 +277,16 @@ export function planAnswerApplication(input: {
     };
   }
 
-  if (field === "needDescription") {
+  /*
+    ÜRÜN SORUSU CÜMLEYİ TAMAMLAR (kurucu, 2026-11-30). Yalnız marka yazan
+    kişiye "Dyson markasından hangi ürünü arıyorsunuz?" diye sorulur. Cevap
+    bir alan değeri değil, kişinin eksik bıraktığı tanımın kendisidir; bu
+    yüzden `needDescription` gibi cümlenin sonuna eklenir ve talep yeniden
+    okunur ("dyson" + "Süpürge" → "dyson süpürge"). Kategori, ürün türü ve
+    başlık o okumadan gelir. Cevabın alanlara yazılmaması kuralı (Karar H)
+    bu iki tanım sorusu dışında aynen sürer.
+  */
+  if (field === "needDescription" || field === "productIdentity") {
     const current = (input.currentText ?? "").trim();
     return {
       fieldKey: field,

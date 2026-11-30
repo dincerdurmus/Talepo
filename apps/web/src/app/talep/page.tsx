@@ -184,7 +184,9 @@ import {
 import { requiresPurchaseQuantity, statedQuantityText } from "@/lib/request-composer/application-fields";
 import { computeComposerPublishReadiness } from "@/lib/request-composer/v2/publish-readiness";
 import {
+  ASSISTANT_PHASE_HEADING,
   PHASE_HEADINGS,
+  PRODUCT_IDENTITY_KEY,
 } from "@/lib/request-composer/v2/question-scheduler";
 import {
   budgetDisplayLabel,
@@ -243,6 +245,9 @@ const ENABLE_FIXED_DESKTOP_WORKSPACE = false;
 function comparableMoney(value: string): string {
   return value.replace(/\D/g, "").replace(/^0+/, "");
 }
+
+/** Kurucu (2026-11-30): "Kullanım alanı" çipi kaldırıldı; gerekirse cümleye yazılır. */
+const CARD_CHIP_EXCLUDED_KEYS = new Set(["usageArea"]);
 
 export default function TalepOlusturPage() {
   return (
@@ -658,9 +663,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     assistant.start(categoryLockedByUser ? activeCategoryId : undefined);
   }
   const selectedCategory = resolveRequestCategory(activeCategoryId, categories);
+  /* Hizmet, yazılım ve kiralamada satın alma miktarı sorulmaz (kurucu,
+     2026-11-30); kapı ihtiyaç türünü ve talep metnini birlikte okur. */
+  const canonicalNeedType =
+    hybrid.state?.fields.needType?.kind === "VALUE"
+      ? String(hybrid.state.fields.needType.value ?? "")
+      : null;
   const visibleCommonFields = useMemo(
-    () => [...selectedCategory.commonFields, ...(requiresPurchaseQuantity(activeCategoryId, verifiedOutsideProduct) && !selectedCategory.commonFields.some((f) => f.key === "quantity") ? [{ key: "quantity" as const }] : [])].map(resolveCommonField),
-    [selectedCategory, activeCategoryId, verifiedOutsideProduct],
+    () => [...selectedCategory.commonFields, ...(requiresPurchaseQuantity(activeCategoryId, verifiedOutsideProduct, { needType: canonicalNeedType, rawText: requestText }) && !selectedCategory.commonFields.some((f) => f.key === "quantity") ? [{ key: "quantity" as const }] : [])].map(resolveCommonField),
+    [selectedCategory, activeCategoryId, verifiedOutsideProduct, canonicalNeedType, requestText],
   );
   const visibleCommonFieldKeys = useMemo(
     () => new Set(visibleCommonFields.map((field) => field.key)),
@@ -1525,6 +1536,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       verifiedOutsideProduct,
       categoryId: activeCategoryId,
       needType,
+      rawText: requestText,
       candidates: enrichmentCandidates,
       values: {
         title: mergedCommonDraft.title,
@@ -1715,6 +1727,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         categoryId: activeCategoryId,
         quantityValue: mergedCommonDraft.quantity,
         verifiedOutsideProduct,
+        needType: canonicalNeedType,
+        rawText: requestText,
         budgetValue: mergedCommonDraft.budget,
         cityValue: isRealEstate
           ? realEstateLocation.il
@@ -1744,6 +1758,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       realEstateLocation.ilce,
       realEstateLocationMissing,
       requestText,
+      canonicalNeedType,
       understandingCity,
       hybrid.state?.understanding?.requestScope?.value,
       hybrid.state?.fields.locationMode,
@@ -1943,7 +1958,19 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * yerden kurulur; standart kart da Maira da AYNI nesneyi çizer. Belirsiz
    * durumda bu adım yoktur, rehberlik kartı (`categoryGuidance`) sürer.
    */
+  /*
+    ÖNCE NE İSTENDİĞİ, SONRA KATEGORİ (kurucu, 2026-11-30). Yalnız marka
+    yazıldığında ("dyson", "samsung") kategori yalnız markadan tahmin
+    edilir; önce kategoriyi onaylatmak kişiye "Samsung → Beyaz Eşya" gibi
+    yanlış bir karar verdirir. Ürün sorusu açıkken kategori adımı beklemez,
+    sırayı ürün sorusuna bırakır; cevaptan sonra talep yeniden okunur ve
+    kategori ondan gelir. Kullanıcının "Değiştir" ile açtığı adım etkilenmez.
+  */
+  const productIdentityPending = focusedQuestionSchedule.blockingFieldKeys.includes(
+    PRODUCT_IDENTITY_KEY,
+  );
   const categoryConfirmation = useMemo(() => {
+    if (productIdentityPending) return null;
     const live = understandingMatchesComposerText({
       composerText: requestText,
       understandingRawInput: understanding.rawInput,
@@ -1967,6 +1994,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       subcategoryLabel: subLabel,
     });
   }, [
+    productIdentityPending,
     activeCategoryId,
     categoryLockedByUser,
     categoryUserChoice,
@@ -1985,6 +2013,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * ikinci bir aday üretimi yoktur.
    */
   const categoryChoice = useMemo(() => {
+    if (productIdentityPending) return null;
     if (categoryConfirmation) return null;
     if (categoryUserChoice) return null;
     if (assistantProductQuestions) return null;
@@ -1994,6 +2023,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       categoryId: activeCategoryId,
     });
   }, [
+    productIdentityPending,
     activeCategoryId,
     assistantProductQuestions,
     categoryConfirmation,
@@ -3698,10 +3728,23 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         key: question.fieldKey,
         label: question.summaryLabel ?? question.label ?? question.fieldKey,
       })),
-      ...optionalDynamicFields.map((field) => ({
-        key: field.key,
-        label: field.label,
-      })),
+      /*
+        DOKUNULUNCA BİR ŞEY AÇMAYAN ÇİP GÖSTERİLMEZ (kurucu, 2026-11-30).
+        "Kullanım alanı" gibi eski şema alanları çip oluyordu ama soru
+        köprüsü onlara soru üretemiyordu; dokununca hiçbir şey açılmıyordu.
+        Kural: çip yalnız sorusu açılabilen alana konur. "Kullanım alanı"
+        kurucunun isteğiyle hiç sorulmaz; gerekirse cümleye yazılır.
+      */
+      ...optionalDynamicFields
+        .filter(
+          (field) =>
+            !CARD_CHIP_EXCLUDED_KEYS.has(field.key) &&
+            resolveAnswerEditQuestion(field.key) !== null,
+        )
+        .map((field) => ({
+          key: field.key,
+          label: field.label,
+        })),
     ],
     answeredFieldKeys: [...answeredQuestionKeys, ...skippedQuestionKeys],
   });
@@ -3846,7 +3889,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       phase={focusedQuestionSchedule.phase}
       phaseHeading={
         assistantProductQuestions && assistant.current?.question && !assistant.busy
-          ? "Talebini netleştirelim"
+          ? ASSISTANT_PHASE_HEADING
           : focusedQuestionSchedule.phaseHeading
       }
       /*

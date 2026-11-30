@@ -9,6 +9,7 @@
  * aynı kolonu veriyordu. Marka artık ürünün kendi pazarından gelir.
  */
 import productBrands from "../../../../../data/taxonomy-sources/mediamarkt-product-brands.json";
+import brandProductLines from "../../../../../data/taxonomy-sources/brand-product-lines.json";
 
 import { isAccessoryLeaf, matchesHeadPhrase, nameFragments } from "./head-noun";
 
@@ -156,4 +157,130 @@ export function brandsForProductName(
 /** Kaç ürün tipinin gerçek marka listesi var (doğrulayıcılar için). */
 export function productBrandTypeCount(): number {
   return Object.keys(DATA.productTypes).length;
+}
+
+/**
+ * MARKANIN PAZARDAKİ ÜRÜNLERİ (kurucu, 2026-11-30).
+ *
+ * "Dyson yazmışım ... dysonun neyini istediğimi yazmamışım ama yine de
+ * talebi onaylıyorsun; süpürge mi hava temizleyici mi robot mu?" ve
+ * "mediamarkt ya da teknosa ya da koçtaştan o ürün ve markaları tekrardan
+ * eksiksiz çekmek lazım". Yalnız marka yazan kişiye hangi ürünü aradığı
+ * sorulur; seçenekler UYDURULMAZ.
+ *
+ * Birincil kaynak: data/taxonomy-sources/brand-product-lines.json
+ * (MediaMarkt tam kategori ağacı + Teknosa kısmi ağacı, marka süzgeçleri;
+ * üreteç apps/web/scripts/harvest/). Sıra: ürün sayısı × hattın görüldüğü
+ * site sayısı. Tek ürünlü hatlar, en az üç seçenek kalıyorsa
+ * gösterilmez (Dyson'da "Temizleme Ürünü" gibi tekil vitrin kalıntıları);
+ * bu bir görünüm eşiğidir, ölçümden türemiş bir hedef değildir.
+ * Marka bu veride yoksa eski MediaMarkt ürün tipi verisine düşülür; orada
+ * da yoksa liste boş döner ve soru yazmalı kalır.
+ */
+type BrandProductLinesFile = {
+  labels: string[];
+  brands: Record<string, { n: string; l: Array<[number, number, number, number[]?]> }>;
+};
+const LINES = brandProductLines as unknown as BrandProductLinesFile;
+
+const PRODUCT_TYPE_LABELS: Record<string, string> = {
+  hoparlor: "Hoparlör",
+  monitor: "Monitör",
+  "dizustu-bilgisayar": "Dizüstü bilgisayar",
+  "masaustu-bilgisayar": "Masaüstü bilgisayar",
+  klavye: "Klavye",
+  modem: "Modem",
+  tablet: "Tablet",
+  "fotograf-makinesi": "Fotoğraf makinesi",
+  kamera: "Kamera",
+  yazici: "Yazıcı",
+  "camasir-makinesi": "Çamaşır makinesi",
+  buzdolabi: "Buzdolabı",
+  "bulasik-makinesi": "Bulaşık makinesi",
+  firin: "Fırın",
+  supurge: "Süpürge",
+  "sac-kurutma": "Saç kurutma makinesi",
+  televizyon: "Televizyon",
+  klima: "Klima",
+  "akilli-saat": "Akıllı saat",
+  bileklik: "Akıllı bileklik",
+  projeksiyon: "Projeksiyon cihazı",
+  kulaklik: "Kulaklık",
+  "cep-telefonu": "Cep telefonu",
+  mouse: "Mouse",
+  utu: "Ütü",
+  "kahve-makinesi": "Kahve makinesi",
+  "oyun-konsolu": "Oyun konsolu",
+  mikrofon: "Mikrofon",
+  webcam: "Web kamerası",
+  "tiras-makinesi": "Tıraş makinesi",
+  drone: "Drone",
+  gamepad: "Oyun kolu",
+  tarayici: "Tarayıcı",
+  objektif: "Objektif",
+  soundbar: "Soundbar",
+};
+
+function foldBrand(value: string): string {
+  return value
+    .toLocaleLowerCase("tr-TR")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/ı/g, "i")
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+function siteCount(mask: number): number {
+  let c = 0;
+  for (let m = mask; m; m >>= 1) c += m & 1;
+  return c;
+}
+
+/** Etiket büyük harfle başlar, kalan sözcükler küçülür ("Saç Kurutma Makinesi" → "Saç kurutma makinesi"); kısaltmalar (TV, SSD) korunur. */
+function sentenceCase(label: string): string {
+  const words = label.split(" ");
+  return words
+    .map((w, i) => (i === 0 || /^[\p{Lu}\p{N}]{2,}$/u.test(w) || /\(.*\)/.test(w) ? w : w.toLocaleLowerCase("tr-TR")))
+    .join(" ");
+}
+
+export function marketProductTypesForBrand(
+  brand: string | null | undefined,
+  limit = 8,
+): Array<{ label: string; value: string }> {
+  const want = foldBrand(String(brand ?? ""));
+  if (!want) return [];
+  const entry = LINES.brands[want];
+  if (entry) {
+    /* Puan: ürün sayısı × görüldüğü site sayısı; iki sitede görülen hat öne
+       geçer ama tek sitedeki büyük hat (Bosch klima) da düşmez. */
+    const score = (r: [number, number, number, number[]?]) => r[2] * siteCount(r[1]);
+    const rows = [...entry.l].sort((a, b) => score(b) - score(a) || b[2] - a[2]);
+    const sturdy = rows.filter((r) => r[2] >= 2);
+    const picked = sturdy.length >= 3 ? sturdy : rows;
+    const seen = new Set<string>();
+    const out: Array<{ label: string; value: string }> = [];
+    for (const [i] of picked) {
+      const raw = LINES.labels[i];
+      if (!raw) continue;
+      const label = sentenceCase(raw);
+      const value = label.toLocaleLowerCase("tr-TR");
+      if (seen.has(value)) continue;
+      seen.add(value);
+      out.push({ label, value });
+      if (out.length >= limit) break;
+    }
+    if (out.length) return out;
+  }
+  const hits: Array<{ type: string; rank: number; total: number }> = [];
+  for (const [type, e] of Object.entries(DATA.productTypes)) {
+    const rank = e.brands.findIndex((b) => foldBrand(b) === want);
+    if (rank >= 0 && PRODUCT_TYPE_LABELS[type]) hits.push({ type, rank, total: e.total });
+  }
+  hits.sort((a, b) => a.rank - b.rank || b.total - a.total);
+  /* Değer cümleye eklenir ("dyson" + "süpürge"); etiket büyük harfle görünür. */
+  return hits.slice(0, limit).map((h) => ({
+    label: PRODUCT_TYPE_LABELS[h.type]!,
+    value: PRODUCT_TYPE_LABELS[h.type]!.toLocaleLowerCase("tr-TR"),
+  }));
 }

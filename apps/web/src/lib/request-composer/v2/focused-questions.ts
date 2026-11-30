@@ -354,6 +354,7 @@ export function scheduleComposerQuestions(input: {
   verifiedOutsideProduct?: boolean;
   categoryId: string;
   needType?: string | null;
+  rawText?: string | null;
   candidates: QuestionCandidate[];
   values: Record<string, string | undefined>;
   fieldStates?: Record<string, FieldAnswerState | undefined>;
@@ -370,6 +371,7 @@ export function scheduleComposerQuestions(input: {
     verifiedOutsideProduct: input.verifiedOutsideProduct,
     categoryId: input.categoryId,
     needType: input.needType,
+    rawText: input.rawText,
     hybridCandidates: input.candidates,
     values: input.values,
     fieldStates: input.fieldStates,
