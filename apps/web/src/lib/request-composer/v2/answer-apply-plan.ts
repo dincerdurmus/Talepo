@@ -135,6 +135,12 @@ export function planAnswerApplication(input: {
   fieldKey: string;
   rawValue: string;
   currentText?: string;
+  /**
+   * Ürün sorusu karttan yeniden açıldığında cümledeki ESKİ ürün sözcüğü
+   * ("arçelik ankastre" içindeki "ankastre"). Bulunursa yeni cevap onun
+   * yerine yazılır; bulunamazsa cevap eskisi gibi sona eklenir.
+   */
+  replaceText?: string | null;
 }): AnswerApplyPlan {
   const field =
     input.fieldKey === "deliveryDays" ? "delivery" : input.fieldKey;
@@ -288,11 +294,12 @@ export function planAnswerApplication(input: {
   */
   if (field === "needDescription" || field === "productIdentity") {
     const current = (input.currentText ?? "").trim();
+    const replaced = field === "productIdentity" ? replaceWord(current, input.replaceText ?? "", typed) : null;
     return {
       fieldKey: field,
       noop: null,
       effects: [
-        { kind: "appendText", value: current ? `${current} ${typed}` : typed },
+        { kind: "appendText", value: replaced ?? (current ? `${current} ${typed}` : typed) },
       ],
     };
   }
@@ -485,4 +492,24 @@ export function projectUserAnswers(input: {
   }
 
   return rows;
+}
+
+/**
+ * Cümlede `oldWord` sözcük olarak geçiyorsa (büyük/küçük harf ve Türkçe
+ * İ/ı farkı gözetmeden) İLK geçtiği yeri `next` ile değiştirir; geçmiyorsa
+ * `null` döner. Sözcük sınırı aranır: "ankastre" "ankastreler"in içinde
+ * değil, kendi başına bulunmalıdır.
+ */
+function replaceWord(text: string, oldWord: string, next: string): string | null {
+  const target = oldWord.trim().toLocaleLowerCase("tr-TR");
+  if (!text || !target) return null;
+  const lower = text.toLocaleLowerCase("tr-TR");
+  if (lower.length !== text.length) return null;
+  const isWordChar = (ch: string | undefined) => !!ch && /[\p{L}\p{N}]/u.test(ch);
+  for (let at = lower.indexOf(target); at >= 0; at = lower.indexOf(target, at + 1)) {
+    const end = at + target.length;
+    if (isWordChar(lower[at - 1]) || isWordChar(lower[end])) continue;
+    return text.slice(0, at) + next.trim().toLocaleLowerCase("tr-TR") + text.slice(end);
+  }
+  return null;
 }

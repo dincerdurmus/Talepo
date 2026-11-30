@@ -2891,10 +2891,31 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * cevap yolu yoktur.
    */
   function applyBrainQuestion(question: QuestionCandidate, rawValue: string) {
+    /* Ürün karttan değiştiriliyorsa cümledeki eski ürün sözcüğü yerini verir. */
+    const productField =
+      hybrid.state?.fields?.productType?.kind === "VALUE"
+        ? hybrid.state.fields.productType
+        : hybrid.state?.fields?.babyProductType;
+    const brandField = hybrid.state?.fields?.brand;
+    const brandFold = brandField?.kind === "VALUE" ? String(brandField.value ?? "").toLocaleLowerCase("tr-TR").trim() : "";
+    const subjectName = typeof understanding.requestSubject?.name?.value === "string" ? understanding.requestSubject.name.value : "";
+    /* Yalnız marka yazılmışsa (özne markanın kendisi) değiştirilecek ürün yoktur; cevap sona eklenir. */
+    const subjectIsBrand = !!brandFold && subjectName.toLocaleLowerCase("tr-TR").includes(brandFold);
+    const productCandidates =
+      question.fieldKey === PRODUCT_IDENTITY_KEY
+        ? [
+            productField?.kind === "VALUE" && typeof productField.value === "string" ? productField.value : "",
+            subjectIsBrand ? "" : subjectName,
+          ].filter(Boolean)
+        : [];
+    const textFold = hybrid.text.toLocaleLowerCase("tr-TR");
+    const currentProduct =
+      productCandidates.find((candidate) => textFold.includes(candidate.toLocaleLowerCase("tr-TR"))) ?? null;
     const plan = planAnswerApplication({
       fieldKey: question.fieldKey,
       rawValue,
       currentText: hybrid.text,
+      replaceText: currentProduct,
     });
     if (plan.noop) return;
     for (const effect of plan.effects) {
@@ -4351,7 +4372,23 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   */
                   onAskField={(fieldKey) => {
                     setTrailOpenKey(null);
-                    askCardField(fieldKey);
+                    /*
+                      SORUSU OLMAYAN SATIR CÜMLEYE GÖTÜRÜR (kurucu,
+                      2026-11-30: "tekrardan tıklayıp değiştiremiyorum").
+                      Ölçüldü: 108 korpus cümlesinin kart satırlarından 49'u
+                      (191'de) dokununca hiçbir şey açmıyordu (ihtiyaç türü,
+                      parça, kullanım alanı...). Bu bilgiler cümleden okunur;
+                      değiştirmenin gerçek yolu cümleyi düzeltmektir. Ürün
+                      satırı ise ürün sorusunu açar (resolveEditQuestion).
+                    */
+                    if (focusedQuestions.some((q) => q.fieldKey === fieldKey)) {
+                      askCardField(fieldKey);
+                      return;
+                    }
+                    const edit = resolveAnswerEditQuestion(fieldKey);
+                    /* Ürün satırı ürün sorusunu kendi anahtarıyla açar; cevap verilince soru kapanır. */
+                    if (edit) askCardField(edit.fieldKey === PRODUCT_IDENTITY_KEY ? PRODUCT_IDENTITY_KEY : fieldKey);
+                    else editSentence();
                   }}
                 />
               ) : null}

@@ -13,10 +13,12 @@ import type { PriceStrategyKey } from "@/lib/price-intelligence/price-strategy-r
 import { DONT_CARE_FIELD_KEYS } from "./display-format";
 import type { ScheduleResult, ScheduledQuestion } from "./question-profile-types";
 import {
+  PRODUCT_IDENTITY_KEY,
   scheduleNextQuestions,
   type FieldAnswerState,
 } from "./question-scheduler";
 import { resolveQuestionControl } from "./question-control-registry";
+import { marketProductTypesForBrand } from "@/lib/knowledge/product-brands";
 import { toMairaVoice } from "./maira-voice";
 import { globalCoreQuestionProfiles } from "./global-core-profile";
 import { resolveProfileForField } from "./question-profiles";
@@ -443,7 +445,11 @@ export function resolveEditQuestion(input: {
     needType: input.needType ?? null,
     productType: input.productType ?? null,
   });
-  if (!profile) return { status: "unavailable", fieldKey, reason: "no_profile" };
+  if (!profile) {
+    const product = productEditQuestion(input);
+    if (product) return product;
+    return { status: "unavailable", fieldKey, reason: "no_profile" };
+  }
 
   /**
    * Zamanlayıcının ürettiğiyle AYNI ara sözleşme. `escapeChoices` boş
@@ -486,6 +492,54 @@ export function resolveEditQuestion(input: {
       field && field.kind === "VALUE" && typeof field.value === "string"
         ? field.value
         : null,
+    currentKind: field ? (field.kind ?? null) : null,
+  };
+}
+
+/**
+ * KARTTAKİ "ÜRÜN" SATIRI DEĞİŞTİRİLEBİLİR (kurucu, 2026-11-30: "ankastre
+ * seçince tekrardan tıklayıp değiştiremiyorum").
+ *
+ * Ürün türünün çoğu kökte bir soru profili yoktur; ürün kişinin cümlesinden
+ * okunur. Satıra dokununca hiçbir şey açılmıyordu. Profili olmayan ürün
+ * satırı, yalnız marka yazana sorulan ürün sorusunun AYNISINI açar
+ * (`PRODUCT_IDENTITY_KEY`, seçenekler markanın pazar verisinden). Cevap
+ * cümledeki eski ürün sözcüğünün yerine yazılır (`planAnswerApplication`,
+ * `replaceText`), yani talep yine metinden yeniden okunur; alan torbasına
+ * metinle çelişen ikinci bir değer yazılmaz.
+ */
+/** Profili olmayan ürün satırları: genel ürün türü ve bebek ürünü türü. */
+export const PRODUCT_EDIT_KEYS = new Set(["productType", "babyProductType", PRODUCT_IDENTITY_KEY]);
+
+function productEditQuestion(input: {
+  state: { fields?: Record<string, CanonicalFieldLike | undefined> } | null;
+  fieldKey: string;
+  categoryId: string;
+}): EditQuestionResolution | null {
+  if (!PRODUCT_EDIT_KEYS.has(input.fieldKey)) return null;
+  const brandField = input.state?.fields?.brand;
+  const brand =
+    brandField?.kind === "VALUE" && typeof brandField.value === "string" ? brandField.value.trim() : "";
+  const scheduled: ScheduledQuestion = {
+    fieldKey: PRODUCT_IDENTITY_KEY,
+    prompt: brand ? `${brand} markasından hangi ürünü arıyorsunuz?` : "Hangi ürünü arıyorsunuz?",
+    summaryLabel: "Ürün",
+    importance: "publish_required",
+    allowUnknown: false,
+    allowDontCare: false,
+    inputHint: "select",
+    priorityScore: 0.5,
+    quickChoices: brand ? marketProductTypesForBrand(brand) : [],
+    escapeChoices: [],
+    placeholder: brand ? `Örn. ${brand} süpürge` : "Örn. buzdolabı",
+    categoryId: input.categoryId,
+  };
+  const question = scheduledToFocusedQuestion(scheduled, undefined, { brand: brand || null });
+  const field = input.state?.fields?.[input.fieldKey === PRODUCT_IDENTITY_KEY ? "productType" : input.fieldKey] ?? null;
+  return {
+    status: "ready",
+    question,
+    currentValue: field && field.kind === "VALUE" && typeof field.value === "string" ? field.value : null,
     currentKind: field ? (field.kind ?? null) : null,
   };
 }
