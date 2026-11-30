@@ -101,10 +101,23 @@ for (const raw of [
       const escapes = control.softOptions.filter((option) => option.soft && !option.opensCustom);
       assert.ok(escapes.length > 0, `${fieldKey} must offer its permitted soft answer`);
       for (const option of escapes) {
+        /* "Şimdilik geç" bir cevap değildir: panel onu cevap olarak yazmaz,
+           atlanan anahtar olarak zamanlayıcıya verir (2026-11-30'dan beri
+           yayını kilitlemeyen her kontrolde görünür). Burada da aynı yol
+           ölçülür. */
+        if (option.value === "skip") {
+          const skipped = scheduleNextQuestions({
+            categoryId: state.categoryId!, needType: bag.needType, values: toResolverFieldBag(state),
+            hybridCandidates: resolveHybridQuestions(state).candidates, fieldStates: state.fields,
+            optionalSkippedKeys: [fieldKey],
+          });
+          assert.ok(!skipped.visible.some((q) => q.fieldKey === fieldKey), `${fieldKey}/skip reopens`);
+          continue;
+        }
         const answered = answer(state, fieldKey, option.value);
         assert.ok(!schedule(answered).visible.some((q) => q.fieldKey === fieldKey), `${fieldKey}/${option.value} reopens`);
       }
-      state = answer(state, fieldKey, escapes[0].value);
+      state = answer(state, fieldKey, escapes.find((option) => option.value !== "skip")!.value);
     }
     const edited = syncFromText(state, `${raw}. Ayrıca fotoğraf paylaşılmasını istiyorum.`).state;
     for (const key of ["brand", "model"]) {

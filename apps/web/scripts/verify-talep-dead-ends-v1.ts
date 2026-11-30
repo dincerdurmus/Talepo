@@ -41,7 +41,7 @@ import {
   type BrowseWalkState,
 } from "../src/lib/request-composer/ui-helpers";
 import type { BrowseNode } from "../src/lib/knowledge/types";
-import { scheduleComposerQuestions } from "../src/lib/request-composer/v2/focused-questions";
+import { scheduleComposerQuestions, scheduledToFocusedQuestion } from "../src/lib/request-composer/v2/focused-questions";
 import { scheduleNextQuestions } from "../src/lib/request-composer/v2/question-scheduler";
 import { computeComposerPublishReadiness } from "../src/lib/request-composer/v2/publish-readiness";
 import { syncFromText } from "../src/lib/request-composer/sync";
@@ -169,7 +169,11 @@ for (const values of [{}, filled]) {
     const s = scheduleNextQuestions({ categoryId, hybridCandidates: [], values, optionalSkippedKeys: skipped,
       realEstateLocationComplete: values === filled });
     for (const q of s.visible) {
-      const hasSkip = (q.escapeChoices ?? []).some((e) => e.value === "skip_optional");
+      /* Ekrana çizilen kontrol ölçülür: zamanlayıcının kaçışı kontrolde de
+         görünmeli (canlıda "Kiralık mı, satılık mı?" yalnız iki düğmeydi). */
+      const rendered = scheduledToFocusedQuestion(q).control;
+      const hasSkip = (q.escapeChoices ?? []).some((e) => e.value === "skip_optional") &&
+        Boolean(rendered?.softOptions.some((o) => o.value === "skip"));
       if (q.importance === "publish_required") {
         blocking++;
         check(`D ${categoryId}.${q.fieldKey} publish blocker has no skip`, !hasSkip);
