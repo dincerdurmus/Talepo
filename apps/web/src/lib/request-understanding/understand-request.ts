@@ -2358,8 +2358,11 @@ export function understandRequest(
       !relationDomain &&
       !categoryFromCanonicalClaim() &&
       category.value !== "automotive" &&
-      // A commissioned website is the existing software/technology flow.
-      !(category.value === "technology" && /web\s+sitesi|web\s+tasar[ıi]m|yaz[ıi]l[ıi]m/iu.test(String(requestSubject.serviceType?.value ?? ""))) &&
+      // Yazılım yaptırmak teknolojinin yazılım akışında kalır. Web sitesi
+      // yaptırmak kalmaz: kurucu kararı (2026-11-30, "hizmet") ile genel
+      // Hizmetler yedeğine düşer; "kurumsal web sitesi" gibi taksonomi
+      // yaprağını adlandıran talep yukarıdaki kanonik iddiayla teknolojide kalır.
+      !(category.value === "technology" && /yaz[ıi]l[ıi]m/iu.test(String(requestSubject.serviceType?.value ?? ""))) &&
       // Matbaa üretim talebi hizmet fiiliyle yazılabilir ("kartvizit
       // yaptırmak"). Baskı alanı zaten ürünün ticari evidir; genel Hizmetler
       // yedeği bunu ezemez.
