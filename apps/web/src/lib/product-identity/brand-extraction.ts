@@ -296,6 +296,19 @@ export function classifyBrandEvidence(
   if (catalogBrandInText(value)) {
     return { status: "VERIFIED_CATALOG", reason: "catalog" };
   }
+  /*
+    1b) BAĞLAMLI KATALOG YAZIMI DA DOĞRULAMADIR (ölçüldü 2026-11-30).
+    Gündelik sözcük olan markalar katalogda yalnız bağlamıyla kayıtlıdır
+    ("aksa jeneratör", "durma abkant", "shark süpürge"); tek başına "durma"
+    marka sayılmasın diye. Doğrulama ise yalnız jetona bakıyordu, bu yüzden
+    "Aksa jeneratör arıyorum" cümlesinde bağlam yazılı olduğu hâlde marka
+    hiç doğrulanmıyordu (18 katalog markası). Cümlenin tamamında bulunan
+    katalog markası bu jetonun kendisiyse doğrulanmıştır.
+  */
+  const inSentence = catalogBrandInText(raw);
+  if (inSentence && foldTr(inSentence) === foldTr(value)) {
+    return { status: "VERIFIED_CATALOG", reason: "catalog-context-alias" };
+  }
 
   // 2) Açık kullanıcı sözdizimi — Türkçe ek ve büyük/küçük harf katlanır.
   const fr = foldTr(raw);

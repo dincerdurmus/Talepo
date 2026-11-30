@@ -3,6 +3,8 @@
  * Keep aliases lowercase; matching uses tr-TR normalization.
  */
 
+import automotiveCatalogBrands from "../../../../../../data/catalogs/automotive/automotive-brands.json";
+
 import { isConversationStopword, isNegatedMention } from "./negation";
 import { isKnownPartNoun } from "./part-nouns";
 
@@ -12,7 +14,7 @@ export type BrandEntry = {
   aliases: string[];
 };
 
-export const AUTOMOTIVE_BRANDS: BrandEntry[] = [
+const AUTOMOTIVE_BRANDS_CURATED: BrandEntry[] = [
   {
     canonical: "Mercedes",
     aliases: [
@@ -54,13 +56,62 @@ export const AUTOMOTIVE_BRANDS: BrandEntry[] = [
   { canonical: "Mitsubishi", aliases: ["mitsubishi", "mitsubişi", "mitsubisi"] },
   { canonical: "Jeep", aliases: ["jeep"] },
   { canonical: "Land Rover", aliases: ["land rover", "landrover", "range rover"] },
-  { canonical: "Mini", aliases: ["mini cooper", "minicooper"] },
+  /* Çıplak "mini" marka değildir (mini fırın, mini buzdolabı); marka yalnız
+     kendi modeliyle yazılınca okunur. */
+  { canonical: "Mini", aliases: ["mini cooper", "minicooper", "mini countryman", "mini clubman", "mini paceman"] },
   { canonical: "Cupra", aliases: ["cupra"] },
   { canonical: "Alfa Romeo", aliases: ["alfa romeo", "alfaromeo", "alfa"] },
   { canonical: "Subaru", aliases: ["subaru"] },
   { canonical: "Isuzu", aliases: ["isuzu"] },
   { canonical: "SsangYong", aliases: ["ssangyong", "ssang yong"] },
 ];
+
+/**
+ * OTOMOTİV KATALOĞUNDAKİ HER MARKA CÜMLEDE DE TANINIR (ölçüldü 2026-11-30).
+ *
+ * Kutucuklar otomotiv kataloğunun 107 markasını gösteriyordu, cümleyi okuyan
+ * bu liste ise elle yazılmış 35 markayı tanıyordu: "Cadillac Escalade
+ * arıyorum" yazan kişide ne marka ne model okunuyor, talep kategorisiz
+ * kalıyordu. Katalogda olup burada bulunmayan markalar aşağıda katalogdan
+ * eklenir; elle yazılmış kayıtlar (yazım yanlışı takma adlarıyla) aynen
+ * durur ve önceliklidir.
+ *
+ * Gündelik sözcük ya da başka bir ürün adı olan markalar BİLEREK dışarıda:
+ * "smart tv", "8 GB ram", "alpine teyp", "lotus çiçeği" otomotiv talebi
+ * değildir. Bu markalar yalnız otomotiv bağlamı kurulduktan sonra katalog
+ * zenginleştirmesiyle okunur (eski davranış). Liste kürasyondur, veri
+ * değildir.
+ */
+const AUTOMOTIVE_CATALOG_AMBIGUOUS = new Set([
+  "alpine", "amc", "austin", "carver", "eagle", "genesis", "lincoln", "lotus",
+  "lucid", "mercury", "mini", "nio", "ram", "rover", "saturn", "seres",
+  "smart", "tata",
+]);
+
+export const AUTOMOTIVE_BRANDS: BrandEntry[] = (() => {
+  /* Katalog bazı adları büyük harfle yazar ("MINI", "NIO"). Türkçe küçültme
+     bunları "mını", "nıo" yapar; dışarıda bırakılanlar listesi tutmaz ve
+     "mini fırın" cümlesi MINI markası üretir. Karşılaştırma ve yazımlar
+     noktalı i ile tek biçime indirilir. */
+  const lower = (value: string) =>
+    value.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").replace(/i̇/g, "i");
+  const known = new Set(
+    AUTOMOTIVE_BRANDS_CURATED.flatMap((entry) => [lower(entry.canonical), ...entry.aliases.map(lower)]),
+  );
+  const fromCatalog: BrandEntry[] = [];
+  for (const record of automotiveCatalogBrands as Array<{ name: string; aliases?: string[] }>) {
+    const name = lower(record.name);
+    const aliases = (record.aliases ?? []).map(lower);
+    if (AUTOMOTIVE_CATALOG_AMBIGUOUS.has(name)) continue;
+    if ([name, ...aliases].some((key) => known.has(key))) continue;
+    /* "Mercedes-Benz" ile "Mercedes", "Citroën" ile "Citroen" aynı markadır;
+       elle yazılmış kayıt zaten tanıyor. */
+    const plain = name.normalize("NFD").replace(/\p{M}/gu, "");
+    if ([...known].some((key) => key === plain || name.startsWith(`${key}-`) || name.startsWith(`${key} `))) continue;
+    fromCatalog.push({ canonical: record.name, aliases: [...new Set([name, ...aliases])].filter((alias) => alias.length >= 3) });
+  }
+  return [...AUTOMOTIVE_BRANDS_CURATED, ...fromCatalog.filter((entry) => entry.aliases.length > 0)];
+})();
 
 /** Popular TR-market model tokens (case-insensitive match). */
 export const AUTOMOTIVE_MODEL_TOKENS = [
@@ -983,15 +1034,46 @@ export function stripLeadingBrandAliases(
 
 /** First match across product catalogs (automotive preferred). */
 export function findAnyCatalogBrand(text: string): string | undefined {
-  return (
-    findBrand(text, AUTOMOTIVE_BRANDS) ||
-    findBrand(text, TECHNOLOGY_BRANDS) ||
-    findBrand(text, APPLIANCE_BRANDS) ||
-    findBrand(text, HOME_KITCHEN_BRANDS) ||
-    findBrand(text, MACHINERY_BRANDS) ||
-    findBrand(text, FURNITURE_BRANDS) ||
-    findBrand(text, TIRE_BRANDS) ||
-    findBrand(text, BABY_BRANDS)
+  /*
+    EN UZUN YAZIM KAZANIR, LİSTELER ARASINDA DA (ölçüldü 2026-11-30). Listeler
+    sırayla soruluyor ve ilk bulan dönüyordu: "Philips Avent biberon"
+    cümlesinde teknoloji listesindeki "philips", bebek listesindeki "philips
+    avent"ten önce geliyor ve marka "Philips" okunuyordu. Eşit uzunlukta
+    eski sıra korunur.
+  */
+  const normalized = text.toLocaleLowerCase("tr-TR");
+  let best: { canonical: string; aliasLen: number } | undefined;
+  for (const list of [
+    AUTOMOTIVE_BRANDS, TECHNOLOGY_BRANDS, APPLIANCE_BRANDS, HOME_KITCHEN_BRANDS,
+    MACHINERY_BRANDS, FURNITURE_BRANDS, TIRE_BRANDS, BABY_BRANDS,
+  ]) {
+    for (const brand of list) {
+      for (const alias of brand.aliases) {
+        if (alias.length <= (best?.aliasLen ?? 0)) continue;
+        if (!aliasMatches(normalized, alias)) continue;
+        best = { canonical: brand.canonical, aliasLen: alias.length };
+      }
+    }
+  }
+  return best?.canonical;
+}
+
+/**
+ * Değerin TAMAMI bir katalog markasının adı ya da yazımı mı ("New Holland",
+ * "tepe home")? Metin içinde arama yapmaz; çok sözcüklü markanın bir
+ * sözcüğünün model sanılmasını ayırt etmek için kullanılır.
+ */
+export function isExactCatalogBrandName(value: string | null | undefined): boolean {
+  const fold = (value ?? "").trim().toLocaleLowerCase("tr-TR");
+  if (!fold) return false;
+  return [
+    AUTOMOTIVE_BRANDS, TECHNOLOGY_BRANDS, APPLIANCE_BRANDS, HOME_KITCHEN_BRANDS,
+    MACHINERY_BRANDS, FURNITURE_BRANDS, TIRE_BRANDS, BABY_BRANDS,
+  ].some((list) =>
+    list.some(
+      (entry) =>
+        entry.canonical.toLocaleLowerCase("tr-TR") === fold || entry.aliases.includes(fold),
+    ),
   );
 }
 

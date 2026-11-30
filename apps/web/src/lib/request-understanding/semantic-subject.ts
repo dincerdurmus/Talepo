@@ -3,7 +3,7 @@
  * Deterministic: what the user is actually seeking + how other entities relate.
  * No brand/model-specific production branches.
  */
-import { isKnownAutomotiveModelName } from "@/lib/ai/parser/brand-catalog";
+import { isExactCatalogBrandName, isKnownAutomotiveModelName } from "@/lib/ai/parser/brand-catalog";
 import { isKnownPartNoun, stripTrailingPartNouns } from "@/lib/ai/parser/part-nouns";
 import { hasFurnitureObjectNoun } from "@/lib/ai/parser/category";
 import {
@@ -328,6 +328,19 @@ export function reconcileParentIdentityTokens(
     if (brandLower === modelLower) {
       // Brand collapsed into model — keep model only
       brand = null;
+    } else if (
+      /*
+        ÇOK SÖZCÜKLÜ KATALOG MARKASI BÖLÜNMEZ (ölçüldü 2026-11-30). Markadan
+        sonraki sözcüğü model sayan ayrıştırıcı "New Holland"ın "Holland"ını
+        model yapıyor, aşağıdaki tekilleştirme de markayı "New"e kesiyordu
+        (Massey Ferguson → Massey, Tepe Home → Tepe, Baby Jogger → Baby).
+        Markanın tamamı katalog adıysa ve "model" onun bir sözcüğüyse yanlış
+        olan modeldir; marka kalır, model düşer.
+      */
+      isExactCatalogBrandName(brand) &&
+      brandLower.split(/\s+/).includes(modelLower)
+    ) {
+      model = null;
     } else if (brandLower.endsWith(modelLower)) {
       const stripped = brand.slice(0, brand.length - model.length).trim();
       if (stripped) brand = stripped;
@@ -342,7 +355,8 @@ export function reconcileParentIdentityTokens(
 
   // Multi-token brand with no model: split first token as brand, rest as model
   // only when remainder looks like a model-ish token (letter+digit or known short name)
-  if (brand && !model) {
+  /* Tamamı katalog markası olan ad bölünmez ("New Holland", "Tepe Home"). */
+  if (brand && !model && !isExactCatalogBrandName(brand)) {
     const tokens = brand.split(/\s+/);
     if (tokens.length >= 2) {
       const rest = tokens.slice(1).join(" ");
