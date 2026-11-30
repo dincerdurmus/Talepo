@@ -67,15 +67,19 @@ async function main() {
     check(scheduled.visible.some((q) => q.consumesProductTopic), "BMW prepared product question stays visible");
     check(scheduled.visible.every((q) => !q.fieldKey.startsWith("assistant:")), "BMW questions use prepared field contracts");
     const firstKey = scheduled.visible[0].fieldKey;
+    // Kurucu (2026-11-30): iki ürün konusu bütçesi kalktı; atlanan konu geri
+    // gelmez, sıradaki hazır konu sorulur, cevaplanan konu tekrar sorulmaz.
     const second = scheduleComposerQuestions({ ...bmwInput, shownTopicKeys: [firstKey], optionalSkippedKeys: [firstKey] });
-    check(second.visible.length === 1 && second.visible[0].consumesProductTopic && second.visible[0].fieldKey !== firstKey, "Prepared second question after skip");
+    check(second.visible.length > 0 && second.visible[0].consumesProductTopic && second.visible.every((q) => q.fieldKey !== firstKey), "Prepared next question after skip");
     const twoKeys = [firstKey, second.visible[0].fieldKey];
-    check(scheduleComposerQuestions({ ...bmwInput, shownTopicKeys: twoKeys, optionalSkippedKeys: twoKeys }).visible.length === 0, "Prepared path also stops after two topics");
-    check(scheduleComposerQuestions({ ...bmwInput, answeredKeys: ["brand", "model"] }).visible.length === 0, "Actual answers to brand/model questions retain their quota");
-    check(scheduleComposerQuestions({ ...bmwInput, fieldStates: { ...fieldStates,
+    const third = scheduleComposerQuestions({ ...bmwInput, shownTopicKeys: twoKeys, optionalSkippedKeys: twoKeys }).visible;
+    check(third.length > 0 && third.every((q) => q.consumesProductTopic && !twoKeys.includes(q.fieldKey)), "Prepared path continues after two skipped topics");
+    check(scheduleComposerQuestions({ ...bmwInput, answeredKeys: ["brand", "model"] }).visible.every((q) => q.fieldKey !== "brand" && q.fieldKey !== "model"), "Answered brand/model are not asked again");
+    const yearMileage = scheduleComposerQuestions({ ...bmwInput, fieldStates: { ...fieldStates,
       modelYear: { kind: "VALUE", value: "2020", provenance: "EXPLICIT_TEXT" },
-      km: { kind: "VALUE", value: "100000", provenance: "EXPLICIT_TEXT" },
-    }, answeredKeys: ["modelYear", "km"] }).visible.length === 0, "Year and mileage remain real product topics");
+      mileage: { kind: "VALUE", value: "100000", provenance: "EXPLICIT_TEXT" },
+    }, answeredKeys: ["modelYear", "mileage"] }).visible;
+    check(yearMileage.length > 0 && yearMileage.every((q) => q.fieldKey !== "modelYear" && q.fieldKey !== "mileage"), "Year and mileage answered, remaining vehicle topics continue");
 
     // Re-open a draft created before the routing fix, without deleting its audit.
     const legacyService = createConversationService(store, { ...deps, trustedContext: () => ({ context: {}, blocked: false }) });

@@ -9,8 +9,16 @@ const second=scheduleNextQuestions({...input,shownTopicKeys:shown,optionalSkippe
 assert(second?.consumesProductTopic);assert.notEqual(first.fieldKey,second.fieldKey);
 const both=[first.fieldKey,second.fieldKey];
 assert.equal(scheduleNextQuestions({...input,shownTopicKeys:both,activeShownTopicKey:second.fieldKey,optionalSkippedKeys:shown}).visible[0].fieldKey,second.fieldKey);
-assert.equal(scheduleNextQuestions({...input,shownTopicKeys:both,optionalSkippedKeys:both}).visible.length,0);
-assert.equal(scheduleNextQuestions({...input,shownTopicKeys:[...both,...both]}).visible.length,0);
-assert.equal(scheduleNextQuestions({...input,shownTopicKeys:['old_plan_topic_1','old_plan_topic_2']}).visible.length,0);
+// Kurucu (2026-11-30, "alışılagelmiş hangisi ise o olsun"): iki ürün konusu
+// bütçesi kalktı. Atlanan konu geri gelmez, sıradaki konu sorulur; bütün
+// konular bitince ekran boşalır. Ekranda en çok üç soru durur.
+const afterTwo=scheduleNextQuestions({...input,shownTopicKeys:both,optionalSkippedKeys:both}).visible;
+assert(afterTwo.length>0&&afterTwo.every(q=>!both.includes(q.fieldKey)),'third topic follows two skipped topics');
+let skipped:string[]=[];let guard=0;
+for(;;){const s=scheduleNextQuestions({...input,shownTopicKeys:skipped,optionalSkippedKeys:skipped});assert(s.visible.length<=3,'at most three on screen');const next=s.visible.find(q=>!skipped.includes(q.fieldKey));if(!next)break;assert(guard++<40,'skip loop terminates');skipped.push(next.fieldKey);}
+assert.equal(new Set(skipped).size,skipped.length);assert(skipped.length>2,'more than two topics are asked');
+assert.equal(scheduleNextQuestions({...input,shownTopicKeys:skipped,optionalSkippedKeys:skipped}).visible.length,0);
+assert.equal(scheduleNextQuestions({...input,shownTopicKeys:[...both,...both]}).visible[0].fieldKey,first.fieldKey);
+assert.equal(scheduleNextQuestions({...input,shownTopicKeys:['old_plan_topic_1','old_plan_topic_2']}).visible[0].fieldKey,first.fieldKey);
 assert.equal(scheduleNextQuestions({...input,shownTopicKeys:['quantity','budget','city']}).visible[0].fieldKey,first.fieldKey);
-console.log('8 shown-topic quota checks passed: active control, answer/skip, redraw, plan change and fixed-form separation.');
+console.log(`12 shown-topic checks passed: active control, skip order, ${skipped.length} topics asked once each, old shown keys do not hide topics.`);
