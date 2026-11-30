@@ -86,8 +86,13 @@ export const CATEGORY_CONFIRMATION_COPY = {
   rejectLabel: "Bu değil",
   backLabel: "Vazgeç",
   currentHint: "şu anki tahmin",
+  /*
+    Onay beklerken soru paneli açılmaz; bilgi karttaki satırlardan eklenir
+    (F17). Eski metin "sorulara cevap vermeye devam edebilirsin" diyordu,
+    ekranda ise soru yoktu (canlıda görüldü, 2026-11-30).
+  */
   helper:
-    "Yanlışsa \"Bu değil\" de, alanı kendin seç. Bu arada sorulara cevap vermeye devam edebilirsin.",
+    "Yanlışsa \"Bu değil\" de, alanı kendin seç. Bu arada karttaki satırlara dokunup bilgi ekleyebilirsin.",
   pickPrompt: "Peki hangi alan? Kök kategoriyi sen seç.",
   pickHelper: "Talepo ikinci bir tahmin yapmaz; seçim senin.",
   choosePrompt: "Hangi alanda arayalım?",
