@@ -145,6 +145,9 @@ export function computeComposerPublishReadiness(input: {
   realEstateLocationComplete?: boolean;
   categoryId?: string | null;
   verifiedOutsideProduct?: boolean;
+  /** İhtiyaç türü ve talep metni: hizmet, yazılım ve kiralamada miktar kapısı yoktur. */
+  needType?: string | null;
+  rawText?: string | null;
   quantityValue?: string | null;
   budgetValue?: string | null;
   cityValue?: string | null;
@@ -179,7 +182,7 @@ export function computeComposerPublishReadiness(input: {
 
   const blocking = [...input.schedule.blockingLabels];
 
-  const quantityOk = !requiresPurchaseQuantity(input.categoryId, input.verifiedOutsideProduct) || isPurchaseQuantityComplete(input.quantityValue);
+  const quantityOk = !requiresPurchaseQuantity(input.categoryId, input.verifiedOutsideProduct, { needType: input.needType, rawText: input.rawText }) || isPurchaseQuantityComplete(input.quantityValue);
   if (!quantityOk && !blocking.some((l) => /miktar/i.test(l))) blocking.push("Satın alma miktarı ve birimi");
   const budgetOk = isBudgetSatisfiedForPublish(input.budgetValue);
   const locationOk = isLocationSatisfiedForPublish({

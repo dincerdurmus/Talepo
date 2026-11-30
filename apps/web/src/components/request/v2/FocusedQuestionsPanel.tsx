@@ -2,7 +2,8 @@
 
 import { useId, useMemo, useState } from "react";
 import { ArrowUp, ChevronDown } from "lucide-react";
-import { isPurchaseQuantityComplete, splitPurchaseQuantity } from "@/lib/request-composer/application-fields";
+import { isPurchaseQuantityComplete, normalizePurchaseQuantity, purchaseQuantityOptions } from "@/lib/request-composer/application-fields";
+import { formatBudgetDigits } from "@/lib/request-composer/v2/answer-apply-plan";
 
 import {
   signalInput,
@@ -197,17 +198,81 @@ function parseLocationDraft(raw: string): LocationDraft {
   }
 }
 
-export function PurchaseQuantityControl(props: { value: string; onAnswer: (value: string) => void }) {
-  const [text, setText] = useState(props.value);
+/**
+ * SATIN ALMA MİKTARI: KUTUCUK YA DA ÖZEL ADET (kurucu, 2026-11-30).
+ *
+ * "1-2-3-4-5-6-7-8-9 ya da özel adet girin." Kutucuğa dokunmak cevabı
+ * hemen kaydeder ("3" → "3 adet"). Kutucuklarda olmayan miktar alttaki
+ * alana yazılır; yalnız sayı yazan "adet" demiştir, birim yazan (5 paket,
+ * 20 metre) olduğu gibi kalır. Matbaada kutucuklar baskı adetleridir.
+ */
+export function PurchaseQuantityControl(props: {
+  value: string;
+  onAnswer: (value: string) => void;
+  options?: Array<{ label: string; value: string }>;
+}) {
+  const options = props.options?.length ? props.options : purchaseQuantityOptions();
+  const current = normalizePurchaseQuantity(props.value);
+  const presetSelected = options.some((o) => o.value === current);
+  const [text, setText] = useState(presetSelected ? "" : props.value);
   const value = text.trim();
+  const nineGrid = options.length === 9;
   return (
-    <div className="grid gap-3">
-      <label className="text-sm">Satın alma miktarı ve birimi
-        <input aria-label="Satın alma miktarı" value={text} onChange={(e) => setText(e.target.value)}
-          placeholder="Örn. 10 adet veya yaklaşık 5 paket" className={signalInput} />
-      </label>
-      <button type="button" disabled={!isPurchaseQuantityComplete(value)} onClick={() => props.onAnswer(value)}
-        className="min-h-11 rounded-xl bg-[#0f766e] px-4 text-sm font-medium text-white disabled:opacity-40">Kaydet</button>
+    <div className="grid gap-4" data-testid="purchase-quantity-control">
+      <div
+        role="group"
+        aria-label="Adet seç"
+        className={nineGrid ? "grid grid-cols-9 gap-1.5 sm:gap-2" : "flex flex-wrap gap-2"}
+      >
+        {options.map((option) => {
+          const selected = option.value === current;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              data-testid="purchase-quantity-preset"
+              aria-pressed={selected}
+              onClick={() => props.onAnswer(option.value)}
+              className={`${nineGrid ? "aspect-square w-full" : "min-h-12 px-4"} min-w-0 rounded-xl border text-base font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]/40 ${
+                selected
+                  ? "border-[#0f766e] bg-[#0f766e] text-white"
+                  : "border-[#0f1f1d]/15 bg-white text-[#0f1f1d] hover:border-[#0f766e] hover:bg-[#0f766e]/5"
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+      <form
+        className="grid gap-1.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (isPurchaseQuantityComplete(value)) props.onAnswer(normalizePurchaseQuantity(value));
+        }}
+      >
+        <label htmlFor="purchase-quantity-custom" className="text-sm text-[#0f1f1d]/60">
+          ya da özel adet girin
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="purchase-quantity-custom"
+            aria-label="Özel adet"
+            inputMode="text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Örn. 12 ya da 5 paket"
+            className={`${signalInput} min-w-0 flex-1`}
+          />
+          <button
+            type="submit"
+            disabled={!isPurchaseQuantityComplete(value)}
+            className="min-h-11 shrink-0 rounded-xl bg-[#0f766e] px-5 text-sm font-medium text-white disabled:opacity-40"
+          >
+            Kaydet
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
@@ -381,6 +446,19 @@ function LocationPickerControl(props: {
   );
 }
 
+/**
+ * BÜTÇE YAZILIRKEN BİNLİK NOKTA (kurucu, 2026-11-30): "35000 değil 35.000
+ * olarak çıksın." Yalnız rakam (ve zaten konmuş nokta ya da boşluk) yazılan
+ * tutar yazılırken gruplanır; "50 bin", "TL" ya da kuruş virgülü içeren
+ * metne dokunulmaz, kullanıcı ne yazdıysa o kalır.
+ */
+export function groupBudgetTyping(raw: string): string {
+  if (!/^[\d.\s]*$/u.test(raw)) return raw;
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  return formatBudgetDigits(digits.replace(/^0+(?=\d)/, ""));
+}
+
 function MoneyRangeControl(props: {
   control: QuestionControlDef;
   onAnswer: (value: string) => void;
@@ -433,7 +511,7 @@ function MoneyRangeControl(props: {
           autoComplete="off"
           className={signalInput}
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onChange={(e) => setAmount(groupBudgetTyping(e.target.value))}
           onKeyDown={(e) => {
             if (e.key === "Enter" && hasAmount) {
               props.onAnswer(answer);
@@ -974,7 +1052,7 @@ export function FocusedQuestionsPanel({
           tam remount yaptırır ve iç state'i sıfırlar.
         */}
         {control?.controlType === "purchase_quantity" ? (
-          <PurchaseQuantityControl key={`${active.fieldKey}-${active.initialValue ?? ""}`} value={draftByKey[active.fieldKey] ?? active.initialValue ?? ""} onAnswer={commit} />
+          <PurchaseQuantityControl key={`${active.fieldKey}-${active.initialValue ?? ""}`} value={draftByKey[active.fieldKey] ?? active.initialValue ?? ""} options={control.options} onAnswer={commit} />
         ) : control?.controlType === "location_picker" ? (
           <>
             <SuggestionBadge

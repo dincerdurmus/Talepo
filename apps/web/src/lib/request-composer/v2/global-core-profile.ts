@@ -55,6 +55,8 @@ export function globalCoreQuestionProfiles(
     /** Emlakta gayrimenkul türü — teslim/taşınma dilini belirler. */
     propertyType?: string | null;
     verifiedOutsideProduct?: boolean;
+    /** Talep metni: kiralama gibi satın alma olmayan ihtiyacı tanımak için. */
+    rawText?: string | null;
   },
 ): QuestionProfileDef[] {
   const isRealEstate = categoryId === "real-estate";
@@ -100,8 +102,8 @@ export function globalCoreQuestionProfiles(
   const reBasis = isRealEstate ? budgetBasisForListing(listingRaw) : null;
 
   return [
-    ...(requiresPurchaseQuantity(categoryId, extras?.verifiedOutsideProduct) ? [{
-      fieldKey: "quantity", prompt: "Ne kadar satın alacaksınız? Miktar ve birimini belirtin.",
+    ...(requiresPurchaseQuantity(categoryId, extras?.verifiedOutsideProduct, { needType: extras?.needType, rawText: extras?.rawText }) ? [{
+      fieldKey: "quantity", prompt: "Kaç adet ya da ne kadar satın alacaksınız?",
       summaryLabel: "Satın alma miktarı ve birimi", importance: "publish_required" as const,
       rank: 94, inputHint: "text" as const, allowUnknown: false, allowDontCare: false,
     }] : []),

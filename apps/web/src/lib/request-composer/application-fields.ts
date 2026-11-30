@@ -2,8 +2,44 @@
 export const APPLICATION_FIELD_KEYS = new Set(["budget", "city", "district", "quantity", "quantityUnit"]);
 const QUANTITY_ROOTS = new Set(["appliances", "technology", "health", "furniture", "machinery", "home-kitchen", "printing", "baby"]);
 
-export function requiresPurchaseQuantity(categoryId?: string | null, verifiedOutside = false): boolean {
+/**
+ * SATIN ALMA OLMAYAN İHTİYAÇTA MİKTAR SORULMAZ (kurucu, 2026-11-30).
+ *
+ * Miktar kapısı ürün köküne göre açılıyordu; bu yüzden aynı kökteki hizmet
+ * ve projeler de "kaç adet satın alacaksınız" sorusunu alıyor ve yayın onsuz
+ * açılmıyordu: klima bakımı, klima montajı, bulaşık makinesi tamiri,
+ * televizyon tamiri, kurumsal web sitesi, ekskavatör kiralama (678 taze
+ * cümlede 9). Kurucu: "Kaç adetleri gereksiz sorulacak olan ... kaldır."
+ * İhtiyaç türü hizmet ya da yazılımsa, ya da metin kiralama diyorsa kapı
+ * kapanır. Metin ve ihtiyaç türü yoksa eski davranış (kök kuralı) sürer.
+ */
+const NON_PURCHASE_NEEDS = new Set(["service", "repair", "maintenance", "installation", "software"]);
+const RENTAL_TEXT = /(?<![\p{L}\p{N}])kira(?:l[ıi]k|la\p{L}*|ya)(?![\p{L}\p{N}])/iu;
+
+export function isNonPurchaseNeed(context?: { needType?: string | null; rawText?: string | null } | null): boolean {
+  const needType = String(context?.needType ?? "").trim().toLocaleLowerCase("tr-TR");
+  if (NON_PURCHASE_NEEDS.has(needType)) return true;
+  return RENTAL_TEXT.test(String(context?.rawText ?? ""));
+}
+
+export function requiresPurchaseQuantity(
+  categoryId?: string | null,
+  verifiedOutside = false,
+  context?: { needType?: string | null; rawText?: string | null } | null,
+): boolean {
+  if (isNonPurchaseNeed(context)) return false;
   return verifiedOutside || QUANTITY_ROOTS.has(categoryId ?? "");
+}
+
+/**
+ * Miktar kutucukları (kurucu, 2026-11-30): "1-2-3-4-5-6-7-8-9 ya da özel
+ * adet girin." Matbaada adet yüzlerle başlar; orada baskı adetleri kalır.
+ */
+export function purchaseQuantityOptions(categoryId?: string | null): Array<{ label: string; value: string }> {
+  if (categoryId === "printing") {
+    return [100, 250, 500, 1000, 2500, 5000].map((n) => ({ label: n.toLocaleString("tr-TR"), value: `${n} adet` }));
+  }
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ label: String(n), value: `${n} adet` }));
 }
 
 const AMOUNT = String.raw`(?:\d+(?:[.,]\d+)*|bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yüz|bin)`;
@@ -18,9 +54,22 @@ export function splitPurchaseQuantity(value: string): { amount: string; unit: st
   return { amount: `${value.trim().slice(0, unit.index).trim()}${suffix ? ` ${suffix.trim()}` : ""}`, unit: unit[1] };
 }
 
+/**
+ * YALNIZ SAYI YAZAN "ADET" DEMİŞTİR (kurucu, 2026-11-30): "1 tane
+ * istiyorsa yazması lazım 1 diye." Tek kutucuklu miktar alanında yalnız
+ * "1" ya da "2" yazan kişinin Kaydet düğmesi kapalı kalıyordu, çünkü birim
+ * zorunluydu; kişi neden kaydedemediğini görmüyordu. Birim yazılmamış
+ * pozitif tam sayı "adet" sayılır ve öyle saklanır ("2" → "2 adet").
+ * Birimi yazılmış değer (kutu, paket, metre, kg) olduğu gibi kalır.
+ */
+export function normalizePurchaseQuantity(value?: string | null): string {
+  const trimmed = String(value ?? "").trim();
+  return /^\d+$/u.test(trimmed) && Number(trimmed) > 0 ? `${trimmed} adet` : trimmed;
+}
+
 export function isPurchaseQuantityComplete(value?: string | null): boolean {
   if (!value) return false;
-  const { amount, unit } = splitPurchaseQuantity(value);
+  const { amount, unit } = splitPurchaseQuantity(normalizePurchaseQuantity(value));
   if (!unit || /^(?:unknown|bilmiyorum|belirtilmedi)$/iu.test(amount)) return false;
   const numbers = amount.match(/\d+(?:[.,]\d+)*/gu);
   return numbers ? numbers.every((n) => Number(n.replace(",", ".")) > 0) : new RegExp(AMOUNT, "iu").test(amount);

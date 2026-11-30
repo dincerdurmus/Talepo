@@ -26,6 +26,7 @@ import {
 import { budgetBasisForListing } from "./listing-budget-basis";
 import { resolveMeasurementContract } from "./measurement-kind";
 import { getCategoryById } from "@/lib/request-category-engine";
+import { purchaseQuantityOptions } from "../application-fields";
 
 function softFromCtx(ctx: ControlResolveContext): {
   unknown?: { label: string; value: string; soft: true };
@@ -117,7 +118,11 @@ export function resolveQuestionControl(
   if (key === "quantity") {
     return {
       controlType: "purchase_quantity",
-      options: [],
+      /* Kurucu (2026-11-30): "1-2-3-4-5-6-7-8-9 ya da özel adet girin."
+         Yan yana kare kutucuklar tek dokunuşla "N adet" yazar; altındaki
+         kutucuğa istenen sayı ya da birimli miktar yazılır. Matbaada adet
+         yüzlerle başlar; orada eski hazır adetler kalır. */
+      options: purchaseQuantityOptions(ctx.categoryId),
       softOptions: ctx.allowUnknown
         ? [{ label: "Henüz bilmiyorum", value: "unknown", soft: true }]
         : [],

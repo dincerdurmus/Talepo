@@ -1,6 +1,6 @@
 "use client";
 
-import { requiresPurchaseQuantity, statedQuantityText } from "@/lib/request-composer/application-fields";
+import { purchaseQuantityOptions, requiresPurchaseQuantity, statedQuantityText } from "@/lib/request-composer/application-fields";
 import { PurchaseQuantityControl } from "@/components/request/v2/FocusedQuestionsPanel";
 
 import { useCompanyCanWrite, CompanyReadOnlyNotice } from "@/components/panel/CompanyWriteScope";
@@ -724,7 +724,7 @@ export function EditRequestForm({
 
             if (field.key === "quantity") return (
               <div key={field.key}>
-                <PurchaseQuantityControl key={mergedCommonDraft.quantity} value={mergedCommonDraft.quantity} onAnswer={setFieldValue} />
+                <PurchaseQuantityControl key={mergedCommonDraft.quantity} value={mergedCommonDraft.quantity} options={purchaseQuantityOptions(activeCategoryId)} onAnswer={setFieldValue} />
               </div>
             );
 

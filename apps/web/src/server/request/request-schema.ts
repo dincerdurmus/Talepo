@@ -1,5 +1,6 @@
 import { formatBudgetAnswer } from "@/lib/request-composer/v2/answer-apply-plan";
-import { requiresPurchaseQuantity, isPurchaseQuantityComplete } from "@/lib/request-composer/application-fields";
+import { requiresPurchaseQuantity, isNonPurchaseNeed, isPurchaseQuantityComplete } from "@/lib/request-composer/application-fields";
+import { syncFromText } from "@/lib/request-composer/sync";
 import { isBudgetSatisfiedForPublish, isLocationSatisfiedForPublish } from "@/lib/request-composer/v2/global-core-profile";
 import { parseDiscoveryProjection } from "@/lib/discovery";
 import { parseNeighborhoods } from "@/lib/geo/neighborhoods";
@@ -208,6 +209,17 @@ export function readCategoryChosenByUser(rawProjection: unknown): boolean {
   const resolution = (understanding as Record<string, unknown>).categoryResolution;
   if (!resolution || typeof resolution !== "object") return false;
   return isCategoryChosenByUser(resolution as Record<string, unknown>);
+}
+
+/** Kullanıcı metninden ihtiyaç türü (hizmet, yazılım, ürün); okunamazsa null. */
+function needTypeFromText(text: string | null | undefined): string | null {
+  if (!text || text.trim().length < 3) return null;
+  try {
+    const field = syncFromText(null, text).state.fields.needType;
+    return field?.kind === "VALUE" ? String(field.value ?? "") : null;
+  } catch {
+    return null;
+  }
 }
 
 export function parseCreateRequestInput(
@@ -446,7 +458,17 @@ export function parseCreateRequestInput(
     : suppliedCity;
   if (!isBudgetSatisfiedForPublish(asCleanString(raw.budget, 120))) issues.push("Bütçe belirtin veya teklifleri görmek istediğinizi seçin.");
   if (categorySlug !== "real-estate" && !isLocationSatisfiedForPublish({ cityValue: city, districtValue: district, categoryId: categorySlug })) issues.push("İlçe, il veya teslimat kapsamını belirtin.");
-  if (requiresPurchaseQuantity(categorySlug) && !isPurchaseQuantityComplete(asCleanString(raw.quantity, 120))) issues.push("Satın alma miktarı ve birimi zorunludur.");
+  /* Hizmet, yazılım ve kiralamada satın alma miktarı istenmez (kurucu,
+     2026-11-30). Sunucu ihtiyaç türünü kendi okur (kullanıcının metninden);
+     istemcinin gönderdiği ihtiyaç türü de hizmet diyorsa kapı yine kapanır.
+     Böylece istemcinin sormadığı miktar sunucuda yayını reddetmez. */
+  const declaredNeedType = fields.find((field) => field.key === "needType")?.value ?? null;
+  if (
+    requiresPurchaseQuantity(categorySlug) &&
+    !isPurchaseQuantityComplete(asCleanString(raw.quantity, 120)) &&
+    !isNonPurchaseNeed({ needType: declaredNeedType, rawText: scopeText }) &&
+    !isNonPurchaseNeed({ needType: needTypeFromText(scopeText) })
+  ) issues.push("Satın alma miktarı ve birimi zorunludur.");
 
   // Store the same application answer in the editable form and dedicated payload.
   // Otherwise direct API callers could validate one value and persist another.
