@@ -3802,3 +3802,38 @@ bağlamak. Ayrıca aynı dosya `Wmf` adını fare listesinde de taşıyor; bu bi
 hatasıdır ve dokunulmadı.
 
 **Sahibi.** Dinçer (karar), Claude (uygulama).
+
+---
+
+## KB-26 — Kutucuk gezintisinin üçüncü kolonu ekranda çizilmiyor; kutucuğun adı cevap sayılıyor
+
+**Durum: AÇIK, kurucu kararı bekliyor.** Kayıt 2026-12-01'de, `ec4de86` yayına alındıktan sonra
+canlı sitede (talepo.online/talep) yapılan kontrolle açıldı.
+
+**Hangi kontrol / ne bekleniyordu / ne oluyor.**
+`verify-knowledge-integration-v1` K2 ve `verify-talep-dead-ends-v1` kutucuk gezintisi
+`listBrowseCascadeColumns` çıktısının üçüncü kolonunu ölçer. Ekran ise yalnız iki adım çizer:
+`CategorySheet` kökleri ve seçilen kökün çocuklarını gösterir, daha derine inmez. Bu yüzden
+`ec4de86` (otomotivde bakım, lastik ve diğer uçlarını üçüncü kolona koyan değişiklik) yardımcı
+katmanda doğru, ekranda görünmez: Otomotiv › Araç Bakım kutucuğuna dokunan kişi "Kaporta boya" ya da
+"Periyodik bakım" seçemez. Commit mesajındaki "kutucuklardan seçilir" ifadesi ekran için yanlıştır.
+2026-11-30 bilgi envanterindeki "kutucukta var / yok" sütunları da aynı yardımcıdan ölçülmüştür ve
+ekranı değil o yardımcıyı anlatır.
+
+Ekranda olan (aynı gün, kancanın çağırdığı `seedBrowseGroupState` ile ölçüldü): alt kategori
+kutucuğu kendi adını cümle yapar ve o ad cevap sayılır. Otomotiv › Araç Bakım "bakım arıyorum." yazar,
+`serviceType=bakım` dolar ve ilk sorular bütçe ile konumdur; on seçenekli "Servis / bakım ihtiyacı"
+sorusu o anda sorulmaz. Aynı biçim diğer köklerde de var: Beyaz Eşya › Küçük Ev Aletleri
+`productType=küçük ev aletleri`, her kökün Diğer kutucuğu "diğer arıyorum.", Hizmetler › Temizlik
+`serviceType=temizlik`, Hizmetler › Grafik ve Tasarım `brandCandidate=Grafik`. Yani ağaçtaki 1807
+ucun hiçbiri kutucukla seçilemez; uçlara yalnız yazarak ulaşılır. Kutucuk adını cevap saymamak tek
+başına yetmez: denendi, sıradaki sorular yine bütçe ve konum oluyor.
+
+**Ne zamandan beri.** İki adımlı panel bileşenin kendi notuna göre 2026-09-25 kurucu tasarımıdır;
+bisect yapılmadı. Yanlış katmandaki ölçüm 2026-11-30 envanteriyle başladı.
+
+**Karar gereken.** Uçların kutucukla seçilmesi isteniyorsa iki yol var: panele üçüncü adım eklemek
+(alt kategoriden sonra uç listesi) ya da alt kategori seçilince ilk soru olarak "hangisi" diye uçları
+tek dokunuşla sormak. İkisi de 2026-09-25 tasarımını değiştirir.
+
+**Sahibi.** Dinçer (karar), Claude (uygulama ve K2 kontrolünün ekran katmanına taşınması).
