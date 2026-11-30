@@ -19,6 +19,11 @@
  *      Ayrıca 629 cümlelik korpusta kişi her kilitleyen soruyu cevaplar,
  *      gerisini geçer; sonunda yayın adımı açılmalıdır.
  *
+ * G. Kartta görülen yanlış adlar (aynı canlı tur): temizlik hizmetinde
+ *    "Talep türü: Bakım / servis", cevaplanınca "Konum" satırının "Şehir"
+ *    olması, kategori onayının ekranda olmayan sorulara yönlendirmesi,
+ *    ilçesi sorulan "Ankara" satırının dolu sayılıp sayacın 5/5 demesi.
+ *
  * Sayfa satırları (E) kaynak metin kontrolüdür: davranışı değil, bağlantının
  * yerinde durduğunu doğrular. Davranış A-D'de saf fonksiyonlarla ölçülür.
  */
@@ -43,6 +48,9 @@ import { syncFromText } from "../src/lib/request-composer/sync";
 import { FRESH_HOLDOUT_2026_11_27 } from "./fixtures/fresh-holdout-2026-11-27";
 import { categoryScenarios } from "./fixtures/category-real-scenarios-v1";
 import { understandingMatchesComposerText } from "../src/lib/request-composer/v2/text-match";
+import { resolveFieldOptionLabel } from "../src/lib/field-display";
+import { buildRequestCardModel } from "../src/lib/request-composer/v2/request-card-model";
+import { CATEGORY_CONFIRMATION_COPY } from "../src/lib/request-composer/v2/category-confirmation";
 
 let passed = 0;
 const failures: string[] = [];
@@ -241,6 +249,35 @@ check("F3 corpus walk categorizes at least 450 sentences", corpusCategorized >= 
 check("F4 answering every blocker opens publish", deadEnds.length === 0,
   `${deadEnds.length}/${corpusCategorized}\n    ${deadEnds.slice(0, 8).join("\n    ")}`);
 
+/* G. Kartta görülen yanlış adlar. */
+const serviceLabel = (categoryId: string) => resolveFieldOptionLabel({ value: "service", fieldKey: "needType", categoryId });
+check("G1 a cleaning service is a service, not maintenance", serviceLabel("services") === "Hizmet", serviceLabel("services"));
+check("G2 vehicle service stays maintenance", serviceLabel("automotive") === "Bakım / servis", serviceLabel("automotive"));
+check("G3 technology keeps its own option label", serviceLabel("technology") === "Bakım / destek", serviceLabel("technology"));
+check("G4 appliance service stays maintenance", serviceLabel("appliances") === "Bakım / servis", serviceLabel("appliances"));
+{
+  const pending = buildRequestCardModel({ facts: [], questions: [{ fieldKey: "city", summaryLabel: "Konum" }] });
+  const filled = buildRequestCardModel({ facts: [{ key: "city", label: "Şehir", displayValue: "Türkiye geneli" }], questions: [] });
+  const pendingLabel = pending.rows.find((r) => r.key === "city")?.label;
+  const filledLabel = filled.rows.find((r) => r.key === "city")?.label;
+  check("G5 the location row keeps its name once answered", pendingLabel === "Konum" && filledLabel === "Konum", `${pendingLabel} → ${filledLabel}`);
+}
+{
+  /* Canlıda: "Şehir: Ankara" dolu, sayaç 5/5, aynı anda ilçe soruluyor. */
+  const card = buildRequestCardModel({
+    facts: [{ key: "city", label: "Şehir", displayValue: "Ankara" }, { key: "budget", label: "Bütçe", displayValue: "5.000.000 TL" }],
+    questions: [{ fieldKey: "city", summaryLabel: "Konum" }],
+    askingFieldKey: "city",
+  });
+  const cityRow = card.rows.find((r) => r.key === "city");
+  check("G7 a value that still blocks publish is not counted as filled",
+    cityRow?.state === "asking" && cityRow.value === "Ankara" && card.filledCount === 1 && card.totalCount === 2,
+    `${cityRow?.state} ${card.filledCount}/${card.totalCount}`);
+}
+check("G6 category confirmation does not point at hidden questions",
+  !/sorulara cevap/i.test(CATEGORY_CONFIRMATION_COPY.helper) && /karttaki satır/i.test(CATEGORY_CONFIRMATION_COPY.helper),
+  CATEGORY_CONFIRMATION_COPY.helper);
+
 /* E. Sayfa bağlantıları (kaynak metin). */
 const page = readFileSync(path.join(__dirname, "../src/app/talep/page.tsx"), "utf8");
 check("E1 page passes Maira's pending stage as assistantQuestionsPending",
@@ -251,7 +288,15 @@ check("E3 skip is refused only for publish blockers",
   /if \(focusedQuestionSchedule\.blockingFieldKeys\.includes\(fieldKey\)\) \{\s*return;/.test(page) &&
   !/importance && importance !== "optional"/.test(page));
 check("E4 card shows a category the person chose",
-  (page.match(/categoryChosenByUser \|\| \(categoryConfident && schemaCategory\.displayLabelSafe\)/g) ?? []).length === 2);
+  (page.match(/categoryChosenByUser \|\| \(categoryConfident && schemaCategory\.displayLabelSafe\)/g) ?? []).length === 2 &&
+  /const categoryChosenByUser = Boolean\(activeCategoryId && categoryLockedByUser\);/.test(page));
+/* Canlıda: Emlak › Konut kutucuğundan sonra "Hangi alanda arayalım?" yeniden soruluyordu. */
+check("E7 a tile choice locks the category like a confirmation",
+  /onPickRoot=\{\(root\) => \{\s*hybrid\.selectBrowseNodeAtColumn\(0, root\);\s*lockCategoryFromTile\(root\);/.test(page) &&
+  /onPickChild=\{\(root, child\) => \{\s*hybrid\.selectBrowseNodeAtColumn\(1, child\);\s*lockCategoryFromTile\(root\);/.test(page) &&
+  /function lockCategoryFromTile[\s\S]{0,300}setCategoryLockedByUser\(true\)/.test(page));
+check("E6 an unchanged category list does not rebuild the page",
+  /if \(body === lastBody\) return;/.test(readFileSync(path.join(__dirname, "../src/hooks/usePublicCategories.ts"), "utf8")));
 check("E5 hook seeds tiles through the shared helper",
   /seedBrowseGroupState\(\{/.test(readFileSync(path.join(__dirname, "../src/hooks/useHybridRequestComposer.ts"), "utf8")));
 
