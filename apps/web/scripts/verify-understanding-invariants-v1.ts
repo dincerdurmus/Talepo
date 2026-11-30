@@ -6308,6 +6308,29 @@ check("I54: sayıdan sonra gelen 'parça' adettir, parça talebi değildir", () 
   }
 });
 
+check("I56: yalnız modeli yazan kişinin modeli korunur (katalog doğrularsa)", () => {
+  /**
+   * 2026-11-30 ölçümü: "iphone 15", "galaxy s24", "passat", "corolla",
+   * "playstation 5" gibi yalnız model yazılan talepte model siliniyordu;
+   * "model tüm cümleye eşitse model değildir" kuralı katalog kaydını
+   * ayırt etmiyordu. Başlık "Cep telefonu" kalıyordu. "bebek arabası" gibi
+   * katalogda olmayan ürün adları model olmamaya devam etmeli.
+   */
+  const cases: Array<[string, string]> = [
+    ["iphone 15", "iPhone 15"],
+    ["galaxy s24", "Galaxy S24"],
+    ["passat", "Passat"],
+    ["corolla", "Corolla"],
+    ["playstation 5", "PlayStation 5"],
+  ];
+  for (const [raw, model] of cases) {
+    const fields = syncFromText(null, raw).state.fields as Record<string, { value?: unknown } | undefined>;
+    assert.equal(String(fields.model?.value ?? ""), model, `'${raw}' modeli korunmalı`);
+  }
+  const baby = syncFromText(null, "bebek arabası").state.fields as Record<string, { kind?: string } | undefined>;
+  assert.notEqual(baby.model?.kind, "VALUE", "'bebek arabası' model olmamalı");
+});
+
 if (knownFailNotes.length) {
   console.log(`\nKNOWN_FAIL (bilinen açık — PASS sayılmaz, bataryayı kırmızıya çevirmez):`);
   for (const n of knownFailNotes) console.log(`  - ${n}`);

@@ -156,6 +156,31 @@ export function isInvalidModelCandidate(input: {
   return false;
 }
 
+/**
+ * Bu markanın bu modelini marka kataloğu ya da teknoloji kataloğu tanıyor
+ * mu? Katalogda olmayan "model" ("Kärcher basınçlı yıkama" içindeki
+ * "basınçlı yıkama") kimlik sayılmaz.
+ */
+export function catalogKnowsModel(
+  brand: string | null | undefined,
+  model: string | null | undefined,
+  rawInput?: string | null,
+): boolean {
+  const b = String(brand ?? "").trim();
+  const m = String(model ?? "").trim();
+  if (!b || !m) return false;
+  if (catalogConfirmsNumericModel(b, m)) return true;
+  const product = findTechnologyProduct(normalizeCasualTurkish(rawInput ?? m));
+  if (!product || product.brand.toLocaleLowerCase("tr-TR") !== b.toLocaleLowerCase("tr-TR")) {
+    return false;
+  }
+  const names = [
+    product.canonical,
+    product.canonical.replace(new RegExp(`^${product.brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+`, "iu"), ""),
+  ].map((name) => name.toLocaleLowerCase("tr-TR"));
+  return names.includes(m.toLocaleLowerCase("tr-TR"));
+}
+
 export function sanitizeFactRoles(input: {
   brand?: string | null;
   model?: string | null;
@@ -180,8 +205,41 @@ export function sanitizeFactRoles(input: {
   if (brand && isInvalidBrandCandidate(brand)) brand = null;
   if (brand && tokenOverlapsProductPhrase(brand, productPhrase)) brand = null;
 
+  const catalogProduct = findTechnologyProduct(normalizeCasualTurkish(input.rawInput ?? ""));
+  /* Katalog adı markayı da taşıyabilir ("Samsung Galaxy S24"); model alanı
+     markasız yazılır ("Galaxy S24"). İkisi de aynı kayıttır. */
+  const catalogModelNames = catalogProduct
+    ? [
+        catalogProduct.canonical,
+        catalogProduct.canonical.replace(
+          new RegExp(`^${catalogProduct.brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+`, "iu"),
+          "",
+        ),
+      ].map((name) => name.toLocaleLowerCase("tr-TR"))
+    : [];
+  const catalogConfirmsModel = Boolean(
+    model && brand && catalogProduct &&
+    catalogModelNames.includes(model.toLocaleLowerCase("tr-TR")) &&
+    catalogProduct.brand.toLocaleLowerCase("tr-TR") === brand.toLocaleLowerCase("tr-TR"),
+  );
+  /*
+    KATALOĞUN DOĞRULADIĞI MODEL, CÜMLENİN TAMAMI OLSA DA MODELDİR (canlı
+    sitede ölçüldü 2026-11-30). Yalnız modeli yazan kişinin ("iphone 15",
+    "galaxy s24", "passat", "corolla", "playstation 5") modeli siliniyordu:
+    "model tüm cümleye eşitse model değildir" kuralı "bebek arabası" gibi
+    ürün adlarının model sanılmasını önlemek için konmuştu ve katalog
+    kaydını ayırt etmiyordu. Başlık "Cep telefonu" kalıyor, kart modeli
+    yeniden soruyordu. Marka kataloğu ya da teknoloji kataloğu bu markanın
+    bu modelini tanıyorsa model korunur; katalogda olmayan ad için eski
+    kurallar aynen işler.
+  */
+  const brandCatalogConfirmsModel = Boolean(
+    model && brand && catalogConfirmsNumericModel(brand, model),
+  );
   if (
     model &&
+    !catalogConfirmsModel &&
+    !brandCatalogConfirmsModel &&
     isInvalidModelCandidate({
       model,
       brand,
@@ -191,12 +249,6 @@ export function sanitizeFactRoles(input: {
   ) {
     model = null;
   }
-  const catalogProduct = findTechnologyProduct(normalizeCasualTurkish(input.rawInput ?? ""));
-  const catalogConfirmsModel = Boolean(
-    model && brand && catalogProduct &&
-    catalogProduct.canonical.toLocaleLowerCase("tr-TR") === model.toLocaleLowerCase("tr-TR") &&
-    catalogProduct.brand.toLocaleLowerCase("tr-TR") === brand.toLocaleLowerCase("tr-TR"),
-  );
   // A catalog model may contain its family name (PlayStation 5 / PlayStation).
   // An unverified product phrase still cannot become a model.
   if (model && !catalogConfirmsModel && tokenOverlapsProductPhrase(model, productPhrase)) model = null;
