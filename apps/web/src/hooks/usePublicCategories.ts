@@ -8,6 +8,13 @@ export function usePublicCategories() {
   useEffect(() => {
     let cancelled = false;
     let running = false;
+    /*
+      AYNI LİSTE SAYFAYI YENİDEN KURMAZ (2026-11-30). Liste 30 saniyede bir
+      ve pencereye her dönüşte yeniden okunuyor; her okuma yeni bir dizi
+      yazdığı için talep sayfası, içerik değişmese de baştan hesaplanıyordu.
+      İçerik aynıysa durum yazılmaz.
+    */
+    let lastBody = "";
     const controller = new AbortController();
     async function refresh() {
       if (running) return;
@@ -15,8 +22,11 @@ export function usePublicCategories() {
       try {
         const response = await fetch("/api/categories/active", { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Category list unavailable");
-        const data = await response.json() as { categories: PublicCategory[] };
+        const body = await response.text();
+        if (body === lastBody) return;
+        const data = JSON.parse(body) as { categories: PublicCategory[] };
         registerRuntimeCategories(data.categories);
+        lastBody = body;
         if (!cancelled) setCategories(data.categories.map(publicCategoryDefinition));
       } catch {
         // Never fall back to a static list that could reveal archived categories.
