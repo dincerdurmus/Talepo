@@ -71,6 +71,63 @@ function lowerFirstWord(value: string): string {
   return value.charAt(0).toLocaleLowerCase("tr-TR") + value.slice(1);
 }
 
+/**
+ * BAŞLIĞIN ÖZNESİ — TEK OKUMA (2026-11-30). Ürün türü alanlarının öncelik
+ * sırası sayfadaki soru bağlamıyla aynıdır. Kasa, renk, malzeme gibi nitelik
+ * değerleri ayrıca verilir: ürün türü bunlardan biriyle aynıysa ("Sedan")
+ * başlık denetimi onu ürün saymaz.
+ */
+const TITLE_PRODUCT_KEYS = [
+  "productType",
+  "solutionType",
+  "applianceType",
+  "furnitureType",
+  "babyProductType",
+  "kitchenProductType",
+  "machineType",
+] as const;
+const TITLE_ATTRIBUTE_KEYS = [
+  "bodyType",
+  "color",
+  "material",
+  "condition",
+  "fuel",
+  "transmission",
+] as const;
+
+export function titleSubjectFromFields(
+  fields: Record<string, { kind?: string; value?: unknown } | undefined> | null | undefined,
+): {
+  brand: string | null;
+  model: string | null;
+  productType: string | null;
+  part: string | null;
+  propertyType: string | null;
+  serviceType: string | null;
+  needType: string | null;
+  attributeValues: string[];
+} {
+  const valueOf = (key: string) => {
+    const field = fields?.[key];
+    if (field?.kind !== "VALUE") return null;
+    const value = String(field.value ?? "").trim();
+    return value || null;
+  };
+  const productKey = TITLE_PRODUCT_KEYS.find((key) => valueOf(key));
+  return {
+    brand: valueOf("brand"),
+    model: valueOf("model"),
+    productType: productKey ? valueOf(productKey) : null,
+    part: valueOf("part"),
+    propertyType: valueOf("propertyType"),
+    serviceType: valueOf("serviceType"),
+    needType: valueOf("needType"),
+    attributeValues: TITLE_ATTRIBUTE_KEYS.map(valueOf).filter(
+      (value): value is string => Boolean(value),
+    ),
+  };
+}
+
 export type RequestCardFact = {
   key: string;
   label: string;

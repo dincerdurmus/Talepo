@@ -49,6 +49,7 @@ import {
 import { createTextOnlyState } from "../src/lib/request-composer/sync";
 import { buildUnderstoodFacts } from "../src/lib/request-composer/ui-helpers";
 import { enrichUnderstoodFacts } from "../src/lib/request-composer/v2/understood-facts";
+import { titleSubjectFromFields } from "../src/lib/request-composer/v2/request-card-model";
 import { composeNaturalRequestText } from "../src/lib/request-composer/compose-text";
 import { resolveRequestCategory } from "../src/lib/request-category-engine";
 import {
@@ -2243,6 +2244,73 @@ ok(
     anyTwice.rows.map((r) => r.key).join(","),
   );
 }
+
+/*
+  KURUCU BİLDİRİMİ 2026-11-30 (devamı): kart ve yayın başlığı tek kaynaktan
+  gelince yayın başlığının özneyi kaybettiği cümleler görünür oldu:
+  "ahşap kitaplık" → "Ahşap", "koltuk değneği" → "Koltuk değ ği". Başlık
+  anlaşılmış ürünü kaybederse kısa başlığa düşer; araç, model, emlak tipi ve
+  parça taşıyan doğru başlıklar korunur.
+*/
+{
+  const guardedTitleOf = (raw: string) => {
+    const state = createTextOnlyState(raw);
+    const categoryId = state.categoryId ?? "";
+    const values: Record<string, string> = {};
+    for (const [key, field] of Object.entries(state.fields ?? {})) {
+      const value = (field as { value?: string } | undefined)?.value;
+      if (value) values[key] = value;
+    }
+    return resolveSuggestedRequestTitle({
+      categoryId,
+      rawText: raw,
+      composedText: (state.lastComposedText ?? composeNaturalRequestText(state)).trim(),
+      autoTitle: composeRequestTitle({
+        categoryId,
+        rawText: raw,
+        attributes: values,
+        fieldValues: values,
+        city: values.city ?? "",
+        fields: resolveRequestCategory(categoryId, undefined)?.fields,
+      }),
+      yearValues: { yearMin: values.yearMin, yearMax: values.yearMax, modelYear: values.modelYear },
+      resolvedPlace: values.city ?? values.location ?? "",
+      subject: titleSubjectFromFields(state.fields),
+    });
+  };
+  const lost = [
+    ["ahşap kitaplık", /kitaplık/i],
+    ["koltuk değneği", /değneği/i],
+    ["baskılı kraft çanta 2000 adet", /çanta/i],
+  ].flatMap(([raw, head]) =>
+    (head as RegExp).test(guardedTitleOf(raw as string)) ? [] : [`${raw} → ${guardedTitleOf(raw as string)}`],
+  );
+  ok("yayın başlığı anlaşılmış ürünü kaybetmez", lost.length === 0, lost.join(" · "));
+  const kept = [
+    ["transit minibüs 16+1 arıyorum", /Transit/],
+    ["stüdyo daire kiralık beşiktaş", /stüdyo/i],
+    ["doblo arka cam silecek motoru", /silecek motoru/i],
+    ["Mercedes C200 siyah sedan arıyorum", /Mercedes C200/],
+  ].flatMap(([raw, expected]) =>
+    (expected as RegExp).test(guardedTitleOf(raw as string)) ? [] : [`${raw} → ${guardedTitleOf(raw as string)}`],
+  );
+  ok("araç, model, emlak tipi ve parça taşıyan başlık korunur", kept.length === 0, kept.join(" · "));
+}
+
+/*
+  KURUCU BİLDİRİMİ 2026-11-30: kart "Mercedes sedan" derken yayınlanacak
+  başlık "Mercedes C200 siyah Sedan" idi; 588 cümlenin 112'sinde iki başlık
+  ayrışıyordu. Kartın başlığı yayına giden başlığın kendisidir.
+*/
+ok(
+  "kart başlığı yayın başlığının kendisidir",
+  Boolean(
+    page &&
+      /<RequestCardPanel[\s\S]{0,1600}?title=\{\s*mergedCommonDraft\.title\.trim\(\) \|\|/.test(page) &&
+      !/composeRequestCardTitle\(/.test(page) &&
+      /subject: titleSubjectFromFields\(hybrid\.state\?\.fields\)/.test(page),
+  ),
+);
 
 /*
   ÖLÇÜLDÜ 2026-11-30: başlık temizliği dolgu sözcüklerini ASCII sözcük

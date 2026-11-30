@@ -57,7 +57,7 @@ import {
 } from "@/lib/request-composer/v2/reading-highlights";
 import {
   buildRequestCardModel,
-  composeRequestCardTitle,
+  titleSubjectFromFields,
   type RequestCardQuestion,
 } from "@/lib/request-composer/v2/request-card-model";
 import {
@@ -858,6 +858,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           String(understanding.attributes.modelYear?.value ?? ""),
       },
       resolvedPlace: commonDraft.city || understandingCity || "",
+      subject: titleSubjectFromFields(hybrid.state?.fields),
     });
   }, [
     activeCategoryId,
@@ -4268,21 +4269,21 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 <RequestCardPanel
                   model={requestCard}
                   /*
-                    KART BAŞLIĞI KISADIR (kurucu, 2026-09-25): "Arçelik
-                    buzdolabı". Konum ve adet zaten kendi satırlarında durur.
-                    2026-09-26: yedek başlık (`mergedCommonDraft.title`) artık
-                    `resolveSuggestedRequestTitle`ten geliyor, yani konum ve
-                    arama fiili bu yüzeye de girmiyor — kart ile tedarikçinin
-                    gördüğü yayın başlığı aynı kuralı okuyor.
+                    KART BAŞLIĞI = YAYIN BAŞLIĞI (kurucu, 2026-11-30). Kart
+                    kendi kısa başlığını (marka + ürün) kuruyordu; yayına
+                    giden başlık ise `mergedCommonDraft.title`. 588 cümlenin
+                    112'sinde ikisi ayrışıyordu: kart "Mercedes sedan"
+                    derken tedarikçi "Mercedes C200 siyah Sedan" görüyordu.
+                    Kartın altında "Tedarikçiler talebini bu kart olarak
+                    görür" yazıyor; başlık artık yayınlananın kendisi. Kısa
+                    başlık kuralı kaybolmadı: yayın başlığı özneyi
+                    kaybederse `resolveSuggestedRequestTitle` ona düşüyor.
                   */
-                  title={composeRequestCardTitle({
-                    brand: questionContext.brand,
-                    productType: questionContext.productType,
-                    fallbackTitle:
-                      mergedCommonDraft.title.trim() ||
-                      requestText.trim().slice(0, 60) ||
-                      "Yeni talep",
-                  })}
+                  title={
+                    mergedCommonDraft.title.trim() ||
+                    requestText.trim().slice(0, 60) ||
+                    "Yeni talep"
+                  }
                   ready={composerReadiness.canReview}
                   categoryId={
                     categoryConfident && schemaCategory.displayLabelSafe

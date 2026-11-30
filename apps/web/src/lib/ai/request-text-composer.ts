@@ -277,7 +277,92 @@ export type SuggestedRequestTitleInput = {
    * değildir: kullanıcının kartta gördüğü değerdir ve başlıkta durmaz.
    */
   resolvedPlace?: string;
+  /**
+   * Zaten anlaşılmış özne: marka ve ürün türü (`titleSubjectFromFields`).
+   * Yeni çıkarım değildir; yalnız son başlığın özneyi kaybedip kaybetmediğini
+   * denetlemek için okunur.
+   */
+  subject?: {
+    brand?: string | null;
+    model?: string | null;
+    productType?: string | null;
+    part?: string | null;
+    propertyType?: string | null;
+    serviceType?: string | null;
+    needType?: string | null;
+    /** Ürün türüyle aynı değeri taşıyabilen nitelik değerleri (kasa, renk…). */
+    attributeValues?: readonly string[];
+  };
 };
+
+/*
+  BAŞLIK ÖZNEYİ KAYBEDEMEZ (kurucu, 2026-11-30; 588 cümlede ölçüldü).
+  Kart ve yayın başlığı tek kaynaktan gelmeye başlayınca yayın başlığının
+  kendi kusurları da görünür oldu: "ahşap kitaplık" → "Ahşap", "koltuk
+  değneği" → "Koltuk değ ği", "baskılı kraft çanta 2000 adet" → "2000 Matbaa
+  / baskı — Kraft". Üçünde de anlaşılmış ürün türü doğruydu, başlık onu
+  yolda kaybediyordu. Son başlık ürün türünün baş ismini (son sözcük,
+  ünsüz yumuşamasına dayanıklı ilk beş harf) taşımıyorsa kısa başlık
+  (`composeRequestCardTitle`, marka + ürün) kullanılır.
+
+  Denetim yalnız ürünün KAYBOLDUĞU durumda devreye girer; başlık başka
+  güvenilir bir özne taşıyorsa korunur: araç talebinde araç (ürün türü
+  orada kasa tipidir: "Ford Transit" doğru, "Ford minibüs" değil), model,
+  emlak tipi ("Kiralık stüdyo"), hizmet türü ve ürünü nitelemeyen parça
+  ("Fiat Doblo için arka silecek motoru"). Ürün türü bir nitelikse ("Sedan")
+  ya da ürün yoksa davranış değişmez.
+*/
+function titleWords(value: string): string[] {
+  return value
+    .toLocaleLowerCase("tr-TR")
+    .split(/[^a-zçğıöşüâî0-9]+/u)
+    .filter((word) => word.length >= 3);
+}
+
+function headStem(value: string): string | null {
+  const words = titleWords(value).filter((word) => /[a-zçğıöşüâî]/u.test(word));
+  const head = words[words.length - 1];
+  return head ? head.slice(0, 5) : null;
+}
+
+function titleKeepsProductHead(title: string, productType: string): boolean {
+  const head = headStem(productType);
+  if (!head) return true;
+  return title.toLocaleLowerCase("tr-TR").includes(head);
+}
+
+function enforceTitleSubject(
+  title: string,
+  subject: SuggestedRequestTitleInput["subject"],
+): string {
+  const product = (subject?.productType ?? "").trim();
+  if (!product) return title;
+  const fold = (value: string) => value.trim().toLocaleLowerCase("tr-TR");
+  if ((subject?.attributeValues ?? []).some((value) => fold(value) === fold(product))) {
+    return title;
+  }
+  if ((subject?.needType ?? "").toLocaleLowerCase("tr-TR") === "vehicle") return title;
+  if (titleKeepsProductHead(title, product)) return title;
+  const lowerTitle = title.toLocaleLowerCase("tr-TR");
+  const model = (subject?.model ?? "").trim();
+  if (model && lowerTitle.includes(model.toLocaleLowerCase("tr-TR"))) return title;
+  for (const other of [subject?.propertyType, subject?.serviceType]) {
+    if (other && other.trim() && titleKeepsProductHead(title, other)) return title;
+  }
+  const part = (subject?.part ?? "").trim();
+  const partHead = part ? headStem(part) : null;
+  const productStems = titleWords(product).map((word) => word.slice(0, 5));
+  if (partHead && !productStems.includes(partHead) && lowerTitle.includes(partHead)) {
+    return title;
+  }
+  return capitalizeTurkish(
+    composeRequestCardTitle({
+      brand: subject?.brand ?? null,
+      productType: product,
+      fallbackTitle: title,
+    }),
+  );
+}
 
 export function resolveSuggestedRequestTitle(
   input: SuggestedRequestTitleInput,
@@ -332,8 +417,10 @@ export function resolveSuggestedRequestTitle(
     placeSource: input.rawText,
     placeNames: [input.resolvedPlace],
   });
-  if (!titleHasMeaningfulSubject(trimmed)) return base;
-  return capitalizeTurkish(trimmed);
+  if (!titleHasMeaningfulSubject(trimmed)) {
+    return enforceTitleSubject(base, input.subject);
+  }
+  return enforceTitleSubject(capitalizeTurkish(trimmed), input.subject);
 }
 
 const TITLE_OVERLAP_STOP_WORDS = new Set([
