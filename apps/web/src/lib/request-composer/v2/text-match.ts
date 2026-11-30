@@ -12,5 +12,14 @@ export function understandingMatchesComposerText(input: {
   if (!composer) return false;
   const understood = (input.understandingRawInput ?? "").trim();
   if (!understood) return false;
-  return composer === understood;
+  /*
+    BÜYÜK/KÜÇÜK HARF VE BOŞLUK BAYATLIK DEĞİLDİR (canlı sitede ölçüldü,
+    2026-11-30). Emlak › Konut kutucuğu metni "konut arıyorum." yazıyor,
+    anlama ise aynı cümleyi "Konut arıyorum." diye okuyordu. Katı eşitlik
+    anlamayı bayat sayıyor, soru paneli hiç açılmıyor ve kişi "Maira
+    düşünüyor" ekranında kalıyordu. Aynı cümlenin harf ve boşluk farkı aynı
+    anlamadır; farklı sözcük hâlâ bayattır.
+  */
+  const norm = (v: string) => v.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ");
+  return norm(composer) === norm(understood);
 }

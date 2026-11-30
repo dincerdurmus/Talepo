@@ -62,5 +62,16 @@ export function seedBrowseGroupState(input: {
       subcategorySlug: seeded.subcategorySlug,
     });
   };
-  return seedState(input.seed);
+  /*
+    EKRANDAKİ CÜMLE = OKUNAN CÜMLE (canlı sitede ölçüldü, 2026-11-30).
+    Bağlam sabitleme cümleyi güzelleştiriyor ("Ağ ve Modem arıyorum."
+    → "Modem arıyorum."), anlama ise ilk cümleden kalıyordu. Sayfa
+    ikisini farklı görünce anlamayı bayat sayıyor ve soru açmıyordu:
+    73 kategori kutucuğunun 68'i "Maira düşünüyor" ekranında kalıyordu.
+    Sabitleme cümleyi değiştirdiyse yeni cümle bir kez daha okunur.
+  */
+  const first = seedState(input.seed);
+  const shown = first.lastComposedText ?? input.seed;
+  if (shown.trim() === input.seed.trim()) return first;
+  return { ...seedState(shown), lastComposedText: shown };
 }
