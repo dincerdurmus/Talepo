@@ -51,7 +51,8 @@ for (const text of ["Ev arıyorum","3+1 ev arıyorum kiracılı olmasın"]) chec
 for(const [text,category,kind,object] of [
   ["Özel ölçü dolap yaptırmak istiyorum","furniture","MANUFACTURED_ITEM","dolap"],
   ["şirket logosu yaptırmak istiyorum","services","SERVICE","logosu"],
-  ["Web sitesi yaptırmak istiyorum","technology","SERVICE","web sitesi"],
+  // Kurucu kararı (2026-11-30, "hizmet"): web sitesi yaptırmak Hizmetler'dedir.
+  ["Web sitesi yaptırmak istiyorum","services","SERVICE","web sitesi"],
 ]) check(`commissioned object: ${object}`,()=>{
   const s=state(text); assert.equal(s.categoryId,category);
   assert.equal(s.understanding.requestSubject.kind.value,kind);

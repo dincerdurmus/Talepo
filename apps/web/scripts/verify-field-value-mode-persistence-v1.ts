@@ -279,6 +279,11 @@ function measureForgery(): void {
     description: "aciklama metni",
     category: { slug: "appliances", name: "Beyaz Eşya" },
     publishVersion: "ai",
+    /* 2026-11-30: sunucu yayın kapısı bütçe + konum + miktar ister (kurucu
+       kararı); sahte jsonValue ölçümü bu kapının ardında koşar. */
+    budget: "25000",
+    city: "İstanbul",
+    quantity: "1 adet",
     fields: [
       {
         key: "brand",

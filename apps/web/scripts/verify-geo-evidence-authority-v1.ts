@@ -223,14 +223,24 @@ function formatHit(hit: { il: string; ilce: string } | null): string | null {
   return hit.ilce ? `${hit.il} / ${hit.ilce}` : hit.il;
 }
 
+/*
+  2026-11-30 bilerek güncellendi: konum katmanı ili ve ilçeyi artık ayrı
+  alanlarda taşıyor (`location.city` = il, `location.district` = ilçe);
+  kullanıcıya ve kanonik `fields.city`'ye ikisi "İl / İlçe" olarak birleşik
+  gider. Kural (ilçe ancak açık yer ifadesiyle kanıttır) değişmedi; ölçüm
+  aynı birleşik değeri okur.
+*/
 function locationFromUnderstanding(raw: string): string | null {
   const { state } = syncFromText(null, raw);
   const loc = (
     state.understanding as unknown as {
-      location?: { city?: { value?: unknown } };
+      location?: { city?: { value?: unknown }; district?: { value?: unknown } };
     }
   ).location;
-  return loc?.city?.value != null ? String(loc.city.value) : null;
+  if (loc?.city?.value == null) return null;
+  const il = String(loc.city.value);
+  const ilce = loc.district?.value != null ? String(loc.district.value).trim() : "";
+  return ilce && !il.includes("/") ? `${il} / ${ilce}` : il;
 }
 
 function main(): void {

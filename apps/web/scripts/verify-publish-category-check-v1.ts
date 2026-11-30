@@ -70,6 +70,12 @@ function payload(text: string, slug: string, userChoice: string | null) {
     city: "İstanbul",
     district: "Kadıköy",
     budgetMax: 10000,
+    /* 2026-11-30 KALICI KARAR (kurucu): sunucu yayını bütçe metni, il/ilçe ve
+       ürün köklerinde miktar olmadan kabul etmez (f809809). Bu doğrulayıcı
+       kategori sorusunu ölçer; üç kapı dolu verilir ki satırlar kategori
+       dışı bir sebeple reddedilip ölçümden düşmesin (önce karşılaştırılan=0). */
+    budget: "10000",
+    quantity: "1 adet",
     fields: [],
     discoveryProjection: {
       kind: "discovery_projection",

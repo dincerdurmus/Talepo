@@ -96,6 +96,12 @@ function scheduleFor(
       },
     ]),
   );
+  /* 2026-11-30 KALICI KARAR (kurucu): ürün köklerinde miktar da yayın
+     kapısıdır. Bu doğrulayıcı detay sorularının cevap sözleşmesini ölçer;
+     sahnelerdeki kişi miktarı vermiş sayılır (üretimde cevap kanonik alana
+     EXPLICIT_BROWSE ile yazılır). Miktar kapısı talep arayüzü
+     doğrulayıcısında ayrıca ölçülür. */
+  fieldStates.quantity = { kind: "VALUE", value: "1 adet", provenance: "EXPLICIT_BROWSE" };
   Object.assign(fieldStates, opts.overrideFieldStates ?? {});
 
   const result = scheduleComposerQuestions({
@@ -118,10 +124,20 @@ function scheduleFor(
  * ------------------------------------------------------------------ */
 {
   const u = baseState.understanding;
+  /* 2026-11-30 KALICI KARAR (kurucu): konum il ve ilçe olarak AYRI tutulur.
+     Anlama katmanında `location.city` yalnız ili, `location.district` ilçeyi
+     taşır; birleşik "İl / İlçe" değeri alan katmanındaki `fields.city`'dedir.
+     Eskiden anlama katmanı da birleşik değeri taşıyordu (f809809 ile değişti). */
   gate(
     "K1a-sehir",
-    u.location?.city?.value === "İstanbul / Kadıköy",
+    u.location?.city?.value === "İstanbul",
     `city=${String(u.location?.city?.value)}`,
+  );
+  gate(
+    "K1a2-alan-il-ilce",
+    baseState.fields.city?.kind === "VALUE" &&
+      String(baseState.fields.city?.value) === "İstanbul / Kadıköy",
+    JSON.stringify(baseState.fields.city?.value ?? null),
   );
   gate(
     "K1b-ilce",
@@ -1049,6 +1065,10 @@ function scheduleFor(
     "number_presets",
     "multi_choice",
     "yes_no",
+    /* 2026-11-30 KALICI KARAR (kurucu): satın alma miktarı kendi kontrolüdür
+       ve yayın kapısıdır; seçeneklerini kaydın kendi dalından alır
+       (1..9 adet, matbaada baskı adetleri), profil listesinden değil. */
+    "purchase_quantity",
   ]);
 
   /**
@@ -1176,7 +1196,10 @@ function scheduleFor(
       ["appliances", "delivery", "date_or_deadline"],
       ["technology", "brand", "searchable_entity"],
       ["printing", "printSize", "dimensions"],
-      ["printing", "quantity", "number_presets"],
+      /* 2026-11-30 KALICI KARAR: miktar her kategoride purchase_quantity
+         kontrolüdür (kutucuklar + özel adet). */
+      ["printing", "quantity", "purchase_quantity"],
+      ["appliances", "quantity", "purchase_quantity"],
     ];
     for (const [cat, key, type] of expect) {
       const c = resolveQuestionControl({

@@ -45,6 +45,10 @@ function parseWith(text: string, choice?: string) {
     rawInput: text,
     category: { slug: "furniture", name: "Mobilya" },
     city: "İstanbul",
+    /* 2026-11-30: sunucu yayın kapısı bütçe + konum + miktar ister (kurucu
+       kararı); iletişim bildirimi kuralı bu kapının ardında ölçülür. */
+    budget: "25000",
+    quantity: "1 adet",
     publishVersion: "ai",
     fields: [],
     ...(choice === undefined ? {} : { contactChoice: choice }),

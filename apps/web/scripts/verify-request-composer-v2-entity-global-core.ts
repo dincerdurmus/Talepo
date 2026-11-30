@@ -23,7 +23,12 @@ function factsOf(text: string) {
 function scheduleOf(
   text: string,
   values: Record<string, string> = {},
-  extras: { locationMode?: string; isRemote?: boolean } = {},
+  extras: {
+    locationMode?: string;
+    isRemote?: boolean;
+    /** Kullanıcının cevapladığı alanlar: üretimde cevap kanonik alana yazılır. */
+    answered?: Record<string, string>;
+  } = {},
 ) {
   const { state } = syncFromText(null, text);
   const hybrid = resolveHybridQuestions(state);
@@ -41,6 +46,9 @@ function scheduleOf(
       },
     ]),
   );
+  for (const [key, value] of Object.entries(extras.answered ?? {})) {
+    fieldStates[key] = { kind: "VALUE", value, provenance: "EXPLICIT_BROWSE" };
+  }
   return scheduleComposerQuestions({
     categoryId: state.categoryId ?? "technology",
     needType:
@@ -165,11 +173,13 @@ check("baby review blocked without budget/location", () => {
   assert.equal(ready.canReview, false);
 });
 
-check("baby review opens after soft budget+location", () => {
+/* 2026-11-30 KALICI KARAR (kurucu): bebek ürün köküdür; yayın bütçe ve
+   konumun yanında satın alma miktarını da ister ("1 tane istiyorsa yazması
+   lazım 1 diye"). Yumuşak bütçe ve konum tek başına artık yetmez. */
+check("baby review stays closed without quantity", () => {
   const s = scheduleOf("bebek arabası arıyorum", {
     budget: "Teklifleri görmek istiyorum",
     city: "Türkiye geneli",
-    delivery: "Esnek",
   });
   const ready = computeComposerPublishReadiness({
     hasUsableText: true,
@@ -177,8 +187,31 @@ check("baby review opens after soft budget+location", () => {
     categoryId: "baby",
     budgetValue: "Teklifleri görmek istiyorum",
     cityValue: "Türkiye geneli",
+    quantityValue: "",
   });
-  assert.equal(ready.canReview, true);
+  assert.equal(ready.canReview, false);
+});
+
+check("baby review opens after soft budget+location and quantity", () => {
+  /* Miktar anlamada UNKNOWN olarak tohumlanır; cevap kanonik alana yazılır. */
+  const s = scheduleOf(
+    "bebek arabası arıyorum",
+    {
+      budget: "Teklifleri görmek istiyorum",
+      city: "Türkiye geneli",
+      delivery: "Esnek",
+    },
+    { answered: { quantity: "1 adet" } },
+  );
+  const ready = computeComposerPublishReadiness({
+    hasUsableText: true,
+    schedule: s,
+    categoryId: "baby",
+    budgetValue: "Teklifleri görmek istiyorum",
+    cityValue: "Türkiye geneli",
+    quantityValue: "1 adet",
+  });
+  assert.equal(ready.canReview, true, JSON.stringify(s.blockingFieldKeys));
 });
 
 check("remote logo: location satisfied, budget still required", () => {

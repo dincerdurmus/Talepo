@@ -417,15 +417,19 @@ for (const c of CONFIDENT_CASES) {
      * başlığın kaynağı: her soru yüzeyi başlığı zamanlayıcıdan almalı ve
      * hiçbiri kendi cümlesini yazmamalıdır.
      */
+    /* 2026-11-30: asistan ürün sorusunu sorarken başlık aynı yetkili
+       modülün sabitinden gelir (ASSISTANT_PHASE_HEADING); sayfa kendi
+       cümlesini yazmaz. İki bağlama biçimi de şemadan okur. */
     const headingBindings = (
-      page.match(/phaseHeading=\{focusedQuestionSchedule\.phaseHeading\}/g) ?? []
+      page.match(/phaseHeading=\{(?:\s*assistantProductQuestions[^}]{0,120}?\?\s*ASSISTANT_PHASE_HEADING\s*:\s*)?focusedQuestionSchedule\.phaseHeading\s*\}/g) ?? []
     ).length;
     check(
       "F8 aşama başlığı şemadan gelir (yüzey sayısı serbest)",
       headingBindings >= 1 &&
         /phaseHeading/.test(maira) &&
         !/Teklif için iki bilgi yeterli|Talebi detaylandır/.test(maira) &&
-        !/Teklif için iki bilgi yeterli|Talebi detaylandır/.test(panel),
+        !/Teklif için iki bilgi yeterli|Talebi detaylandır/.test(panel) &&
+        !/Talebini netleştirelim/.test(page),
       `phaseHeading bağlaması: ${headingBindings}`,
     );
     check(

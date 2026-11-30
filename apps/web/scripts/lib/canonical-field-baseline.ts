@@ -43,8 +43,40 @@
  * de kurucuya raporda açıkça bildirildi.
  */
 
+
+/**
+ * TABAN TAZELENDİ (2026-11-30) — delta satır satır sayıldı (108 senaryo,
+ * 18d5e7b → f809809 karşılaştırması). Kanonik alan 1307 → 1313, varsayılan
+ * UNKNOWN 976 → 977, attributes/constraints 295 → 300. Kaynağı 2026-11-30
+ * konum ve miktar değişikliği; benim düzeltmelerim sayıyı değiştirmedi:
+ *   +city (VALUE) yedi emlak/araç senaryosunda: metinde yazılan il/ilçe artık
+ *     kanonik alan (re-01, re-02, re-03, re-04, re-05, re-12, auto-05);
+ *     attributes/constraints'e city olarak da girer.
+ *   quantity birimiyle saklanır ("1000" → "1000 adet"): print-01, print-03,
+ *     furn-02, health-04, home-04, auto-06 ("10 araçlık").
+ *   propertyType "Daire" çıkarımı kalktı ("Ev arıyorum" ev ≠ daire): re-06,
+ *     re-08 (UNKNOWN +2, attribute −2).
+ *   tech-09 "Web sitesi yaptırmak istiyorum": needType software, serviceType
+ *     "web sitesi", +platform Web; print-11 serviceType "şirket logosu".
+ *   furn-03 "Özel ölçü dolap yaptırmak istiyorum": needType/serviceType düştü,
+ *     productType "Özel ölçü dolap".
+ * Hiçbir satırda kullanıcının yazmadığı bir değer belirmedi; F4 (varsayılan
+ * UNKNOWN cevap yüzeyi üretmez) değişmedi.
+ */
+
+/**
+ * TABAN TAZELENDİ (2026-11-30, akşam) — tek satır: tech-09 "Web sitesi
+ * yaptırmak istiyorum" kurucu kararıyla ("hizmet") services kökündedir;
+ * teknolojiye özgü `platform: Web` alanı düştü. 108 senaryo öncesi ve
+ * sonrası karşılaştırıldı, başka satır değişmedi. Kanonik alan 1313 → 1312,
+ * attributes/constraints 300 → 299, varsayılan UNKNOWN 977 aynı.
+ */
+
 /** `CATEGORY_COVERAGE_V1` korpusunda kurulan kanonik alan sayısı. */
-export const CANONICAL_FIELD_UNIVERSE = 1307;
+export const CANONICAL_FIELD_UNIVERSE = 1312;
 
 /** Aynı evrende varsayılan olarak UNKNOWN kalan alan sayısı. */
-export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 976;
+export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 977;
+
+/** Aynı evrende projeksiyonun attributes ve constraints kayıt sayısı. */
+export const CANONICAL_PROJECTION_ROWS = 299;

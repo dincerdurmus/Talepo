@@ -180,5 +180,16 @@ check("all engine root labels are display names not slugs", () => {
   }
 });
 
+/* YAZDIĞINI SORMA (kurucu, 2026-09-12; 2026-11-30 ölçüldü): "ev/konut"
+   konusu takma addan gelen daraltmayı ("2+1 ev" → Daire) sıfırlar, ama
+   kişinin kendi yazdığı türü ("müstakil ev") silmez. */
+check("written property type survives the ev/konut reset", () => {
+  const written = syncFromText(null, "Satılık müstakil ev arıyorum").state.fields.propertyType;
+  assert.equal(written?.kind, "VALUE");
+  assert.equal(String(written?.value), "Müstakil Ev");
+  const aliasOnly = syncFromText(null, "Kadıköy'de kiralık 2+1 ev").state.fields.propertyType;
+  assert.notEqual(aliasOnly?.kind, "VALUE", `alias narrowed to ${String(aliasOnly?.value)}`);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

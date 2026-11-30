@@ -159,21 +159,27 @@ for (const [product, key] of [
 ]) check(`${key} is a detail, not a publication requirement`, () => {
   const state = syncFromText(null, `${product} arıyorum`).state;
   const ctx = context(state);
-  const schedule = (values: Record<string, string>) => scheduleComposerQuestions({
+  /* 2026-11-30 KALICI KARAR (kurucu): ürün köklerinde zorunlular bütçe,
+     il/ilçe VE miktardır. Miktar anlamada UNKNOWN tohumlanır; kişinin
+     cevabı kanonik alana EXPLICIT_BROWSE ile yazılır. */
+  const schedule = (values: Record<string, string>, quantity?: string) => scheduleComposerQuestions({
     categoryId: ctx.categoryId, needType: ctx.needType,
-    values: { ...ctx.values, ...values }, fieldStates: state.fields,
+    values: { ...ctx.values, ...values },
+    fieldStates: quantity
+      ? { ...state.fields, quantity: { kind: "VALUE", value: quantity, provenance: "EXPLICIT_BROWSE" } }
+      : state.fields,
     candidates: resolveHybridQuestions(state).candidates,
     answeredKeys: Object.keys(state.fields).filter((k) => known(state, k)),
   });
   const first = schedule({});
   assert.equal(first.phase, "essentials");
-  assert.ok(first.visible.every((q) => ["city", "budget"].includes(q.fieldKey)));
-  const detail = schedule({ budget: "25000", city: "İstanbul / Kadıköy" });
+  assert.ok(first.visible.every((q) => ["city", "budget", "quantity"].includes(q.fieldKey)));
+  const detail = schedule({ budget: "25000", city: "İstanbul / Kadıköy" }, "1 adet");
   assert.equal(detail.phase, "detail");
   assert.ok(!detail.blockingFieldKeys.includes(key!));
   assert.equal(computeComposerPublishReadiness({
     hasUsableText: true, categoryId: ctx.categoryId, schedule: detail,
-    budgetValue: "25000", cityValue: "İstanbul / Kadıköy",
+    budgetValue: "25000", cityValue: "İstanbul / Kadıköy", quantityValue: "1 adet",
     requestScope: state.understanding.requestScope.value,
   }).canPublish, true, "unanswered appliance detail blocked publication");
 });

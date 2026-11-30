@@ -334,6 +334,7 @@ check("appliance contracts suppress unrelated inferred candidates", () => {
       applianceType: "Buzdolabı",
       city: "İstanbul",
       budget: "100000",
+      quantity: "1 adet", // 2026-11-30 kurucu: miktar da yayın kapısı; zorunlular tamam sayılır
       delivery: "2 hafta",
     },
     candidates: [
@@ -422,6 +423,7 @@ check("technology contracts suppress unrelated inferred candidates", () => {
       solutionType: "Televizyon",
       city: "İstanbul",
       budget: "100000",
+      quantity: "1 adet", // 2026-11-30 kurucu: miktar da yayın kapısı; zorunlular tamam sayılır
       delivery: "2 hafta",
     },
     candidates: [
@@ -566,6 +568,7 @@ check("home-kitchen contracts suppress cross-family inferred candidates", () => 
       kitchenProductType: "Tencere seti",
       city: "İstanbul",
       budget: "100000",
+      quantity: "1 adet", // 2026-11-30 kurucu: miktar da yayın kapısı; zorunlular tamam sayılır
       delivery: "2 hafta",
     },
     candidates: [
@@ -606,6 +609,7 @@ check("home-kitchen fixtures suppress cookware inferred candidates", () => {
       kitchenProductType: "Eviye / lavabo",
       city: "İstanbul",
       budget: "100000",
+      quantity: "1 adet", // 2026-11-30 kurucu: miktar da yayın kapısı; zorunlular tamam sayılır
       delivery: "2 hafta",
     },
     candidates: [
@@ -690,6 +694,7 @@ check("baby car-seat contracts suppress stroller inferred candidates", () => {
       babyProductType: "Oto koltuğu / ana kucağı",
       city: "İstanbul",
       budget: "100000",
+      quantity: "1 adet", // 2026-11-30 kurucu: miktar da yayın kapısı; zorunlular tamam sayılır
       delivery: "2 hafta",
     },
     candidates: [
@@ -771,6 +776,7 @@ check("baby car-seat accessories suppress full-seat inferred candidates", () => 
       babyProductType: "Oto koltuğu aksesuarı",
       city: "İstanbul",
       budget: "100000",
+      quantity: "1 adet", // 2026-11-30 kurucu: miktar da yayın kapısı; zorunlular tamam sayılır
       delivery: "2 hafta",
     },
     candidates: [
@@ -987,6 +993,7 @@ check("machinery contracts suppress cross-family inferred candidates", () => {
       machineType: "Forklift",
       city: "İstanbul",
       budget: "100000",
+      quantity: "1 adet", // 2026-11-30 kurucu: miktar da yayın kapısı; zorunlular tamam sayılır
       delivery: "2 hafta",
     },
     candidates: [
@@ -2072,6 +2079,7 @@ check("baby biberon tips keep bottle candidates out of the schedule", () => {
       productType: "Biberon ucu",
       city: "İstanbul",
       budget: "100000",
+      quantity: "1 adet", // 2026-11-30 kurucu: miktar da yayın kapısı; zorunlular tamam sayılır
       delivery: "2 hafta",
     },
     candidates: [
@@ -2163,6 +2171,7 @@ check("baby sleep bags suppress blanket inferred candidates", () => {
       babyProductType: "Uyku tulumu",
       city: "İstanbul",
       budget: "100000",
+      quantity: "1 adet", // 2026-11-30 kurucu: miktar da yayın kapısı; zorunlular tamam sayılır
       delivery: "2 hafta",
     },
     candidates: [
@@ -2283,11 +2292,15 @@ check("simplified automotive flows omit time questions from every scheduler sour
   for (const context of cases) {
     const answeredKeys = new Set<string>(["needType"]);
     const observed = new Set<string>();
+    /* 2026-11-30: yayın kapısı alanı (bütçe, konum) yalnız defterde
+       "cevaplandı" diye kapanmaz, gerçek değer ister (f809809, kurucunun
+       kabul ettiği kapı). Harness gerçek kullanıcı gibi değer yazar. */
+    const values: Record<string, string> = { needType: context.needType };
     for (let step = 0; step < 20; step += 1) {
       const result = scheduleNextQuestions({
         categoryId: "automotive",
         ...context,
-        values: { needType: context.needType },
+        values,
         answeredKeys,
         hybridCandidates: [{
           fieldKey: "delivery", label: "Zaman", reason: "inferred",
@@ -2301,6 +2314,8 @@ check("simplified automotive flows omit time questions from every scheduler sour
         assert.ok(!observed.has(question.fieldKey), context.productType);
         observed.add(question.fieldKey);
         answeredKeys.add(question.fieldKey);
+        if (question.fieldKey === "budget") values.budget = "25000";
+        if (question.fieldKey === "city") values.city = "İstanbul / Kadıköy";
       }
     }
     assert.ok(observed.has("budget"), context.productType);
@@ -2314,9 +2329,10 @@ check("simplified automotive flows omit time questions from every scheduler sour
 check("vehicle and tire purchases keep their shared time question", () => {
   for (const needType of ["vehicle", "tire"]) {
     const profiles = listProfilesForCategory({ categoryId: "automotive", needType });
+    /* Zorunlular gerçek değerle kapanır (2026-11-30, f809809 kapısı). */
     const result = scheduleNextQuestions({
       categoryId: "automotive", needType,
-      values: { needType }, hybridCandidates: [],
+      values: { needType, budget: "25000", city: "İstanbul / Kadıköy" }, hybridCandidates: [],
       answeredKeys: profiles.map((p) => p.fieldKey).filter((key) => key !== "delivery"),
     });
     assert.ok(result.visible.some((q) => q.fieldKey === "delivery"), needType);
@@ -2486,6 +2502,9 @@ check("automotive PPF keeps its dedicated flow through the full chain", () => {
     for (const question of scheduled.visible) {
       seen.add(question.fieldKey);
       answered.add(question.fieldKey);
+      /* Zorunlular gerçek değerle kapanır (2026-11-30, f809809 kapısı). */
+      if (question.fieldKey === "budget") values.budget = "25000";
+      if (question.fieldKey === "city") values.city = "İstanbul / Kadıköy";
     }
   }
   for (const key of ["brand", "model"]) assert.ok(seen.has(key), key);
@@ -3125,6 +3144,7 @@ check("furniture contracts suppress irrelevant inferred candidates", () => {
       furnitureType: "Makam / yönetici masa takımı",
       city: "İstanbul",
       budget: "100000",
+      quantity: "1 adet", // 2026-11-30 kurucu: miktar da yayın kapısı; zorunlular tamam sayılır
       delivery: "2 hafta",
     },
     candidates: [
@@ -3196,12 +3216,27 @@ for (const def of listAllProfiles()) {
     profileChoices: def.quickChoices,
   });
 
-  check(`profile ${id}: kanonik seçenek kontrol yüzeyine ulaşır`, () => {
-    assert.ok(
-      ctrl.options.length > 0,
-      `${id} → ${ctrl.controlType} / options=0`,
-    );
-  });
+  /* 2026-11-30 KALICI KARAR (kurucu): satın alma miktarı kendi kontrolüdür
+     (purchase_quantity): "1-2-3-4-5-6-7-8-9 ya da özel adet girin".
+     Matbaada kutucuklar baskı adetleridir. Profil listesi burada otorite
+     değildir; ölçülen şey kutucukların ve özel adet yolunun durmasıdır. */
+  if (ctrl.controlType === "purchase_quantity") {
+    check(`profile ${id}: miktar kutucukları ve özel adet yolu durur`, () => {
+      const expected =
+        cat === "printing"
+          ? ["100 adet", "250 adet", "500 adet", "1000 adet", "2500 adet", "5000 adet"]
+          : ["1 adet", "2 adet", "3 adet", "4 adet", "5 adet", "6 adet", "7 adet", "8 adet", "9 adet"];
+      assert.deepEqual(ctrl.options.map((o) => o.value), expected);
+      assert.equal(ctrl.allowCustom, true);
+    });
+  } else {
+    check(`profile ${id}: kanonik seçenek kontrol yüzeyine ulaşır`, () => {
+      assert.ok(
+        ctrl.options.length > 0,
+        `${id} → ${ctrl.controlType} / options=0`,
+      );
+    });
+  }
 
   /*
    * ÖZEL KAYIT KONTROLLERİ HER ZAMAN ÖNCELİKLİDİR.
@@ -3220,6 +3255,7 @@ for (const def of listAllProfiles()) {
     "number_presets",
     "multi_choice",
     "yes_no",
+    "purchase_quantity",
   ]);
   const registryOwned =
     SPECIAL_CONTROLS.has(ctrl.controlType) || def.fieldKey === "condition";

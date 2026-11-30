@@ -54,6 +54,21 @@ import { titleSubjectFromFields } from "../src/lib/request-composer/v2/request-c
 import { composeNaturalRequestText } from "../src/lib/request-composer/compose-text";
 import { resolveRequestCategory } from "../src/lib/request-category-engine";
 import {
+  isPurchaseQuantityComplete,
+  normalizePurchaseQuantity,
+  purchaseQuantityOptions,
+} from "../src/lib/request-composer/application-fields";
+import { formatQuantityAnswer } from "../src/lib/request-composer/v2/answer-apply-plan";
+import { groupBudgetTyping } from "../src/components/request/v2/FocusedQuestionsPanel";
+import { PRODUCT_IDENTITY_KEY } from "../src/lib/request-composer/v2/question-scheduler";
+import { planAnswerApplication } from "../src/lib/request-composer/v2/answer-apply-plan";
+import { marketProductTypesForBrand } from "../src/lib/knowledge/product-brands";
+import brandProductLines from "../../../data/taxonomy-sources/brand-product-lines.json";
+import * as brandCatalog from "../src/lib/ai/parser/brand-catalog";
+import * as technologyBrands from "../src/lib/knowledge/technology-brands";
+import mediamarktProductBrands from "../../../data/taxonomy-sources/mediamarkt-product-brands.json";
+import { syncFromText } from "../src/lib/request-composer/sync";
+import {
   findProvinceAndDistrictInText,
   textMentionsPlace,
 } from "../src/lib/geo/turkey-districts";
@@ -426,18 +441,108 @@ console.log(
       value: "İstanbul / Kadıköy",
       provenance: "EXPLICIT_TEXT",
     },
+    /* 2026-11-30 KALICI KARAR (kurucu): miktar da yayın kapısıdır ("1 tane
+       istiyorsa yazması lazım 1 diye"). Bu sahne bütçe kapısını ölçer;
+       miktar verilmiş kabul edilir, miktar kapısı aşağıda ayrıca ölçülür. */
+    quantity: { kind: "VALUE", value: "1 adet", provenance: "EXPLICIT_TEXT" },
   } as const;
   const CARD_FACTS = [
     { key: "brand", label: "Marka", displayValue: "Arçelik" },
     { key: "applianceType", label: "Ürün", displayValue: "Buzdolabı" },
     { key: "city", label: "Şehir", displayValue: "Kadıköy, İstanbul" },
+    { key: "quantity", label: "Satın alma miktarı ve birimi", displayValue: "1 adet" },
   ];
+
+  const withoutQuantity = scheduleComposerQuestions({
+    categoryId: "appliances",
+    needType: "product",
+    candidates: [],
+    values: { city: "İstanbul / Kadıköy", budget: "32000" },
+    fieldStates: {
+      applianceType: FRIDGE_STATES.applianceType,
+      brand: FRIDGE_STATES.brand,
+      city: FRIDGE_STATES.city,
+      budget: { kind: "VALUE", value: "32000", provenance: "EXPLICIT_TEXT" },
+    },
+  });
+  ok(
+    "miktar yokken yayını miktar kilitler (2026-11-30 kalıcı karar)",
+    withoutQuantity.blockingFieldKeys.join(",") === "quantity",
+    withoutQuantity.blockingFieldKeys,
+  );
+  const bareNumber = scheduleComposerQuestions({
+    categoryId: "appliances",
+    needType: "product",
+    candidates: [],
+    values: { city: "İstanbul / Kadıköy", budget: "32000", quantity: "1" },
+    fieldStates: {
+      ...FRIDGE_STATES,
+      quantity: { kind: "VALUE", value: "1", provenance: "EXPLICIT_BROWSE" },
+      budget: { kind: "VALUE", value: "32000", provenance: "EXPLICIT_TEXT" },
+    },
+  });
+  ok(
+    "yalnız sayı yazan miktarı tamamlar ('1' = 1 adet)",
+    bareNumber.blockingFieldKeys.length === 0,
+    bareNumber.blockingFieldKeys,
+  );
+
+  /* 2026-11-30: tek kutucuklu miktarda yalnız "1" yazan kişinin Kaydet
+     düğmesi kapalı kalıyordu (birim zorunluydu, kişi nedenini görmüyordu).
+     Birimsiz pozitif tam sayı "adet"tir ve öyle saklanır; birimli değer
+     olduğu gibi kalır; sıfır, boş ve "bilmiyorum" yine tamamlamaz. */
+  ok("miktar: '1' tamamlar", isPurchaseQuantityComplete("1"));
+  ok("miktar: '2' → '2 adet' saklanır", normalizePurchaseQuantity(" 2 ") === "2 adet" && formatQuantityAnswer("2") === "2 adet", formatQuantityAnswer("2"));
+  ok("miktar: birimli değer korunur", normalizePurchaseQuantity("3 kutu") === "3 kutu" && formatQuantityAnswer("5 paket") === "5 paket");
+  ok("miktar: '0' ve boş tamamlamaz", !isPurchaseQuantityComplete("0") && !isPurchaseQuantityComplete("") && !isPurchaseQuantityComplete("  "));
+  ok("miktar: 'bilmiyorum' tamamlamaz", !isPurchaseQuantityComplete("bilmiyorum"));
+
+  /* 2026-11-30 (kurucu: "Kaç adetleri gereksiz sorulacak olan ... kaldır"):
+     tamir, bakım, montaj, yazılım ve kiralama satın alma değildir; miktar
+     ne sorulur ne yayını kilitler. Ürün arayan için kapı aynen durur. */
+  const nonPurchaseCases: Array<[string, string, string | null, string]> = [
+    ["klima bakımı", "appliances", "service", "klima bakımı"],
+    ["televizyon tamiri", "technology", "service", "televizyon tamiri"],
+    ["kurumsal web sitesi", "technology", "software", "web sitesi yaptırmak istiyorum"],
+    ["ekskavatör kiralama", "machinery", "machine", "ekskavatör kiralık operatörlü"],
+  ];
+  for (const [ad, categoryId, needType, rawText] of nonPurchaseCases) {
+    const sch = scheduleComposerQuestions({
+      categoryId,
+      needType,
+      rawText,
+      candidates: [],
+      values: { budget: "10000", city: "İstanbul / Kadıköy" },
+    });
+    ok(`satın alma değil (${ad}): miktar kilitlemez`, !sch.blockingFieldKeys.includes("quantity"), sch.blockingFieldKeys);
+    ok(
+      `satın alma değil (${ad}): yayın miktarsız açılır`,
+      computeComposerPublishReadiness({
+        hasUsableText: true,
+        schedule: sch,
+        categoryId,
+        needType,
+        rawText,
+        budgetValue: "10000",
+        cityValue: "İstanbul / Kadıköy",
+        quantityValue: "",
+      }).canReview === true,
+    );
+  }
+  const purchase = scheduleComposerQuestions({
+    categoryId: "machinery",
+    needType: "machine",
+    rawText: "Elektrikli forklift arıyorum",
+    candidates: [],
+    values: { budget: "10000", city: "İstanbul / Kadıköy" },
+  });
+  ok("satın alma (forklift): miktar yine kilitler", purchase.blockingFieldKeys.includes("quantity"), purchase.blockingFieldKeys);
 
   const beforeBudget = scheduleComposerQuestions({
     categoryId: "appliances",
     needType: "product",
     candidates: [],
-    values: { city: "İstanbul / Kadıköy" },
+    values: { city: "İstanbul / Kadıköy", quantity: "1 adet" },
     fieldStates: { ...FRIDGE_STATES },
   });
   ok(
@@ -454,8 +559,8 @@ console.log(
     askingFieldKey: "budget",
   });
   ok(
-    "eksik bütçede sayaç 3/4 der",
-    beforeCard.filledCount === 3 && beforeCard.totalCount === 4,
+    "eksik bütçede sayaç 4/5 der (miktar dahil)",
+    beforeCard.filledCount === 4 && beforeCard.totalCount === 5,
     JSON.stringify({ f: beforeCard.filledCount, t: beforeCard.totalCount }),
   );
 
@@ -463,7 +568,7 @@ console.log(
     categoryId: "appliances",
     needType: "product",
     candidates: [],
-    values: { city: "İstanbul / Kadıköy", budget: "32000" },
+    values: { city: "İstanbul / Kadıköy", budget: "32000", quantity: "1 adet" },
     fieldStates: {
       ...FRIDGE_STATES,
       budget: { kind: "VALUE", value: "32000", provenance: "EXPLICIT_TEXT" },
@@ -502,9 +607,9 @@ console.log(
     optionalFields: optional,
   });
   ok(
-    "zorunlular tamamsa sayaç TAMDIR (4/4)",
+    "zorunlular tamamsa sayaç TAMDIR (5/5, miktar dahil)",
     readyCard.filledCount === readyCard.totalCount &&
-      readyCard.totalCount === 4,
+      readyCard.totalCount === 5,
     JSON.stringify({ f: readyCard.filledCount, t: readyCard.totalCount }),
   );
   ok(
@@ -525,6 +630,7 @@ console.log(
       categoryId: "appliances",
       budgetValue: "32000",
       cityValue: "İstanbul / Kadıköy",
+      quantityValue: "1 adet",
     }).canReview === true,
   );
 
@@ -939,9 +1045,21 @@ ok(
   Boolean(page && !/\bviewMode\b/.test(page)),
 );
 
+/* 2026-11-30 (kurucu): kartın fotoğraf şeridi "görüntü olarak çok
+   anlaşılmaz" bulundu ve kategori simgeli sade başlıkla değişti. Ölçülen
+   şey aynı: kartın görseli kanonik kategori kaydından gelir, kart kendi
+   görselini uydurmaz. */
 ok(
-  "kart kategori fotoğrafını kanonik kayıttan okur",
-  Boolean(card && /getCategoryVisual/.test(card) && /next\/image/.test(card)),
+  "kart kategori görselini kanonik kayıttan okur",
+  Boolean(card && /getCategoryVisual/.test(card) && /visual\.icon/.test(card) && !/next\/image/.test(card)),
+);
+ok(
+  "değiştirilebilen her satırda ok her zaman görünür (yalnız hover değil)",
+  Boolean(
+    card &&
+      /data-testid="talep-card-row-chevron"/.test(card) &&
+      !/hidden h-4 w-4 shrink-0 text-\[#0f766e\]\/0/.test(card),
+  ),
 );
 ok(
   "kategori paneli kendi kategori listesini kurmaz",
@@ -2161,7 +2279,7 @@ ok(
   "isteğe bağlı soru Detay ekle kutusunda açılır, yayın butonunun üstüne çıkmaz",
   Boolean(
     page &&
-      /const askedOptional = Boolean\(\s*askingFieldKey &&\s*composerReadiness\.canReview &&[\s\S]{0,200}?!publishBlockingKeys\.has\(askingFieldKey\)/.test(page) &&
+      /const askedOptional = Boolean\(\s*(?:!isAssistantQuestionActive &&\s*)?askingFieldKey &&\s*composerReadiness\.canReview &&[\s\S]{0,200}?!publishBlockingKeys\.has\(askingFieldKey\)/.test(page) &&
       /const showQuestionAboveCta = Boolean\([\s\S]{0,200}?!askedOptional &&/.test(page) &&
       /const showQuestionInDetails = Boolean\([\s\S]{0,250}?\(askedOptional \|\| !askingFieldKey\) &&\s*optionalOpen/.test(page) &&
       /data-testid="talep-card-extra"[\s\S]{0,300}?onClick=\{\(\) => askCardField\(extra\.key\)\}/.test(page) &&
@@ -2402,6 +2520,166 @@ ok(
       promptFor("services") === "Hizmet nerede verilecek?" &&
       promptFor("real-estate") === "Hangi il ve ilçede arıyorsunuz?",
     `${promptFor("printing")} · ${promptFor("services")} · ${promptFor("real-estate")}`,
+  );
+}
+
+/* ------------------------------------------------------------------ */
+console.log("Q) Miktar kutucukları (kurucu, 2026-11-30)");
+{
+  /* "1-2-3-4-5-6-7-8-9 ya da özel adet girin": kutucuk tek dokunuşla
+     "N adet" kaydeder; alttaki alan özel adet alır; panel kontrolün
+     seçeneklerini bileşene geçirir (matbaada baskı adetleri). */
+  const panel = strip(read("src/components/request/v2/FocusedQuestionsPanel.tsx")) ?? "";
+  ok(
+    "miktar kutucukları kontrolün seçeneklerinden çizilir",
+    /<PurchaseQuantityControl[^>]*options=\{control\.options\}/.test(panel) &&
+      /data-testid="purchase-quantity-preset"[\s\S]{0,120}onClick=\{\(\) => props\.onAnswer\(option\.value\)\}/.test(panel),
+  );
+  ok("özel adet yolu açık: 'ya da özel adet girin'", /ya da özel adet girin/.test(panel));
+  const general = purchaseQuantityOptions("appliances").map((o) => o.value).join(",");
+  const printing = purchaseQuantityOptions("printing").map((o) => o.value).join(",");
+  ok("kutucuklar 1..9 adet", general === "1 adet,2 adet,3 adet,4 adet,5 adet,6 adet,7 adet,8 adet,9 adet", general);
+  ok("matbaada baskı adetleri", printing.startsWith("100 adet,250 adet,500 adet"), printing);
+  ok("her kutucuk tek başına yayın kapısını açar", purchaseQuantityOptions().every((o) => isPurchaseQuantityComplete(o.value)));
+}
+
+/* ------------------------------------------------------------------ */
+console.log("R) Bütçe yazılırken binlik nokta (kurucu, 2026-11-30)");
+{
+  const cases: Array<[string, string]> = [
+    ["35000", "35.000"],
+    ["3500", "3.500"],
+    ["350", "350"],
+    ["1250000", "1.250.000"],
+    ["35.0000", "350.000"],
+    ["50 bin", "50 bin"],
+    ["", ""],
+  ];
+  for (const [input, want] of cases) {
+    ok(`bütçe '${input}' yazılırken '${want}' görünür`, groupBudgetTyping(input) === want, groupBudgetTyping(input));
+  }
+  const panel = strip(read("src/components/request/v2/FocusedQuestionsPanel.tsx")) ?? "";
+  ok(
+    "bütçe kutusu yazarken gruplar",
+    /id="budget-amount"[\s\S]{0,400}onChange=\{\(e\) => setAmount\(groupBudgetTyping\(e\.target\.value\)\)\}/.test(panel),
+  );
+}
+
+/* ------------------------------------------------------------------ */
+console.log("S) Boş açılan çip yok (kurucu, 2026-11-30)");
+{
+  /* "Kullanım alanı" çipi dokununca hiçbir şey açmıyordu: eski şema alanı
+     çip oluyor, soru köprüsü ona soru üretemiyordu. Çip yalnız sorusu
+     açılabilen alana konur; usageArea hiç çip olmaz. */
+  ok(
+    "şema alanı çipi yalnız sorusu açılabiliyorsa gösterilir",
+    /optionalDynamicFields\s*\.filter\([\s\S]{0,200}resolveAnswerEditQuestion\(field\.key\) !== null/.test(page ?? ""),
+  );
+  ok(
+    "'Kullanım alanı' (usageArea) çip olmaz",
+    /CARD_CHIP_EXCLUDED_KEYS = new Set\(\["usageArea"\]\)/.test(page ?? "") &&
+      /!CARD_CHIP_EXCLUDED_KEYS\.has\(field\.key\)/.test(page ?? ""),
+  );
+}
+
+/* ------------------------------------------------------------------ */
+console.log("T) Yalnız marka ürün değildir (kurucu, 2026-11-30)");
+{
+  /* "Dyson yazmışım ... dysonun neyini istediğimi yazmamışım ama yine de
+     talebi onaylıyorsun." Marka var, ürün ve model yoksa ürün sorusu yayın
+     kapısıdır ve ilk sorulur; seçenekler pazar verisinden gelir. */
+  const scheduleText = (text: string, answeredKeys: string[] = []) => {
+    const { state } = syncFromText(null, text);
+    return scheduleComposerQuestions({
+      categoryId: state.categoryId ?? "unknown",
+      needType:
+        state.fields.needType?.kind === "VALUE" ? String(state.fields.needType.value ?? "") : null,
+      rawText: text,
+      candidates: [],
+      values: {},
+      answeredKeys,
+      fieldStates: Object.fromEntries(
+        Object.entries(state.fields).map(([k, f]) => [
+          k,
+          { kind: f?.kind, value: f?.kind === "VALUE" ? String(f.value ?? "") : null, provenance: f?.provenance ?? null },
+        ]),
+      ),
+    });
+  };
+  const dyson = scheduleText("dyson");
+  ok("'dyson': ürün sorusu yayını kilitler", dyson.blockingFieldKeys.includes(PRODUCT_IDENTITY_KEY), dyson.blockingFieldKeys);
+  ok("'dyson': ilk soru ürün", dyson.visible[0]?.fieldKey === PRODUCT_IDENTITY_KEY, dyson.visible.map((q) => q.fieldKey));
+  const dysonChoices = (dyson.visible[0]?.quickChoices ?? []).map((c) => c.label);
+  ok("'dyson': seçenekler pazar verisinden (süpürge, saç kurutma)", dysonChoices.includes("Süpürge") && dysonChoices.includes("Saç kurutma makinesi"), dysonChoices);
+  /* "saç düzleştirici var hava temizleyici var robot süpürge var" (kurucu,
+     2026-11-30): yeniden hasattan sonra kurucunun saydığı hatlar seçenekte,
+     robot süpürge süpürge hattının alt türü olarak veride. */
+  const hasChoice = (re: RegExp) => dysonChoices.some((c) => re.test(c));
+  ok(
+    "'dyson': saç düzleştirici, hava temizleyici ve saç kurutma da seçenekte",
+    hasChoice(/^saç düzleştir/i) && hasChoice(/^hava temizle/i) && hasChoice(/^saç kurutma/i),
+    dysonChoices,
+  );
+  type LinesFile = { labels: string[]; brands: Record<string, { n: string; l: Array<[number, number, number, number[]?]> }> };
+  const LINES = brandProductLines as unknown as LinesFile;
+  const dysonVacuum = LINES.brands.dyson?.l.find((r) => LINES.labels[r[0]] === "Süpürge");
+  ok(
+    "veride Dyson süpürge hattının alt türlerinde robot süpürge var, iki sitede görülmüş",
+    !!dysonVacuum && dysonVacuum[1] === 3 && (dysonVacuum[3] ?? []).some((i) => LINES.labels[i] === "Robot Süpürge"),
+    dysonVacuum,
+  );
+  ok(
+    "seçenekler uydurulmaz: her Dyson seçeneği veri etiket tablosunda var",
+    dysonChoices.length > 0 && dysonChoices.every((c) => LINES.labels.some((l) => l.toLocaleLowerCase("tr-TR") === c.toLocaleLowerCase("tr-TR"))),
+    dysonChoices,
+  );
+  const foldKey = (v: string) => v.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/\p{M}/gu, "").replace(/ı/g, "i").replace(/[^\p{L}\p{N}]+/gu, "");
+  const catalogKeys = new Set<string>();
+  for (const list of [...Object.values(brandCatalog), ...Object.values(technologyBrands)]) {
+    if (!Array.isArray(list)) continue;
+    for (const e of list as Array<string | { canonical?: string; aliases?: string[] }>) {
+      const names = typeof e === "string" ? [e] : [e?.canonical, ...(e?.aliases ?? [])];
+      for (const name of names) if (typeof name === "string") catalogKeys.add(foldKey(name));
+    }
+  }
+  /* Veri dosyasındaki marka anahtarı ekrana çıkmaz, yalnız kullanıcının
+     yazdığı markayı bulmak için aranır; yine de katalog ya da mevcut
+     MediaMarkt pazar verisi dışından gelemez. */
+  for (const entry of Object.values((mediamarktProductBrands as { productTypes: Record<string, { brands: string[] }> }).productTypes)) {
+    for (const name of entry.brands) catalogKeys.add(foldKey(name));
+  }
+  const outside = Object.keys(LINES.brands).filter((k) => !catalogKeys.has(k));
+  ok("veri kuralı 3: veri dosyasındaki her marka katalogda ya da mevcut pazar verisinde", outside.length === 0, outside.slice(0, 10));
+  const arcelik = scheduleText("arçelik");
+  const arcelikChoices = (arcelik.visible.find((q) => q.fieldKey === PRODUCT_IDENTITY_KEY)?.quickChoices ?? []).map((c) => c.label);
+  ok(
+    "'arçelik': yeni hasatla ürün sorusu seçenekli (kahve makinesi, çamaşır makinesi)",
+    arcelik.blockingFieldKeys.includes(PRODUCT_IDENTITY_KEY) && arcelikChoices.includes("Kahve makinesi") && arcelikChoices.includes("Çamaşır makinesi"),
+    arcelikChoices,
+  );
+  const bellona = scheduleText("bellona");
+  ok(
+    "'bellona': pazar verisi yoksa ürün yine sorulur, seçenek uydurulmaz",
+    bellona.blockingFieldKeys.includes(PRODUCT_IDENTITY_KEY) &&
+      (bellona.visible.find((q) => q.fieldKey === PRODUCT_IDENTITY_KEY)?.quickChoices ?? []).length === 0,
+    bellona.blockingFieldKeys,
+  );
+  for (const text of ["dyson süpürge", "iphone 15", "mercedes c200", "heidelberg sm 74 nemlendirme pompası", "buzdolabı arıyorum"]) {
+    const sch = scheduleText(text);
+    ok(`'${text}': ürün belli, ürün sorusu yok`, !sch.blockingFieldKeys.includes(PRODUCT_IDENTITY_KEY), sch.blockingFieldKeys);
+  }
+  ok("ürün cevaplandıysa soru dönmez", !scheduleText("dyson", [PRODUCT_IDENTITY_KEY]).blockingFieldKeys.includes(PRODUCT_IDENTITY_KEY));
+  const plan = planAnswerApplication({ fieldKey: PRODUCT_IDENTITY_KEY, rawValue: "süpürge", currentText: "dyson" });
+  ok(
+    "ürün cevabı cümleyi tamamlar ('dyson' → 'dyson süpürge')",
+    plan.effects.length === 1 && plan.effects[0]?.kind === "appendText" && (plan.effects[0] as { value: string }).value === "dyson süpürge",
+    plan.effects,
+  );
+  ok("pazar verisinde olmayan markaya seçenek uydurulmaz", marketProductTypesForBrand("Nike").length === 0);
+  ok(
+    "ürün sorusu açıkken kategori adımı sırayı ürüne bırakır",
+    /const categoryConfirmation = useMemo\(\(\) => \{\s*if \(productIdentityPending\) return null;/.test(page ?? "") &&
+      /const categoryChoice = useMemo\(\(\) => \{\s*if \(productIdentityPending\) return null;/.test(page ?? ""),
   );
 }
 

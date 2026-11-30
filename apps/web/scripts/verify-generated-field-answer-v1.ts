@@ -63,6 +63,7 @@ import { CATEGORY_COVERAGE_V1 } from "./fixtures/category-coverage-v1";
 import {
   CANONICAL_FIELD_DEFAULT_UNKNOWN,
   CANONICAL_FIELD_UNIVERSE,
+  CANONICAL_PROJECTION_ROWS,
 } from "./lib/canonical-field-baseline";
 
 const problems: string[] = [];
@@ -457,8 +458,8 @@ function measureCorpus(): {
     unknown === CANONICAL_FIELD_DEFAULT_UNKNOWN,
     `varsayılan UNKNOWN değişti → ${unknown}`,
   );
-  ok("G4", attributes === 295, `attributes tabanı kaydı → ${attributes}`);
-  ok("G5", constraints === 295, `constraints tabanı kaydı → ${constraints}`);
+  ok("G4", attributes === CANONICAL_PROJECTION_ROWS, `attributes tabanı kaydı → ${attributes}`);
+  ok("G5", constraints === CANONICAL_PROJECTION_ROWS, `constraints tabanı kaydı → ${constraints}`);
   ok("G6", responses === 0, `varsayılan cevap yüzeyi → ${responses}`);
 
   return { scenarios, fields, unknown, attributes, constraints, responses };

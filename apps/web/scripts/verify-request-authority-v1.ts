@@ -82,6 +82,45 @@ check("persist slug maps unknown to unresolved soft category", () => {
   assert.equal(resolved.name, "Belirsiz kategori (sistem)");
 });
 
+/* 2026-11-30: sunucu artık bütçe, konum ve (ürün kategorilerinde) miktar
+   olmadan yayını reddediyor (kurucu kararı: bütçe + il/ilçe + miktar).
+   Test gövdesi bu kapıyı geçecek değerleri taşır; ölçülen kural değişmedi. */
+const PUBLISHABLE = { budget: "25000", city: "İstanbul", quantity: "1 adet" } as const;
+
+/* 2026-11-30 (kurucu): sunucu ürün arayandan miktarı ister, ama hizmet,
+   yazılım ve kiralamada istemez; istemci o soruyu hiç sormaz, sunucu da
+   miktarsız yayını reddetmemelidir. */
+const NO_QUANTITY = { budget: "25000", city: "İstanbul" } as const;
+check("server: product request without quantity is rejected", () => {
+  assert.throws(() =>
+    parseCreateRequestInput({
+      title: "Buzdolabı talebi",
+      description: "No frost buzdolabı arıyorum, beyaz olsun.",
+      rawInput: "no frost buzdolabı arıyorum",
+      category: { slug: "appliances", name: "Beyaz Eşya" },
+      fields: [],
+      ...NO_QUANTITY,
+    }),
+  /miktar/i);
+});
+for (const [slug, rawInput] of [
+  ["appliances", "klima bakımı ve gaz dolumu"],
+  ["technology", "kurumsal web sitesi yaptırmak istiyorum"],
+  ["machinery", "ekskavatör kiralık operatörlü"],
+] as const) {
+  check(`server: non-purchase request publishes without quantity (${rawInput})`, () => {
+    const parsed = parseCreateRequestInput({
+      title: rawInput,
+      description: `${rawInput}, teklif bekliyorum.`,
+      rawInput,
+      category: { slug, name: slug },
+      fields: [],
+      ...NO_QUANTITY,
+    });
+    assert.equal(parsed.rawInput, rawInput);
+  });
+}
+
 check("parseCreateRequestInput keeps rawInput distinct from professionalDescription", () => {
   const parsed = parseCreateRequestInput({
     title: "iPhone 15 Pro talebi",
@@ -93,6 +132,7 @@ check("parseCreateRequestInput keeps rawInput distinct from professionalDescript
     category: { slug: "technology", name: "Teknoloji" },
     publishVersion: "ai",
     fields: [],
+    ...PUBLISHABLE,
   });
   assert.equal(parsed.rawInput, "iphone 15 pro istiyorum acil");
   assert.notEqual(parsed.rawInput, parsed.professionalDescription);
@@ -106,6 +146,7 @@ check("legacy payload without rawInput leaves rawInput undefined (update-safe)",
     category: { slug: "services", name: "Hizmetler" },
     publishVersion: "manual",
     fields: [],
+    ...PUBLISHABLE,
   });
   assert.equal(parsed.rawInput, undefined);
   assert.match(parsed.description, /eski istemci/);
@@ -122,6 +163,7 @@ check("empty rawInput does not fall back to AI description on parse", () => {
     category: { slug: "technology", name: "Teknoloji" },
     publishVersion: "ai",
     fields: [],
+    ...PUBLISHABLE,
   });
   assert.equal(parsed.rawInput, undefined);
 });
@@ -134,6 +176,7 @@ check("catalog-out-of-tree product can publish under unresolved soft category", 
     category: { slug: "", name: "Talep" },
     publishVersion: "ai",
     fields: [],
+    ...PUBLISHABLE,
   });
   assert.equal(parsed.category.slug, UNRESOLVED_CATEGORY_SLUG);
   assert.equal(parsed.rawInput, "özel lazer kesim flanş parçası lazım");

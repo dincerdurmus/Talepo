@@ -187,6 +187,10 @@ satir.push("\n--- SUNUCU YAYIN KAPISI (parseCreateRequestInput) ---");
     rawInput: metin,
     category: { slug: "health", name: "Saglik" },
     city: "Istanbul",
+    /* 2026-11-30: sunucu yayin kapisi butce + konum + miktar ister (kurucu
+       karari); kapsam kapisi bunun ardinda olculur. */
+    budget: "25000",
+    quantity: "1 adet",
     publishVersion: "ai",
     fields: [],
   });

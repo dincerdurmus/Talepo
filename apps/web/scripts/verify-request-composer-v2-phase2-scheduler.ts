@@ -134,13 +134,17 @@ check("scheduler: essentials phase shows only budget/city while they are open", 
   );
   assert.ok(schedule.visible.some((q) => q.fieldKey === "budget"));
   assert.ok(schedule.visible.some((q) => q.fieldKey === "city"));
-  assert.equal(schedule.phaseHeading, "Teklif için iki bilgi yeterli");
+  /* 2026-11-30: ürün köklerinde zorunlu bilgi artık üç (miktar da yayın
+     kapısı); "iki bilgi yeterli" başlığı doğru olmaktan çıktı. */
+  assert.equal(schedule.phaseHeading, "Talebin gerekli bilgilerini tamamla");
 });
 
 check("scheduler: detail phase opens after budget and city are answered", () => {
+  /* 2026-11-30 kurucu: miktar da yayın kapısı; zorunlular üçü birden. */
   const schedule = scheduleFor("Arçelik 55 inç televizyon arıyorum", {
     budget: "25000",
     city: "İstanbul / Kadıköy",
+    quantity: "1 adet",
   });
   assert.equal(schedule.phase, "detail");
   assert.ok(!schedule.visible.some((q) => q.importance === "publish_required"));
@@ -150,7 +154,7 @@ check("scheduler: detail phase opens after budget and city are answered", () => 
 check("scheduler: city written in the text (budget answered) skips the essentials phase", () => {
   const schedule = scheduleFor(
     "Arçelik 55 inç televizyon arıyorum, İstanbul Kadıköy, bütçem 25 bin",
-    { budget: "25000" },
+    { budget: "25000", quantity: "1 adet" },
   );
   assert.ok(!schedule.visible.some((q) => q.fieldKey === "budget"));
   assert.ok(!schedule.visible.some((q) => q.fieldKey === "city"));
@@ -226,9 +230,13 @@ check("automotive: 'İzmir Bornova' written without a comma is the location", ()
     null,
     "2019 Renault Clio arıyorum, İzmir Bornova, bütçem 700 bin",
   );
+  /* 2026-11-30 KALICI KARAR (kurucu): anlama katmanı il ve ilçeyi AYRI
+     taşır (f809809). Eskiden `location.city` birleşik "İzmir / Bornova"
+     değerini taşıyordu; ölçüt aynı: ikisi de doğru okunur. */
   const city = state.understanding.location?.city?.value;
+  const district = state.understanding.location?.district?.value;
   assert.equal(
-    String(city ?? ""),
+    `${String(city ?? "")} / ${String(district ?? "")}`,
     "İzmir / Bornova",
     `understanding city=${JSON.stringify(state.understanding.location)}`,
   );
@@ -305,8 +313,12 @@ function drainSchedule(text: string): { keys: string[]; prompts: string[] } {
     if (!next) break;
     keys.push(next.fieldKey);
     prompts.push(next.prompt);
-    values[next.fieldKey] = "x";
-    fieldStates[next.fieldKey] = { kind: "VALUE", value: "x", provenance: "EXPLICIT_BROWSE" };
+    /* 2026-11-30: miktar yayın kapısıdır ve geçerli bir miktar ister; "x"
+       miktar değildir, kapı onu kabul etmez ve soru her turda yeniden gelir.
+       Harness gerçek kullanıcı gibi miktar yazar. */
+    const answer = next.fieldKey === "quantity" ? "1 adet" : "x";
+    values[next.fieldKey] = answer;
+    fieldStates[next.fieldKey] = { kind: "VALUE", value: answer, provenance: "EXPLICIT_BROWSE" };
     answered.push(next.fieldKey);
   }
   return { keys, prompts };
@@ -339,7 +351,10 @@ check("category common fields without a profile still ask with a real sentence",
   const { keys, prompts } = drainSchedule("Elektrikli forklift arıyorum");
   const at = keys.indexOf("quantity");
   assert.ok(at >= 0, `makine adet sorusu düştü: ${keys.join(",")}`);
-  assert.equal(prompts[at], "Kaç adet gerekli?");
+  /* 2026-11-30 KALICI KARAR: makine ürün köküdür; miktar artık kategorinin
+     ortak alanından değil, yayın kapısı olan satın alma miktarı profilinden
+     sorulur. Kontrolün amacı aynı kalır: soru gerçek bir cümledir. */
+  assert.equal(prompts[at], "Kaç adet ya da ne kadar satın alacaksınız?");
 });
 
 check("automotive vehicle: drive type and warranty stay as optional selects", () => {

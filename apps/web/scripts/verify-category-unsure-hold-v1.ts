@@ -66,6 +66,10 @@ function payload(
     city: "İstanbul",
     district: "Kadıköy",
     budgetMax: 10000,
+    /* 2026-11-30: sunucu yayını bütçe, konum ve ürün kategorilerinde miktar
+       olmadan reddediyor (kurucu kararı); ölçülen kategori kuralı değişmedi. */
+    budget: "10000",
+    quantity: "1 adet",
     fields: [],
     ...(categoryResolution === undefined
       ? {}

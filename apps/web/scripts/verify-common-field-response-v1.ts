@@ -59,6 +59,7 @@ import { CATEGORY_COVERAGE_V1 } from "./fixtures/category-coverage-v1";
 import {
   CANONICAL_FIELD_DEFAULT_UNKNOWN,
   CANONICAL_FIELD_UNIVERSE,
+  CANONICAL_PROJECTION_ROWS,
 } from "./lib/canonical-field-baseline";
 
 const problems: string[] = [];
@@ -294,7 +295,13 @@ function expectedFor(
   key: string,
   mode: (typeof MODES)[number],
 ): { constraintMode: string | null; attributeAllowed: boolean } {
-  const explicitInSceneText = key === "budget" && mode.id === "untouched";
+  /* 2026-11-30: sahne metni "İstanbul'da" diye ili de açıkça yazıyor.
+     Konum katmanı (2026-11-30 değişikliği) metinde yazılan ili artık kanonik
+     `fields.city` olarak kuruyor; bütçe istisnasının aynısı bu yüzden şehre
+     de uygulanır: açık kullanıcı beyanı VALUE constraint ve attribute olur.
+     Diğer üç ortak alan ve bütün çıkarım modları aynen durur. */
+  const explicitInSceneText =
+    (key === "budget" || key === "city") && mode.id === "untouched";
   return {
     constraintMode: explicitInSceneText ? "VALUE" : mode.expectServerConstraintMode,
     attributeAllowed: explicitInSceneText || mode.id === "VALUE",
@@ -635,8 +642,8 @@ function measureCorpus(): {
   );
   ok("E4", extraRows === 0, `varsayılan durumda fields[] kaydı → ${extraRows}`);
   ok("E5", responses === 0, `varsayılan durumda cevap yüzeyi → ${responses}`);
-  ok("E6", attributes === 295, `attributes tabanı kaydı → ${attributes}`);
-  ok("E7", constraints === 295, `constraints tabanı kaydı → ${constraints}`);
+  ok("E6", attributes === CANONICAL_PROJECTION_ROWS, `attributes tabanı kaydı → ${attributes}`);
+  ok("E7", constraints === CANONICAL_PROJECTION_ROWS, `constraints tabanı kaydı → ${constraints}`);
 
   return {
     scenarios,
