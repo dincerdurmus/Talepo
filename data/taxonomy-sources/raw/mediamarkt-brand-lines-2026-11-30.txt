@@ -1,0 +1,816 @@
+L0|12000 BTU Klima
+L1|18000 BTU Klima
+L2|24000 BTU Klima
+L3|32 inc TV
+L4|360 Derece Kamera
+L5|43 inc TV
+L6|4K TV
+L7|50 inc TV
+L8|55 inc TV
+L9|65 inc TV
+L10|9000 BTU Klima
+L11|Ağız Duşu
+L12|Airfryer
+L13|Akıllı Bileklik
+L14|Akıllı Çocuk Saati
+L15|Akıllı Kamera
+L16|Akıllı Kedi Tuvaleti
+L17|Akıllı Kilit
+L18|Akıllı LED
+L19|Akıllı Priz
+L20|Akıllı Saat
+L21|Aksiyon Kamerası
+L22|Akülü & Şarjlı Vidalama
+L23|Alarm & Güvenlik Sistemi
+L24|Alarm & Saatli Radyo
+L25|All In One
+L26|Alttan Donduruculu Buzdolabı
+L27|Amfi
+L28|Anakart
+L29|Android Tablet
+L30|Android Telefon
+L31|Android TV
+L32|Ankastre
+L33|Ankastre Bulaşık Makinesi
+L34|Ankastre Buzdolabı
+L35|Ankastre Fırın
+L36|Ankastre Ocak
+L37|Ankastre Set
+L38|Anne & Bebek Ürünü
+L39|Araç İçi Kamera
+L40|Araç İçi Telefon Tutacakı
+L41|Askı Aparatı
+L42|Aspiratör
+L43|Aynasız Fotoğraf Makinesi
+L44|Bahçe Makinesi
+L45|Banyo
+L46|Bardak
+L47|Basınçlı Yıkama Makinesi
+L48|Baskı Araçı
+L49|Baskül & Terazi
+L50|Bebek Kamerası
+L51|Bebek Telsizleri & Güvenlik Ürünü
+L52|Bilgisayar
+L53|Bilgisayar Hoparlörü
+L54|Bilgisayar Kasası
+L55|Blender
+L56|Bluetooth Hoparlör
+L57|Bluetooth Kulaklık
+L58|Budama Makinesi
+L59|Buhar Kazanlı Ütü
+L60|Buharlı Dikey Ütü
+L61|Buharlı Temizleyici
+L62|Buharlı Ütü
+L63|Bulaşık Makinesi
+L64|Buzdolabı
+L65|Çamaşır Makinesi
+L66|Cam Silme Robotu
+L67|Çatal & Kaşık & Bıçak Takımı
+L68|Çay Makinesi
+L69|Çekirdek Kahve
+L70|Çekmeceli Derin Dondurucu
+L71|Cep Telefonu
+L72|Çift Kapılı Gardrop Tipi Buzdolabı
+L73|Çim Biçme Makinesi
+L74|Çocuk Kulaklık
+L75|Dahili Disk
+L76|Davlumbaz
+L77|Derin Dondurucu
+L78|Dijital Kompakt Fotoğraf Makinesi
+L79|Dikey Süpürge
+L80|Direksiyon Seti
+L81|Doğrayıcılar & Rondo
+L82|Dönüştürücü
+L83|Dönüştürücüler & Priz
+L84|Drone
+L85|Düdüklü Tencere
+L86|Dürbün
+L87|Dürbün & Teleskop & Mikroskop
+L88|E-Kitap Okuyucu
+L89|Ekmek Kızartma Makinesi
+L90|Ekran Kartı
+L91|El Aleti
+L92|Elektrikli Deniz Scooter
+L93|Elektrikli Izgara & Mangal
+L94|Elektrikli Ocak
+L95|Elektrikli Scooter
+L96|Elektrikli Testere
+L97|Epilasyon
+L98|Epilatör
+L99|E-pin & Dijital Kod
+L100|Erkek Bakım Seti
+L101|Espresso Kahve
+L102|Espresso Kahve Makinesi
+L103|Ev Sinema Sistemi
+L104|Ev Telefonu
+L105|Fan
+L106|Fanlı Isıtıcı
+L107|Figür Oyuncak
+L108|Fırın
+L109|Flaş
+L110|Fotoğraf Çerçevesi
+L111|Fotoğraf Kağıtları & Filmi
+L112|Fotoğraf Makinesi
+L113|Fotoğraf Makinesi Lensi
+L114|Fotoğraf Yazıcıları & Kağıt
+L115|Fotoğraf Yazıcısı
+L116|Gimbal
+L117|Gitar
+L118|Gitar Pedalı
+L119|Güç Kaynağı (Power Supply)
+L120|Güneş Paneli
+L121|Güvenlik Kamerası
+L122|Hafıza Kartı
+L123|Halı Yıkama Makinesi
+L124|Harici Disk
+L125|Hava Nemlendirme Cihazı
+L126|Hava Temizleme Cihazı
+L127|Hoparlör
+L128|Hoverboard
+L129|IPL Lazer Epilasyon Cihazı
+L130|Isıtıcı
+L131|Islak Kuru Süpürge
+L132|İşlemci
+L133|Kabin Boy Valiz
+L134|Kabinet
+L135|Kahve
+L136|Kahve Makinesi
+L137|Kahve Öğütücüsü
+L138|Kapsül Kahve
+L139|Kapsüllü Kahve Makinesi
+L140|Kart Okuyucu
+L141|Katlanabilir Telefon
+L142|Kedi & Köpek Mama Kabı
+L143|Kesintisiz Güç Kaynağı (UPS)
+L144|Kesme Tahtası
+L145|Kırıcı & Delici
+L146|Kıyma Makinesi
+L147|Klavye
+L148|Klavye & Mouse Set
+L149|Klima
+L150|Koltuk Yıkama Makinesi
+L151|Kombi
+L152|Kulak & Burun Kılı Temizleme Makinesi
+L153|Kulak İçi Kulaklık
+L154|Kulaklık
+L155|Kulak Üstü Kulaklık
+L156|Kule Tipi Vantilatör
+L157|Kurutma Makinesi
+L158|Laptop
+L159|Masaj Aleti
+L160|Masaüstü Oyun Bilgisayarı
+L161|Masaüstü Vantilatör
+L162|Maske
+L163|Matkap
+L164|Medikal Cihaz
+L165|Mekanik Klavye
+L166|MicroSD & SD Kart
+L167|Mikrodalga
+L168|Mikrofon
+L169|Mikrofonlu Kulaklık
+L170|Mikser
+L171|Mini Buzdolabı
+L172|Mini Masaüstü Bilgisayar
+L173|Mini & Midi Fırın
+L174|Modem
+L175|Monitör
+L176|Mouse
+L177|Mousepad
+L178|Mutfak Bıçağı
+L179|Mutfak Robotu
+L180|Mutfak Şefi
+L181|Mutfak Tartısı
+L182|Narenciye Sıkacakı
+L183|No Frost Buzdolabı
+L184|Ocak
+L185|Ocaklı Fırın
+L186|OEM Hazır Sistem
+L187|OLED TV
+L188|Orta Boy Valiz
+L189|Oyun
+L190|Oyun Bilgisayarı
+L191|Oyuncak
+L192|Oyuncu Klavye
+L193|Oyuncu Koltuku
+L194|Oyuncu Kulaklıkı
+L195|Oyuncu Laptop
+L196|Oyuncu Monitörü
+L197|Oyuncu Mouse
+L198|Oyuncu Mousepad
+L199|Oyun Konsolu
+L200|Pc Joystick & Gamepad
+L201|PC Oyunu
+L202|Pişirme Gereçi
+L203|Polisaj Makinesi
+L204|Portatif Soğutucu
+L205|Profesyonel DSLR Fotoğraf Makinesi
+L206|Projeksiyon
+L207|Projeksiyon Askı Aparatı
+L208|Projeksiyon Cihazı
+L209|Projeksiyon Perdesi
+L210|QLED TV
+L211|Radyatör
+L212|Ram
+L213|Robot Süpürge
+L214|Router
+L215|Saç Düzleştirme
+L216|Saç Kesme Makinesi
+L217|Saç Kurutma
+L218|Saç Şekillendirme
+L219|Sahan
+L220|Sanal Gerçeklik Gözlükü
+L221|Sandık Tipi Derin Dondurucu
+L222|Şarjlı Diş Fırçası
+L223|Şarjlı El Süpürgesi
+L224|Selfie Çubuğu
+L225|Servis Tabağı
+L226|Set Üstü Ocak
+L227|Seyahat Ütüsü
+L228|Şipşak Fotoğraf Makinesi
+L229|Sıvı Soğutucu
+L230|Smart TV
+L231|Smoothie Blender
+L232|Şofben & Termosifon
+L233|Solid State Disk Drive (SSD)
+L234|Somun Sıkma Makinesi
+L235|Soundbar
+L236|Su Arıtma
+L237|Subwoofer
+L238|Su Isıtıcılar & Kettle
+L239|Su Motoru & Pompa
+L240|Sunum Kumandası
+L241|Süpürge
+L242|Su Sebili
+L243|Süt Köpürtücü
+L244|Tablet
+L245|Tarayıcı
+L246|Taşınabilir Güç Kaynağı
+L247|Taşınabilir SSD
+L248|Taşlama Makinesi
+L249|Tava
+L250|Televizyon
+L251|Temizleme Ürünü
+L252|Tencere
+L253|Termos
+L254|Tıraş Makinesi
+L255|Tost Makinesi
+L256|Toz Torbalı Süpürge
+L257|Toz Torbasız Süpürge
+L258|Tripod
+L259|Türk Kahve Makineleri & Cezve
+L260|Türk Kahvesi
+L261|Tuşlu Telefon
+L262|TV Stick
+L263|TWS Kulaklık
+L264|USB Bellek
+L265|USB Hub Çoklayıcı
+L266|Üstten Donduruculu Buzdolabı
+L267|Ütü
+L268|Ütü Masası
+L269|Uydu Alıcısı
+L270|Uzaktan Kumandalı Araçlar & Diğer Oyuncak
+L271|Valiz
+L272|Vantilatör
+L273|Video Kamera
+L274|Vlog Kamerası
+L275|Waffle Makinesi
+L276|Web Kamera
+L277|Wi-Fi Güçlendirici
+L278|Wi-Fi Mesh Sistemi
+L279|Yayıncı Mikrofonu
+L280|Yazıcı
+L281|Yazıcı & Tarayıcı
+L282|Yazılım
+L283|Yemek Takımı
+L284|Youtuber Halka Işık
+L285|Yüz & Tırnak Bakımı
+L286|Zımpara Makinesi
+B|a4tech|A4TECH|148:30,176:17,147:14,276:4,197:1
+B|acer|ACER|25:55,175:4,190:3,176:2,147:1,197:1,233:1
+S|acer|175|196:4
+S|acer|190|195:3
+B|acton|ACTON|112:23,273:12,114:3,116:1
+S|acton|112|43:10,228:10,78:3
+S|acton|273|21:7,39:5
+S|acton|114|111:2,115:1
+B|altus|ALTUS|64:32,32:17,63:9,65:9,108:6,157:5,77:4,149:4,250:4,68:3,238:3,242:3,12:2,55:2,136:2
+S|altus|64|183:18,26:8,266:4,171:2
+S|altus|32|35:7,36:4,76:4,42:2
+S|altus|108|167:4,185:2
+S|altus|77|70:2,221:2
+S|altus|149|0:1,1:1,2:1,10:1
+S|altus|250|6:2,7:1,8:1
+S|altus|136|259:2
+B|amazfit|AMAZFIT|20:3
+B|amazon|AMAZON|88:9
+B|anker|ANKER|154:111,127:17,246:4,120:2,168:1,206:1
+S|anker|154|57:41,263:30,153:24,155:15,169:1
+S|anker|127|56:17
+S|anker|206|208:1
+B|apple|APPLE|71:660,244:100,20:94,154:32,52:22,25:11,147:10,127:7,176:4,175:3,172:2,40:1,83:1
+S|apple|154|57:12,169:10,153:8,263:2
+S|apple|127|56:6,53:1
+S|apple|83|82:1
+B|arcelik|ARCELIK|32:42,250:33,241:29,136:26,65:25,157:18,63:16,64:15,68:14,267:14,108:10,255:9,242:8,77:6,179:5
+S|arcelik|32|76:19,35:12,36:4,42:4,33:2,34:1
+S|arcelik|250|6:11,210:5,8:4,9:4,7:3,230:3,3:2,5:1
+S|arcelik|241|131:8,79:7,213:4,257:4,256:3,123:2,66:1
+S|arcelik|136|259:19,102:6,139:1
+S|arcelik|64|26:4,72:4,171:3,183:2,266:2
+S|arcelik|267|62:9,59:3,60:1,227:1
+S|arcelik|108|167:9,185:1
+S|arcelik|77|70:4,221:2
+B|arnica|ARNICA|241:27,55:11,255:4,179:3,68:2,12:1,49:1,81:1,146:1,170:1,180:1,181:1,182:1,184:1,215:1
+S|arnica|241|79:8,257:8,131:4,123:3,256:3,223:1
+S|arnica|184|94:1
+B|arzum|ARZUM|136:25,55:24,170:20,215:15,241:11,267:9,217:8,255:8,218:7,68:5,180:3,272:2,12:1,49:1,97:1
+S|arzum|136|259:12,102:3
+S|arzum|241|257:5,79:2,131:2,61:1,223:1
+S|arzum|267|62:9
+S|arzum|97|129:1
+B|asus|ASUS|190:373,25:146,28:94,90:53,175:41,105:20,119:18,54:15,197:12,154:11,229:11,172:6,192:6,147:5,278:5
+S|asus|190|195:371,160:2
+S|asus|175|196:41
+S|asus|154|169:8,155:2,153:1
+S|asus|147|165:5
+B|axen|AXEN|250:27
+S|axen|250|210:8,3:5,230:5,5:3,6:2,7:2,8:1,9:1
+B|babyliss|BABYLISS|218:14,215:12,217:4,254:4
+S|babyliss|254|100:3,216:1
+B|baseus|BASEUS|154:232,40:27,83:15,17:2,52:2,127:1,206:1
+S|baseus|154|57:63,263:40,153:30,155:28,169:7
+S|baseus|83|265:14,82:1
+S|baseus|127|53:1
+S|baseus|206|240:1
+B|baymak|BAYMAK|232:19,151:17,149:5
+S|baymak|149|0:2,1:2,10:1
+B|beats|BEATS|154:61,127:2
+S|beats|154|57:18,155:10,153:3,169:3,263:3
+S|beats|127|56:2
+B|beko|BEKO|136:8,149:5,241:5,63:2,65:1,272:1
+S|beko|136|102:4,259:4
+S|beko|241|256:2,79:1,131:1,257:1
+B|belkin|BELKIN|154:15,83:5,127:2,40:1,52:1
+S|belkin|154|57:5,263:5,153:2,169:2,155:1
+S|belkin|83|265:5
+S|belkin|127|53:2
+B|bialetti|BIALETTI|135:5,253:4
+S|bialetti|135|69:3,138:2
+B|blackdecker|BLACK+DECKER|241:29,44:5,163:4,286:1
+S|blackdecker|241|79:9,223:9,131:7,61:4
+S|blackdecker|44|47:4,58:1
+B|bood|BOOD|273:8,112:7,95:5,200:4,84:2,92:2,127:2,128:2,114:1,116:1
+S|bood|273|21:8
+S|bood|112|228:7
+S|bood|127|56:2
+S|bood|114|111:1
+B|bosch|BOSCH|64:82,96:60,91:53,32:51,163:45,241:42,248:37,145:28,22:25,44:25,55:17,286:15,63:10,180:10,184:10
+S|bosch|64|183:27,26:16,266:10,72:1
+S|bosch|32|76:18,35:11,36:10,33:1,37:1,42:1
+S|bosch|241|79:14,131:8,257:8,213:5,256:4,223:2,66:1
+S|bosch|44|73:13,47:12
+B|bose|BOSE|154:58,127:11,235:4,103:1,237:1
+S|bose|154|57:21,153:14,169:10,155:9,263:4
+S|bose|127|56:11
+B|braun|BRAUN|97:50,254:27,164:19,217:12,218:7,255:6,267:4,238:3,89:2,215:2,38:1,55:1,137:1,182:1
+S|braun|97|98:31,129:19
+S|braun|254|100:24,216:2,152:1
+S|braun|267|62:4
+S|braun|55|231:1
+B|brita|BRITA|236:9
+B|canon|CANON|112:61,281:51,114:9,109:2
+S|canon|112|43:35,78:13,113:13
+S|canon|281|280:50,245:1
+S|canon|114|111:9
+B|caselogic|CASE LOGIC|179:1,180:1,238:1
+B|casper|CASPER|190:392,25:90,244:8,71:5,175:5
+S|casper|190|195:332,160:60
+S|casper|244|29:8
+S|casper|71|30:5
+S|casper|175|196:5
+B|cellularline|CELLULARLINE|154:246,40:21,127:10,20:2,83:2,224:2,52:1
+S|cellularline|154|153:64,263:41,57:28,155:22
+S|cellularline|127|56:7,53:3
+S|cellularline|83|265:2
+B|corby|CORBY|84:23,95:6,191:4,128:2
+S|corby|191|270:4
+B|corsair|CORSAIR|212:5,176:3,197:3,229:3,54:1,192:1,233:1
+B|cudy|CUDY|278:3,83:1
+B|daikin|DAIKIN|149:8,151:5,126:3,232:3
+S|daikin|149|0:5,10:2,2:1
+B|dell|DELL|172:152,25:36,176:18,83:8,212:8,190:7,175:6,148:5,154:3,147:2,75:1
+S|dell|83|265:8
+S|dell|190|195:7
+S|dell|175|196:6
+S|dell|154|169:2,153:1
+B|delonghi|DELONGHI|136:51,130:7,89:4,211:4,238:4,46:2,135:2,137:1
+S|delonghi|136|102:49,139:1
+S|delonghi|135|69:2
+B|dewalt|DEWALT|145:9,22:7,248:5,96:4,163:4,91:3,246:3,234:2,286:1
+B|dji|DJI|84:38,273:23,116:14,279:5,168:4,241:3,246:3
+S|dji|273|21:23
+S|dji|241|213:3
+B|dreame|DREAME|241:45,218:10,217:7,126:3,215:2,162:1
+S|dreame|241|213:24,131:11,79:7,66:1,123:1
+B|dunlop|DUNLOP|117:3
+S|dunlop|117|118:3
+B|dyson|DYSON|241:61,218:14,126:12,217:6,215:4,125:2,251:1,272:1
+S|dyson|241|79:13,131:11,257:7,213:2
+B|einhell|EINHELL|22:10,163:9,96:7,44:6,286:5,234:3,248:3,241:2,91:1,145:1
+S|einhell|44|58:3,239:2,73:1
+S|einhell|241|131:2
+B|electrolux|ELECTROLUX|241:20,32:19,64:14,63:13,65:12,126:8,136:5,157:4,238:3,184:2,204:2,12:1,55:1,125:1,137:1
+S|electrolux|241|79:10,257:5,131:3,213:1,256:1
+S|electrolux|32|35:7,36:5,76:4,33:2,34:1
+S|electrolux|64|26:6,183:6,72:2
+S|electrolux|136|102:4
+S|electrolux|55|231:1
+B|epson|EPSON|281:43,206:2,114:1
+S|epson|281|280:43
+S|epson|206|208:2
+S|epson|114|115:1
+B|everest|EVEREST|148:12,206:7,41:4,147:3,214:3,272:2,119:1,192:1,197:1
+S|everest|206|208:7
+S|everest|147|165:3
+S|everest|272|161:2
+B|fakir|FAKIR|241:35,136:9,215:9,68:7,218:7,180:6,267:6,179:5,254:5,49:4,217:4,255:3,272:3,55:2,89:2
+S|fakir|241|257:8,131:7,61:6,79:6,213:6,123:1,256:1
+S|fakir|136|259:8,102:1
+S|fakir|267|62:6
+S|fakir|254|100:5
+S|fakir|272|156:3
+S|fakir|55|231:2
+B|ferre|FERRE|184:4,32:1
+S|ferre|32|42:1
+B|fisherprice|FISHER-PRICE|38:1,191:1
+S|fisherprice|191|107:1
+B|fiskars|FISKARS|96:2
+B|fissler|FISSLER|252:12,178:1,249:1
+S|fissler|252|85:12
+B|fujifilm|FUJIFILM|112:212,114:170,48:48,110:40,281:9
+S|fujifilm|112|228:212
+S|fujifilm|114|111:159,115:11
+B|garmin|GARMIN|20:37,164:2
+B|generalmobile|GENERAL MOBILE|71:8
+S|generalmobile|71|30:8
+B|goldmaster|GOLDMASTER|254:10,269:6,215:2,241:2,267:2,49:1,55:1,127:1,181:1,217:1,255:1,272:1,275:1
+S|goldmaster|254|100:8,216:2
+S|goldmaster|241|79:1,131:1
+S|goldmaster|267|62:2
+S|goldmaster|55|231:1
+S|goldmaster|127|56:1
+S|goldmaster|272|156:1
+B|google|GOOGLE|20:5,13:2
+B|gopro|GOPRO|273:5
+S|gopro|273|21:5
+B|gree|GREE|149:5,130:1,272:1
+S|gree|130|106:1
+S|gree|272|161:1
+B|grundig|GRUNDIG|250:82,64:21,136:15,215:13,241:12,32:10,63:8,217:8,267:7,65:5,204:4,218:4,12:3,68:3,77:3
+S|grundig|250|230:24,6:22,210:12,8:8,9:7,187:4,31:2,3:1,5:1,7:1
+S|grundig|64|183:9,26:8,266:3,171:1
+S|grundig|136|259:10,102:5
+S|grundig|241|79:4,131:3,257:3,123:1,213:1
+S|grundig|32|76:4,35:3,36:3
+S|grundig|267|62:5,59:1,60:1
+S|grundig|77|70:3
+B|haier|HAIER|64:16,32:13,63:9,65:9,157:9,241:6,250:6,55:3,108:3,89:2,184:2,136:1,238:1
+S|haier|64|183:5,26:4,171:3,72:2,266:2
+S|haier|32|35:5,76:4,36:3,33:1
+S|haier|241|131:4,79:2
+S|haier|250|6:2,8:2,210:1,230:1
+S|haier|108|167:3
+S|haier|136|259:1
+B|hama|HAMA|258:17,83:14,52:4,140:1,176:1,264:1
+S|hama|83|265:11,82:3
+B|harmankardon|HARMAN KARDON|127:14,235:3
+S|harmankardon|127|56:14
+B|havit|HAVIT|192:14,206:14,154:13,194:10,147:8,197:8,279:4,20:3,198:3,52:2,126:2,168:2,176:2,241:2,80:1
+S|havit|206|208:7,209:4,207:3
+S|havit|154|155:5,169:5,57:3
+S|havit|147|165:8
+S|havit|241|66:1,213:1
+B|hisense|HISENSE|250:19
+S|hisense|250|6:6,230:6,210:3,8:2,9:2
+B|honor|HONOR|71:17,154:11,244:11,20:3,52:2
+S|honor|71|30:17
+S|honor|154|263:6,57:2,153:2,169:1
+S|honor|244|29:11
+S|honor|20|14:3
+B|hoover|HOOVER|64:22,65:21,32:16,241:14,157:11,63:8,108:3,184:1
+S|hoover|64|183:10,26:7,266:4,72:1
+S|hoover|32|76:7,36:4,35:3,33:1,42:1
+S|hoover|241|131:7,79:5,123:2
+S|hoover|184|94:1
+B|hp|HP|158:5642,25:321,190:56,281:35,172:26,175:19,278:9,154:8,83:4,148:3,212:3,233:3,276:3,52:2,119:2
+S|hp|190|195:56
+S|hp|281|280:34,245:1
+S|hp|154|169:4,155:3,153:1
+S|hp|83|265:4
+B|huawei|HUAWEI|154:80,71:25,244:15,278:8,52:5,13:3,20:3,49:1,147:1,174:1,214:1
+S|huawei|154|57:26,263:25,153:18,169:7,155:4
+S|huawei|71|30:24,141:1
+S|huawei|244|29:15
+S|huawei|20|14:2
+B|hyperx|HYPERX|194:18,197:9,192:8,147:6,168:6,200:4,198:3,154:2,41:1
+S|hyperx|147|165:6
+S|hyperx|154|153:2
+B|infinix|INFINIX|71:20,20:1
+S|infinix|71|30:20
+B|insta360|INSTA360|273:22,116:2,84:1,224:1
+S|insta360|273|21:22
+B|instax|INSTAX|112:2
+S|instax|112|228:2
+B|intel|INTEL|132:100,105:1
+B|irobot|IROBOT|241:5
+S|irobot|241|213:5
+B|izeltas|IZELTAS|91:12,163:1
+B|jabra|JABRA|154:20,127:2
+S|jabra|154|169:19,155:1
+S|jabra|127|56:2
+B|jbl|JBL|154:173,194:18,127:9,168:8,235:7,24:2
+S|jbl|154|263:54,153:43,57:32,155:22,169:18,74:4
+S|jbl|127|56:9
+B|kale|KALE|91:1
+B|kalekilit|KALE KILIT|17:20
+B|karaca|KARACA|136:14,179:10,180:9,252:6,68:5,55:3,238:3,249:3,255:3,241:2,12:1,46:1,81:1,144:1,272:1
+S|karaca|136|259:14
+S|karaca|55|231:3
+S|karaca|241|79:1,131:1
+B|karcher|KÄRCHER|241:89,44:7,126:3,251:2
+S|karcher|241|61:36,131:20,79:9,123:7,66:5,256:4,257:4,150:2,213:2
+S|karcher|44|47:7
+B|keenetic|KEENETIC|174:3,278:3
+B|kenwood|KENWOOD|179:12,180:9,12:2,55:1,255:1
+S|kenwood|55|231:1
+B|kingston|KINGSTON|212:76,264:55,166:35,233:34,247:9,140:2
+B|kitchenaid|KITCHENAID|179:48,180:37,89:21,136:15,238:15,202:10,252:9,81:4,249:4,55:2,137:1,182:1,241:1
+S|kitchenaid|136|102:15
+S|kitchenaid|55|231:2
+S|kitchenaid|241|223:1
+B|korkmaz|KORKMAZ|249:32,68:13,136:12,55:9,252:5,202:4,255:4,275:4,178:3,238:3,179:2,283:2,12:1,67:1,93:1
+S|korkmaz|136|259:10,102:2
+S|korkmaz|252|85:5
+B|laurastar|LAURASTAR|267:7,268:2
+S|laurastar|267|59:7
+B|lava|LAVA|249:36,252:35,219:7,117:3
+B|lenovo|LENOVO|25:474,190:334,172:68,244:24,176:14,175:13,154:10,273:6,159:5,212:3,52:2,148:2,75:1,83:1,90:1
+S|lenovo|190|195:333,160:1
+S|lenovo|244|29:24
+S|lenovo|175|196:13
+S|lenovo|154|153:5,57:2,169:2,155:1
+S|lenovo|273|39:6
+S|lenovo|83|265:1
+B|lexar|LEXAR|166:27,122:13,264:9,233:5,140:3,212:3,75:1
+B|lg|LG|250:134,175:16,64:15,65:14,235:12,241:9,63:7,149:7,126:4,127:4,157:4,204:1,272:1
+S|lg|250|6:49,230:45,187:14,9:13,8:10,7:3
+S|lg|175|196:16
+S|lg|64|266:6,183:5,72:3,26:1
+S|lg|241|79:4,131:4,257:1
+S|lg|149|0:2,1:2,2:2,10:1
+S|lg|127|56:4
+B|logitech|LOGITECH|148:36,197:32,194:22,276:21,154:17,192:13,127:7,200:6,80:5,206:5,52:3,147:3
+S|logitech|154|169:14,155:3
+S|logitech|127|56:4,53:3
+S|logitech|206|240:5
+S|logitech|147|165:3
+B|logitechg|LOGITECH G|197:6,176:3,147:1,154:1,192:1
+S|logitechg|147|165:1
+S|logitechg|154|169:1
+B|makita|MAKITA|96:3,163:3,248:3,22:1,145:1,203:1,241:1,286:1
+S|makita|241|223:1
+B|marshall|MARSHALL|127:21,154:5,235:4
+S|marshall|127|56:21
+S|marshall|154|57:2,155:1,169:1,263:1
+B|melitta|MELITTA|135:20,136:3
+S|melitta|135|69:15,101:5
+S|melitta|136|102:1
+B|mercusys|MERCUSYS|121:9,214:5,278:4,277:3,174:1
+S|mercusys|121|4:5,50:3,15:1
+B|meta|META|220:12
+B|microsoft|MICROSOFT|282:7,99:4,189:4,200:4
+S|microsoft|189|201:1
+B|miele|MIELE|241:22
+S|miele|241|257:8,256:7,79:4,131:2,213:1
+B|momax|MOMAX|127:4,40:3,83:2,154:2
+S|momax|127|53:3,56:1
+S|momax|83|265:2
+S|momax|154|57:1,263:1
+B|monster|MONSTER|190:11,175:2,194:1
+S|monster|190|195:7,160:4
+S|monster|175|196:2
+B|msi|MSI|190:295,28:73,25:52,90:48,54:39,175:36,119:29,233:14,105:10,229:9,172:6,197:6,192:5,200:3,143:2
+S|msi|190|195:293,160:2
+S|msi|175|196:36
+B|nespresso|NESPRESSO|136:21,243:6,253:2,46:1
+S|nespresso|136|139:20
+B|neutron|NEUTRON|222:9,121:7,236:7,17:4,38:3,241:3,273:3,125:2,126:2,142:2,11:1,16:1,23:1,45:1,97:1
+S|neutron|38|51:3
+S|neutron|241|66:2,223:1
+S|neutron|273|21:2,39:1
+S|neutron|97|129:1
+B|next|NEXT|269:6,262:1
+B|nikon|NIKON|112:47,87:20,109:1
+S|nikon|112|43:33,113:11,205:2,78:1
+S|nikon|87|86:20
+B|ninebot|NINEBOT|95:1
+B|nintendo|NINTENDO|189:19,199:18
+B|nokia|NOKIA|71:6
+S|nokia|71|261:6
+B|nothing|NOTHING|71:7
+S|nothing|71|30:7
+B|olympus|OLYMPUS|87:3
+S|olympus|87|86:3
+B|omix|OMIX|71:11
+S|omix|71|30:11
+B|oneplus|ONEPLUS|71:2,154:1
+S|oneplus|71|30:2
+S|oneplus|154|153:1
+B|onvo|ONVO|250:74,95:19,241:6,64:2,206:2,68:1,81:1,127:1,136:1,175:1,255:1
+S|onvo|250|6:20,230:15,210:14,8:7,3:6,7:6,9:5,5:1
+S|onvo|241|79:3,131:3
+S|onvo|64|171:2
+S|onvo|206|240:2
+S|onvo|127|56:1
+S|onvo|136|102:1
+B|oppo|OPPO|71:5
+S|oppo|71|30:3,141:2
+B|oralb|ORAL B|222:34,11:3
+B|panasonic|PANASONIC|154:5,104:4,71:3,121:2,206:2
+S|panasonic|154|169:3,155:2
+S|panasonic|71|261:3
+B|peugeot|PEUGEOT|137:21
+B|philips|PHILIPS|154:98,267:81,241:66,250:58,136:34,176:32,97:28,254:27,126:17,222:15,12:13,264:10,127:9,18:8,217:8
+S|philips|154|57:29,155:22,169:20,263:15,153:10,74:2
+S|philips|267|62:44,59:24,60:9,227:4
+S|philips|241|213:19,131:18,257:14,79:13,61:2
+S|philips|250|6:17,230:17,8:6,187:6,9:5,210:5,5:1,7:1
+S|philips|136|102:26,259:4
+S|philips|97|98:15,129:13
+S|philips|254|100:24,152:3
+S|philips|127|56:7,53:2
+B|philipsavent|PHILIPS AVENT|38:1
+B|playstation|PLAYSTATION|200:5,189:4
+B|poco|POCO|71:15
+S|poco|71|30:13,261:2
+B|polaroid|POLAROID|112:26,281:5,114:3,48:1
+S|polaroid|112|228:26
+S|polaroid|114|111:3
+B|profilo|PROFILO|64:16,32:7,65:4,241:4,242:2,157:1
+S|profilo|64|26:7,183:7,266:2
+S|profilo|32|76:5,36:1,42:1
+S|profilo|241|256:3,257:1
+B|rampage|RAMPAGE|192:26,197:16,147:15,193:14,194:11,105:10,200:10,54:8,80:7,154:7,198:7,52:6,127:6,119:5,175:5
+S|rampage|147|165:15
+S|rampage|154|155:4,57:2,169:1
+S|rampage|127|53:6
+S|rampage|175|196:5
+B|razer|RAZER|154:28,197:23,192:16,194:16,147:14,193:9,198:9,177:5,127:3,200:3,83:2,119:2,168:2,235:2,18:1
+S|razer|154|169:19,155:4,57:3,153:2
+S|razer|147|165:14
+S|razer|127|56:2,53:1
+S|razer|83|265:2
+B|realme|REALME|71:7,154:6
+S|realme|71|30:7
+S|realme|154|57:2,263:2,153:1,169:1
+B|regal|REGAL|64:7,77:2,63:1,65:1,149:1,241:1
+S|regal|64|266:3,26:2,72:1,171:1
+S|regal|241|257:1
+B|remington|REMINGTON|215:30,218:22,217:20,254:16,222:1,285:1
+S|remington|254|100:16
+B|revlon|REVLON|218:8,217:6,215:3
+B|roborock|ROBOROCK|241:47
+S|roborock|241|213:39,131:5,79:3
+B|rowenta|ROWENTA|272:5,217:4,215:3,218:2,254:2,126:1
+S|rowenta|254|100:2
+B|samsung|SAMSUNG|71:283,250:179,244:55,233:33,64:32,154:27,175:21,65:18,20:17,212:15,241:15,32:13,166:13,235:10,63:8
+S|samsung|71|30:258,141:25
+S|samsung|250|6:61,230:57,187:18,9:14,8:13,210:13,5:2,7:1
+S|samsung|244|29:55
+S|samsung|64|183:14,266:7,26:6,72:5
+S|samsung|154|153:13,169:11,263:3
+S|samsung|175|196:21
+S|samsung|241|131:6,79:5,257:3,256:1
+S|samsung|32|36:5,76:5,35:3
+B|sandisk|SANDISK|166:45,264:37,233:12,247:7,122:4
+B|schneider|SCHNEIDER|143:5,136:1,241:1,255:1
+S|schneider|136|102:1
+S|schneider|241|61:1
+B|seagate|SEAGATE|75:33,124:13,233:3
+B|segway|SEGWAY|95:8,23:1,40:1
+B|sennheiser|SENNHEISER|154:48,235:3,279:3,168:1
+S|sennheiser|154|57:15,153:15,155:14,263:4
+B|shark|SHARK|241:23,126:8,272:7,218:5
+S|shark|241|79:9,131:8,123:3,150:2,61:1
+B|siemens|SIEMENS|32:28,241:13,64:12,136:12,242:3,65:2,184:2,63:1,251:1
+S|siemens|32|76:16,33:4,36:4,42:2,35:1
+S|siemens|241|256:7,79:2,131:2,257:2
+S|siemens|64|183:4,266:4,26:1
+S|siemens|136|102:12
+B|silverline|SILVERLINE|32:20,108:1
+S|silverline|32|37:16,76:3,35:1
+B|simfer|SIMFER|32:139,108:30,184:6,12:5,149:3,250:3,267:3,241:2,255:2
+S|simfer|32|37:96,35:24,76:17,36:2
+S|simfer|108|173:19,167:6,185:5
+S|simfer|184|226:4,94:2
+S|simfer|250|6:1,9:1,210:1
+S|simfer|267|62:3
+S|simfer|241|257:2
+B|sinbo|SINBO|136:15,241:11,217:9,218:7,179:6,255:6,55:5,180:5,238:5,68:4,137:4,49:3,97:3,272:3,130:2
+S|sinbo|136|259:11,102:4
+S|sinbo|241|131:5,79:3,123:2,223:1
+S|sinbo|55|231:5
+S|sinbo|97|129:3
+B|sjcam|SJCAM|273:9
+S|sjcam|273|21:9
+B|slink|S-LINK|83:14,154:5,140:2,281:1
+S|slink|83|265:12,82:2
+S|slink|154|57:2,155:2,153:1
+B|sony|SONY|154:129,112:58,200:41,127:14,189:8,168:4,194:4,273:4,220:2
+S|sony|154|57:46,155:37,153:22,263:17,169:7
+S|sony|112|43:36,113:18,78:3,205:1
+S|sony|127|56:14
+S|sony|273|21:2,274:2
+B|stanley|STANLEY|253:235,91:24,96:7,202:3,22:2,44:2,46:2,163:2,241:2,203:1,286:1
+S|stanley|44|47:2
+S|stanley|241|79:1,131:1
+B|steelseries|STEELSERIES|194:31,197:23,198:23,192:11,154:8,147:6,177:3,200:2,148:1
+S|steelseries|154|57:3,155:3,169:2
+S|steelseries|147|165:6
+B|sunny|SUNNY|250:41,136:5,241:3,55:2,68:2,217:2,238:2,64:1,108:1,236:1,272:1
+S|sunny|250|210:18,6:7,8:5,3:4,7:3,5:2,9:2
+S|sunny|136|259:5
+S|sunny|241|131:2,79:1
+S|sunny|64|171:1
+S|sunny|108|167:1
+B|tapo|TAPO|121:4,18:1,19:1,83:1
+B|tchibo|TCHIBO|135:35,136:8,253:3,243:1
+S|tchibo|135|138:20,69:11,101:3,260:1
+S|tchibo|136|139:5,102:3
+B|tcl|TCL|250:95,20:13,235:6,71:5,244:5,154:3,206:2,149:1,174:1,241:1
+S|tcl|250|6:33,230:28,210:15,9:10,8:7,7:1,187:1
+S|tcl|20|14:13
+S|tcl|71|261:4,30:1
+S|tcl|244|29:5
+S|tcl|154|57:1,153:1,169:1
+S|tcl|206|208:2
+S|tcl|149|1:1
+S|tcl|241|213:1
+B|tecno|TECNO|71:64,154:9,127:2,20:1,121:1
+S|tecno|71|30:64
+S|tecno|154|153:6,263:2,169:1
+B|tefal|TEFAL|267:42,241:32,249:20,81:5,49:4,252:4,255:4,179:3,253:3,68:2,136:2,146:2,238:2,12:1,55:1
+S|tefal|267|62:28,59:9,60:4,227:1
+S|tefal|241|79:8,131:8,257:6,213:4,123:3,150:3
+S|tefal|252|85:4
+S|tefal|136|259:2
+S|tefal|55|231:1
+B|tenda|TENDA|278:22,121:5,214:4,174:3,83:1
+S|tenda|121|4:3,50:2
+B|thule|THULE|271:4
+S|thule|271|133:2,188:2
+B|tineco|TINECO|241:16
+S|tineco|241|79:8,131:8
+B|toshiba|TOSHIBA|75:23,124:11,108:3,238:2,126:1,233:1
+S|toshiba|108|167:3
+B|tplink|TP-LINK|278:72,83:21,121:16,214:10,174:6,277:5,18:4,19:3,140:3,27:1,134:1
+S|tplink|83|265:12,82:9
+S|tplink|121|15:7,4:6,50:3
+B|trust|TRUST|197:6,198:4,194:3,177:2,83:1,105:1,147:1,154:1,168:1
+S|trust|83|265:1
+S|trust|154|169:1
+B|ttec|TTEC|154:101,40:17,127:9,20:8,83:5,121:4,168:1,279:1
+S|ttec|154|263:36,153:35,169:11,155:10,57:6,74:3
+S|ttec|127|56:6,53:3
+S|ttec|20|14:8
+S|ttec|83|82:3,265:2
+S|ttec|121|4:2,15:1,50:1
+B|tuncmatik|TUNCMATIK|143:8
+B|ubiquiti|UBIQUITI|278:8,83:1
+B|vestel|VESTEL|241:2,49:1,64:1,136:1
+S|vestel|241|256:2
+S|vestel|136|102:1
+B|vivo|VIVO|71:35,154:2
+S|vivo|71|30:35
+S|vivo|154|263:2
+B|wahl|WAHL|254:3
+S|wahl|254|100:2,216:1
+B|weber|WEBER|93:7,67:1,202:1
+B|westerndigital|WESTERN DIGITAL|233:13,75:12,124:1
+B|wmf|WMF|249:15,178:7,253:7,93:5,137:5,238:5,252:5,81:4,46:3,67:2,219:2,225:2,32:1,55:1,89:1
+S|wmf|252|85:5
+S|wmf|32|36:1
+S|wmf|55|231:1
+B|xgimi|XGIMI|206:5
+S|xgimi|206|208:3,209:2
+B|xiaomi|XIAOMI|71:84,154:40,20:15,241:14,126:13,127:9,244:8,250:7,125:5,206:5,262:5,18:3,49:3,214:3,238:3
+S|xiaomi|71|30:84
+S|xiaomi|154|57:14,263:14,153:7,169:5
+S|xiaomi|241|213:12,79:1,131:1
+S|xiaomi|127|56:9
+S|xiaomi|244|29:8
+S|xiaomi|250|6:2,210:2,230:2,9:1
+S|xiaomi|206|208:5
+B|xperion|XPERION|190:12,186:6,175:4
+S|xperion|190|160:12
+B|zhiyun|ZHIYUN|116:4,284:1
