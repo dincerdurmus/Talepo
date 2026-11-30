@@ -725,7 +725,9 @@ check("I11: browse — Donanım hoisted out, brand columns product-relevant", ()
   const tv = brandsForProductName("Televizyon");
   const mic = brandsForProductName("Mikrofon");
   assert.ok(tv && tv[0] === "Samsung", `TV markaları pazar sıralı olmalı: ${tv}`);
-  assert.ok(mic && mic.includes("Hyperx"), `mikrofon markaları kendi pazarı olmalı: ${mic}`);
+  /* Eski hasat dosyası "Hyperx" yazar; liste 2026-12-01'den beri kataloğun
+     yazımıyla çıkar ("HyperX"). Kontrolün konusu pazarın kendisi, yazım değil. */
+  assert.ok(mic && mic.includes("HyperX"), `mikrofon markaları kendi pazarı olmalı: ${mic}`);
   assert.notEqual(
     JSON.stringify(tv),
     JSON.stringify(mic),
@@ -889,10 +891,19 @@ check("I11e: marka kolonu açılma oranı ölçülen değerden sapmıyor", () =>
    * segmentlere bölününce oran %56.8'den %33.9'a düştü. Eski sınır kaldırıldı,
    * çünkü artık ölçtüğü şey mevcut değil — bir cırcır, dayandığı ölçüm
    * değiştiğinde yeniden yerleştirilir, yoksa geçmişi korumaz.
+   *
+   * Beyaz eşya sınırı 2026-12-01'de %12–25'ten %28–42'ye taşındı (Claude,
+   * kurucunun "bildiğimiz tüm şeyleri entegre et" talimatıyla): 2026-11-30
+   * MediaMarkt ve Teknosa hasadı ürün yönünden de okunmaya başlayınca 16 uç
+   * daha (Blender, Çay Makinesi, Derin Dondurucu, Kombi, Vantilatör...) kendi
+   * pazar listesini aldı ve oran 19/97'den 35/97'ye (%36.1) çıktı. Yeni
+   * sınır yine ölçümden SONRA kondu ve yine hedef değildir. Aynı gün diğer
+   * kökler: technology 41/113, home-kitchen 28/142, baby 38/129, machinery
+   * 141/303, furniture 80/236; hepsi eski sınırların içinde, dokunulmadı.
    */
-  const BOUNDS: Record<string, { min: number; max: number }> = {
+  const BOUNDS: Record<string, { min: number; max: number; measured?: string }> = {
     technology: { min: 28, max: 40 },
-    appliances: { min: 12, max: 25 },
+    appliances: { min: 28, max: 42, measured: "2026-12-01" },
     "home-kitchen": { min: 12, max: 26 },
     baby: { min: 20, max: 35 },
     machinery: { min: 36, max: 50 },
@@ -924,11 +935,11 @@ check("I11e: marka kolonu açılma oranı ölçülen değerden sapmıyor", () =>
     const seen = `${bucket!.open}/${bucket!.total} = %${pct.toFixed(1)}`;
     assert.ok(
       pct <= bound.max,
-      `${categoryId}: marka kolonu ölçülenden fazla açılıyor (${seen}, sınır %${bound.max} — hedef değil, 2026-08-23 ölçümü)`,
+      `${categoryId}: marka kolonu ölçülenden fazla açılıyor (${seen}, sınır %${bound.max} — hedef değil, ${bound.measured ?? "2026-08-23"} ölçümü)`,
     );
     assert.ok(
       pct >= bound.min,
-      `${categoryId}: marka kolonu ölçülenden az açılıyor (${seen}, sınır %${bound.min} — hedef değil, 2026-08-23 ölçümü)`,
+      `${categoryId}: marka kolonu ölçülenden az açılıyor (${seen}, sınır %${bound.min} — hedef değil, ${bound.measured ?? "2026-08-23"} ölçümü)`,
     );
   }
 
