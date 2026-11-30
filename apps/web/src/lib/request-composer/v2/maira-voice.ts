@@ -57,6 +57,7 @@ const BY_CATEGORY_KEY: Record<string, string> = {
 const BY_PROMPT: Record<string, string> = {
   "Hizmet nerede verilecek?": "Hizmeti nerede alacaksın; hangi il, hangi ilçe?",
   "Nereye teslim edilecek?": "Nereye gönderelim; hangi il, hangi ilçe?",
+  "Nerede arıyorsunuz?": "Nerede arıyorsun; hangi il, hangi ilçe?",
   "Hangi il ve ilçede arıyorsunuz?": "Hangi il ve ilçede bakıyorsun?",
   "Teslimat adresi neresi? Türkiye geneli veya il ve ilçe seçin.":
     "Nereye gönderelim; Türkiye geneli mi, belli bir il ve ilçe mi?",

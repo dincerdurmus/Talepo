@@ -47,6 +47,7 @@ import {
   toRequestTitle,
 } from "../src/lib/ai/request-text-composer";
 import { createTextOnlyState } from "../src/lib/request-composer/sync";
+import { globalCoreQuestionProfiles } from "../src/lib/request-composer/v2/global-core-profile";
 import { buildUnderstoodFacts } from "../src/lib/request-composer/ui-helpers";
 import { enrichUnderstoodFacts } from "../src/lib/request-composer/v2/understood-facts";
 import { titleSubjectFromFields } from "../src/lib/request-composer/v2/request-card-model";
@@ -2377,6 +2378,31 @@ ok(
     { key: "diningSeats", label: "Kişi", displayValue: "8 kişilik" },
   ]);
   ok("değerleri farklıysa iki satır da durur", differ.length === 2, differ.join(", "));
+}
+
+/*
+  KURUCU BİLDİRİMİ 2026-11-30: "Nereye teslim edilecek? konusu garip,
+  hepimizin alışkanlığı nerede arıyorsun." Ürün arayana konum "Nerede
+  arıyorsunuz?" diye sorulur; matbaa işi ve makine parçası teslim dilini,
+  hizmet ve emlak kendi cümlelerini korur.
+*/
+{
+  const promptFor = (categoryId: string, needType?: string) =>
+    globalCoreQuestionProfiles(categoryId, needType ? { needType } : undefined).find((q) => q.fieldKey === "city")
+      ?.prompt ?? "";
+  const products = ["appliances", "technology", "furniture", "automotive", "home-kitchen"].map((c) => promptFor(c));
+  ok(
+    "ürün arayana konum 'Nerede arıyorsunuz?' diye sorulur",
+    products.every((p) => p === "Nerede arıyorsunuz?"),
+    products.join(" · "),
+  );
+  ok(
+    "matbaa teslim, hizmet ve emlak kendi cümlesini korur",
+    promptFor("printing") === "Nereye teslim edilecek?" &&
+      promptFor("services") === "Hizmet nerede verilecek?" &&
+      promptFor("real-estate") === "Hangi il ve ilçede arıyorsunuz?",
+    `${promptFor("printing")} · ${promptFor("services")} · ${promptFor("real-estate")}`,
+  );
 }
 
 console.log(`\nkapi=${kapi} sorun=${sorun}`);

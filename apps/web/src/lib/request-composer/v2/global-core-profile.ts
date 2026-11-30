@@ -78,13 +78,23 @@ export function globalCoreQuestionProfiles(
      (kurucu, 2026-09-12). */
   const isSoftwareProject =
     categoryId === "technology" && extras?.needType === "software";
+  /*
+    ÜRÜN ARAYANA KONUM "NEREDE ARIYORSUNUZ?" DİYE SORULUR (kurucu,
+    2026-11-30). "Nereye teslim edilecek?" kargo formu gibi okunuyordu;
+    insanlar bir şeyi ararken "nerede arıyorsun" diye düşünüyor ve bu
+    cevap tedarikçinin hangi ilde aranacağını söylüyor. Teslimatın kendisi
+    konu olan yerlerde (matbaa işi, makine parçası) teslim dili kalır;
+    hizmet ve emlak kendi cümlelerini korur.
+  */
   const locationPrompt = isRealEstate
     ? "Hangi il ve ilçede arıyorsunuz?"
     : categoryId === "machinery" && extras?.needType === "part"
       ? "Teslimat adresi neresi? Türkiye geneli veya il ve ilçe seçin."
       : isServiceLike || isSoftwareProject
         ? "Hizmet nerede verilecek?"
-        : "Nereye teslim edilecek?";
+        : categoryId === "printing"
+          ? "Nereye teslim edilecek?"
+          : "Nerede arıyorsunuz?";
 
   const listingRaw = extras?.listingType ?? null;
   const reBasis = isRealEstate ? budgetBasisForListing(listingRaw) : null;
