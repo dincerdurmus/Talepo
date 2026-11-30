@@ -3740,3 +3740,38 @@ mutfak 15,1 → 9,7, sağlık 13,8 → 8,0, teknoloji 11,8 → 9,5; ham etiket h
 kategoride 0). Kategori onayı iki modlu tek adım olarak geldi ve aynı adımı
 standart form ile Maira birlikte çiziyor. Maira soruları sohbet diliyle
 soruyor; alan, sıra ve seçenekler formla birebir aynı.
+
+## KB-24 — 2026-11-30 gece push'u (`f809809`) sonrası dört bilinen kırmızının artışı
+
+**Durum: AÇIK.** Kayıt Claude tarafından, kurucunun talimatıyla yapılan miktar ve soru sırası
+güncellemesi sırasında açıldı (2026-11-30). Bu artışların hiçbiri o güncellemeyle gelmedi; sayılar
+güncellemeden önce ve sonra birebir aynı ölçüldü.
+
+**Hangi kontrol / ne bekleniyordu / ne oluyor.**
+`verify-understanding-invariants-v1` 6 → 12, `verify-category-coverage-v1` 7 → 8,
+`verify-projection-authority-v1` 107 → 139, `verify-publish-inference-authority-v1` 8 → 10.
+`verify-readiness-brand-authority-v1` kapsam sayısını (G8) cetvelle karşılaştırdığı için onunla
+birlikte kırmızıdır. Ölçülen sınıflar: "Web sitesi yaptırmak istiyorum" artık `services` değil
+`technology` (coverage tech-09, invariants I13); sunucu yayın kapısı bütçe metnini istediği için
+eski hizmet fixture'ları reddediliyor (I47f, I48g, I48h; bayat beklenti); "Mama sandalyesi"
+ürün türü yazılanı taşımıyor (I49b); ürün ailesi soruları, parça adı ve span sınıfları (I9, I9b,
+I21, I29, I31, I50h, I51a) ayrıca incelenmeli.
+
+**Ne zamandan beri.** `f809809` öncesi ağaçta coverage 7, projection 107, publish-inference 8
+(cetvelle aynı); invariants o koşuda çıktı deseni yüzünden ölçülemedi. `f809809` üzerinde dördü
+de yukarıdaki artmış sayılarda (iki ağaçta da batarya koşuldu, 2026-11-30). Aradaki tek push
+`f809809`'dur (içinde `df6597e`).
+
+**Sahibi.** Kurucu kararı gerekir (web sitesi kökü); geri kalanı bayat beklenti ile gerçek hata
+olarak tek tek ayrılmalı. Ayrım yapılmadan cetvel güncellenmez.
+
+**Güncelleme (2026-11-30, akşam).** Web sitesi kökü kapandı: kurucu "hizmet" dedi. `df6597e`'nin
+eklediği "web sitesi teknolojide kalır" istisnası kaldırıldı ("yazılım" istisnası duruyor, ona karar
+verilmedi). Taksonomi yaprağını adlandıran "Kurumsal web sitesi" ve "E-ticaret sitesi" teknolojinin
+web hizmetleri yaprağında kalır. Ölçülen yeni sayılar: invariants 12 → 11 (I13 yeşil), coverage
+8 → 7 (tech-09 yeşil, cetvelle aynı), projection 139 → 133, publish-inference 10 → 9;
+`verify-readiness-brand-authority-v1` coverage sayısı cetvele döndüğü için yeşil. Kanonik alan
+tabanı (`canonical-field-baseline.ts`) tek satırla tazelendi: tech-09'da teknolojiye özgü
+`platform: Web` düştü (1313 → 1312, attributes/constraints 300 → 299, UNKNOWN 977 aynı).
+`verify-approved-answer-source-fixes-v1` içindeki web sitesi satırı kurucu kararına göre `services`
+bekler. Kalan sınıflar yukarıdaki gibi açıktır.

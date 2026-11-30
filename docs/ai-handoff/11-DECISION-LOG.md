@@ -1432,3 +1432,66 @@ her biri simülasyonda ve kendi doğrulayıcısında ölçüldü.
 dolar. Ücretli çalışma alanı yüklemi hak tablosundan ayrışırsa bir firma ya hakkı olduğu hâlde talep
 almaz ya da üyeliği bittiği hâlde almaya devam eder (`verify-paying-workspace-v1`). Olası kategori
 dağıtımı kaldırılıp bekletme geri gelirse talepler yine bir yöneticinin elle onayını bekler.
+
+## D-2026-11-30 — Satın alma miktarı da yayın kapısıdır; konum il ve ilçe ayrı tutulur (kurucu kararı, kalıcı)
+
+**Bağlam.** `f809809` (Tuğrul, 2026-11-30 gecesi) ürün köklerinde (beyaz eşya, teknoloji, sağlık,
+mobilya, makine, ev ve mutfak, matbaa, bebek) satın alma miktarını yayın için zorunlu yaptı ve
+miktar ile birimi iki ayrı kutucuktan tek kutucuğa indirdi. Kurucu bunu kalıcı kural olarak kabul
+etti: "Miktar zaten zorunlu, 1 tane istiyorsa yazması lazım 1 diye." Eski kontrolleri yeni kurala
+Tuğrul değil Claude taşır.
+
+**Kural.** Bu köklerde yayın bütçe, il/ilçe ve miktar olmadan açılmaz; sunucu da aynı üçünü
+ister (`request-schema.ts`). Miktar tek kutucukta "miktar + birim" olarak yazılır; yalnız sayı
+yazan "adet" demiştir ve öyle saklanır ("2" → "2 adet"). Sıfır, boş ve "bilmiyorum" miktarı
+tamamlamaz. Konumda anlama katmanı ili (`location.city`) ve ilçeyi (`location.district`) ayrı
+taşır; birleşik "İl / İlçe" değeri alan katmanındaki `fields.city`'dedir.
+
+**Miktar kontrolü (kurucu, aynı gün).** "1-2-3-4-5-6-7-8-9 ya da özel adet girin": yan yana
+kare kutucuklar tek dokunuşla "N adet" yazar, altındaki alana istenen sayı ya da birimli miktar
+yazılır. Matbaada kutucuklar baskı adetleridir (100 ile 5.000 arası). Tamir, bakım, montaj,
+yazılım ve kiralama satın alma değildir; bunlarda miktar ne sorulur ne yayını kilitler (678 taze
+cümlede 9 talep bu yüzden gereksiz soru alıyordu). Sunucu ihtiyaç türünü kullanıcının metninden
+kendisi okur.
+
+**Soru sırası (kurucu, aynı gün: "alışılagelmiş hangisi ise o olsun").** 2026-09-12 sırası geri
+geldi: yayını kilitleyen sorular (ürün, miktar, bütçe, il/ilçe) önce, sonra "Talebi detaylandır"
+aşamasında bütün kategori soruları; hiçbiri düşmez, ekranda en çok üç soru. Gece gelen "en çok iki
+ürün konusu, kalanı yalnız çip" kuralı kalktı. Zorunlu alan yalnız defterde "cevaplandı" diye
+kapanmaz, gerçek değer ister (f809809'dan kalır).
+
+**Yalnız marka ürün değildir (kurucu, aynı gün).** "dyson", "samsung" gibi yalnız marka yazılan
+talepte ürün sorusu yayın kapısıdır ve ilk sorulur ("Dyson markasından hangi ürünü
+arıyorsunuz?"). Seçenekler MediaMarkt envanterinin tersinden okunur (markanın göründüğü ürün
+tipleri); veri yoksa soru yazmalıdır, seçenek uydurulmaz. Cevap `needDescription` gibi cümlenin
+sonuna eklenir ve talep yeniden okunur; kategori o okumadan gelir. Ürün sorusu açıkken kategori
+adımı beklemez. 678 taze cümlede 19 yalnız marka talebi bu soruyu alıyor.
+
+**Marka hatları yeniden hasat edildi (kurucu, aynı gün: "mediamarkt ya da teknosa ya da koçtaştan o
+ürün ve markaları tekrardan eksiksiz çekmek lazım").** Ürün sorusunun seçenekleri artık
+`data/taxonomy-sources/brand-product-lines.json` dosyasından gelir (198 marka). MediaMarkt ve
+Teknosa ağaçlarının tamamı okundu (762 ve 762 düğüm); Teknosa bir kez 429 verdi, bir saat sonra 3 sn
+arayla kaldığı yerden sürdü. Koçtaş 40 sayfadan sonra Akamai insan doğrulaması gösteriyor; aşılmadı,
+kullanılmadı. Marka kendini listeleyen en derin kategoriye yazılır; vitrin sayfaları ("Dyson
+Airwrap", "Philips Saç Kurutma Makinesi") marka süzgeci taşımadığı için yalnız yaprak saymak saç
+bakımını tümden kaybettiriyordu. Dyson seçenekleri: Süpürge, Hava temizleme cihazı, Saç kurutma
+makinesi, Saç düzleştirici, Saç maşası, Saç şekillendirme, Hava nemlendirme cihazı. Robot, dikey,
+ıslak kuru süpürge "Süpürge" hattının alt türü olarak veride durur, henüz ekranda ayrı sorulmaz.
+Sıra ürün sayısı çarpı site sayısıdır; tek ürünlü hatlar, en az üç seçenek kalıyorsa gösterilmez
+(görünüm eşiği, hedef değil). Üreteç `apps/web/scripts/harvest/` altında; sekmede indirgenen satırlar
+sağlama toplamıyla `data/taxonomy-sources/raw/` altına yazıldı.
+
+**Web sitesi yaptırmak Hizmetler'dedir (kurucu, aynı gün: "hizmet").** "Web sitesi yaptırmak
+istiyorum" ve "web tasarımı yaptırmak" genel Hizmetler köküne düşer (`df6597e`'deki teknoloji
+istisnası geri alındı). "Yazılım yaptırmak" ile taksonomi yaprağını adlandıran "Kurumsal web
+sitesi", "E-ticaret sitesi", "Mobil uygulama" bu kararla değişmedi, teknolojide kalır.
+
+**Talep ekranı (kurucu, aynı gün).** Bütçe yazılırken binlik nokta konur (35000 → 35.000).
+Dokununca hiçbir şey açmayan "Detay ekle" çipi gösterilmez; "Kullanım alanı" hiç çip olmaz. Kartın
+fotoğraf şeridi kategori simgeli sade başlıkla değişti; değiştirilebilen her satırın sağında ok
+her zaman görünür, boş satır "Ekle" der (2026-09-25 "kalem ikonu kalktı" kararının yerine geçer:
+yalnız hover'da görünen ok anlaşılmıyordu).
+
+**Değişirse risk.** Miktar kapısı kalkarsa tedarikçi kaç adet için teklif vereceğini bilmeden
+teklif verir. Yalnız sayı yazanın kaydı yeniden reddedilirse kullanıcı Kaydet düğmesinin neden
+kapalı olduğunu görmeden takılır (`verify-talep-ui-2026-09-v1` miktar kontrolleri).
