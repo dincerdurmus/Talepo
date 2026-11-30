@@ -14,7 +14,7 @@ assert.equal(scheduleNextQuestions({...input,shownTopicKeys:both,activeShownTopi
 // konular bitince ekran boşalır. Ekranda en çok üç soru durur.
 const afterTwo=scheduleNextQuestions({...input,shownTopicKeys:both,optionalSkippedKeys:both}).visible;
 assert(afterTwo.length>0&&afterTwo.every(q=>!both.includes(q.fieldKey)),'third topic follows two skipped topics');
-let skipped:string[]=[];let guard=0;
+const skipped:string[]=[];let guard=0;
 for(;;){const s=scheduleNextQuestions({...input,shownTopicKeys:skipped,optionalSkippedKeys:skipped});assert(s.visible.length<=3,'at most three on screen');const next=s.visible.find(q=>!skipped.includes(q.fieldKey));if(!next)break;assert(guard++<40,'skip loop terminates');skipped.push(next.fieldKey);}
 assert.equal(new Set(skipped).size,skipped.length);assert(skipped.length>2,'more than two topics are asked');
 assert.equal(scheduleNextQuestions({...input,shownTopicKeys:skipped,optionalSkippedKeys:skipped}).visible.length,0);
