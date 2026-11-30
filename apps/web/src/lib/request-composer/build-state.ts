@@ -2205,7 +2205,19 @@ export function buildCanonicalRequestState(input: {
 
   // "Ev/konut" identifies housing, not an apartment subtype. A taxonomy
   // alias must not make this narrower than the user's actual subject.
-  if (categoryId === "real-estate" && /^(ev|konut)$/iu.test(String(input.understanding.requestSubject.name?.value ?? "")) && fields.propertyType?.provenance !== "EXPLICIT_BROWSE") {
+  // YAZDIĞINI SORMA (kurucu, 2026-09-12; 2026-11-30 ölçüldü): "Satılık
+  // müstakil ev arıyorum" yazana tür yine soruluyordu, çünkü bu sıfırlama
+  // kişinin kendi yazdığı "müstakil"i de siliyordu. Tür, metinde yazılı
+  // sözcüklerden geliyorsa kalır; yalnız takma addan gelen daraltma
+  // ("2+1 ev" → Daire) sıfırlanır.
+  const propertyTypeWritten = (() => {
+    const pt = fields.propertyType?.kind === "VALUE" ? String(fields.propertyType.value ?? "") : "";
+    const fold = (v: string) => v.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/\p{M}/gu, "").replace(/ı/g, "i");
+    const words = fold(pt).split(/[^\p{L}\p{N}]+/u).filter((w) => w && w !== "ev" && w !== "konut");
+    const raw = fold(currentRaw);
+    return words.length > 0 && words.every((w) => new RegExp(`(?<![\\p{L}\\p{N}])${w}`, "u").test(raw));
+  })();
+  if (categoryId === "real-estate" && /^(ev|konut)$/iu.test(String(input.understanding.requestSubject.name?.value ?? "")) && fields.propertyType?.provenance !== "EXPLICIT_BROWSE" && !propertyTypeWritten) {
     fields.propertyType = unknownField();
     taxonomyNodeId = null;
   }
