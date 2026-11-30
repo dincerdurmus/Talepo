@@ -281,6 +281,14 @@ function sameValueYieldingKeys(facts: readonly RequestCardFact[]): Set<string> {
   return collapsed;
 }
 
+/*
+  SATIR CEVAPLANINCA ADI DEĞİŞMEZ (canlı sitede görüldü, 2026-11-30). Eksik
+  konum satırı soru profilinden "Konum" diye yazılıyor, cevap gelince olgu
+  etiketiyle "Şehir" oluyordu; "Şehir: Türkiye geneli" de doğru bir ad
+  değildi. Konum satırı her iki hâlde de "Konum"dur.
+*/
+const FILLED_ROW_LABEL: Record<string, string> = { city: "Konum" };
+
 function normalizeLabel(value: string | undefined, fallback: string): string {
   const trimmed = (value ?? "").trim();
   return trimmed.length > 0 ? trimmed : fallback;
@@ -327,19 +335,32 @@ export function buildRequestCardModel(input: {
       .map((entry) => entry.fact.key),
   );
 
+  /*
+    DEĞERİ OLAN AMA YAYINI HÂLÂ KİLİTLEYEN SATIR DOLU SAYILMAZ (canlı sitede
+    görüldü, 2026-11-30). "Ankara'da satılık 3+1 daire" kartında "Şehir:
+    Ankara" dolu yazıyor, sayaç "5/5 BİLGİ" diyordu; aynı anda ilçe
+    soruluyor ve "yayına 1 soru" yazıyordu. Değer kartta kalır, satır sorulan
+    ya da bekleyen olarak işaretlenir ve sayaca girmez.
+  */
+  const unresolvedKeys = new Set(input.questions.map((q) => q.fieldKey).filter(Boolean));
   for (const fact of candidates) {
     seen.add(fact.key);
     if (collapsed.has(fact.key) || !kept.has(fact.key)) continue;
+    const unresolved = unresolvedKeys.has(fact.key);
     rows.push({
       key: fact.key,
-      label: normalizeLabel(fact.label, fact.key),
+      label: FILLED_ROW_LABEL[fact.key] ?? normalizeLabel(fact.label, fact.key),
       value: fact.displayValue.trim(),
-      state: "filled",
+      state: !unresolved
+        ? "filled"
+        : input.askingFieldKey === fact.key
+          ? "asking"
+          : "pending",
       askable: true,
     });
   }
 
-  const filledCount = rows.length;
+  const filledCount = rows.filter((row) => row.state === "filled").length;
 
   for (const question of input.questions) {
     if (!question.fieldKey) continue;
