@@ -98,7 +98,7 @@ export function scheduledToFocusedQuestion(
   },
 ): FocusedQuestion {
   const categoryId = q.categoryId ?? "technology";
-  const control = resolveQuestionControl({
+  const resolvedControl = resolveQuestionControl({
     categoryId,
     fieldKey: q.fieldKey,
     needType: extras?.needType,
@@ -123,11 +123,31 @@ export function scheduledToFocusedQuestion(
   const escapeChoices = q.escapeChoices.map((e) =>
     e.value === "skip_optional" ? { ...e, value: "skip" } : e,
   );
+  /*
+    ZAMANLAYICININ "ŞİMDİLİK GEÇ"İ EKRANA ÇIKAR (canlı sitede görüldü,
+    2026-11-30). Kayıttan gelen kontroller yalnız kendi yumuşak seçeneklerini
+    çiziyor, zamanlayıcının kaçışlarını hiç okumuyordu: emlakta "Kiralık mı,
+    satılık mı?" yalnız iki düğmeyle geliyor, isteğe bağlı yazmasına rağmen
+    geçilemiyordu. Zamanlayıcı geçişe izin veriyorsa kontrolün sonuna
+    eklenir; yayını kilitleyen soruda zamanlayıcı bu kaçışı hiç vermez.
+  */
+  const skipEscape = escapeChoices.find((e) => e.value === "skip");
+  const control =
+    skipEscape &&
+    !resolvedControl.softOptions.some((o) => o.value === "skip" || o.value === "skip_optional")
+      ? {
+          ...resolvedControl,
+          softOptions: [
+            ...resolvedControl.softOptions,
+            { label: skipEscape.label, value: "skip", soft: true },
+          ],
+        }
+      : resolvedControl;
 
   // Prefer registry options as quickChoices for option-first UI
   const registryChoices = [
-    ...control.options,
-    ...control.softOptions,
+    ...resolvedControl.options,
+    ...resolvedControl.softOptions,
   ].map((o) => ({ label: o.label, value: o.value }));
 
   return {
