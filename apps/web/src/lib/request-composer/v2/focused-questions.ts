@@ -353,6 +353,7 @@ export function isSoftEscapeValue(value: string): boolean {
 export function scheduleComposerQuestions(input: {
   optionalProductQuestionsManagedExternally?: boolean;
   productQuestionsPending?: boolean;
+  assistantQuestionsPending?: boolean;
   verifiedOutsideProduct?: boolean;
   categoryId: string;
   needType?: string | null;
@@ -370,6 +371,7 @@ export function scheduleComposerQuestions(input: {
   return scheduleNextQuestions({
     optionalProductQuestionsManagedExternally: input.optionalProductQuestionsManagedExternally,
     productQuestionsPending: input.productQuestionsPending,
+    assistantQuestionsPending: input.assistantQuestionsPending,
     verifiedOutsideProduct: input.verifiedOutsideProduct,
     categoryId: input.categoryId,
     needType: input.needType,

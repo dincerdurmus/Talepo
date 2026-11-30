@@ -1532,7 +1532,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
     return scheduleComposerQuestions({
       optionalProductQuestionsManagedExternally: assistantProductQuestions,
-      productQuestionsPending,
+      assistantQuestionsPending: productQuestionsPending,
       verifiedOutsideProduct,
       categoryId: activeCategoryId,
       needType,
@@ -1685,8 +1685,18 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     };
   }, [hybrid.state?.fields, manualValues.locationMode, requestText]);
 
+  /*
+    ÖNCE YAYINI KİLİTLEYEN SORULAR, SONRA MAİRA'NIN İSTEĞE BAĞLI SORUSU
+    (kurucu, 2026-11-30). Maira'nın ürün sorusu bütün soru listesinin yerine
+    geçiyordu; kişi isteğe bağlı soruları bitirmeden bütçe ve konumu
+    göremiyor, yayın da Maira bitene kadar kapalı kalıyordu. Zorunlu soru
+    varsa o sorulur; Maira'nın sorusu ondan sonra, atlanabilir olarak gelir.
+  */
+  const requiredQuestionWaiting = focusedQuestionSchedule.visible.some((q) =>
+    focusedQuestionSchedule.blockingFieldKeys.includes(q.fieldKey),
+  );
   const focusedQuestions = useMemo(() => {
-    if (assistantProductQuestions && questionRoutingReady && assistant.current?.question && !assistant.busy && !composerOutOfScope) {
+    if (assistantProductQuestions && questionRoutingReady && assistant.current?.question && !assistant.busy && !composerOutOfScope && !requiredQuestionWaiting) {
       const q = assistant.current.question;
       return [{ fieldKey: `assistant:${q.id}`, label: "Ürün tercihin", reason: q.reason,
         humanPrompt: q.text, mairaPrompt: q.text, placeholder: q.example, helper: `${q.reason} Örnek cevap: ${q.example}`,
@@ -1710,7 +1720,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       }),
     );
   }, [
-    assistantProductQuestions, questionRoutingReady, assistant.current, assistant.busy, composerOutOfScope,
+    assistantProductQuestions, questionRoutingReady, assistant.current, assistant.busy, composerOutOfScope, requiredQuestionWaiting,
     enrichmentCandidates,
     focusedQuestionSchedule.visible,
     questionContext,
@@ -2866,10 +2876,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       if (assistantProductQuestions && assistant.current?.question && fieldKey === `assistant:${assistant.current.question.id}` && !assistant.busy) assistant.answer("Bilmiyorum, bu konuyu geçiyorum.", true);
       return;
     }
-                            const importance = focusedQuestions.find(
-                              (q) => q.fieldKey === fieldKey,
-                            )?.importance;
-                            if (importance && importance !== "optional") {
+                            /* Yalnız yayını kilitleyen soru atlanamaz; gerisi "Şimdilik geç" ile kapanır. */
+                            if (focusedQuestionSchedule.blockingFieldKeys.includes(fieldKey)) {
                               return;
                             }
                             setSkippedQuestionKeys((keys) =>
@@ -3909,7 +3917,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       remainingCriticalCount={composerReadiness.remainingCriticalCount}
       phase={focusedQuestionSchedule.phase}
       phaseHeading={
-        assistantProductQuestions && assistant.current?.question && !assistant.busy
+        assistantProductQuestions && assistant.current?.question && !assistant.busy && !requiredQuestionWaiting
           ? ASSISTANT_PHASE_HEADING
           : focusedQuestionSchedule.phaseHeading
       }

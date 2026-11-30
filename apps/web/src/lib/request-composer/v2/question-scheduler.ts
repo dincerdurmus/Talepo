@@ -293,7 +293,14 @@ function escapesFor(input: {
   if (input.allowDontCare) {
     out.push({ label: "Fark etmez", value: "no_preference" });
   }
-  if (input.importance === "optional") {
+  /*
+    YAYINI KİLİTLEMEYEN HER SORU ATLANABİLİR (kurucu: "bir şey atlanmasın,
+    kalsın sorulsun ama elzem olmasın"; 2026-11-30: "isteğe bağlı olan
+    bilgileri girmek zorunda kalıyor"). "İSTEĞE BAĞLI" etiketli emlak
+    soruları (işlem, emlak tipi, oda, m²) yalnız `optional` önemde atlama
+    sunuluyordu; teklif değeri taşıyan isteğe bağlı sorularda hiç çıkış yoktu.
+  */
+  if (input.importance !== "publish_required") {
     out.push({ label: "Şimdilik geç", value: "skip_optional" });
   }
   return out;
@@ -317,6 +324,13 @@ export function scheduleNextQuestions(input: {
   optionalProductQuestionsManagedExternally?: boolean;
   /** Wait for the external product stage; retain publication blockers. */
   productQuestionsPending?: boolean;
+  /**
+   * Maira'nın (dış asistan) isteğe bağlı ürün soruları sürüyor. Yayını
+   * kilitleyen sorular yine görünür, yayın kapısı bunu beklemez (kurucu,
+   * 2026-11-30: "isteğe bağlı olan bilgileri girmek zorunda kalıyor ... talep
+   * yayınla butonu çıkmıyor").
+   */
+  assistantQuestionsPending?: boolean;
   /** An understood physical product on the non-catalog assistant route. */
   verifiedOutsideProduct?: boolean;
   categoryId: string;
@@ -567,7 +581,17 @@ export function scheduleNextQuestions(input: {
         : input.values[fieldKey] ?? null,
     };
 
-    const satisfied = isFieldSatisfied({
+    /*
+      EMLAKTA YALIN İL KONUM CEVABI DEĞİLDİR (canlı sitede ölçüldü,
+      2026-11-30). "Ankara'da satılık 3+1 daire arıyorum" yazan kişide şehir
+      alanı "Ankara" değerini taşıdığı için bu soru hiç sorulmuyordu; yayın
+      kapısı ise emlakta il ve ilçe istiyor. Sonuç: ekranda isteğe bağlı
+      sorular dönüyor, "yayına 1 soru" yazıyor, ilçe sorusu hiç gelmiyor ve
+      yayın düğmesi çıkmıyordu. Emlakta şehir sorusu yalnız yayın kapısının
+      kabul ettiği konumla kapanır; o durumda yukarıda zaten atlanmıştır.
+    */
+    const realEstateCityOpen = fieldKey === "city" && input.categoryId === "real-estate";
+    const satisfied = !realEstateCityOpen && isFieldSatisfied({
       fieldKey,
       state,
       importance: profile.importance,
@@ -764,7 +788,7 @@ export function scheduleNextQuestions(input: {
   const essentialsPhase = resolveQuestionPhase(pending);
   const visibleSource = input.productQuestionsPending
     ? []
-    : essentialsPhase === "essentials"
+    : essentialsPhase === "essentials" || input.assistantQuestionsPending
       ? publishRequired
       : pending;
   const visible = visibleSource.slice(0, MAX_VISIBLE).map((item) => {
