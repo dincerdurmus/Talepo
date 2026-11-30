@@ -44,6 +44,7 @@ import {
   composeRequestTitle,
   resolveSuggestedRequestTitle,
   titleRepeatsContent,
+  toRequestTitle,
 } from "../src/lib/ai/request-text-composer";
 import { createTextOnlyState } from "../src/lib/request-composer/sync";
 import { composeNaturalRequestText } from "../src/lib/request-composer/compose-text";
@@ -2177,6 +2178,30 @@ ok(
       /data-testid="publish-preview-back"[\s\S]{0,300}?Düzenlemeye dön/.test(page),
   ),
 );
+
+/*
+  ÖLÇÜLDÜ 2026-11-30: başlık temizliği dolgu sözcüklerini ASCII sözcük
+  sınırıyla arıyordu; Türkçe harf sınır sayıldığı için "değneği" içindeki
+  "ne" ve "güneş" içindeki "ne" siliniyordu ("Koltuk değ ği", "Gü ş
+  paneli"). Dolgu sözcüğü yalnız kendi başına duruyorsa düşer.
+*/
+{
+  const broken = [
+    ["koltuk değneği", "koltuk değneği"],
+    ["güneş paneli 5 kw", "güneş paneli 5 kw"],
+    ["güneş gözlüğü arıyorum", "güneş gözlüğü"],
+    ["şöne bakış", "şöne bakış"],
+  ].flatMap(([raw, expected]) => {
+    const got = toRequestTitle(raw as string).toLocaleLowerCase("tr-TR");
+    return got === expected ? [] : [`${raw} → ${got}`];
+  });
+  ok("başlık temizliği Türkçe sözcüğün içinden harf koparmaz", broken.length === 0, broken.join(" · "));
+  ok(
+    "dolgu sözcüğü kendi başına durduğunda yine düşer",
+    toRequestTitle("buzdolabı arıyorum lütfen acil").toLocaleLowerCase("tr-TR") === "buzdolabı",
+    toRequestTitle("buzdolabı arıyorum lütfen acil"),
+  );
+}
 
 console.log(`\nkapi=${kapi} sorun=${sorun}`);
 console.log(sorun === 0 ? "SONUC=GECTI" : "SONUC=KALDI");

@@ -828,14 +828,27 @@ export function toRequestTitle(
       " ",
     );
   }
+  /*
+    SÖZCÜK SINIRI TÜRKÇE HARFİ TANIR (ölçüldü 2026-11-30). JavaScript'in \b
+    sınırı yalnız ASCII harfleri sözcük sayar; "ğ", "ş", "ü" sınır gibi
+    davranıyordu. "koltuk değneği" içindeki "ne" ayrı sözcük sanılıp
+    siliniyor ve başlık "Koltuk değ ği" oluyordu; "güneş paneli" de
+    "gü ş paneli" oluyordu. Sınır artık Unicode harf ve rakamına bakıyor.
+  */
+  const fillerWord = (pattern: string) =>
+    new RegExp(`(?<![\\p{L}\\p{N}])(?:${pattern})(?![\\p{L}\\p{N}])`, "giu");
   // Always normalize first so slang openers never become the title.
   const cleaned = normalizeCasualTurkish(withoutPlace)
     .replace(
-      /\b(ben|ne|arıyorum|ariyorum|arıyom|ariyom|arıyorm|aranıyor|araniyor|lazım|lazim|lazm|istiyorum|istiyom|istiyorm|olsun|lütfen|lutfen|teşekkürler|tesekkurler|acil|uygun|fiyatlı|fiyatli|temiz|durumda|iyi|bütçeye|butceye)\b/gi,
+      fillerWord(
+        "ben|ne|arıyorum|ariyorum|arıyom|ariyom|arıyorm|aranıyor|araniyor|lazım|lazim|lazm|istiyorum|istiyom|istiyorm|olsun|lütfen|lutfen|teşekkürler|tesekkurler|acil|uygun|fiyatlı|fiyatli|temiz|durumda|iyi|bütçeye|butceye",
+      ),
       " ",
     )
     .replace(
-      /\b(biliyo(?:r)?\s*musun|biliyosun|biliyor\s*musunuz|baba|abi|kanka|lan|moruk|kral|valla|vallahi|yani|işte|iste|şey|sey)\b/gi,
+      fillerWord(
+        "biliyo(?:r)?\\s*musun|biliyosun|biliyor\\s*musunuz|baba|abi|kanka|lan|moruk|kral|valla|vallahi|yani|işte|iste|şey|sey",
+      ),
       " ",
     )
     .replace(/(?:^|\s)ya(?:\s|$)/gi, " ")
