@@ -877,6 +877,29 @@ export function getBrowseChildren(
       return taxKids;
     }
 
+    /*
+      OTOMOTİVDE HİZMET, LASTİK VE DİĞER: ÖNCE NE İSTENDİĞİ (ölçüldü
+      2026-11-30). Bu üç alt kategori de araç markasıyla açılıyor, marka ve
+      modelden sonra kolon boş bitiyordu: ağaçtaki 24 uç (periyodik bakım,
+      kaporta boya, ekspertiz, kış lastiği, lastik oteli, çeki demiri)
+      kutucuklardan hiç seçilemiyordu. Araç satın alma ve yedek parçada
+      marka belirleyicidir ve marka-önce kalır; hizmet ve lastikte kişi önce
+      ne istediğini seçer, aracın markası soru olarak sorulur.
+    */
+    if (
+      taxKids.length > 0 &&
+      categoryId === "automotive" &&
+      (slug === "arac-bakim" || slug === "lastik-ve-jant" || slug === "diger")
+    ) {
+      /* Tek grup varsa ("Bakım hizmetleri") ara kolon açılmaz, içi gösterilir. */
+      if (taxKids.length === 1 && taxKids[0]!.kind === "group" && taxKids[0]!.id.startsWith("tax:")) {
+        ensureTaxonomyLoaded();
+        const inner = getTaxonomyChildren(taxKids[0]!.id).map((n) => taxonomyToBrowse(n, parentId));
+        if (inner.length > 0) return inner;
+      }
+      return taxKids;
+    }
+
     // Services / commodity: taxonomy over placeholders
     if (
       taxKids.length > 0 &&
