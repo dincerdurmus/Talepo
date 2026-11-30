@@ -66,6 +66,11 @@ function compactOrFamilyName(
   inferred: { record: { name: string }; matchedPhrase?: string },
 ): string {
   const phrase = (inferred.matchedPhrase ?? "").replace(/\s+/g, "");
+  /* Eşleşen ifade katalog adının kendisiyse katalog yazımı kalır: "i30"
+     büyük harfe çevrilip "I30" yazılıyordu (ölçüldü 2026-11-30). */
+  if (foldCatalogKey(phrase) === foldCatalogKey(inferred.record.name.replace(/\s+/g, ""))) {
+    return inferred.record.name;
+  }
   if (
     /^[a-z]?\d{2,3}[a-z]?$/i.test(phrase) ||
     /^\d{3}[ijd]$/i.test(phrase)

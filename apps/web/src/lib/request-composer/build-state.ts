@@ -792,12 +792,21 @@ export function mapUnderstandingToFields(
         ? String(result.requestSubject.parentEntity.brand.value)
         : null,
   );
-  let modelRaw = cleanModelToken(
-    result.identity.model?.value
-      ? String(result.identity.model.value)
-      : result.requestSubject.parentEntity?.model?.value
-        ? String(result.requestSubject.parentEntity.model.value)
-        : null,
+  const identityModelRaw = result.identity.model?.value
+    ? String(result.identity.model.value)
+    : result.requestSubject.parentEntity?.model?.value
+      ? String(result.requestSubject.parentEntity.model.value)
+      : null;
+  /* Otomotiv kataloğunun bu markada tanıdığı sayı adlı model temizleyiciden
+     geçmez: temizleyici 32 ile 120 arasını ekran boyutu, 19xx ve 20xx'i yıl
+     sayıyor; "Peugeot 106" ve "Peugeot 2008" bu yüzden modelsiz kalıyordu
+     (ölçüldü 2026-11-30). */
+  const catalogNumericModel =
+    identityModelRaw && /^\d{2,4}$/.test(identityModelRaw.trim()) && catalogKnowsModel(brandRaw, identityModelRaw, raw)
+      ? identityModelRaw.trim()
+      : null;
+  let modelRaw = catalogNumericModel ?? cleanModelToken(
+    identityModelRaw,
     {
       screenSize,
       productType: result.attributes?.productType?.value
@@ -817,7 +826,14 @@ export function mapUnderstandingToFields(
   // A product-type phrase names WHAT the item is, never which model — this
   // guards every modelRaw source at once (identity AND subject parentEntity),
   // so "Model: hava temizleyicisi" cannot reach the board from any of them.
-  if (modelRaw && isProductTypePhrase(modelRaw)) {
+  /* Katalogun bu markada tanıdığı model ürün türü sayılmaz: "Fiat Sedici"
+     içindeki "Sedici" ek benzerliği yüzünden ürün türü sanılıp siliniyordu
+     (ölçüldü 2026-11-30). */
+  if (
+    modelRaw &&
+    isProductTypePhrase(modelRaw) &&
+    !catalogKnowsModel(brandRaw, modelRaw, raw)
+  ) {
     modelRaw = null;
   }
   // Aynı gerekçeyle: uyumluluk bağlacının SAĞINDA duran jeton istenen şeydir,
@@ -1519,6 +1535,22 @@ export function mapUnderstandingToFields(
    * bütçe, kullanıcı onaylamadan sunucu yüküne geçiyordu. Karar alınmadan
    * yazılmaz; seçenekler rapordadır.
    */
+  /* "Peugeot 2008"deki 2008 modeldir, model yılı değildir. Model olarak
+     okunan sayı yıl alanına da yazıldıysa: metinde başka bir yıl varsa
+     ("Peugeot 2008 arıyorum 2020 model") yıl odur, yoksa yıl bilinmiyor. */
+  if (
+    withAny.model.kind === "VALUE" &&
+    withAny.modelYear?.kind === "VALUE" &&
+    /^(19|20)\d{2}$/.test(String(withAny.model.value)) &&
+    String(withAny.modelYear.value) === String(withAny.model.value)
+  ) {
+    const years = (raw.match(/(?<!\d)(?:19|20)\d{2}(?!\d)/g) ?? []);
+    const modelToken = String(withAny.model.value);
+    const modelSeen = years.filter((year) => year === modelToken).length;
+    const otherYear = years.find((year) => year !== modelToken);
+    if (otherYear) withAny.modelYear = { ...withAny.modelYear, value: otherYear };
+    else if (modelSeen === 1) withAny.modelYear = unknownField();
+  }
   return withAny;
 }
 

@@ -251,7 +251,10 @@ export function sanitizeFactRoles(input: {
   }
   // A catalog model may contain its family name (PlayStation 5 / PlayStation).
   // An unverified product phrase still cannot become a model.
-  if (model && !catalogConfirmsModel && tokenOverlapsProductPhrase(model, productPhrase)) model = null;
+  /* Otomotiv kataloğunun bu markada tanıdığı model de aynı korumayı alır:
+     "Fiat Sedici" yazınca konu adı da "Sedici" olduğu için model, ürün
+     ifadesiyle örtüşüyor diye siliniyordu (ölçüldü 2026-11-30). */
+  if (model && !catalogConfirmsModel && !brandCatalogConfirmsModel && tokenOverlapsProductPhrase(model, productPhrase)) model = null;
   if (!brand) model = null;
   if (
     brand &&

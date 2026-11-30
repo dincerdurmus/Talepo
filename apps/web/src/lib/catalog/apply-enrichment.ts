@@ -34,8 +34,10 @@ function catalogNumericConfidence(level: CatalogConfidence): number {
   }
 }
 
+/* Türkçe küçültme "I"yı "ı" yapar; "I30" ile katalogdaki "i30" aynı addır.
+   Noktalı ve noktasız i burada aynı harf sayılır. */
 function fold(value: string): string {
-  return value.toLocaleLowerCase("tr-TR");
+  return value.toLocaleLowerCase("tr-TR").replace(/ı/g, "i");
 }
 
 function looksLikeCompactUserModel(value: string): boolean {
@@ -67,6 +69,25 @@ function mayOverwrite(
   if (slot === "model") {
     const stripped = stripTrailingPartNouns(current);
     if (stripped && fold(stripped) === fold(nextLabel)) return true;
+  }
+  /*
+    KATALOG ADI KİŞİNİN YAZDIĞI İFADENİN TAMAMIDIR (ölçüldü 2026-11-30).
+    Ayrıştırıcı markadan sonraki TEK sözcüğü model sayıyor: "Renault Grand
+    Scenic" → "Grand", "Toyota Land Cruiser" → "Land", "Mercedes B Serisi" →
+    "B". Katalog aynı metinde tam adı buluyordu ama "farklı açık jetonu ezme"
+    kuralı yüzünden yazılamıyordu; 803 modelin 256'sı böyle yarım okunuyordu.
+    Açık jeton katalog adının bir sözcüğüyse ve katalog adı metinde aynen
+    geçiyorsa bu farklı bir jeton değil, aynı ifadenin kesilmiş hâlidir.
+  */
+  if (slot === "model" && rawInput) {
+    const nextWords = fold(nextLabel).split(/\s+/).filter(Boolean);
+    if (
+      nextWords.length > 1 &&
+      nextWords.includes(fold(current)) &&
+      fold(rawInput).replace(/\s+/g, " ").includes(nextWords.join(" "))
+    ) {
+      return true;
+    }
   }
   // Year tokens are never identity — catalog may replace them
   if (looksLikeYearToken(current)) return true;
@@ -175,8 +196,9 @@ export function applyCatalogEnrichment(
       FILLABLE.includes(enrichment.model.confidence) &&
       mayOverwrite(identity.model, enrichment.model.name, "model", next.rawInput)
     ) {
+      /* Aynı ad, katalog yazımıyla: "i30" ayrıştırıcıdan "I30" çıkıyordu. */
       identity.model = identity.model?.provenance === "EXPLICIT" && fold(String(identity.model.value)) === fold(enrichment.model.name)
-        ? identity.model : uv(enrichment.model.name, {
+        ? { ...identity.model, value: enrichment.model.name } : uv(enrichment.model.name, {
         provenance: "INFERRED",
         source: "FUTURE_KNOWLEDGE",
         confidence: catalogNumericConfidence(enrichment.model.confidence),
