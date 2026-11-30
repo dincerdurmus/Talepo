@@ -946,8 +946,12 @@ export function toRequestTitle(
     .replace(/^(?:ama|ancak|fakat|ve|veya|ya\s+da)\s+/giu, "")
     /* Konum adı düştükten sonra kalan bağlaç tirelerini bırakma: "Kiralık
        3+1 konut - " → "Kiralık 3+1 konut". Ortadaki " — " ayracı (matbaa
-       başlığı "Kraft kutu — Kuşe") bilerek korunur. */
-    .replace(/^[-–—\s]+|[\s]*[-–—]+[\s]*$/g, "")
+       başlığı "Kraft kutu — Kuşe") bilerek korunur.
+       2026-11-30 canlı sitede ölçüldü: konum artık "İstanbul / Kadıköy"
+       biçiminde geliyor; iki ad düşünce eğik çizgi başlığın ucunda
+       kalıyordu ("Kiralık 2+1 daire /", "Fiat Egea I için kış lastiği /").
+       Uçta kalan eğik çizgi ve dikey çizgi de bırakılmaz. */
+    .replace(/^[-–—/|\s]+|[\s]*[-–—/|]+[\s]*$/g, "")
     .trim();
   return restoreSourceCapitalization(cleaned, source);
 }
