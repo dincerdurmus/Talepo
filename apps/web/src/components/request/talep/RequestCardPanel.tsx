@@ -16,7 +16,6 @@
  * değişti, kararı değil.
  */
 
-import Image from "next/image";
 import { useState } from "react";
 import { Check, ChevronRight, Eye } from "lucide-react";
 
@@ -60,31 +59,82 @@ type Props = {
   onAskField: (fieldKey: string) => void;
 };
 
-function Banner({
+/**
+ * KART BAŞLIĞI: FOTOĞRAF DEĞİL, KATEGORİ İŞARETİ (kurucu, 2026-11-30).
+ *
+ * Kartın üstündeki üçlü fotoğraf şeridi "görüntü olarak çok anlaşılmaz"
+ * bulundu; üstelik kategorinin genel fotoğrafıydı (Dyson arayana buzdolabı
+ * ve çamaşır makinesi gösteriyordu). Yerine aynı kanonik kayıttan
+ * (`getCategoryVisual`) gelen sade bir işaret konur: kategori simgesi,
+ * kategori adı ve varsa alt kategori. Uydurma görsel yoktur.
+ */
+function CardHeader({
   categoryId,
   categoryLabel,
+  leafLabel,
+  locked,
+  lockedBadge,
+  categoryStepOpen,
+  onChangeCategory,
 }: {
   categoryId: string | null;
   categoryLabel: string | null;
+  leafLabel: string | null;
+  locked: boolean;
+  lockedBadge: string | null;
+  categoryStepOpen: boolean;
+  onChangeCategory: () => void;
 }) {
-  const image = categoryId ? getCategoryVisual(categoryId).image : undefined;
-  if (!image) {
-    return (
-      <div className="grid h-32 place-items-center bg-[#f5f8f7] text-[11px] font-medium uppercase tracking-[0.12em] text-[#0f1f1d]/30">
-        Kategori seçilmedi
-      </div>
-    );
-  }
+  const visual = getCategoryVisual(categoryId);
+  const Icon = visual.icon;
   return (
-    <div className="relative h-32 w-full overflow-hidden bg-[#f5f8f7]">
-      <Image
-        src={image}
-        alt={`${categoryLabel ?? "Kategori"} kategori görseli`}
-        fill
-        sizes="(min-width: 920px) 420px, 100vw"
-        className="object-cover"
-        priority={false}
-      />
+    <div
+      data-testid="talep-card-header"
+      className={`flex items-center gap-3.5 bg-gradient-to-br ${visual.thumb} px-[22px] py-4`}
+    >
+      <span
+        aria-hidden
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/80 shadow-[0_0_0_1px_rgba(11,25,23,0.06)]"
+      >
+        <Icon className={`h-[22px] w-[22px] ${visual.iconTone}`} strokeWidth={1.75} />
+      </span>
+      <div className="grid min-w-0 gap-0.5">
+        <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#0f1f1d]/55">
+          {categoryId ? (categoryLabel ?? "Kategori") : "Kategori seçilmedi"}
+        </span>
+        {/*
+          YER TUTUCU YAZILMAZ (kurucu, 2026-09-25). Alt kategori yoksa
+          "Tüm alt kategoriler" diye bir şey uydurulmaz; satır hiç çizilmez
+          ve başlıkta yalnız kategori adı kalır.
+        */}
+        {leafLabel ? (
+          <span
+            data-testid="talep-card-subcategory"
+            className="truncate text-[15px] font-medium text-[#0f1f1d]"
+          >
+            {leafLabel}
+          </span>
+        ) : null}
+      </div>
+      {locked ? (
+        <span
+          data-testid="talep-card-locked-badge"
+          className="ml-auto inline-flex items-center gap-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#0f766e]"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-[#0d9488]" aria-hidden />
+          {lockedBadge ?? "Yayında"}
+        </span>
+      ) : (
+        <button
+          type="button"
+          data-testid="talep-card-change-category"
+          aria-expanded={categoryStepOpen}
+          onClick={onChangeCategory}
+          className="ml-auto inline-flex min-h-9 shrink-0 items-center rounded-full border border-[#0f766e]/25 bg-white px-3.5 text-sm font-medium text-[#0f766e] transition-colors hover:border-[#0f766e]/50 hover:bg-[#f0fdfa]"
+        >
+          Değiştir
+        </button>
+      )}
     </div>
   );
 }
@@ -139,47 +189,15 @@ export function RequestCardPanel({
       className="overflow-hidden rounded-[28px] bg-white shadow-[0_0_0_1px_rgba(11,25,23,0.07),0_18px_44px_-24px_rgba(11,25,23,0.22)]"
     >
       <style>{`@keyframes talep-card-in{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}@keyframes talep-row-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes talep-seg-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}`}</style>
-      <Banner categoryId={categoryId} categoryLabel={categoryLabel} />
-
-      <div className="flex items-center gap-3.5 px-[22px] pt-4">
-        <div className="grid min-w-0 gap-0.5">
-          <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#0f1f1d]/45">
-            {categoryLabel ?? "Kategori"}
-          </span>
-          {/*
-            YER TUTUCU YAZILMAZ (kurucu, 2026-09-25). Alt kategori yoksa
-            "Tüm alt kategoriler" diye bir şey uydurulmaz; satır hiç çizilmez
-            ve başlıkta yalnız kategori adı kalır.
-          */}
-          {leafLabel ? (
-            <span
-              data-testid="talep-card-subcategory"
-              className="truncate text-[15px] font-medium text-[#0f1f1d]"
-            >
-              {leafLabel}
-            </span>
-          ) : null}
-        </div>
-        {locked ? (
-          <span
-            data-testid="talep-card-locked-badge"
-            className="ml-auto inline-flex items-center gap-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#0f766e]"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#0d9488]" aria-hidden />
-            {lockedBadge ?? "Yayında"}
-          </span>
-        ) : (
-          <button
-            type="button"
-            data-testid="talep-card-change-category"
-            aria-expanded={categoryStepOpen}
-            onClick={onChangeCategory}
-            className="ml-auto min-h-10 px-2.5 text-sm font-medium text-[#0f766e]"
-          >
-            Değiştir
-          </button>
-        )}
-      </div>
+      <CardHeader
+        categoryId={categoryId}
+        categoryLabel={categoryLabel}
+        leafLabel={leafLabel}
+        locked={locked}
+        lockedBadge={lockedBadge}
+        categoryStepOpen={categoryStepOpen}
+        onChangeCategory={onChangeCategory}
+      />
 
       <h2 className="mx-[22px] mb-2.5 mt-4 text-[28px] font-semibold leading-[1.1] tracking-[-0.035em] text-[#0f1f1d]">
         {title}
@@ -238,12 +256,16 @@ export function RequestCardPanel({
           </div>
 
           {/*
-            KALEM İKONU KALKTI (kurucu, 2026-09-25). Satırın tamamı zaten
-            dokunulabilir; ikon aynı şeyi ikinci kez söyleyip satırı
-            kalabalıklaştırıyordu. Dokunuş geri bildirimi basılı zemin,
-            masaüstünde hover'da sağda ince bir oktur.
+            SATIR DOKUNULABİLİR GÖRÜNÜR (kurucu, 2026-11-30). 2026-09-25'te
+            kalem ikonu kalabalık diye kaldırılmış, ok yalnız masaüstünde
+            fareyle üstüne gelince görünüyordu. Kurucu: "seçeneklerin üstüne
+            tıklanması gerektiğini anlamıyorsun; fareyi getirince 'aa
+            tıklanabiliyormuş' oluyor." Artık değiştirilebilen her satırın
+            sağında ok her zaman görünür, satır yumuşak bir kutu olarak
+            durur ve boş satır "Ekle" der. İkon kalabalığı geri gelmez:
+            satır başına tek bir ok vardır.
           */}
-          <div className="px-[22px] pb-2 pt-0.5">
+          <div className="grid gap-1.5 px-[16px] pb-3 pt-1">
             {model.rows.map((row, index) => {
               const editable = !locked && row.askable;
               return (
@@ -254,6 +276,11 @@ export function RequestCardPanel({
                   data-testid="talep-card-row"
                   data-row-key={row.key}
                   data-row-state={row.state}
+                  aria-label={
+                    editable
+                      ? `${row.label}: ${row.value || "eksik"}. Değiştirmek için dokun.`
+                      : undefined
+                  }
                   onClick={() => onAskField(row.key)}
                   style={
                     still
@@ -262,8 +289,12 @@ export function RequestCardPanel({
                           animation: `talep-row-in ${REVEAL_MS}ms ${EASE_REVEAL} ${index * ROW_STEP_MS}ms both`,
                         }
                   }
-                  className={`group flex min-h-[52px] w-full items-center gap-3 border-t border-[#0b1917]/[0.08] px-2 py-2.5 text-left transition-colors duration-150 first:border-t-0 disabled:cursor-default ${
-                    editable ? "active:bg-[#f0fdfa] lg:hover:bg-[#f7fdfb]" : ""
+                  className={`group flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-colors duration-150 disabled:cursor-default ${
+                    editable
+                      ? row.state === "asking"
+                        ? "bg-[#fff7ed] shadow-[inset_0_0_0_1px_rgba(161,92,7,0.25)]"
+                        : "bg-[#f5f8f7] hover:bg-[#ecfdf5] hover:shadow-[inset_0_0_0_1px_rgba(15,118,110,0.25)] active:bg-[#e0f5ef]"
+                      : "bg-transparent"
                   }`}
                 >
                   <span
@@ -288,13 +319,16 @@ export function RequestCardPanel({
                       >
                         {row.state === "asking"
                           ? "şimdi soruluyor"
-                          : "sorulacak"}
+                          : editable
+                            ? "Ekle"
+                            : "sorulacak"}
                       </em>
                     )}
                   </span>
                   {editable ? (
                     <ChevronRight
-                      className="hidden h-4 w-4 shrink-0 text-[#0f766e]/0 transition-colors duration-150 lg:block lg:group-hover:text-[#0f766e]/60"
+                      data-testid="talep-card-row-chevron"
+                      className="h-4 w-4 shrink-0 text-[#0f766e]/55 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#0f766e]"
                       aria-hidden
                     />
                   ) : null}
