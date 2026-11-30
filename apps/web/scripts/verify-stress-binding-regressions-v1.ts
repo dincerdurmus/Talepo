@@ -55,8 +55,19 @@ for (const text of ["Çocuğumun ateşi var, hangi ilacı vereyim?", "cocuguma h
   const s = syncFromText(null, text).state;
   check("Üçüncü kişiye ilaç seçimi kapsam dışında", s.understanding.requestScope.value === "UNSUPPORTED_MEDICAL_ADVICE", s.understanding.requestScope);
 }
+/*
+  Kurucu kararı D-0028 (2026-09-21, 0de9158): "İlaç, eczane işimiz değil."
+  Ayrım ürün düzeyindedir, sözcükte değil: ilacın kendisi kapsam dışıdır,
+  ilaç sözcüğünü taşıyan başka ürün talep olarak kalır. Eski satır "Ağrı
+  kesici arıyorum" cümlesinin talep kalmasını bekliyordu; o beklenti kararla
+  bayatladı.
+*/
 const medicine = syncFromText(null, "Ağrı kesici arıyorum").state;
-check("İlaç kelimesi tek başına talebi kapsam dışına çıkarmaz", medicine.understanding.requestScope.value === "DEMAND", medicine.understanding.requestScope);
+check("İlacın kendisi kapsam dışıdır (D-0028)", medicine.understanding.requestScope.value === "UNSUPPORTED_PHARMACY", medicine.understanding.requestScope);
+for (const text of ["ilaç dolabı arıyorum", "ilaç kutusu bastırmak istiyorum"]) {
+  const s = syncFromText(null, text).state;
+  check(`İlaç sözcüğü tek başına talebi kapsam dışına çıkarmaz: ${text}`, s.understanding.requestScope.value === "DEMAND", s.understanding.requestScope);
+}
 for (const text of ["Tansiyon ölçüm cihazı arıyorum", "Tek kişilik karyola arıyorum"]) {
   const s = syncFromText(null, text).state;
   check(`Bilinen ürün kategorisi: ${text}`, s.categoryId === (text.startsWith("Tansiyon") ? "health" : "furniture"), s.categoryId);
