@@ -119,10 +119,10 @@ const FIELD_LABELS: Record<string, string> = {
   babyProductType: "Ürün",
 };
 
+/* "service" burada yok: etiketi köke göre değişir (resolveFieldOptionLabel). */
 const NEED_TYPE_DISPLAY: Record<string, string> = {
   vehicle: "Araç",
   part: "Yedek parça",
-  service: "Bakım / servis",
   tire: "Lastik",
   machine: "Makine",
   hardware: "Donanım",

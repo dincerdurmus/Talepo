@@ -32,6 +32,8 @@ const FIELD_ENUM_LABELS: Record<string, string> = {
   tablet: "Tablet",
 };
 
+const SERVICE_AS_MAINTENANCE_ROOTS = new Set(["automotive", "appliances", "machinery"]);
+
 function asOptionList(options: unknown): DynamicFieldOption[] {
   if (!Array.isArray(options)) return [];
   return options.filter(
@@ -80,6 +82,17 @@ export function resolveFieldOptionLabel(input: {
       const fromEngine = labelFromOptions(value, field?.options ?? []);
       if (fromEngine) return fromEngine;
     }
+  }
+
+  /*
+    "SERVICE" HER KÖKTE BAKIM DEĞİLDİR (canlı sitede görüldü, 2026-11-30).
+    "Ofisim için haftada bir temizlik hizmeti" kartında "Talep türü: Bakım /
+    servis" yazıyordu. Otomotiv ve teknolojinin kendi seçenek etiketi
+    yukarıda bulunur; cihaz ve makine kökünde servis bakımdır; geri kalan
+    köklerde (hizmetler dahil) talep türü yalnız "Hizmet"tir.
+  */
+  if (input.fieldKey === "needType" && value.toLocaleLowerCase("tr-TR") === "service" && input.categoryId) {
+    return SERVICE_AS_MAINTENANCE_ROOTS.has(input.categoryId) ? "Bakım / servis" : "Hizmet";
   }
 
   return FIELD_ENUM_LABELS[value] || FIELD_ENUM_LABELS[value.toLocaleLowerCase("tr-TR")] || value;
