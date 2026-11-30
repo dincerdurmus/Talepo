@@ -101,8 +101,16 @@ const LEXICON: Lexicon[] = [
       // Avoid trailing \b after Turkish letters (JS \w is ASCII-only)
       /parças[ıi]/i,
       /parcas[ıi]/i,
-      /\bparça(?=\s|$|[,.])/i,
-      /\bparca(?=\s|$|[,.])/i,
+      /*
+        SAYIDAN SONRA GELEN "PARÇA" PARÇA DEĞİL, ADETTİR (ölçüldü
+        2026-11-30). "çelik tencere seti 8 parça", "24 parça yemek takımı",
+        "çatal kaşık bıçak takımı 84 parça" yedek parça talebi sayılıyordu;
+        kartta "Parça: parça" satırı, başlıkta "Tencere seti için parça"
+        çıkıyordu. Takımın parça sayısı ayrı alanında (pieceCount) zaten
+        okunuyor.
+      */
+      /(?<!\d\s{0,2})\bparça(?=\s|$|[,.])/i,
+      /(?<!\d\s{0,2})\bparca(?=\s|$|[,.])/i,
       /yedek\s*parça/i,
       /yedek\s*parca/i,
       /\bfiltresi?\b/i,

@@ -6283,6 +6283,31 @@ check("I53: malzeme niteleyicisi ürün türü değildir (baş isim sonda)", () 
   assert.equal(productOf("karton kutu").product, "Karton Kutu");
 });
 
+check("I54: sayıdan sonra gelen 'parça' adettir, parça talebi değildir", () => {
+  /**
+   * 2026-11-30 ölçümü: "çelik tencere seti 8 parça", "24 parça yemek takımı"
+   * ve "çatal kaşık bıçak takımı 84 parça" yedek parça talebi sayılıyordu;
+   * kartta "Parça: parça", başlıkta "Tencere seti için parça" çıkıyordu.
+   * Gerçek parça talebi ("Torna tezgahı için yedek parça", "kombi parçası")
+   * parça olarak kalmalı.
+   */
+  for (const raw of [
+    "çelik tencere seti 8 parça",
+    "24 parça yemek takımı porselen",
+    "çatal kaşık bıçak takımı 84 parça",
+  ]) {
+    const { state } = syncFromText(null, raw);
+    const fields = state.fields as Record<string, { value?: unknown } | undefined>;
+    assert.ok(!fields.part, `'${raw}' parça alanı taşımamalı → '${String(fields.part?.value)}'`);
+  }
+  for (const raw of ["Torna tezgahı için yedek parça arıyorum", "kombi parçası lazım"]) {
+    const u = understandRequest({ rawInput: raw }) as never as {
+      attributes: Record<string, { value?: unknown } | undefined>;
+    };
+    assert.equal(u.attributes.needType?.value, "part", `'${raw}' parça talebi kalmalı`);
+  }
+});
+
 if (knownFailNotes.length) {
   console.log(`\nKNOWN_FAIL (bilinen açık — PASS sayılmaz, bataryayı kırmızıya çevirmez):`);
   for (const n of knownFailNotes) console.log(`  - ${n}`);
