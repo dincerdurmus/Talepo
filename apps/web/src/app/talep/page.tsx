@@ -679,6 +679,23 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   );
   const isRealEstate = activeCategoryId === "real-estate";
 
+  /*
+    KUTUCUKTAN SEÇİLEN KATEGORİ KİŞİNİN SEÇİMİDİR (canlı sitede görüldü,
+    2026-11-30). Emlak › Konut kutucuğunu seçen kişiye hemen ardından
+    "Hangi alanda arayalım? Metinden net çıkaramadım" diye yeniden kategori
+    soruluyordu; kartta da kategori seçilmemiş görünüyordu. Kutucuk seçimi
+    onay adımındaki "Evet, doğru" ile aynı kilidi koyar; yazı düzenlenince
+    kilit eskisi gibi kalkar.
+  */
+  function lockCategoryFromTile(root: { id: string; categoryId?: string | null }) {
+    const id = root.categoryId || root.id;
+    if (!categories.some((category) => category.id === id)) return;
+    setCategoryOverride(id);
+    setCategoryLockedByUser(true);
+    setCategoryUserChoice(null);
+    setCategoryRejectedFor(null);
+  }
+
   /** Text edits release soft hint and Step-2 lock so detector drives filters. */
   function clearCategoryOverridesOnTextEdit() {
     setCategoryLockedByUser(false);
@@ -3808,12 +3825,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       })
     : null;
 
-  /** Kişi kategoriyi kendisi seçti mi (onay adımı ya da kategori kutucuğu)? */
-  const categoryChosenByUser = Boolean(
-    activeCategoryId &&
-      (categoryLockedByUser ||
-        (hybrid.state?.lastUserAction === "browse" && hybrid.state.categoryId === activeCategoryId)),
-  );
+  /**
+   * Kişi kategoriyi kendisi seçti mi (onay adımı, rehber kartı ya da kategori
+   * kutucuğu)? Üçü de aynı kilidi koyar. Bir soruya cevap vermek kategori
+   * seçmek değildir; cevap yolu da "browse" eylemi yazdığı için o iz
+   * kullanılmaz.
+   */
+  const categoryChosenByUser = Boolean(activeCategoryId && categoryLockedByUser);
 
   const mairaStatus: MairaStatus = publishOutcome
     ? publishOutcome.kind === "published"
@@ -4884,13 +4902,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         onEnterRoot={(root) => hybrid.selectBrowseNodeAtColumn(0, root)}
         onPickRoot={(root) => {
           hybrid.selectBrowseNodeAtColumn(0, root);
+          lockCategoryFromTile(root);
           setDismissedFactKeys([]);
           setCategorySheet(null);
           setAskingFieldKey(null);
           if (!introDecided) startReading();
         }}
-        onPickChild={(_root, child) => {
+        onPickChild={(root, child) => {
           hybrid.selectBrowseNodeAtColumn(1, child);
+          lockCategoryFromTile(root);
           setDismissedFactKeys([]);
           setCategorySheet(null);
           setAskingFieldKey(null);
