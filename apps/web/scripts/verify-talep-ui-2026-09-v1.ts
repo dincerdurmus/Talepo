@@ -24,7 +24,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { scheduleComposerQuestions } from "../src/lib/request-composer/v2/focused-questions";
+import { scheduleComposerQuestions, resolveEditQuestion } from "../src/lib/request-composer/v2/focused-questions";
 import { computeComposerPublishReadiness } from "../src/lib/request-composer/v2/publish-readiness";
 import {
   buildReadingHighlights,
@@ -2109,7 +2109,9 @@ ok(
       /function editSentence\(\) \{\s*setTrailOpenKey\(null\);\s*setIntroDecided\(false\);\s*setReadingPhase\("quote"\);\s*\}/.test(
         page,
       ) &&
-      (page.match(/editSentence\(\)/g) ?? []).length === 2,
+      /* Tanım, cümle izi ve sorusu olmayan kart satırı (2026-11-30): üçü de
+         AYNI fonksiyonu çağırır, yeni bir yeniden-anlama yolu açılmaz. */
+      (page.match(/editSentence\(\)/g) ?? []).length === 3,
   ),
 );
 ok(
@@ -2676,6 +2678,57 @@ console.log("T) Yalnız marka ürün değildir (kurucu, 2026-11-30)");
     plan.effects,
   );
   ok("pazar verisinde olmayan markaya seçenek uydurulmaz", marketProductTypesForBrand("Nike").length === 0);
+  /* "Ankastre seçince tekrardan tıklayıp değiştiremiyorum" (kurucu, 2026-11-30):
+     karttaki Ürün satırı ürün sorusunu yeniden açar, cevap cümledeki eski
+     ürün sözcüğünün yerine yazılır. */
+  {
+    const { state } = syncFromText(null, "Arçelik ankastre");
+    const edit = resolveEditQuestion({
+      state: state as never,
+      fieldKey: "productType",
+      categoryId: state.categoryId ?? "unknown",
+    });
+    const editChoices = edit.status === "ready" ? (edit.question.quickChoices ?? []).map((c) => c.label) : [];
+    ok(
+      "Ürün satırı ürün sorusunu açar (Arçelik seçenekleriyle)",
+      edit.status === "ready" &&
+        edit.question.fieldKey === PRODUCT_IDENTITY_KEY &&
+        /Arçelik markasından hangi ürünü/.test(`${edit.question.humanPrompt ?? ""} ${edit.question.label ?? ""}`) &&
+        editChoices.includes("Ankastre") &&
+        editChoices.length >= 3,
+      edit.status === "ready" ? [edit.question.humanPrompt, editChoices] : edit,
+    );
+    const swap = planAnswerApplication({
+      fieldKey: PRODUCT_IDENTITY_KEY,
+      rawValue: "buzdolabı",
+      currentText: "Arçelik ankastre",
+      replaceText: "ankastre",
+    });
+    ok(
+      "ürün değişince eski ürün sözcüğü yerini verir ('Arçelik ankastre' → 'Arçelik buzdolabı')",
+      swap.effects.length === 1 && (swap.effects[0] as { value: string }).value === "Arçelik buzdolabı",
+      swap.effects,
+    );
+    const noMatch = planAnswerApplication({
+      fieldKey: PRODUCT_IDENTITY_KEY,
+      rawValue: "süpürge",
+      currentText: "dyson",
+      replaceText: null,
+    });
+    ok(
+      "değiştirilecek ürün yoksa cevap sona eklenir ('dyson' → 'dyson süpürge')",
+      (noMatch.effects[0] as { value: string } | undefined)?.value === "dyson süpürge",
+      noMatch.effects,
+    );
+    ok(
+      "sorusu olmayan kart satırı cümle düzenlemeye götürür, ürün satırı ürün sorusunu kendi anahtarıyla açar",
+      /const edit = resolveAnswerEditQuestion\(fieldKey\);[\s\S]{0,240}askCardField\(edit\.fieldKey === PRODUCT_IDENTITY_KEY \? PRODUCT_IDENTITY_KEY : fieldKey\);\s*else editSentence\(\);/.test(page ?? ""),
+    );
+    ok(
+      "yalnız marka yazılmışsa marka 'eski ürün' sayılmaz",
+      /subjectIsBrand = !!brandFold && subjectName/.test(page ?? "") && /replaceText: currentProduct/.test(page ?? ""),
+    );
+  }
   ok(
     "ürün sorusu açıkken kategori adımı sırayı ürüne bırakır",
     /const categoryConfirmation = useMemo\(\(\) => \{\s*if \(productIdentityPending\) return null;/.test(page ?? "") &&
