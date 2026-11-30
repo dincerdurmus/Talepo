@@ -3808,6 +3808,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       })
     : null;
 
+  /** Kişi kategoriyi kendisi seçti mi (onay adımı ya da kategori kutucuğu)? */
+  const categoryChosenByUser = Boolean(
+    activeCategoryId &&
+      (categoryLockedByUser ||
+        (hybrid.state?.lastUserAction === "browse" && hybrid.state.categoryId === activeCategoryId)),
+  );
+
   const mairaStatus: MairaStatus = publishOutcome
     ? publishOutcome.kind === "published"
       ? "YAYINDA"
@@ -4357,13 +4364,20 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     "Yeni talep"
                   }
                   ready={composerReadiness.canReview}
+                  /*
+                    KİŞİNİN SEÇTİĞİ KATEGORİ KARTTA GÖRÜNÜR (canlı sitede
+                    ölçüldü, 2026-11-30): "emlak" yazıp Emlak'ı seçen kişi kartta
+                    yine "KATEGORİ SEÇİLMEDİ" görüyordu; etiket yalnız motorun
+                    kendi güvenine bakıyordu. Elle ya da kategori kutucuğundan
+                    seçilen kategori güvenlidir.
+                  */
                   categoryId={
-                    categoryConfident && schemaCategory.displayLabelSafe
+                    categoryChosenByUser || (categoryConfident && schemaCategory.displayLabelSafe)
                       ? activeCategoryId
                       : null
                   }
                   categoryLabel={
-                    categoryConfident && schemaCategory.displayLabelSafe
+                    categoryChosenByUser || (categoryConfident && schemaCategory.displayLabelSafe)
                       ? selectedCategory.label
                       : null
                   }
