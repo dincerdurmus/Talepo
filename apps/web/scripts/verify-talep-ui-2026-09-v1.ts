@@ -880,6 +880,7 @@ console.log("D) Kaynak sınırları — tasarımın dokunulmaz maddeleri");
 
 const page = strip(read("src/app/talep/page.tsx"));
 const card = strip(read("src/components/request/talep/RequestCardPanel.tsx"));
+const titleComposerSrc = strip(read("src/lib/ai/request-text-composer.ts"));
 const start = strip(read("src/components/request/talep/TalepStartPanel.tsx"));
 const sheet = strip(read("src/components/request/talep/CategorySheet.tsx"));
 const questions = strip(
@@ -975,9 +976,18 @@ ok(
   "kart satırı kuralı soru önem derecesine göre yazılmıyor",
   Boolean(page && !/question\.importance !== "optional"/.test(page)),
 );
+/*
+  2026-11-30 bilerek güncellendi: kart artık kendi kısa başlığını kurmuyor,
+  yayın başlığını gösteriyor (kurucu: kart ile yayın başlığı tutmuyordu).
+  Kısa başlık türeticisi yayın başlığının özne korumasında yaşıyor; kapı
+  onu orada ölçer.
+*/
 ok(
-  "kart kısa başlığı kanonik türeticiden gelir",
-  Boolean(page && /composeRequestCardTitle\(\{/.test(page)),
+  "kısa başlık türeticisi yayın başlığının özne korumasında kullanılır",
+  Boolean(
+    titleComposerSrc &&
+      /function enforceTitleSubject[\s\S]*?composeRequestCardTitle\(\{/.test(titleComposerSrc),
+  ),
 );
 ok(
   "yayın başlığı üreticisi bu işte DEĞİŞTİRİLMEDİ (kart yalnız gösterir)",
