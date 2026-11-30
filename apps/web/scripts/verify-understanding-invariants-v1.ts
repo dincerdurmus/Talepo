@@ -6308,6 +6308,46 @@ check("I54: sayıdan sonra gelen 'parça' adettir, parça talebi değildir", () 
   }
 });
 
+check("I55: yalnız marka yazan kişiye ürün uydurulmaz, marka ürün sayılmaz", () => {
+  /**
+   * 2026-11-30 kurucu bildirimi (canlı site): yalnız "Dyson" yazınca başlık
+   * "Dyson süpürge" oluyordu; kodda "marka Dyson ise süpürgedir" diye sabit
+   * bir varsayım vardı. Aynı sınıfta "Arçelik", "Bosch", "Kärcher", "IKEA"
+   * gibi tek marka yazılınca marka ürün türüne yazılıyor, metin "Arçelik
+   * Arçelik arıyorum." ve başlık "Kärcher karcher" oluyordu. 205 kısa
+   * talepte 27 cümle bu sınıftaydı. En ağırı: "dyson saç düzleştirici"
+   * talebinin tedarikçiye giden metni "Dyson süpürge arıyorum." idi.
+   * Ürün bilinmiyorsa sorulur.
+   */
+  for (const raw of ["Dyson", "Arçelik", "Bosch", "Karcher", "IKEA", "Samsung"]) {
+    const { state } = syncFromText(null, raw);
+    const fields = state.fields as Record<string, { kind?: string; value?: unknown } | undefined>;
+    const brand = String(fields.brand?.value ?? "");
+    const product = fields.productType?.kind === "VALUE" ? String(fields.productType.value ?? "") : "";
+    const fold = (v: string) => v.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("tr-TR");
+    assert.ok(!product || fold(product) !== fold(brand), `'${raw}' marka ürün türüne yazılmamalı → '${product}'`);
+    const composed = String(state.lastComposedText ?? "");
+    assert.ok(!/süpürge|beyaz eşya|mobilya/i.test(composed), `'${raw}' metnine ürün uydurulmamalı → '${composed}'`);
+  }
+  const dysonHairState = syncFromText(null, "dyson saç düzleştirici").state;
+  const dysonHair = dysonHairState.fields as Record<string, { value?: unknown } | undefined>;
+  assert.equal(String(dysonHair.productType?.value ?? ""), "Saç Düzleştirici");
+  assert.ok(
+    !/süpürge/i.test(String(dysonHairState.lastComposedText ?? "")),
+    `saç düzleştirici talebinin tedarikçi metni süpürge dememeli → '${dysonHairState.lastComposedText}'`,
+  );
+  for (const [raw, expected] of [
+    ["BMW", "BMW arıyorum."],
+    ["kärcher basınçlı yıkama", "Kärcher basınçlı yıkama arıyorum."],
+    ["tefal tencere", "Tefal tencere arıyorum."],
+  ] as const) {
+    const composed = String(syncFromText(null, raw).state.lastComposedText ?? "");
+    assert.equal(composed, expected, `'${raw}' tedarikçi metni`);
+  }
+  const karcher = syncFromText(null, "kärcher basınçlı yıkama").state.fields as Record<string, { kind?: string; value?: unknown } | undefined>;
+  assert.equal(karcher.productType?.kind, "VALUE", "katalogda olmayan 'model' kimlik sayılıp ürünü silmemeli");
+});
+
 check("I56: yalnız modeli yazan kişinin modeli korunur (katalog doğrularsa)", () => {
   /**
    * 2026-11-30 ölçümü: "iphone 15", "galaxy s24", "passat", "corolla",

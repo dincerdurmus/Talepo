@@ -67,7 +67,7 @@ import {
   isInferenceOnlyAnswer,
 } from "./answer-authority";
 import { stripIncompatibleDomainFields } from "./request-transition";
-import { sanitizeFactRoles } from "./v2/entity-roles";
+import { catalogKnowsModel, sanitizeFactRoles } from "./v2/entity-roles";
 import type {
   CanonicalFieldState,
   CanonicalRequestState,
@@ -1117,15 +1117,69 @@ export function mapUnderstandingToFields(
     const writtenByUser = foldPartToken(String(result.rawInput ?? "")).includes(
       foldPartToken(prodName),
     );
-    if (!placeholder && prodName.length >= 3 && writtenByUser) {
+    /*
+      MARKA ÜRÜN DEĞİLDİR (kurucu, 2026-11-30, canlı site). Yalnız "Dyson"
+      yazan kişinin konu adı "Dyson" çıkıyor ve buradan ürün türüne
+      yazılıyordu; açıklama "Arçelik Arçelik arıyorum.", başlık "Kärcher
+      karcher" oluyordu. Konu adı marka ve modelden başka sözcük
+      taşımıyorsa ürün türü bilinmiyor demektir ve sorulur.
+    */
+    const identityFold = (value: string) =>
+      foldPartToken(value.normalize("NFD").replace(/\p{M}/gu, ""));
+    const brandValue =
+      fields.brand?.kind === "VALUE" ? String(fields.brand.value ?? "") : "";
+    const modelValue =
+      fields.model?.kind === "VALUE" ? String(fields.model.value ?? "") : "";
+    /* Model ancak katalog onu bu markanın modeli olarak tanıyorsa kimliktir;
+       "Kärcher basınçlı yıkama" içindeki "basınçlı yıkama" üründür. */
+    const identityTokens = new Set(
+      [
+        brandValue,
+        catalogKnowsModel(brandValue, modelValue, String(result.rawInput ?? ""))
+          ? modelValue
+          : "",
+      ]
+        .flatMap((value) => identityFold(value).split(/\s+/))
+        .filter(Boolean),
+    );
+    const onlyIdentity =
+      identityTokens.size > 0 &&
+      identityFold(prodName)
+        .split(/\s+/)
+        .filter(Boolean)
+        .every((token) => identityTokens.has(token));
+    /* Konu adı markayı da taşıyorsa ürün türüne markasız yazılır:
+       "Kärcher basınçlı yıkama" → ürün "basınçlı yıkama". Yoksa metin
+       "Kärcher Kärcher basınçlı yıkama arıyorum." oluyordu. */
+    const productName = prodName
+      .split(/\s+/)
+      .filter((word) => !identityTokens.has(identityFold(word)))
+      .join(" ")
+      .trim();
+    if (
+      !placeholder &&
+      productName.length >= 3 &&
+      writtenByUser &&
+      !onlyIdentity
+    ) {
       fields.productType = valueField(
-        prodName,
+        productName,
         mapRuProvenance(
           result.requestSubject.name.provenance,
           result.requestSubject.name.source,
         ),
         result.requestSubject.name.confidence,
       );
+      /* Ürünün kendisi model sayılmaz ("tefal tencere": model "tencere").
+         Varlık rol kapısı bu kuralı uygular ama o noktada ürün türü henüz
+         bilinmiyordu; katalogda olmayan aynı değerli model burada düşer. */
+      if (
+        modelValue &&
+        identityFold(modelValue) === identityFold(productName) &&
+        !catalogKnowsModel(brandValue, modelValue, String(result.rawInput ?? ""))
+      ) {
+        fields.model = unknownField();
+      }
     }
   }
 

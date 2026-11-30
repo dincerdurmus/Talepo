@@ -92,13 +92,18 @@ function isTv(state: CanonicalRequestState): boolean {
 function isVacuum(state: CanonicalRequestState): boolean {
   const pt = fieldValue(state, "productType")?.toLocaleLowerCase("tr-TR") ?? "";
   const raw = affirmativeText(state).toLocaleLowerCase("tr-TR");
-  const brand = fieldValue(state, "brand")?.toLocaleLowerCase("tr-TR") ?? "";
+  /*
+    Marka tek başına ürün söylemez (kurucu, 2026-11-30): "Dyson" yazan kişi
+    saç düzleştirici de arıyor olabilir; eskiden marka Dyson ise metin
+    "Dyson süpürge arıyorum" diye yazılıyordu ve başlık "Dyson süpürge"
+    oluyordu. Süpürge yalnız ürün türü ya da kullanıcının metni öyle
+    diyorsa süpürgedir.
+  */
   return (
     pt.includes("supurge") ||
     pt.includes("süpürge") ||
     raw.includes("süpürge") ||
-    raw.includes("supurge") ||
-    brand === "dyson"
+    raw.includes("supurge")
   );
 }
 
@@ -623,7 +628,9 @@ function composeFurniture(state: CanonicalRequestState): string {
   else if (state.subcategorySlug === "ev-mobilyasi") bits.push("ev mobilyası");
   else if (state.subcategorySlug === "ofis-mobilyalari") {
     bits.push("ofis mobilyası");
-  } else {
+  } else if (!fieldValue(state, "brand")) {
+    /* Ürün bilinmiyorsa marka yanına kategori adı uydurulmaz (2026-11-30):
+       yalnız "IKEA" yazan kişinin metni "IKEA mobilya arıyorum" olurdu. */
     bits.push("mobilya");
   }
 
@@ -681,7 +688,12 @@ function composeAppliances(state: CanonicalRequestState): string {
     bits.push("beyaz eşya");
   } else if (state.subcategorySlug === "isitma-sogutma-ve-havalandirma") {
     bits.push("ısıtma soğutma");
-  } else {
+  } else if (!brand) {
+    /*
+      Ürün bilinmiyorsa marka yanına kategori adı uydurulmaz (2026-11-30):
+      yalnız "Dyson" yazan kişinin metni "Dyson beyaz eşya arıyorum" oluyordu.
+      Marka varsa metin "Dyson arıyorum." kalır, ürün sorulur.
+    */
     bits.push("beyaz eşya");
   }
 
@@ -1053,7 +1065,11 @@ function composeNaturalRequestTextCore(
     state.understanding.requestSubject.kind.value === "PRODUCT"
   ) {
     const product = fieldValue(state, "productType");
-    return `${product || "Otomotiv ürünü"} arıyorum.`;
+    /* Yalnız marka yazılmışsa ("BMW") metin markayı söyler; ürün sorulur
+       (2026-11-30). Marka eskiden ürün türüne yazıldığı için bu dal onu
+       dolaylı olarak taşıyordu. */
+    const brand = fieldValue(state, "brand");
+    return `${product || brand || "Otomotiv ürünü"} arıyorum.`;
   }
   if (isAutoVehicle(state)) return composeAutoVehicle(state);
   // Bütün-varlık bestecisi de uyumluluk talebini sahiplenemez (1C kuralının
