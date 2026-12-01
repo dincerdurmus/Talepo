@@ -3862,12 +3862,13 @@ tek dokunuşla sormak. İkisi de 2026-09-25 tasarımını değiştirir.
 ## KB-27 — Konusu olmayan talep kapısının dört kalıntısı
 
 **Durum: AÇIK.** Kayıt 2026-12-01'de, konu kapısı (`request-subject`) yazılırken yapılan ölçümle açıldı.
-Kapının kendisi `verify-request-subject-v1` ile ölçülür (29 kontrol); buradakiler onun dışında kalanlardır.
+Kapının kendisi `verify-request-subject-v1` ile ölçülür (37 kontrol); buradakiler onun dışında kalanlardır.
 
 **Hangi kontrol / ne bekleniyordu / ne oluyor.**
-(1) Sunucuda konu kapısı yok. `/talep` sayfası konusu olmayan talebi yayına açmaz, ama
-`requestPublishDisposition` aynı kurala sormaz; sayfayı atlayan bir istemci "emlak" metnini yine
-gönderebilir. Beklenen: aynı kuralın sunucuda da sorulması. Engel mi inceleme mi olacağı karardır.
+(1) KAPANDI (2026-12-01, kurucu kararı: "konusuz talep engellensin"). Sunucu ayrıştırıcısı aynı
+kurala sorar ve talebi reddeder (`requestPublishDisposition`, `subjectNamed`). Kalan: sunucu kişinin
+durduğu kutucuğu ve emlakta işlemin seçildiğini metinden göremez; ekranın geçirdiği talebi reddetmemek
+için bu ikisinde susar. Sayfayı atlayan biri "Modem arıyorum." ya da "Konut arıyorum." gönderebilir.
 (2) Kategori adının yanına yalnız yer yazılırsa kapı açılır: "Kadıköy'de emlak" konu sayılır, çünkü
 kural metinde kategori adından başka sözcük görür. Yer adlarını ayırmak anlama katmanının işidir.
 (3) Kutucuğun kurduğu cümle kişinin seçmediği bir ürünü yazar: Teknoloji › Ağ ve Modem "Modem
@@ -3883,4 +3884,25 @@ Sonuncusu yanlış alarmdır. 1272 ucun 3'ü.
 "kutucuğun adı cevap sayılıyor" diye kayıtlıydı. (4) "Hangisi?" adımı açıldığından beri (2026-12-01)
 ekranda görünür; uçlar ağaçta daha önce de vardı.
 
-**Sahibi.** Dinçer ((1) için karar), Claude (uygulama).
+**Sahibi.** Claude (uygulama).
+
+## KB-28 — İlan başlığı ölçümünde görülen ve dokunulmayan dört şey
+
+**Durum: AÇIK.** Kayıt 2026-12-01'de, "karton çanta" talebinin başlığı düzeltilirken yapılan ölçümle
+açıldı. Düzeltilenler `verify-request-title-subject-v1` ile ölçülür; buradakiler onun dışında kalanlardır.
+
+**Hangi kontrol / ne bekleniyordu / ne oluyor.**
+(1) Ölçü birimi ürünün adına karışır: "2 metre kablo kanalı" için parça "metre kablo", başlık "Metre
+kablo" olur ve "kanalı" düşer. Adet öbeği (adet, tane, paket) artık kırpılıyor; ölçü (metre, kg)
+`classifyNumbers` içinde adet sayılmadığı için kırpılmıyor.
+(2) Selam sözcüğü marka adayı olur: "Merhaba, 3 tane deri çanta lazım" cümlesinde `brandCandidate=Merhaba`
+ve kurulan cümle "Merhaba arıyorum." Başlık artık "Deri çanta" çıkar, cümle yanlış kalır.
+(3) İl adı gündelik sözcükse çıplak hâliyle yer sayılır: kutucuklardaki "Dilsiz Uşak" ucu Uşak ili
+okunur. 1401 kutucuk adında tek örnek.
+(4) Araç kuşağı başlığa girer: "2018 Fiat Egea için fren balatası" başlığı "Fiat Egea I için fren
+balatası" olur.
+
+**Ne zamandan beri.** Bisect yapılmadı; dördü de bu ölçümden önce vardı.
+
+**Sahibi.** Claude.
+
