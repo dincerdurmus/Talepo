@@ -335,9 +335,27 @@ function enforceTitleSubject(
   title: string,
   subject: SuggestedRequestTitleInput["subject"],
 ): string {
+  const fold = (value: string) => value.trim().toLocaleLowerCase("tr-TR");
+  /*
+    İSTENEN ŞEY PARÇA YA DA AKSESUARSA BAŞLIK ONU TAŞIR (kurucu, 2026-12-01:
+    "ne olduğu belli değil ilan başlığının"). Ölçüm: "100 adet telefon kılıfı"
+    başlığı "Telefon" oluyordu, çünkü denetim yalnız ürün türüne bakıyor ve
+    başlık ait olduğu ürünü taşıdığı için geçiyordu; "Merhaba, 3 tane deri
+    çanta lazım" başlığı "Merhaba" idi. Tedarikçi telefona değil kılıfa
+    teklif verir. Başlık parçanın baş ismini taşımıyorsa parçanın adı başlık
+    olur. Adı olmayan parça ("parça", "yedek parça") bu kuralı çalıştırmaz.
+  */
+  const requestedPart = (subject?.part ?? "").trim();
+  if (
+    requestedPart &&
+    fold(subject?.needType ?? "") === "part" &&
+    !/^(?:yedek\s+)?par[çc]a(?:s[ıi])?$/iu.test(requestedPart) &&
+    !titleKeepsProductHead(title, requestedPart)
+  ) {
+    return capitalizeTurkish(requestedPart);
+  }
   const product = (subject?.productType ?? "").trim();
   if (!product) return title;
-  const fold = (value: string) => value.trim().toLocaleLowerCase("tr-TR");
   if ((subject?.attributeValues ?? []).some((value) => fold(value) === fold(product))) {
     return title;
   }
@@ -759,9 +777,28 @@ function composePrintingOpening(
   const qtyLabel = formatQuantityPhrase(input, values);
   const material = values.material?.trim();
   const printType = values.printType?.trim();
-  const subject = [qtyLabel, material, printType || "matbaa / baskı işi"]
-    .filter(Boolean)
-    .join(" ");
+  /*
+    ÜRÜNÜN ADI AÇIKLAMADA DA DURUR (kurucu, 2026-12-01, canlı talep). "Karton
+    çanta" isteyen talebin açıklaması "5000 adet matbaa / baskı işi için
+    teklif talep ediyoruz" idi: matbaa şemasında ürün alanı yok, baskı türü
+    boşsa cümle kategorinin adına düşüyordu. Başlık tek yetkiliden gelir
+    (`resolveSuggestedRequestTitle`) ve ürünü taşır; baskı türü yoksa o
+    kullanılır. Başlığın kendisi kategori adına düşmüşse eski cümle kalır.
+  */
+  const titled = (input.commonDraft?.title ?? "").trim();
+  const namedInTitle =
+    titled && !/^(?:\d[\d.]*\s+\p{L}+\s+)?matbaa\s*\/\s*bask[ıi]/iu.test(titled) ? titled : "";
+  /* Başlık adedi zaten taşıyorsa ("5000 adet karton çanta") adet yinelenmez. */
+  const titleCarriesQuantity = Boolean(
+    qtyLabel &&
+      namedInTitle.toLocaleLowerCase("tr-TR").startsWith(qtyLabel.toLocaleLowerCase("tr-TR")),
+  );
+  const subjectParts = printType
+    ? [qtyLabel, material, printType]
+    : namedInTitle
+      ? [titleCarriesQuantity ? "" : qtyLabel, namedInTitle]
+      : [qtyLabel, material, "matbaa / baskı işi"];
+  const subject = subjectParts.filter(Boolean).join(" ");
 
   return `${capitalizeTurkish(subject)} için teklif talep ediyoruz${citySuffix}.`;
 }
