@@ -1243,7 +1243,29 @@ export function mapUnderstandingToFields(
         ),
       );
       // Baştaki bağlaç önce kırpılır, kural ONDAN SONRA uygulanır (KB-11).
-      const candidate = stripLeadingConnective(fuller?.[1]?.trim() ?? "");
+      let candidate = stripLeadingConnective(fuller?.[1]?.trim() ?? "");
+      /*
+        ADET SİPARİŞE AİTTİR, ÜRÜNÜN ADINA DEĞİL (kurucu, 2026-12-01, canlı
+        talep). Tarama harfle başlar; "5000 adet karton çanta" cümlesinde
+        sayıyı atlayıp "adet karton çanta" buluyor, başlık "Adet karton çanta"
+        oluyordu. Ölçüm: "3 tane deri çanta", "20 paket fren balatası", "100
+        adet telefon kılıfı" aynı biçimde bozuluyordu. Adayın hemen önünde bir
+        sayı varsa adet öbeği tek yetkiliye (`readRequestedTarget`) kırptırılır.
+      */
+      const countBefore =
+        candidate && fuller?.index != null
+          ? rawPhrase.slice(0, fuller.index).match(/(\d[\d.,]*)\s*$/u)?.[1]
+          : undefined;
+      if (countBefore) {
+        const withoutCount = readRequestedTarget(`${countBefore} ${candidate}`).value;
+        if (
+          withoutCount &&
+          withoutCount.length < candidate.length &&
+          coversAllTokens(withoutCount, basePart)
+        ) {
+          candidate = withoutCount;
+        }
+      }
       if (
         candidate &&
         candidate.length > basePart.length &&
