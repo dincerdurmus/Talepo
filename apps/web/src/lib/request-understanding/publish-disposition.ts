@@ -170,6 +170,11 @@ export type PublishDispositionInput = {
   publishedCategoryId?: string | null;
   /** Kullanıcı kategoriyi kendi eliyle seçti ya da kartta onayladı. */
   categoryChosenByUser?: boolean | null;
+  /**
+   * Talep bir şey adlandırıyor mu (`readRequestSubject`). Verilmezse kural
+   * susar; `false` ise talep ENGELLENİR (kurucu kararı, 2026-12-01).
+   */
+  subjectNamed?: boolean | null;
 };
 
 export function requestPublishDisposition(
@@ -195,6 +200,18 @@ export function requestPublishDisposition(
 
   if (isUnsupportedRequestScope(scope)) {
     return { decision: "BLOCK", evidence: evidence.length ? evidence : ["out-of-scope"] };
+  }
+
+  /**
+   * KONUSUZ TALEP ENGELLENİR, BEKLETİLMEZ (kurucu kararı, 2026-12-01).
+   *
+   * "Emlak" ya da "merhaba" yazan talebe tedarikçi teklif veremez; bir
+   * yöneticinin bakması da onu teklif verilebilir yapmaz. Kapsam hükmünden
+   * sonra okunur: kapsam dışı talep kendi nedeniyle reddedilir. Etiket
+   * (`no-subject`) çağıranın doğru cümleyi seçmesi içindir.
+   */
+  if (input.subjectNamed === false) {
+    return { decision: "BLOCK", evidence: [...evidence, "no-subject"] };
   }
 
   const confidence = input.scopeConfidence;

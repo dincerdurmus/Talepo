@@ -23,6 +23,11 @@ import {
 } from "@/lib/request/raw-input";
 import { outOfScopeNoticeFor } from "@/lib/request-composer/v2/publish-readiness";
 import {
+  NO_SUBJECT_EVIDENCE,
+  readRequestSubject,
+  SUBJECT_MISSING_NOTICE,
+} from "@/lib/request-composer/v2/request-subject";
+import {
   isCategoryChosenByUser,
   CATEGORY_UNCONFIRMED,
   requestPublishDisposition,
@@ -379,10 +384,24 @@ export function parseCreateRequestInput(
       categoryDecision: understood.category,
       publishedCategoryId: isSystemCategorySlug(categorySlug) ? null : categorySlug,
       categoryChosenByUser: readCategoryChosenByUser(raw.discoveryProjection),
+      /**
+       * KONU DA KULLANICININ KENDİ METNİNDEN OKUNUR (2026-12-01). Ekrandaki
+       * kapıyla aynı kural, aynı metin: sayfayı atlayan bir istemci "emlak"
+       * yazıp talep oluşturamaz. İstemciden hiçbir şey okunmaz. İki koşulu
+       * yalnız ekrandaki kapı tutar, çünkü sunucu onları metinden göremez:
+       * kişinin durduğu kutucuk ve emlakta işlemin (satılık / kiralık)
+       * seçilmiş olması. Burada "konut" işlem biliniyormuş gibi okunur ki
+       * ekranın geçirdiği bir talep sunucuda reddedilmesin (KB-27).
+       */
+      subjectNamed: readRequestSubject({ text: scopeText, listingTypeKnown: true }).named,
     };
     const disposition = requestPublishDisposition(dispositionInput);
     if (disposition.decision === "BLOCK") {
-      issues.push(outOfScopeNoticeFor(scope.value));
+      issues.push(
+        disposition.evidence.includes(NO_SUBJECT_EVIDENCE)
+          ? SUBJECT_MISSING_NOTICE
+          : outOfScopeNoticeFor(scope.value),
+      );
     } else if (
       disposition.decision === "REVIEW" &&
       disposition.evidence.includes(CATEGORY_UNCONFIRMED)

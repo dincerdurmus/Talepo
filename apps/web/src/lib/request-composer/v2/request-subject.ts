@@ -82,6 +82,15 @@ export type RequestSubject = {
   reason: RequestSubjectReason | null;
 };
 
+/**
+ * Sunucunun konusuz talebi reddederken söylediği cümle (kurucu kararı,
+ * 2026-12-01: "konusuz talep engellensin"). Ekrandaki adımla aynı şeyi ister.
+ */
+export const SUBJECT_MISSING_NOTICE =
+  "Talebinde ne aradığın yazmıyor. Tam olarak ne aradığını kendi cümlenle yaz; teklif verecek kişi ne istediğini buradan anlar.";
+/** Yayın hükmünün kanıt etiketi. */
+export const NO_SUBJECT_EVIDENCE = "no-subject";
+
 /** Yayın kapısında ve kartta görünen ad. */
 export const SUBJECT_BLOCKING_LABEL = "Ne aradığın";
 export const SUBJECT_STEP_HEADING = "Ne arıyorsun?";
