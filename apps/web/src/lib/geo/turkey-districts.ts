@@ -1468,9 +1468,37 @@ function escapeRegExp(value: string): string {
  * word). Allows common Turkish locative/possessive endings: "İstanbul'da",
  * "Of'ta". Prevents "Of" matching inside "ofis".
  */
-/** Yer adına eklenebilen bulunma / ayrılma / yönelme ekleri. */
-const PLACE_CASE_SUFFIX =
-  "(?:['’]?(?:da|de|ta|te|dan|den|tan|ten|ya|ye|nun|nin|un|ün|in|ın))";
+/**
+ * Yer adına eklenebilen bulunma / ayrılma / yönelme ekleri.
+ *
+ * SERT EK YALNIZ SERT ÜNSÜZDEN SONRA GELİR (kurucu, 2026-12-01, canlı talep).
+ * Kurucu "karton çanta" isteyen bir talebin başlığının "Karton" kaldığını
+ * gösterdi. Ölçüm: "çanta" sözcüğü Çanakkale'nin Çan ilçesi artı "-ta" eki
+ * diye okunuyordu; konum Çan doluyor, "çanta" cümleden düşüyor ve ürün
+ * "karton" kalıyordu. Korpustaki üç çanta cümlesinin üçü ("karton çanta",
+ * "bez çanta baskılı 1000 adet", "baskılı kraft çanta 2000 adet") ve
+ * kutucuklardaki "Çanta baskı" ucu böyle okunuyordu.
+ *
+ * Türkçede "-ta / -te / -tan / -ten" yalnız sert ünsüzle (f s t k ç ş h p)
+ * biten adlara gelir: "Of'ta", "Sivas'ta". Yumuşak ünsüz ya da ünlüden sonra
+ * ek yumuşaktır: "Çan'da". "Çan'ta" diye bir yazım yoktur, o sözcük çantadır.
+ * Tersi serbest kalır: "Sivas'da" yanlış ama yaygın bir yazımdır ve kişinin
+ * kastettiği yer açıktır. Kural dilbilgisidir, sözcük listesi değildir.
+ */
+const PLACE_SOFT_CASE_ENDINGS = "da|de|dan|den|ya|ye|nun|nin|un|ün|in|ın";
+const PLACE_HARD_CASE_ENDINGS = "ta|te|tan|ten";
+
+/** Ad sert ünsüzle mi bitiyor (sert ek alabilir mi). */
+export function placeTakesHardSuffix(place: string): boolean {
+  return /[fstkçşhp]$/u.test(place.trim().toLocaleLowerCase("tr-TR"));
+}
+
+function placeCaseSuffix(place: string): string {
+  const endings = placeTakesHardSuffix(place)
+    ? `${PLACE_SOFT_CASE_ENDINGS}|${PLACE_HARD_CASE_ENDINGS}`
+    : PLACE_SOFT_CASE_ENDINGS;
+  return `(?:['’]?(?:${endings}))`;
+}
 
 /**
  * Bir yer adının HEMEN yanında durunca o adı yer olarak niteleyen sözcükler.
@@ -1627,6 +1655,9 @@ export function suffixedPlaceCandidates(text: string): string[] {
       const stem = m[1];
       if (!startsUpperCase(stem)) continue;
       if (foldPlaceLower(m[0]) === first) continue;
+      /* Sert ek yalnız sert ünsüzden sonra gelir: "Çanta" Çan artı ek değildir. */
+      const ending = m[0].slice(stem.length).toLocaleLowerCase("tr-TR");
+      if (ending.startsWith("t") && !placeTakesHardSuffix(stem)) continue;
       out.push(stem);
     }
   }
@@ -1656,20 +1687,21 @@ export function placeMentionEvidence(
   if (!needle) return { mentioned: false, explicit: false };
   const haystack = text.toLocaleLowerCase("tr-TR");
   const escaped = escapeRegExp(needle);
+  const caseSuffix = placeCaseSuffix(needle);
 
   const bare = new RegExp(
-    `(?<![\\p{L}\\p{N}])${escaped}${PLACE_CASE_SUFFIX}?(?![\\p{L}\\p{N}])`,
+    `(?<![\\p{L}\\p{N}])${escaped}${caseSuffix}?(?![\\p{L}\\p{N}])`,
     "iu",
   );
   if (!bare.test(haystack)) return { mentioned: false, explicit: false };
 
   const withSuffix = new RegExp(
-    `(?<![\\p{L}\\p{N}])${escaped}${PLACE_CASE_SUFFIX}(?![\\p{L}\\p{N}])`,
+    `(?<![\\p{L}\\p{N}])${escaped}${caseSuffix}(?![\\p{L}\\p{N}])`,
     "iu",
   );
   const qualifier = PLACE_QUALIFIER_WORDS.map(escapeRegExp).join("|");
   const withQualifier = new RegExp(
-    `(?<![\\p{L}\\p{N}])(?:(?:${qualifier})\\s+${escaped}|${escaped}${PLACE_CASE_SUFFIX}?\\s+(?:${qualifier}))(?![\\p{L}\\p{N}])`,
+    `(?<![\\p{L}\\p{N}])(?:(?:${qualifier})\\s+${escaped}|${escaped}${caseSuffix}?\\s+(?:${qualifier}))(?![\\p{L}\\p{N}])`,
     "iu",
   );
 
