@@ -6,7 +6,10 @@
  *
  *   K1. Yeni hasat (MediaMarkt + Teknosa) yalnız marka → ürün yönünde
  *       okunuyordu; ürün yazanın marka listesi eski 35 tipe bakıyordu.
- *   K2. Otomotivde bakım, lastik ve diğer uçları kutucuklardan seçilemiyordu.
+ *   K2. Otomotivde bakım, lastik ve diğer uçları gezintinin üçüncü kolonunda
+ *       yoktu. DİKKAT: bu kolon ekranda çizilmez (KB-26); K2 yalnız yardımcı
+ *       katmanı ölçer. Kutucukla seçimin ekran ölçümü
+ *       verify-tile-follow-up-v1'dedir ve bu kolonu oradan okur.
  *   K3. Katalogdaki 803 modelin 256'sı yazınca tam okunmuyordu.
  *   K4. Çok sözcüklü ve bağlamla kayıtlı katalog markaları okunmuyordu.
  *
@@ -57,13 +60,23 @@ for (const leaf of leaves) {
 }
 /* Ölçüm 2026-11-30: 59 uçtan 80'e çıktı. */
 check("K1a market brand lists cover at least 78 leaves", withMarket >= 78, `${withMarket}`);
-/* Yeni hasat yolu katalog dışı ad çıkaramaz. Eski dosyada (2026-08-22,
-   üreteci kayıp: KB-3) katalogda karşılığı olmayan beş ad var; 2026-11-30'da
-   ölçüldü, KNOWN-BROKEN'da kayıtlı. Liste hedef değil cırcırdır: altıncı ad
-   ya da yazımı katalogdan farklı bir ad kırmızı verir. */
-const KNOWN_OFF_CATALOG = new Set(["Bood", "Epson", "Roborock", "Black", "Amazfit"]);
-const unexpectedOff = offCatalog.filter((row) => !KNOWN_OFF_CATALOG.has(row.split(": ")[1]));
-check("K1b every listed brand is a catalog brand, apart from five recorded names", unexpectedOff.length === 0, unexpectedOff.slice(0, 5).join("; "));
+/* Katalog tek marka otoritesidir: listeye katalogda olmayan ad çıkamaz.
+   2026-11-30'da eski dosyada (2026-08-22, üreteci kayıp: KB-3) karşılığı
+   olmayan beş ad ölçülmüş ve KB-25'e yazılmıştı; 2026-12-01'de dördü kataloğa
+   eklendi, "Black" Black+Decker'a bağlandı. İstisna listesi artık yok. */
+check("K1b every listed brand is a catalog brand", offCatalog.length === 0, offCatalog.slice(0, 5).join("; "));
+{
+  const vacuums = brandsForProductName("Robot Süpürge", "appliances") ?? [];
+  const printers = brandsForProductName("Yazıcı", "technology") ?? [];
+  const watches = brandsForProductName("Akıllı saat", "technology") ?? [];
+  check("K1h the five recorded names are catalog brands now",
+    vacuums.includes("Roborock") && vacuums.includes("Black+Decker") && !vacuums.includes("Black") && printers.includes("Epson") && watches.includes("Amazfit"),
+    `${vacuums.join(",")} | ${printers.join(",")} | ${watches.join(",")}`);
+  check("K1i Roborock is read as itself, not as Xiaomi", read("Roborock süpürge arıyorum").brand === "Roborock", read("Roborock süpürge arıyorum").brand);
+  check("K1j harvested brands the catalog lacked are read", read("Epson yazıcı arıyorum").brand === "Epson" && read("Bose kulaklık arıyorum").brand === "Bose" && read("Garmin akıllı saat arıyorum").brand === "Garmin",
+    `${read("Epson yazıcı arıyorum").brand} ${read("Bose kulaklık arıyorum").brand} ${read("Garmin akıllı saat arıyorum").brand}`);
+  check("K1k meta alone is not a brand", read("meta veri analizi arıyorum").brand !== "Meta", read("meta veri analizi arıyorum").brand);
+}
 {
   const tv = brandsForProductName("Televizyon", "technology") ?? [];
   const vac = brandsForProductName("Robot Süpürge", "appliances") ?? [];
