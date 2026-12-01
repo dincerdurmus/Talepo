@@ -80,7 +80,11 @@ export type UseHybridRequestComposerResult = {
   browseColumns: BrowseNode[][];
   openBrowsePanel: boolean;
   setOpenBrowsePanel: (open: boolean) => void;
-  selectBrowseNodeAtColumn: (columnIndex: number, node: BrowseNode) => void;
+  selectBrowseNodeAtColumn: (
+    columnIndex: number,
+    node: BrowseNode,
+    baseWalk?: BrowseWalkState,
+  ) => void;
   resetBrowseWalk: () => void;
 };
 
@@ -302,11 +306,13 @@ export function useHybridRequestComposer(
   );
 
   const selectBrowseNodeAtColumn = useCallback(
-    (columnIndex: number, node: BrowseNode) => {
+    (columnIndex: number, node: BrowseNode, baseWalk?: BrowseWalkState) => {
       skipPathWalkSyncRef.current = true;
 
+      /* "Hangisi" adımı kendi yürüyüşünü taşır: metin okununca kancanın
+         yürüyüşü yeniden hizalanabilir, seçim ise kutucuğun yolunda kalmalı. */
       const nextWalk = selectBrowseWalkAtColumn(
-        browseWalk,
+        baseWalk ?? browseWalk,
         columnIndex,
         node,
       );
@@ -346,6 +352,10 @@ export function useHybridRequestComposer(
             previous: stateRef.current,
             selection,
             stackText: stackLabels(),
+            leafLabel:
+              node.kind === "product_type" || node.kind === "service_type"
+                ? node.label
+                : undefined,
             walkCategoryId,
             walkSubSlug,
           });

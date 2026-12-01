@@ -41,6 +41,7 @@ import { FocusedQuestionsPanel } from "@/components/request/v2/FocusedQuestionsP
 import { shouldConfirmYearCondition } from "@/components/request/YearConditionConfirmation";
 import { isImplausibleFutureModelYear } from "@/components/request/FutureModelYearConfirmation";
 import { CategorySheet } from "@/components/request/talep/CategorySheet";
+import { TileFollowUpStep } from "@/components/request/talep/TileFollowUpStep";
 import {
   MairaStatusLine,
   ReadingSentence,
@@ -76,7 +77,13 @@ import {
   advanceBrowseWalk,
   createBrowseWalkState,
   listBrowseOptions,
+  selectBrowseWalkAtColumn,
+  type BrowseWalkState,
 } from "@/lib/request-composer/ui-helpers";
+import {
+  advanceTileFollowUp,
+  buildTileFollowUp,
+} from "@/lib/request-composer/v2/tile-follow-up";
 import type { BrowseNode } from "@/lib/knowledge/types";
 import {
   formatBudgetDigits,
@@ -544,6 +551,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     mode: "pick" | "browse";
     root: BrowseNode | null;
   } | null>(null);
+  /**
+   * KUTUCUKTAN SONRA "HANGİSİ?" ADIMININ YÜRÜYÜŞÜ. Alt kategori kutucuğu
+   * seçilince dolar; uç seçilince, adım geçilince ya da kişi cümlesini
+   * kendi yazınca boşalır. Adım kendi yürüyüşünü taşır: kancanın yürüyüşü
+   * metin okundukça yeniden hizalanabilir.
+   */
+  const [tileStepWalk, setTileStepWalk] = useState<BrowseWalkState | null>(null);
   /** Yayın sonucu: sunucunun döndürdüğü durum (D-0032) burada saklanır. */
   const [publishStatus, setPublishStatus] = useState<{
     status: string | null;
@@ -698,6 +712,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
   /** Text edits release soft hint and Step-2 lock so detector drives filters. */
   function clearCategoryOverridesOnTextEdit() {
+    setTileStepWalk(null);
     setCategoryLockedByUser(false);
     setCategoryOverride(null);
     setCategoryUserChoice(null);
@@ -3547,6 +3562,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         // karşılığı olmayanlar boş kalır (manuel yazımla aynı yol).
         setAppliedProfessionalDescription(true);
         brain.setProfessionalDraftApplied(true);
+        setTileStepWalk(null);
         setManualValues({});
         setCommonDraft({
           title: "",
@@ -3743,6 +3759,26 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const optionalQuestions = focusedQuestions.filter(
     (question) => !publishBlockingKeys.has(question.fieldKey),
   );
+  /**
+   * "HANGİSİ?" ADIMI. Seçenekler kanonik modelden gelir; sayfa yalnız adımın
+   * hâlâ bu talebe ait olup olmadığına bakar: kişi kutucukla geldi ve kök
+   * kategori değişmedi.
+   */
+  const tileFollowUp =
+    tileStepWalk &&
+    hybrid.state?.lastUserAction === "browse" &&
+    hybrid.state.categoryId === tileStepWalk.categoryId
+      ? buildTileFollowUp(tileStepWalk)
+      : null;
+  const handleTileFollowUpPick = (node: BrowseNode) => {
+    if (!tileFollowUp) return;
+    const { pick, next } = advanceTileFollowUp(tileFollowUp, node);
+    if (pick) hybrid.selectBrowseNodeAtColumn(pick.columnIndex, pick.node, pick.walk);
+    setTileStepWalk(next);
+    setDismissedFactKeys([]);
+    setAskingFieldKey(null);
+  };
+
   /*
     KATEGORİ ADIMI SIRAYI TUTARKEN KART "ŞİMDİ SORULUYOR" DEMEZ (ölçüldü
     2026-11-29, canlı sitede mobil). Ekranda tek adım konuşur: kategori adımı
@@ -3766,9 +3802,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const requestCard = buildRequestCardModel({
     facts: cardFacts,
     questions: criticalQuestions,
+    /* "Hangisi" adımı konuşurken de kart başka bir satırı sorulan diye göstermez. */
     askingFieldKey: categoryStepHoldsTurn && !rowTookTurn
       ? null
-      : (activeQuestion?.fieldKey ?? null),
+      : tileFollowUp !== null && !rowTookTurn
+        ? null
+        : (activeQuestion?.fieldKey ?? null),
     optionalFields: [
       ...optionalQuestions.map((question) => ({
         key: question.fieldKey,
@@ -4046,9 +4085,14 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       activeQuestion.fieldKey === askingFieldKey &&
       !publishBlockingKeys.has(askingFieldKey),
   );
+  /** Ekranda "hangisi" mi soruluyor? Kategori adımı ve karttan istenen soru önce gelir. */
+  const tileFollowUpShown = Boolean(
+    tileFollowUp && !categoryStepShown && !askingFieldKey && !hybrid.isSyncing,
+  );
   const showQuestionAboveCta = Boolean(
     questionPanel &&
       !categoryStepShown &&
+      !tileFollowUpShown &&
       !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
       !askedOptional &&
       (!composerReadiness.canReview || askingFieldKey || isAssistantQuestionActive),
@@ -4230,6 +4274,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   setPublishedVersion(null);
                   setPublishError(null);
                   hybrid.resetWithText("");
+                  setTileStepWalk(null);
                   hybrid.setOpenBrowsePanel(false);
                   setWizardStep(1);
                   setIntroDecided(false);
@@ -4612,6 +4657,21 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                       */}
                       <SoftExit closing={closingBlock} />
 
+                      {/*
+                        KUTUCUKTAN SONRA İLK SORU (kurucu, 2026-12-01): alt
+                        kategorinin ürün ve hizmetleri. Sıradaki sorunun
+                        yerinde durur; seçilince ya da geçilince akış kaldığı
+                        yerden sürer.
+                      */}
+                      {tileFollowUpShown && tileFollowUp ? (
+                        <TileFollowUpStep
+                          key={tileFollowUp.walk.parentId ?? "tile"}
+                          model={tileFollowUp}
+                          onPick={handleTileFollowUpPick}
+                          onSkip={() => setTileStepWalk(null)}
+                        />
+                      ) : null}
+
                       {showQuestionAboveCta ? questionPanel : null}
 
                       {/*
@@ -4903,6 +4963,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         onPickRoot={(root) => {
           hybrid.selectBrowseNodeAtColumn(0, root);
           lockCategoryFromTile(root);
+          setTileStepWalk(null);
           setDismissedFactKeys([]);
           setCategorySheet(null);
           setAskingFieldKey(null);
@@ -4911,6 +4972,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         onPickChild={(root, child) => {
           hybrid.selectBrowseNodeAtColumn(1, child);
           lockCategoryFromTile(root);
+          setTileStepWalk(
+            selectBrowseWalkAtColumn(
+              selectBrowseWalkAtColumn(createBrowseWalkState(), 0, root),
+              1,
+              child,
+            ),
+          );
           setDismissedFactKeys([]);
           setCategorySheet(null);
           setAskingFieldKey(null);

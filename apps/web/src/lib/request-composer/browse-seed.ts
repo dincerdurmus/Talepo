@@ -40,15 +40,22 @@ function structuredForSubcategory(walkCategoryId: string | null, walkSubSlug: st
 /**
  * UÇ SEÇİMİ (ürün, hizmet, marka, emlak tipi). Seçim önce alana yazılır,
  * sonra kutucuk yolundan kurulan cümle bir kez okunur; kutucuktan gelen alan
- * okumanın üstünde kalır. Hook'tan ayrıldı (2026-12-01) ki doğrulayıcı her
- * ucu sayfanın çağırdığı aynı fonksiyonla seçebilsin; hook bu fonksiyonu
- * çağırır, kopyası yoktur.
+ * okumanın üstünde kalır. Hook'tan ayrıldı (2026-12-01) ki "hangisi" adımının
+ * doğrulayıcısı her ucu sayfanın çağırdığı aynı fonksiyonla seçebilsin;
+ * hook bu fonksiyonu çağırır, kopyası yoktur.
  */
 export function seedBrowseSelectionState(input: {
   previous: CanonicalRequestState | null;
   selection: BrowseSelectionInput;
   /** Kutucuk yolundan kurulan cümle; boşsa seçimin kendi cümlesi kullanılır. */
   stackText: string;
+  /**
+   * Dokunulan ucun adı. Yol cümlesi ucu taşımıyorsa ("Lastik › Kış lastiği"
+   * yolu "lastik arıyorum." kuruyor) cümle uçtan kurulur: kişi kış lastiğine
+   * dokunduysa ekranda ve okumada kış lastiği yazmalıdır. Verilmezse yol
+   * cümlesi olduğu gibi kullanılır.
+   */
+  leafLabel?: string;
   walkCategoryId: string | null;
   walkSubSlug: string | null;
 }): { state: CanonicalRequestState; text: string } {
@@ -62,8 +69,12 @@ export function seedBrowseSelectionState(input: {
       : input.previous;
   const picked = syncFromBrowse(pinned ?? createBrowseOnlyState([]), selection);
   const selected = picked.state;
-  const text =
-    input.stackText || selected.lastComposedText || `${selection.value} arıyorum.`;
+  const fold = (value: string) => value.toLocaleLowerCase("tr-TR").replace(/ı/g, "i");
+  const stackText =
+    input.leafLabel && input.stackText && !fold(input.stackText).includes(fold(input.leafLabel))
+      ? `${input.leafLabel} arıyorum.`
+      : input.stackText;
+  const text = stackText || selected.lastComposedText || `${selection.value} arıyorum.`;
   let result: ReturnType<typeof syncFromText>;
   try {
     result = syncFromText(selected, text, {
