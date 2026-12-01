@@ -232,7 +232,18 @@ export default async function ExploreRequestDetailPage({
       value: budgetLabel,
     });
   }
+  /*
+    AYNI BİLGİ İKİ SATIR OLMAZ (kurucu, 2026-12-01, canlı talep ekranı).
+    Konum ve bütçe yukarıda ortak satır olarak yazılır; talep bu ikisini alan
+    cevabı olarak da taşıyabilir ve ekranda "Bütçe ₺10.000" ile "Bütçe 10.000
+    TL", "Teslimat yeri İstanbul" ile "Konum İstanbul" alt alta çıkıyordu.
+    Ortak satırı yazılmış olanın alan satırı atlanır.
+  */
+  const shownAsCommon = new Set<string>();
+  if (request.city) shownAsCommon.add("city");
+  if (budgetLabel) shownAsCommon.add("budget");
   for (const value of request.fieldValues) {
+    if (shownAsCommon.has(value.field.key)) continue;
     attributeRows.push({
       id: value.id,
       label: value.field.label,
