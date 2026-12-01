@@ -80,6 +80,27 @@ export function formatBudgetDigits(raw: string): string {
   return decimal != null ? `${grouped},${decimal.replace(/\D/g, "")}` : grouped;
 }
 
+/**
+ * EKRANIN YAZDIĞI BİÇİM. /talep sayfası kişinin cümlesindeki tutarı ve adedi
+ * binlik noktayla yeniden yazar ("5000 adet" → "5.000 adet") ve motor cümleyi
+ * BU hâliyle okur. Sayfanın içinde yerel bir fonksiyondu; doğrulayıcılar
+ * cümleleri yazıldığı gibi okuduğu için ekranla aynı şeyi ölçmüyordu
+ * (2026-12-01: "5000 adet karton çanta" sınamada doğru, canlıda "Adet karton
+ * çanta"). Buraya TAŞINDI, kopyalanmadı; sayfa ve toplu tarama aynı
+ * fonksiyonu çağırır.
+ */
+export function formatBudgetNumbersInText(text: string): string {
+  return text
+    .replace(
+      /(?:₺\s*)?(\d[\d.\s]*(?:,\d{1,2})?)\s*(?:tl|₺)(?=$|\s|[.,;!?])/giu,
+      (_match, amount: string) => `${formatBudgetDigits(amount)} TL`,
+    )
+    .replace(
+      /\b(\d[\d.\s]*)\s*adet\b/giu,
+      (_match, amount: string) => `${formatBudgetDigits(amount)} adet`,
+    );
+}
+
 export function formatBudgetAnswer(value: string): string {
   if (!/^\s*(?:₺\s*)?\d[\d.\s]*(?:,\d{1,2})?\s*(?:tl|₺)?\s*$/iu.test(value)) {
     return value.trim();

@@ -88,7 +88,7 @@ import {
 import { matchTypedCategory, readSubmittedText } from "@/lib/request-composer/v2/typed-category";
 import type { BrowseNode } from "@/lib/knowledge/types";
 import {
-  formatBudgetDigits,
+  formatBudgetNumbersInText,
   humanLabel,
   planAnswerApplication,
   projectCanonicalCommonAnswers,
@@ -222,18 +222,6 @@ type CommonDraft = {
   delivery: string;
   budget: string;
 };
-
-function formatBudgetNumbersInText(text: string): string {
-  return text
-    .replace(
-      /(?:₺\s*)?(\d[\d.\s]*(?:,\d{1,2})?)\s*(?:tl|₺)(?=$|\s|[.,;!?])/giu,
-      (_match, amount: string) => `${formatBudgetDigits(amount)} TL`,
-    )
-    .replace(
-      /\b(\d[\d.\s]*)\s*adet\b/giu,
-      (_match, amount: string) => `${formatBudgetDigits(amount)} adet`,
-    );
-}
 
 const ESSENTIAL_COMMON_KEYS = new Set(["title", "city"]);
 
