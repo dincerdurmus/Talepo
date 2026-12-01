@@ -3827,6 +3827,10 @@ kutucuğu seçilince ilk soru o kutucuğun ürün ve hizmetleridir (`tile-follow
 adı cevap olarak kalır ("bakım arıyorum."); (3) her kökün Diğer kutucuğu geçilirse "diğer arıyorum."
 yazar. Üçü de bu kayıttan önce vardı.
 
+**Kalıntı 2 ve 3 kapandı (2026-12-01, aynı gün).** Kutucukta durup ne seçen ne yazan kişinin talebi
+artık yayına açılmaz; "Ne arıyorsun?" adımı ne aradığını yazdırır (`request-subject`,
+`verify-request-subject-v1`). Ekrandaki cümlenin kendisi ("bakım arıyorum.") hâlâ yazılır, bkz. KB-27.
+
 **Hangi kontrol / ne bekleniyordu / ne oluyor.**
 `verify-knowledge-integration-v1` K2 ve `verify-talep-dead-ends-v1` kutucuk gezintisi
 `listBrowseCascadeColumns` çıktısının üçüncü kolonunu ölçer. Ekran ise yalnız iki adım çizer:
@@ -3854,3 +3858,29 @@ bisect yapılmadı. Yanlış katmandaki ölçüm 2026-11-30 envanteriyle başlad
 tek dokunuşla sormak. İkisi de 2026-09-25 tasarımını değiştirir.
 
 **Sahibi.** Dinçer (karar), Claude (uygulama ve K2 kontrolünün ekran katmanına taşınması).
+
+## KB-27 — Konusu olmayan talep kapısının dört kalıntısı
+
+**Durum: AÇIK.** Kayıt 2026-12-01'de, konu kapısı (`request-subject`) yazılırken yapılan ölçümle açıldı.
+Kapının kendisi `verify-request-subject-v1` ile ölçülür (29 kontrol); buradakiler onun dışında kalanlardır.
+
+**Hangi kontrol / ne bekleniyordu / ne oluyor.**
+(1) Sunucuda konu kapısı yok. `/talep` sayfası konusu olmayan talebi yayına açmaz, ama
+`requestPublishDisposition` aynı kurala sormaz; sayfayı atlayan bir istemci "emlak" metnini yine
+gönderebilir. Beklenen: aynı kuralın sunucuda da sorulması. Engel mi inceleme mi olacağı karardır.
+(2) Kategori adının yanına yalnız yer yazılırsa kapı açılır: "Kadıköy'de emlak" konu sayılır, çünkü
+kural metinde kategori adından başka sözcük görür. Yer adlarını ayırmak anlama katmanının işidir.
+(3) Kutucuğun kurduğu cümle kişinin seçmediği bir ürünü yazar: Teknoloji › Ağ ve Modem "Modem
+arıyorum.", Mobilya › Ofis Mobilyaları "Ofis arıyorum.", Emlak › Diğer "konut arıyorum.", Hizmetler ›
+Ev Tadilat ve Dekorasyon "servis arıyorum.", Hizmetler › Eğitim "eğitim için servis arıyorum.". Kapı
+bu durakta kapalıdır, yani talep böyle yayınlanmaz; yanlış olan ekrandaki cümledir.
+(4) "Hangisi?" listesi kapsam kapısının reddettiği uçları sunar: Sağlık › Medikal Cihaz › Sağlık
+ürünleri altında "İlaçlar" ve "Doğum Kontrol Hapı Muhafazaları" seçilince "Talepo kapsamı dışında",
+Ev ve Mutfak › Ev dekorasyonu › "Peçete Halkaları" seçilince "Talebin netleştirilmeli" çıkar.
+Sonuncusu yanlış alarmdır. 1272 ucun 3'ü.
+
+**Ne zamandan beri.** Bisect yapılmadı. (1) ve (2) kapıyla birlikte doğdu (2026-12-01). (3) KB-26'da
+"kutucuğun adı cevap sayılıyor" diye kayıtlıydı. (4) "Hangisi?" adımı açıldığından beri (2026-12-01)
+ekranda görünür; uçlar ağaçta daha önce de vardı.
+
+**Sahibi.** Dinçer ((1) için karar), Claude (uygulama).
