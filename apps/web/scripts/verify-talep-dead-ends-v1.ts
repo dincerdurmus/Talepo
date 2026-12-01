@@ -44,6 +44,7 @@ import type { BrowseNode } from "../src/lib/knowledge/types";
 import { scheduleComposerQuestions, scheduledToFocusedQuestion } from "../src/lib/request-composer/v2/focused-questions";
 import { scheduleNextQuestions } from "../src/lib/request-composer/v2/question-scheduler";
 import { computeComposerPublishReadiness } from "../src/lib/request-composer/v2/publish-readiness";
+import { SUBJECT_BLOCKING_LABEL } from "../src/lib/request-composer/v2/request-subject";
 import { syncFromText } from "../src/lib/request-composer/sync";
 import { FRESH_HOLDOUT_2026_11_27 } from "./fixtures/fresh-holdout-2026-11-27";
 import { categoryScenarios } from "./fixtures/category-real-scenarios-v1";
@@ -212,6 +213,9 @@ check("D1 real-estate detail questions were reached", realEstateSkippable.length
 const corpus = [...FRESH_HOLDOUT_2026_11_27.map((row) => row[1]), ...categoryScenarios.map((row) => row.text)];
 let corpusCategorized = 0;
 const deadEnds: string[] = [];
+/* Konusu olmayan cümle ("Mutfak gereçleri arıyorum") soru cevaplayarak değil,
+   ne aradığını yazarak açılır; o adımı verify-request-subject-v1 denetler. */
+const waitsForSubject: string[] = [];
 for (const text of corpus) {
   const st = syncFromText(null, text).state;
   const categoryId = st.categoryId ?? "";
@@ -245,13 +249,17 @@ for (const text of corpus) {
     realEstateLocationComplete: categoryId === "real-estate" ? locationPicked : undefined, categoryId, needType, rawText: text,
     quantityValue: values.quantity ?? fieldStates.quantity?.value ?? "", budgetValue: values.budget, cityValue: values.city,
     requestScope: st.understanding?.requestScope?.value });
-  if (!r.canReview && !r.outOfScopeNotice) deadEnds.push(`${categoryId}: ${text} (bekleyen: ${r.blockingLabels.join(", ")})`);
+  if (!r.canReview && !r.outOfScopeNotice && r.blockingLabels.join("|") === SUBJECT_BLOCKING_LABEL) waitsForSubject.push(text);
+  else if (!r.canReview && !r.outOfScopeNotice) deadEnds.push(`${categoryId}: ${text} (bekleyen: ${r.blockingLabels.join(", ")})`);
 }
 /* Ölçüm 2026-11-30: 629 cümlenin 462'si bir kategoriye düştü. Taban,
    korpusun ya da anlamanın toptan kırılıp boş geçmesini yakalar. */
 check("F3 corpus walk categorizes at least 450 sentences", corpusCategorized >= 450, `${corpusCategorized}`);
 check("F4 answering every blocker opens publish", deadEnds.length === 0,
   `${deadEnds.length}/${corpusCategorized}\n    ${deadEnds.slice(0, 8).join("\n    ")}`);
+/* Ölçüm 2026-12-01: kategoriye düşen 462 cümlenin 1'i yalnız konu bekliyor. */
+check("F5 only a sentence that names nothing waits for its subject (measured 1 of 462)", waitsForSubject.length <= 3,
+  `${waitsForSubject.length}: ${waitsForSubject.join(" | ")}`);
 
 /* G. Kartta görülen yanlış adlar. */
 const serviceLabel = (categoryId: string) => resolveFieldOptionLabel({ value: "service", fieldKey: "needType", categoryId });
