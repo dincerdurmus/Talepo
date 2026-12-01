@@ -3780,7 +3780,16 @@ bekler. Kalan sınıflar yukarıdaki gibi açıktır.
 
 ## KB-25 — Eski pazar listesinde katalogda karşılığı olmayan beş marka adı
 
-**Durum: AÇIK, kurucu kararı bekliyor.** Kayıt 2026-11-30 bilgi envanteri sırasında açıldı.
+**Durum: KAPANDI (2026-12-01).** Kayıt 2026-11-30 bilgi envanteri sırasında açıldı.
+
+**Kapanış.** Kurucu: "Epson, Amazfit ve Roborock'u eklemek için benden neden onay istedin ki?"
+Pazar verisinde ürünü satılan gerçek marka kataloğa sorulmadan eklenir. Epson, Amazfit, Roborock ve
+Bood kataloğa eklendi (Bood 30 Kasım hasadında 15 ürün hattında 50 ürünle duruyor; "doğrulanamadı"
+notu yanlıştı). Roborock artık Xiaomi'nin yazımı değil kendi markası. "Black" aynı hasattaki
+"Black+Decker" kaydıyla doğrulandı ve ona bağlandı. Aynı gün 30 Kasım hasadında olup katalogda
+olmayan 19 marka daha eklendi (Bose, Panasonic, Garmin, Brother ve diğerleri). Eski listeden çıkan
+ad artık katalogda yoksa listeye girmez; `verify-knowledge-integration-v1` K1b istisnasız koşar.
+Açık kalan tek not: aynı dosya `Wmf` adını fare listesinde taşıyor (kaynak hatası, dokunulmadı).
 
 **Hangi kontrol / ne bekleniyordu / ne oluyor.**
 `verify-knowledge-integration-v1` K1b: marka kolonuna çıkan her ad katalogda olmalı (kural: katalog
@@ -3807,8 +3816,16 @@ hatasıdır ve dokunulmadı.
 
 ## KB-26 — Kutucuk gezintisinin üçüncü kolonu ekranda çizilmiyor; kutucuğun adı cevap sayılıyor
 
-**Durum: AÇIK, kurucu kararı bekliyor.** Kayıt 2026-12-01'de, `ec4de86` yayına alındıktan sonra
-canlı sitede (talepo.online/talep) yapılan kontrolle açıldı.
+**Durum: KAPANDI (2026-12-01), üç kalıntı aşağıda.** Kayıt 2026-12-01'de, `ec4de86` yayına
+alındıktan sonra canlı sitede (talepo.online/talep) yapılan kontrolle açıldı.
+
+**Kapanış.** Kurucu kararı (2026-12-01): "Alt kategori eklendiğinde hangisi olsun." Alt kategori
+kutucuğu seçilince ilk soru o kutucuğun ürün ve hizmetleridir (`tile-follow-up`, `TileFollowUpStep`).
+73 alt kategori kutucuğunun 65'inde adım açılıyor ve 1272 uç kutucukla seçilebiliyor;
+`verify-tile-follow-up-v1` ekranın çağırdığı fonksiyonlarla bütün seçenekleri gezer. Kalıntılar:
+(1) marka ile açılan Araç Satın Alma ve Yedek Parça adımı almaz; (2) adımı geçen kişide kutucuğun
+adı cevap olarak kalır ("bakım arıyorum."); (3) her kökün Diğer kutucuğu geçilirse "diğer arıyorum."
+yazar. Üçü de bu kayıttan önce vardı.
 
 **Hangi kontrol / ne bekleniyordu / ne oluyor.**
 `verify-knowledge-integration-v1` K2 ve `verify-talep-dead-ends-v1` kutucuk gezintisi
