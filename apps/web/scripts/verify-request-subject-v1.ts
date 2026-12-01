@@ -31,11 +31,15 @@ import {
 import { scheduleComposerQuestions } from "../src/lib/request-composer/v2/focused-questions";
 import { computeComposerPublishReadiness } from "../src/lib/request-composer/v2/publish-readiness";
 import {
+  NO_SUBJECT_EVIDENCE,
   readRequestSubject,
   SELF_NAMED_TILES,
   SUBJECT_BLOCKING_LABEL,
+  SUBJECT_MISSING_NOTICE,
   subjectStepHint,
 } from "../src/lib/request-composer/v2/request-subject";
+import { requestPublishDisposition } from "../src/lib/request-understanding/publish-disposition";
+import { parseCreateRequestInput } from "../src/server/request/request-schema";
 import { advanceTileFollowUp, buildTileFollowUp } from "../src/lib/request-composer/v2/tile-follow-up";
 import { matchTypedCategory, readSubmittedText } from "../src/lib/request-composer/v2/typed-category";
 import { categoryScenarios } from "./fixtures/category-real-scenarios-v1";
@@ -309,6 +313,47 @@ check("S3d every product or service pick opens publish once the blockers are ans
     /if \(node\.kind === "product_type" \|\| node\.kind === "service_type"\) \{\s*setTileStopLabel\(null\);/.test(hook) &&
     /\(next: string\) => \{\s*setTextState\(next\);[\s\S]{0,90}setTileStopLabel\(null\);/.test(hook) &&
     /setTileStopLabel\(typed\.child\?\.label \?\? null\);/.test(hook));
+}
+
+/* ---------- S8: sunucu aynı kurala sorar (kurucu kararı, 2026-12-01: "konusuz talep engellensin") ---------- */
+{
+  /** Sunucu ayrıştırıcısının verdiği ret cümleleri; reddetmediyse boş. */
+  const serverSays = (payload: Record<string, unknown>): string => {
+    try {
+      parseCreateRequestInput({ title: "Talep başlığı", category: { slug: "unresolved", name: "Belirsiz kategori (sistem)" },
+        city: "İstanbul", budget: "10000 TL", fields: [], ...payload });
+      return "";
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  };
+  const withoutSubject = ["emlak arıyorum", "Emlak talebi", "merhaba teklif istiyorum", "bir şey arıyorum lazım", "küçük ev aletleri arıyorum.", "diğer arıyorum lazım", "yedek parça arıyorum"];
+  const passed8 = withoutSubject.filter((text) => !serverSays({ rawInput: text, description: text }).includes(SUBJECT_MISSING_NOTICE));
+  check("S8a the server refuses a request that names nothing, with the sentence the screen uses", passed8.length === 0, passed8.join(" | "));
+  check("S8b leaving rawInput out is not a way around it", serverSays({ description: "mobilya arıyorum" }).includes(SUBJECT_MISSING_NOTICE));
+  const named = ["halı arıyorum", "2 kişilik çekyat arıyorum", "Kartvizit arıyorum.", "satılık 3+1 daire arıyorum", "kompresör lazım acil"];
+  const refused = named.filter((text) => serverSays({ rawInput: text, description: text }).includes(SUBJECT_MISSING_NOTICE));
+  check("S8c the server does not turn away a named thing the catalog does not know", refused.length === 0, refused.join(" | "));
+  /* Sunucu kutucuk durağını ve emlakta işlemi göremez; ekranın geçirdiği
+     talebi reddetmemesi için bu ikisinde susar (KB-27). */
+  const screenOnly = ["Konut arıyorum.", "Modem arıyorum."].filter((text) => serverSays({ rawInput: text, description: text }).includes(SUBJECT_MISSING_NOTICE));
+  check("S8d the server never refuses what the screen let through", screenOnly.length === 0, screenOnly.join(" | "));
+  const prohibited = serverSays({ rawInput: "sahte kimlik yaptırmak istiyorum", description: "sahte kimlik yaptırmak istiyorum" });
+  check("S8e an out-of-scope request keeps its own reason", prohibited.includes("yayınlanamaz") && !prohibited.includes(SUBJECT_MISSING_NOTICE), prohibited.slice(0, 80));
+
+  const block = requestPublishDisposition({ requestScope: "DEMAND", subjectNamed: false });
+  const silent = requestPublishDisposition({ requestScope: "DEMAND" });
+  const scopeFirst = requestPublishDisposition({ requestScope: "UNSUPPORTED_PHARMACY", subjectNamed: false });
+  check("S8f the verdict is BLOCK, not review, and only when the caller asks",
+    block.decision === "BLOCK" && block.evidence.includes(NO_SUBJECT_EVIDENCE) && silent.decision === "PUBLISH" &&
+    requestPublishDisposition({ requestScope: "DEMAND", subjectNamed: true }).decision === "PUBLISH" &&
+    scopeFirst.decision === "BLOCK" && !scopeFirst.evidence.includes(NO_SUBJECT_EVIDENCE),
+    `${block.decision}:${block.evidence.join(",")} / ${silent.decision} / ${scopeFirst.evidence.join(",")}`);
+  const serverSource = readFileSync(path.join(process.cwd(), "src/server/request/request-schema.ts"), "utf8");
+  check("S8g the server reads the subject from the same text it publishes",
+    /subjectNamed: readRequestSubject\(\{ text: scopeText, listingTypeKnown: true \}\)\.named,/.test(serverSource) &&
+    /disposition\.evidence\.includes\(NO_SUBJECT_EVIDENCE\)\s*\? SUBJECT_MISSING_NOTICE\s*: outOfScopeNoticeFor\(scope\.value\)/.test(serverSource) &&
+    !/[—–]/.test(SUBJECT_MISSING_NOTICE));
 }
 
 if (failures.length) {
