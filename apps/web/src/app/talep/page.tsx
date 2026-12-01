@@ -42,6 +42,7 @@ import { shouldConfirmYearCondition } from "@/components/request/YearConditionCo
 import { isImplausibleFutureModelYear } from "@/components/request/FutureModelYearConfirmation";
 import { CategorySheet } from "@/components/request/talep/CategorySheet";
 import { TileFollowUpStep } from "@/components/request/talep/TileFollowUpStep";
+import { SubjectStep } from "@/components/request/talep/SubjectStep";
 import {
   MairaStatusLine,
   ReadingSentence,
@@ -191,6 +192,7 @@ import {
 } from "@/lib/request-composer/v2/focused-questions";
 import { requiresPurchaseQuantity, statedQuantityText } from "@/lib/request-composer/application-fields";
 import { computeComposerPublishReadiness } from "@/lib/request-composer/v2/publish-readiness";
+import { readRequestSubject, subjectStepHint } from "@/lib/request-composer/v2/request-subject";
 import {
   ASSISTANT_PHASE_HEADING,
   PHASE_HEADINGS,
@@ -1802,8 +1804,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         // arz ilanında review/publish açılmaz.
         requestScope:
           hybrid.state?.understanding?.requestScope?.value ?? null,
+        tileStopLabel: hybrid.tileStopLabel,
+        listingTypeKnown: Boolean(questionContext.listingType),
       }),
     [
+      hybrid.tileStopLabel,
+      questionContext.listingType,
       activeCategoryId,
       dynamicValues.locationMode,
       focusedQuestionSchedule,
@@ -3787,6 +3793,17 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     hybrid.state.categoryId === tileStepWalk.categoryId
       ? buildTileFollowUp(tileStepWalk)
       : null;
+  /*
+    TALEBİN KONUSU. Kapı da bu adım da aynı kurala sorar; sayfa yalnız adımın
+    ne zaman konuşacağına bakar.
+  */
+  const requestSubject = readRequestSubject({
+    text: requestText,
+    tileStopLabel: hybrid.tileStopLabel,
+    listingTypeKnown: Boolean(questionContext.listingType),
+  });
+  const subjectMissing =
+    !requestSubject.named && hybrid.state !== null && !composerReadiness.outOfScopeNotice;
   const handleTileFollowUpPick = (node: BrowseNode) => {
     if (!tileFollowUp) return;
     const { pick, next } = advanceTileFollowUp(tileFollowUp, node);
@@ -3822,7 +3839,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     /* "Hangisi" adımı konuşurken de kart başka bir satırı sorulan diye göstermez. */
     askingFieldKey: categoryStepHoldsTurn && !rowTookTurn
       ? null
-      : tileFollowUp !== null && !rowTookTurn
+      : (tileFollowUp !== null || subjectMissing) && !rowTookTurn
         ? null
         : (activeQuestion?.fieldKey ?? null),
     optionalFields: [
@@ -3977,6 +3994,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    */
   const categoryStepActive =
     !composerReadiness.outOfScopeNotice &&
+    /* Hiçbir şey söylenmediyse ("merhaba") önce ne arandığı sorulur; alan
+       sorusu adlandırılan bir şey olduğunda anlam taşır. */
+    !(subjectMissing && requestSubject.reason === "nothing-said") &&
     categoryStepForMaira !== null &&
     (categoryRejected ||
       categoryStepForMaira.mode === "confirm" ||
@@ -4106,10 +4126,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const tileFollowUpShown = Boolean(
     tileFollowUp && !categoryStepShown && !askingFieldKey && !hybrid.isSyncing,
   );
+  /** "Hangisi" kapandıysa ve talebin hâlâ konusu yoksa önce o sorulur. */
+  const subjectStepShown = Boolean(
+    subjectMissing && !categoryStepShown && !tileFollowUpShown && !askingFieldKey && !hybrid.isSyncing,
+  );
   const showQuestionAboveCta = Boolean(
     questionPanel &&
       !categoryStepShown &&
       !tileFollowUpShown &&
+      !subjectStepShown &&
       !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
       !askedOptional &&
       (!composerReadiness.canReview || askingFieldKey || isAssistantQuestionActive),
@@ -4195,6 +4220,21 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * yoldan yürünür: kategori kilitlenir ve "hangisi" sorulur. Eşleşme kararı
    * kanonik modeldedir (`matchTypedCategory`); sayfa yalnız uygular.
    */
+  /** "Ne arıyorsun?" adımına yazılan cümle, kutuya yazılmış gibi okunur. */
+  function applyOwnSubject(text: string) {
+    hybrid.resetWithText(text);
+    clearCategoryOverridesOnTextEdit();
+    /* Buraya da kategori adı yazılabilir; kutudaki ile aynı yoldan yürür. */
+    const typed = matchTypedCategory(text);
+    if (typed && browseRoots.some((root) => root.id === typed.root.id)) {
+      lockCategoryFromTile(typed.root);
+      setTileStepWalk(typed.walk);
+    }
+    setPublishedVersion(null);
+    setPublishError(null);
+    startReading();
+  }
+
   function submitTypedRequest() {
     const typed = matchTypedCategory(requestText);
     if (typed && browseRoots.some((root) => root.id === typed.root.id)) {
@@ -4703,6 +4743,14 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                           model={tileFollowUp}
                           onPick={handleTileFollowUpPick}
                           onSkip={() => setTileStepWalk(null)}
+                        />
+                      ) : null}
+
+                      {subjectStepShown && requestSubject.reason ? (
+                        <SubjectStep
+                          key={hybrid.tileStopLabel ?? requestSubject.reason}
+                          hint={subjectStepHint(requestSubject.reason, hybrid.tileStopLabel)}
+                          onSubmit={applyOwnSubject}
                         />
                       ) : null}
 

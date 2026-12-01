@@ -92,6 +92,13 @@ export type UseHybridRequestComposerResult = {
   ) => void;
   /** Kişi kategori adını yazdı: kutucuğa dokunmuş gibi kurulur. */
   selectTypedCategory: (typed: TypedCategory) => void;
+  /**
+   * Kişinin son durduğu kutucuk (alt kategori ya da grup). Bir ürün ya da
+   * hizmet seçince veya kendi cümlesini yazınca null olur. Konu kuralı
+   * (`readRequestSubject`) buna bakar: kutucukta duran kişinin ekranındaki
+   * cümle bizim kurduğumuz cümledir, onun sözü değildir.
+   */
+  tileStopLabel: string | null;
   resetBrowseWalk: () => void;
 };
 
@@ -135,6 +142,9 @@ export function useHybridRequestComposer(
   const [openBrowsePanel, setOpenBrowsePanel] = useState(false);
   const [browseWalk, setBrowseWalk] = useState<BrowseWalkState>(
     () => initialRead?.typed?.walk ?? createBrowseWalkState(),
+  );
+  const [tileStopLabel, setTileStopLabel] = useState<string | null>(
+    () => initialRead?.typed?.child?.label ?? null,
   );
 
   const stateRef = useRef(state);
@@ -193,6 +203,8 @@ export function useHybridRequestComposer(
   const setText = useCallback(
     (next: string) => {
       setTextState(next);
+      /* Kişi kendi cümlesini yazıyor: kutucukta durmuş sayılmaz. */
+      setTileStopLabel(null);
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
 
       // Invalidate any in-flight / pending sync (latest keystroke wins).
@@ -233,6 +245,7 @@ export function useHybridRequestComposer(
       debounceTimerRef.current = null;
       pendingTextBaseRef.current = null;
       setTextState(next);
+      setTileStopLabel(null);
       setBrowseWalk(createBrowseWalkState());
       lastPathSigRef.current = "";
       const token = ++seqRef.current;
@@ -254,6 +267,7 @@ export function useHybridRequestComposer(
           skipPathWalkSyncRef.current = true;
           setBrowseWalk(read.typed.walk);
           setTextState(read.text);
+          setTileStopLabel(read.typed.child?.label ?? null);
         }
         setComposerError(false);
         setBrowseDegraded(false);
@@ -379,6 +393,11 @@ export function useHybridRequestComposer(
           });
           applyState(picked.state);
           setTextState(picked.text);
+          /* Ürün ya da hizmet seçildi: konu artık bellidir. İşlem ve marka
+             gibi seçimler konuyu adlandırmaz, durulan kutucuk değişmez. */
+          if (node.kind === "product_type" || node.kind === "service_type") {
+            setTileStopLabel(null);
+          }
           setComposerError(false);
           setBrowseDegraded(false);
         } catch (error) {
@@ -421,10 +440,12 @@ export function useHybridRequestComposer(
           });
           applyState(nextState);
           setTextState(nextState.lastComposedText ?? seed);
+          setTileStopLabel(node.label);
           setComposerError(false);
           setBrowseDegraded(false);
         } catch {
           setTextState(seed);
+          setTileStopLabel(node.label);
           setBrowseDegraded(true);
         }
       }
@@ -446,6 +467,7 @@ export function useHybridRequestComposer(
         setBrowseWalk(typed.walk);
         applyState(seeded.state);
         setTextState(seeded.text);
+        setTileStopLabel(typed.child?.label ?? null);
         setComposerError(false);
         setBrowseDegraded(false);
       } catch (error) {
@@ -580,6 +602,7 @@ export function useHybridRequestComposer(
     setOpenBrowsePanel,
     selectBrowseNodeAtColumn,
     selectTypedCategory,
+    tileStopLabel,
     resetBrowseWalk,
   };
 }

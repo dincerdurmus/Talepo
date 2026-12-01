@@ -7,6 +7,7 @@ import { MODERATION_SLA_HOURS } from "@/lib/moderation/sla-hours";
 import { isUnsupportedRequestScope } from "@/lib/request-understanding/types";
 import type { RequestScope } from "@/lib/request-understanding/types";
 import type { ScheduleResult } from "./question-profile-types";
+import { readRequestSubject, SUBJECT_BLOCKING_LABEL } from "./request-subject";
 import {
   isBudgetSatisfiedForPublish,
   isLocationSatisfiedForPublish,
@@ -154,6 +155,9 @@ export function computeComposerPublishReadiness(input: {
   locationMode?: string | null;
   /** Anlama katmanının kapsam kararı (bkz. RequestScope). */
   requestScope?: string | null;
+  /** Kişinin son durduğu kutucuk ve işlem bilgisi: konu kuralının girdileri. */
+  tileStopLabel?: string | null;
+  listingTypeKnown?: boolean;
 }): PublishReadiness {
   /**
    * KAPSAM KAPISI HER ŞEYDEN ÖNCE GELİR (kurucu kararı, 2026-08-25).
@@ -180,7 +184,20 @@ export function computeComposerPublishReadiness(input: {
     };
   }
 
-  const blocking = [...input.schedule.blockingLabels];
+  /*
+    KONUSU OLMAYAN TALEP YAYINLANMAZ (kurucu, 2026-12-01: "emlakta ne emlak?").
+    Karar tek yerdedir (`readRequestSubject`); kapı yalnız sorar. Metni veren
+    her çağıran bu kapıdan geçer, böylece kuralı uygulamayı unutan bir ekran
+    olamaz. Etiket listenin başındadır: önce ne arandığı, sonra bütçe ve konum.
+  */
+  const subjectOk =
+    input.rawText == null ||
+    readRequestSubject({
+      text: input.rawText,
+      tileStopLabel: input.tileStopLabel,
+      listingTypeKnown: input.listingTypeKnown,
+    }).named;
+  const blocking = [...(subjectOk ? [] : [SUBJECT_BLOCKING_LABEL]), ...input.schedule.blockingLabels];
 
   const quantityOk = !requiresPurchaseQuantity(input.categoryId, input.verifiedOutsideProduct, { needType: input.needType, rawText: input.rawText }) || isPurchaseQuantityComplete(input.quantityValue);
   if (!quantityOk && !blocking.some((l) => /miktar/i.test(l))) blocking.push("Satın alma miktarı ve birimi");
@@ -205,6 +222,7 @@ export function computeComposerPublishReadiness(input: {
 
   const canReview =
     input.hasUsableText &&
+    subjectOk &&
     input.schedule.canEnterReview &&
     budgetOk &&
     quantityOk &&
@@ -213,6 +231,7 @@ export function computeComposerPublishReadiness(input: {
   const canPublish = canReview;
   const remainingCriticalCount = Math.max(
     input.schedule.remainingCriticalCount,
+    subjectOk ? 0 : 1,
     quantityOk ? 0 : 1,
     budgetOk ? 0 : 1,
     locationOk ? 0 : 1,

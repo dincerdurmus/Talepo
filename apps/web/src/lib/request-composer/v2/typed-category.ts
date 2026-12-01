@@ -62,7 +62,7 @@ function fold(value: string): string {
 }
 
 /** Karşılaştırma anahtarı: katlanmış, dolgu sözcükleri atılmış. */
-function nameKey(value: string): string {
+export function nameKey(value: string): string {
   return fold(value)
     .split(" ")
     .filter((word) => word && !FILLER.has(word))
@@ -78,29 +78,48 @@ export type TypedCategory = {
 };
 
 let index: Map<string, TypedCategory | null> | null = null;
+/** Bizim bütün kategori ve kutucuk adlarımız; tek kutucuğa bağlanamayanlar dahil. */
+let ownNames: Set<string> | null = null;
 
 function buildIndex(): Map<string, TypedCategory | null> {
   const map = new Map<string, TypedCategory | null>();
+  const names = new Set<string>();
   const empty = createBrowseWalkState();
   const roots = listBrowseOptions(empty);
   /* Kök adı alt kategori adından önce gelir ("Beyaz Eşya" ikisinin de adı). */
   for (const root of roots) {
     const walk = selectBrowseWalkAtColumn(empty, 0, root);
-    const names = [root.label, ...(ROOT_SHORT_NAMES[root.categoryId || root.id] ?? [])];
-    for (const name of names) map.set(nameKey(name), { root, child: null, walk });
+    const rootNames = [root.label, ...(ROOT_SHORT_NAMES[root.categoryId || root.id] ?? [])];
+    for (const name of rootNames) map.set(nameKey(name), { root, child: null, walk });
   }
   const rootKeys = new Set(map.keys());
+  for (const key of rootKeys) names.add(key);
   for (const root of roots) {
     const rootWalk = selectBrowseWalkAtColumn(empty, 0, root);
     for (const child of listBrowseOptions(rootWalk)) {
       if (child.meta?.any || browseNodeToSelection(child)) continue;
       const key = nameKey(child.label);
+      if (key) names.add(key);
       if (!key || rootKeys.has(key) || AMBIGUOUS_TILE_NAMES.has(key)) continue;
       /* Aynı ad iki kökte varsa ("Diğer", "Yedek Parça") hangisi olduğu bilinemez. */
       map.set(key, map.has(key) ? null : { root, child, walk: selectBrowseWalkAtColumn(rootWalk, 1, child) });
     }
   }
+  ownNames = names;
   return map;
+}
+
+/**
+ * Metin yalnız bizim bir kategori ya da kutucuk adımız mı? `matchTypedCategory`
+ * tek kutucuğa bağlanamayan adları ("Diğer", "Yedek Parça", "Bakım") vermez;
+ * burası onları da sayar, çünkü sorulan şey "hangi kutucuk" değil "kişi bir
+ * şey adlandırdı mı"dır.
+ */
+export function isOwnCategoryName(text: string): boolean {
+  const key = nameKey(text);
+  if (!key) return false;
+  index ??= buildIndex();
+  return ownNames!.has(key);
 }
 
 /** Metin yalnız bir kategori ya da alt kategori adıysa o kutucuk; değilse null. */
