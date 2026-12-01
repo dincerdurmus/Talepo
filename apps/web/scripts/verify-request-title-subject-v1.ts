@@ -39,6 +39,7 @@ import {
 import { resolveRequestCategory } from "../src/lib/request-category-engine";
 import { composeNaturalRequestText } from "../src/lib/request-composer";
 import { syncFromText } from "../src/lib/request-composer/sync";
+import { formatBudgetNumbersInText } from "../src/lib/request-composer/v2/answer-apply-plan";
 import { titleSubjectFromFields } from "../src/lib/request-composer/v2/request-card-model";
 import { categoryScenarios } from "./fixtures/category-real-scenarios-v1";
 import { FRESH_HOLDOUT_2026_11_27 } from "./fixtures/fresh-holdout-2026-11-27";
@@ -50,8 +51,13 @@ function check(name: string, ok: unknown, detail = "") {
   else failures.push(detail ? `${name}: ${detail}` : name);
 }
 
-/** Üretim yolu: sayfanın başlık için verdiği girdilerin aynısı. `chosen` kişinin seçtiği kategoridir. */
-function produce(rawText: string, chosen?: string) {
+/**
+ * Üretim yolu: sayfanın başlık için verdiği girdilerin aynısı. Cümle önce
+ * EKRANIN YAZDIĞI BİÇİME çevrilir (sayfanın çağırdığı aynı fonksiyon); motor
+ * canlıda cümleyi o hâliyle okur. `chosen` kişinin seçtiği kategoridir.
+ */
+function produce(typedText: string, chosen?: string) {
+  const rawText = formatBudgetNumbersInText(typedText);
   const state = chosen
     ? syncFromText(null, rawText, { force: true, structured: { categoryId: chosen } }).state
     : syncFromText(null, rawText).state;
@@ -65,7 +71,10 @@ function produce(rawText: string, chosen?: string) {
   const composedText = (state.lastComposedText ?? composeNaturalRequestText(state)).trim();
   const title = resolveSuggestedRequestTitle({ categoryId, rawText, composedText, autoTitle, yearValues: {},
     resolvedPlace: values.city ?? "", subject: titleSubjectFromFields(state.fields) });
-  return { title, values, categoryId };
+  const opening = (composeProfessionalDescription({ categoryId, rawText, attributes: values, city: values.city ?? "",
+    fields: category?.fields, fieldValues: values,
+    commonDraft: { title, quantity: values.quantity ?? "", city: values.city ?? "", delivery: "", budget: values.budget ?? "" } }).split("\n")[0] ?? "").trim();
+  return { title, values, categoryId, composedText, opening };
 }
 const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
 
@@ -121,7 +130,11 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
 
 /* ---------- B: adet siparişe aittir, ürünün adına değil ---------- */
 {
-  const counted = ["5000 adet karton çanta", "3 tane deri çanta", "20 paket fren balatası", "100 adet telefon kılıfı", "200 adet bez çanta", "10 adet laptop çantası", "karton çanta 5000 adet"];
+  /* Sayfa sayıyı binlik noktayla yazar; ilk düzeltme yalnız noktasız yazımda
+     tutuyordu ve canlıda "Adet karton çanta" çıkmaya devam etti (2026-12-01). */
+  const counted = ["5000 adet karton çanta", "5.000 adet karton çanta", "10.000 adet bez çanta", "1.500 tane deri çanta", "5,000 adet karton çanta",
+    "5 bin adet karton çanta", "3 tane deri çanta", "20 paket fren balatası", "100 adet telefon kılıfı", "200 adet bez çanta", "10 adet laptop çantası",
+    "karton çanta 5000 adet", "karton çanta 5.000 adet"];
   const leaked = counted
     .map((text) => [text, produce(text).values.part ?? ""] as const)
     .filter(([, part]) => !part || /^(?:adet|tane|paket|koli|kutu)\s/iu.test(part) || /\d/u.test(part));
@@ -137,6 +150,8 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
     ["karton çanta", "printing", /^karton çanta$/iu],
     ["5000 adet karton çanta", "printing", /karton çanta$/iu],
     ["5000 adet karton çanta", undefined, /^karton çanta$/iu],
+    ["5.000 adet karton çanta", undefined, /^karton çanta$/iu],
+    ["5.000 adet karton çanta", "printing", /karton çanta$/iu],
     ["kağıt çanta", "printing", /^kağıt çanta$/iu],
     ["baskılı kraft çanta 2000 adet", undefined, /kraft çanta/iu],
     ["bez çanta baskılı 1000 adet", undefined, /bez çanta/iu],
@@ -196,6 +211,77 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
     /title: titleManuallyEdited \? commonDraft\.title : aiSuggestedTitle,/.test(page) &&
     /composeProfessionalDescription\(\{[\s\S]{0,700}commonDraft: mergedCommonDraft,/.test(page) &&
     /subject: titleSubjectFromFields\(hybrid\.state\?\.fields\),/.test(page));
+}
+
+/* ---------- N: toplu taramanın bulduğu ve aynı gün kapatılanlar ---------- */
+{
+  /* N1. Ekranın sayı yazımı komşu sayıları yutmaz. */
+  const rewrites: [string, string][] = [
+    ["aracıma yaz lastiği 205 55 16 4 adet", "aracıma yaz lastiği 205 55 16 4 adet"],
+    ["rulman 6205 100 adet", "rulman 6205 100 adet"],
+    ["iphone 15 128 20000 tl", "iphone 15 128 20000 tl"],
+    ["tuğla 10000 adet", "tuğla 10.000 adet"],
+    ["30 000 adet broşür", "30.000 adet broşür"],
+    ["klima 12000 btu 30000 TL", "klima 12000 btu 30.000 TL"],
+    ["1250,50 tl", "1.250,50 TL"],
+    ["5.000 adet karton çanta", "5.000 adet karton çanta"],
+  ];
+  const badRewrite = rewrites.filter(([typed, shown]) => formatBudgetNumbersInText(typed) !== shown);
+  check("N1 the screen groups one number and never swallows its neighbours", badRewrite.length === 0,
+    badRewrite.map(([typed]) => `${typed} => ${formatBudgetNumbersInText(typed)}`).join(" | "));
+  const tyre = produce("aracıma yaz lastiği 205 55 16 4 adet").values;
+  check("N1b a tyre size stays a size and the count stays four", tyre.quantity === "4 adet" && /205/u.test(tyre.tireSize ?? ""), JSON.stringify(tyre));
+
+  /* N2-N3. Rakamlar arasındaki nokta cümleyi ve başlığı bölmez. */
+  const brick = produce("tuğla 10000 adet");
+  check("N2 a thousands dot does not end the sentence", /tuğla/iu.test(brick.composedText) && !/\s\d{1,3}\s+arıyorum/u.test(brick.composedText) &&
+    /tuğla/iu.test(brick.title) && !/(?:^|\s)\d{1,3}$/u.test(brick.title.trim()), `${brick.composedText} | ${brick.title}`);
+  const truck = produce("kamyon lastiği 315 80 22.5 6 adet");
+  check("N3 a decimal in the size survives in the title", !/22 5/u.test(truck.title), truck.title);
+
+  /* N4. Başlık yazılandan bir sözcük, kısa öbekte baş ismi taşır. */
+  const mustName: [string, RegExp][] = [
+    ["2. el kompresör arıyorum", /kompresör/iu], ["5000 adet 2. el kompresör", /kompresör/iu], ["tv sehpası", /sehpa/iu],
+    ["köy evi almak istiyorum", /köy evi/iu], ["ofis mobilyası arıyorum", /mobilya/iu], ["Çay seti arıyorum", /çay seti/iu],
+    ["Tencere takımı arıyorum", /tencere takımı/iu], ["ikinci el motosiklet 125 cc ankara içi", /motosiklet/iu],
+  ];
+  const unnamed = mustName.map(([text, pattern]) => [text, produce(text).title, pattern] as const)
+    .filter(([, title, pattern]) => !pattern.test(title) || /arıyorum/iu.test(title));
+  check("N4 the title carries the person's word, and the head noun of a short phrase", unnamed.length === 0, unnamed.map(([t, title]) => `${t} => ${title}`).join(" | "));
+  const untouched: [string, RegExp][] = [
+    ["öğrenci evi 2+1 konya selçuklu", /^2\+1 konut$/iu], ["Akülü wheelchair arıyorum", /tekerlekli sandalye/iu],
+    ["kiralık daire", /^kiralık daire$/iu], ["bosch buzdolabı", /^bosch buzdolabı$/iu], ["laptop çantası", /dizüstü bilgisayar için laptop çantası/iu],
+    ["1000 adet kartvizit", /^1000 adet kartvizit$/iu],
+  ];
+  const disturbed = untouched.map(([text, pattern]) => [text, produce(text).title, pattern] as const).filter(([, title, pattern]) => !pattern.test(title));
+  check("N4b a title that already names the request is left alone", disturbed.length === 0, disturbed.map(([t, title]) => `${t} => ${title}`).join(" | "));
+  const filmTitle = produce("5000 adet Kaplayıcı Film, Kese ve Kılıflar").title;
+  check("N4c the count is said once when the phrase is reused", /kaplayıcı film/iu.test(filmTitle) && (filmTitle.match(/adet/giu) ?? []).length <= 1, filmTitle);
+
+  /* N5. Açıklamanın açılış cümlesi başlığın adlandırdığını adlandırır. */
+  const openings: [string, RegExp][] = [
+    ["Daire arıyorum", /daire/iu], ["Plastik enjeksiyon makinesi arıyorum", /plastik enjeksiyon/iu], ["Çay seti arıyorum", /çay seti/iu],
+    ["aracımın triger seti değişecek fiyat alabilir miyim", /triger seti/iu], ["macbook air m3", /macbook/iu],
+  ];
+  const generic = openings.map(([text, pattern]) => [text, produce(text).opening, pattern] as const).filter(([, opening, pattern]) => !pattern.test(opening));
+  check("N5 the opening sentence names the request instead of the category", generic.length === 0, generic.map(([t, opening]) => `${t} => ${opening}`).join(" | "));
+  const kept = produce("6 adet ofis sandalyesi arıyorum").opening;
+  check("N5b an opening that already carries the title keeps its own wording", /tedarik/iu.test(kept) && /ofis sandalyesi/iu.test(kept), kept);
+
+  /* N6. Katalog ürün adının içindeki sözcük yer değildir. */
+  check("N6 a catalog name is not a province, a place written beside it still is",
+    !produce("Dilsiz Uşak arıyorum").values.city && /uşak/iu.test(produce("dilsiz uşak lazım, Uşak'ta").values.city ?? "") &&
+    /uşak/iu.test(produce("uşak kiralık daire").values.city ?? ""),
+    `${produce("Dilsiz Uşak arıyorum").values.city} | ${produce("dilsiz uşak lazım, Uşak'ta").values.city}`);
+
+  /* N7. Selam marka adayı olmaz. */
+  const hello = produce("Merhaba, 3 tane deri çanta lazım");
+  check("N7 a greeting is not a brand candidate and does not become the sentence", !hello.values.brandCandidate && !/^merhaba/iu.test(hello.composedText), `${hello.values.brandCandidate} | ${hello.composedText}`);
+
+  const page = readFileSync(path.join(process.cwd(), "src/app/talep/page.tsx"), "utf8");
+  check("N8 the page rewrites numbers with the shared function the sweep also calls",
+    !/function formatBudgetNumbersInText/.test(page) && /formatBudgetNumbersInText,\s*humanLabel,/.test(page) &&
+    /const nextText = formatBudgetNumbersInText\(value\);/.test(page));
 }
 
 /* ---------- F: talep ekranında aynı bilgi iki satır olmaz ---------- */
