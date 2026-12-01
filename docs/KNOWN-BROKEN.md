@@ -3906,3 +3906,24 @@ balatası" olur.
 
 **Sahibi.** Claude.
 
+### KB-28 EK — 2026-12-01, toplu tarama (`verify-supplier-view-sweep-v1`)
+
+Tarama kusuru önceden bilmeden sonuca bakar: 1252 katalog adı ve 629 gerçek cümle, ekranın yazdığı
+biçimde üretim yolundan geçer. İlk koşu şunları buldu ve aynı gün kapatıldı: ekranın sayı yazımı
+komşu sayıları yutuyordu ("205 55 16 4 adet" için 20.555.164 adet), "2. el kompresör" başlığı
+"arıyorum", "tv sehpası" başlığı "Televizyon", "tuğla 10.000 adet" başlığı "Tuğla 10", "Dilsiz Uşak"
+konumu Uşak, açıklamanın açılış cümlesi 1252 adın 580'inde ve 629 cümlenin 156'sında ürünü
+adlandırmıyordu. Yukarıdaki (2) ve (3) de kapandı.
+
+**Kalanlar (tavanla tutulur, tavan hedef değildir).**
+(5) "Servis takımı" adının açılış cümlesi "Takımı tedarik etmek istiyoruz." 1252 adda 1.
+(6) Kurduğumuz cümle yeniden okununca talep değişiyor: katalogda 49, korpusta 85. Ekranda yaşanan bir
+yol değildir (yazılan cümle yeniden kurulmaz, kutucuk seçimi alanı sabitler); kurulan cümlenin
+kalitesini ölçer. Örnek: "aracımın triger seti değişecek fiyat alabilir miyim" için kurulan cümle "araç
+arıyorum."; "Alaşım jant" için "jant arıyorum."
+(7) Tarama sırasında görülen ve ölçüye girmeyen yanlış okumalar: "öğrenciye uygun" krediye uygunluk
+alanını dolduruyor, "kamyon lastiği 315 80 22.5 6 adet" cümlesinde teslim alanına "22.5" yazılıyor,
+"ikinci el motosiklet 125 cc" için ürün türü "125" okunuyor. Başlıkları doğru çıkıyor; alanları yanlış.
+(1) ve (4) yukarıdaki hâliyle açık.
+
+**Ne zamandan beri.** Bisect yapılmadı; tarama 2026-12-01'de ilk kez koştu.
