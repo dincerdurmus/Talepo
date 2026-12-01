@@ -84,6 +84,7 @@ import {
   advanceTileFollowUp,
   buildTileFollowUp,
 } from "@/lib/request-composer/v2/tile-follow-up";
+import { matchTypedCategory } from "@/lib/request-composer/v2/typed-category";
 import type { BrowseNode } from "@/lib/knowledge/types";
 import {
   formatBudgetDigits,
@@ -389,10 +390,22 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    *   AI option again or clears filters (`categoryLockedByUser`).
    * - activeCategoryId = categoryOverride ?? detectedCategoryId
    */
+  /*
+    ANA SAYFADAN GELEN "emlak" DA BİR KUTUCUK SEÇİMİDİR (kurucu, 2026-12-01).
+    Arama kutusuna yalnız kategori adı yazıp gelen kişide kategori baştan
+    seçilmiş sayılır ve "hangisi" adımı açık başlar; kanca aynı metni aynı
+    kuralla okur (`readSubmittedText`).
+  */
+  const typedFromHome = (() => {
+    const typed = matchTypedCategory(queryFromHome);
+    return typed && categories.some((category) => category.id === (typed.root.categoryId || typed.root.id)) ? typed : null;
+  })();
   const [categoryOverride, setCategoryOverride] = useState<string | null>(
-    validCategoryFromHome,
+    validCategoryFromHome ?? (typedFromHome ? typedFromHome.root.categoryId || typedFromHome.root.id : null),
   );
-  const [categoryLockedByUser, setCategoryLockedByUser] = useState(false);
+  const [categoryLockedByUser, setCategoryLockedByUser] = useState(
+    () => typedFromHome !== null,
+  );
   const hybrid = useHybridRequestComposer({ initialText: queryFromHome, categories, selectedCategoryId: categoryOverride });
   const requestText = hybrid.text;
   const assistant = useRequestAssistant(requestText, hybrid.resetWithText);
@@ -557,7 +570,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * kendi yazınca boşalır. Adım kendi yürüyüşünü taşır: kancanın yürüyüşü
    * metin okundukça yeniden hizalanabilir.
    */
-  const [tileStepWalk, setTileStepWalk] = useState<BrowseWalkState | null>(null);
+  const [tileStepWalk, setTileStepWalk] = useState<BrowseWalkState | null>(
+    () => typedFromHome?.walk ?? null,
+  );
   /** Yayın sonucu: sunucunun döndürdüğü durum (D-0032) burada saklanır. */
   const [publishStatus, setPublishStatus] = useState<{
     status: string | null;
@@ -577,6 +592,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     setSyncedQueryFromHome(queryFromHome);
     if (queryFromHome) {
       hybrid.resetWithText(queryFromHome);
+      if (typedFromHome) lockCategoryFromTile(typedFromHome.root);
+      setTileStepWalk(typedFromHome?.walk ?? null);
       setManualValues({});
       setCommonDraft({
         title: "",
@@ -4172,6 +4189,23 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     }
   }
 
+  /**
+   * KATEGORİ ADINI YAZAN KİŞİ O KUTUCUĞA DOKUNMUŞTUR (kurucu, 2026-12-01).
+   * "emlak" yazıp gönderen kişiye kategori yeniden sorulmaz; kutucukla aynı
+   * yoldan yürünür: kategori kilitlenir ve "hangisi" sorulur. Eşleşme kararı
+   * kanonik modeldedir (`matchTypedCategory`); sayfa yalnız uygular.
+   */
+  function submitTypedRequest() {
+    const typed = matchTypedCategory(requestText);
+    if (typed && browseRoots.some((root) => root.id === typed.root.id)) {
+      hybrid.selectTypedCategory(typed);
+      lockCategoryFromTile(typed.root);
+      setTileStepWalk(typed.walk);
+      setDismissedFactKeys([]);
+    }
+    startReading();
+  }
+
   return (
     <main className="relative min-h-screen overflow-x-hidden bg-white text-[#0f1f1d]">
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl backdrop-saturate-150">
@@ -4349,7 +4383,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               setPublishedVersion(null);
               setPublishError(null);
             }}
-            onSubmit={startReading}
+            onSubmit={submitTypedRequest}
             /*
               Kutunun altındaki etiketler YALNIZ mevcut anlama sonucundan
               gelir; senkron sürerken bayat olgu gösterilmez.
@@ -4963,7 +4997,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         onPickRoot={(root) => {
           hybrid.selectBrowseNodeAtColumn(0, root);
           lockCategoryFromTile(root);
-          setTileStepWalk(null);
+          setTileStepWalk(
+            selectBrowseWalkAtColumn(createBrowseWalkState(), 0, root),
+          );
           setDismissedFactKeys([]);
           setCategorySheet(null);
           setAskingFieldKey(null);

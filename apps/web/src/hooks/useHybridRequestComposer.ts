@@ -3,6 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { BrowseNode } from "@/lib/knowledge/types";
+import {
+  readSubmittedText,
+  seedTypedCategoryState,
+  type TypedCategory,
+} from "@/lib/request-composer/v2/typed-category";
 import type { RequestCategory } from "@/lib/request-category-engine";
 import { applyCategoryAvailability } from "@/lib/request-composer/category-availability";
 import {
@@ -85,6 +90,8 @@ export type UseHybridRequestComposerResult = {
     node: BrowseNode,
     baseWalk?: BrowseWalkState,
   ) => void;
+  /** Kişi kategori adını yazdı: kutucuğa dokunmuş gibi kurulur. */
+  selectTypedCategory: (typed: TypedCategory) => void;
   resetBrowseWalk: () => void;
 };
 
@@ -100,28 +107,34 @@ export function useHybridRequestComposer(
   options: UseHybridRequestComposerOptions = {},
 ): UseHybridRequestComposerResult {
   const debounceMs = options.debounceMs ?? DEBOUNCE_MS;
-  const [text, setTextState] = useState(options.initialText ?? "");
-  const textRef = useRef(text);
-  useEffect(() => {
-    textRef.current = text;
-  }, [text]);
-  const [rawState, setState] = useState<CanonicalRequestState | null>(() => {
-    const initial = options.initialText?.trim();
-    if (!initial) return null;
+  /* İlk metin bir kez okunur; kategori adıysa kutucuk gibi kurulur. */
+  const [initialRead] = useState(() => {
+    const initial = options.initialText ?? "";
+    if (!initial.trim()) return null;
     try {
-      return syncFromText(null, initial).state;
+      return readSubmittedText(initial);
     } catch {
       return null;
     }
   });
+  const [text, setTextState] = useState(
+    initialRead?.typed ? initialRead.text : options.initialText ?? "",
+  );
+  const textRef = useRef(text);
+  useEffect(() => {
+    textRef.current = text;
+  }, [text]);
+  const [rawState, setState] = useState<CanonicalRequestState | null>(
+    initialRead?.state ?? null,
+  );
   const state = useMemo(() => applyCategoryAvailability(rawState, options.categories, options.selectedCategoryId), [rawState, options.categories, options.selectedCategoryId]);
   const [composerError, setComposerError] = useState(false);
   const [browseDegraded, setBrowseDegraded] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   // Keep the category cascade closed on page load; users open it on demand.
   const [openBrowsePanel, setOpenBrowsePanel] = useState(false);
-  const [browseWalk, setBrowseWalk] = useState<BrowseWalkState>(() =>
-    createBrowseWalkState(),
+  const [browseWalk, setBrowseWalk] = useState<BrowseWalkState>(
+    () => initialRead?.typed?.walk ?? createBrowseWalkState(),
   );
 
   const stateRef = useRef(state);
@@ -234,9 +247,14 @@ export function useHybridRequestComposer(
       setIsSyncing(true);
       applyState(null);
       try {
-        const result = syncFromText(null, next);
+        const read = readSubmittedText(next);
         if (token !== seqRef.current) return;
-        applyState(result.state);
+        applyState(read.state);
+        if (read.typed) {
+          skipPathWalkSyncRef.current = true;
+          setBrowseWalk(read.typed.walk);
+          setTextState(read.text);
+        }
         setComposerError(false);
         setBrowseDegraded(false);
       } catch (error) {
@@ -414,6 +432,32 @@ export function useHybridRequestComposer(
     [applyState, browseWalk],
   );
 
+  const selectTypedCategory = useCallback(
+    (typed: TypedCategory) => {
+      /* Bekleyen metin okuması kutucuk seçimini ezmesin: yazılan ad artık
+         bir seçimdir, okuma sonucu değil. */
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+      pendingTextBaseRef.current = null;
+      seqRef.current += 1;
+      skipPathWalkSyncRef.current = true;
+      try {
+        const seeded = seedTypedCategoryState({ text: textRef.current, typed });
+        setBrowseWalk(typed.walk);
+        applyState(seeded.state);
+        setTextState(seeded.text);
+        setComposerError(false);
+        setBrowseDegraded(false);
+      } catch (error) {
+        console.error("[hybrid-composer] typed category failed", error);
+        setBrowseDegraded(true);
+      } finally {
+        setIsSyncing(false);
+      }
+    },
+    [applyState],
+  );
+
   const resetBrowseWalk = useCallback(() => {
     skipPathWalkSyncRef.current = true;
     setBrowseWalk(createBrowseWalkState());
@@ -535,6 +579,7 @@ export function useHybridRequestComposer(
     openBrowsePanel,
     setOpenBrowsePanel,
     selectBrowseNodeAtColumn,
+    selectTypedCategory,
     resetBrowseWalk,
   };
 }

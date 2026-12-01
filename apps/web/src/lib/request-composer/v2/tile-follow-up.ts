@@ -84,8 +84,18 @@ function leadsToPickable(walk: BrowseWalkState, node: BrowseNode, depth = 0): bo
  * derini).
  */
 export function buildTileFollowUp(walk: BrowseWalkState | null): TileFollowUp | null {
-  if (!walk || walk.stack.length < 2) return null;
+  if (!walk || walk.stack.length === 0) return null;
   const parentLabel = walk.stack[walk.stack.length - 1]!.label;
+  /*
+    YALNIZ KÖK SEÇİLDİYSE (kişi "emlak" yazdı ya da kökü seçti) sorulan şey o
+    kökün alt kategori kutucuklarıdır: panelde görünenle aynı liste, süzgeçsiz.
+    Marka ile açılan alt kategoriler de buradadır; onlar seçilince adım kapanır.
+  */
+  if (walk.stack.length === 1) {
+    if (walk.stack[0]!.kind !== "category") return null;
+    const tiles = childrenOf(walk);
+    return tiles.length >= 2 ? { walk, columnIndex: 1, parentLabel, options: tiles } : null;
+  }
   let cursor = walk;
   for (let hop = 0; hop <= MAX_DEPTH; hop++) {
     const last = cursor.stack[cursor.stack.length - 1];
@@ -117,11 +127,21 @@ export type TileFollowUpPick = {
  * talebe yazılır (`selectBrowseNodeAtColumn(pick.columnIndex, pick.node,
  * pick.walk)`); `next` varsa adım daha derin bir soruyla sürer. Altında tek
  * uç olan gruba dokunmak o ucu seçmektir: kişi boş bir adımla bırakılmaz.
+ *
+ * Kök seviyesinde dokunulan şey bir alt kategori kutucuğudur; o kutucuk
+ * panelden seçilmiş gibi ekilir (aynı çağrı), sonra kendi sorusu sorulur.
  */
 export function advanceTileFollowUp(
   followUp: TileFollowUp,
   node: BrowseNode,
 ): { pick: TileFollowUpPick | null; next: BrowseWalkState | null } {
+  if (followUp.walk.stack.length === 1) {
+    const tileWalk = advanceBrowseWalk(followUp.walk, node);
+    return {
+      pick: { node, walk: followUp.walk, columnIndex: 1 },
+      next: buildTileFollowUp(tileWalk) ? tileWalk : null,
+    };
+  }
   let walk = followUp.walk;
   let current = node;
   for (let hop = 0; hop <= MAX_DEPTH; hop++) {
