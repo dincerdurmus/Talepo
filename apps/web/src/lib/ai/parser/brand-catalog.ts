@@ -281,7 +281,11 @@ export const APPLIANCE_BRANDS: BrandEntry[] = [
   { canonical: "Dyson", aliases: ["dyson"] },
   { canonical: "Philips", aliases: ["philips", "phillips"] },
   { canonical: "iRobot", aliases: ["irobot", "roomba"] },
-  { canonical: "Xiaomi", aliases: ["roborock"] },
+  /* Roborock kendi markasıdır (hasatta kendi adıyla süpürge satıyor);
+     2026-12-01'e kadar Xiaomi'nin yazımı sayılıyor, "Roborock" yazan kişide
+     marka Xiaomi okunuyordu. */
+  { canonical: "Xiaomi", aliases: ["xiaomi süpürge", "xiaomi supurge", "mi robot"] },
+  { canonical: "Roborock", aliases: ["roborock"] },
   // —— MediaMarkt TR envanterinden (2026-08-22): süpürge / iklimlendirme / kişisel bakım ——
   { canonical: "Kärcher", aliases: ["kärcher", "karcher"] },
   { canonical: "Fakir", aliases: ["fakir"] },
@@ -491,6 +495,32 @@ export const TECHNOLOGY_BRANDS: BrandEntry[] = [
   { canonical: "Sunny", aliases: ["sunny tv"] },
   { canonical: "Segway", aliases: ["segway", "ninebot"] },
   { canonical: "Acton", aliases: ["acton"] },
+  /* —— 2026-11-30 MediaMarkt ve Teknosa hasadında ürünü satılan, katalogda
+     olmayan markalar (2026-12-01). Kaynak: brand-product-lines.json; her biri
+     o dosyada en az bir ürün hattıyla durur. "Meta" gündelik sözcüktür,
+     yalnız ürünüyle yazılınca okunur. —— */
+  { canonical: "A4-Tech", aliases: ["a4-tech", "a4 tech", "a4tech"] },
+  { canonical: "Amazfit", aliases: ["amazfit"] },
+  { canonical: "Amazon", aliases: ["amazon", "kindle"] },
+  { canonical: "Bood", aliases: ["bood"] },
+  { canonical: "Bose", aliases: ["bose"] },
+  { canonical: "Brother", aliases: ["brother"] },
+  { canonical: "Cudy", aliases: ["cudy"] },
+  { canonical: "Edifier", aliases: ["edifier"] },
+  { canonical: "Epson", aliases: ["epson"] },
+  { canonical: "Garmin", aliases: ["garmin"] },
+  { canonical: "General Mobile", aliases: ["general mobile", "generalmobile"] },
+  { canonical: "Insta360", aliases: ["insta360", "insta 360"] },
+  { canonical: "Keenetic", aliases: ["keenetic"] },
+  { canonical: "Kyocera", aliases: ["kyocera"] },
+  { canonical: "Mercusys", aliases: ["mercusys"] },
+  { canonical: "Meta", aliases: ["meta quest", "oculus quest", "oculus"] },
+  { canonical: "Olympus", aliases: ["olympus"] },
+  { canonical: "Panasonic", aliases: ["panasonic", "lumix"] },
+  { canonical: "Polaroid", aliases: ["polaroid"] },
+  { canonical: "Tenda", aliases: ["tenda"] },
+  { canonical: "Ubiquiti", aliases: ["ubiquiti", "unifi"] },
+  { canonical: "Xerox", aliases: ["xerox"] },
 ];
 
 export type TechnologyProductEntry = {
