@@ -304,6 +304,86 @@ check("E6 an unchanged category list does not rebuild the page",
 check("E5 hook seeds tiles through the shared helper",
   /seedBrowseGroupState\(\{/.test(readFileSync(path.join(__dirname, "../src/hooks/useHybridRequestComposer.ts"), "utf8")));
 
+/* H. KAYDEDİLEN CEVAP SORUYU KAPATIR (kurucu, 2026-12-01, canlı site).
+   "Hangi il ilçede arıyorsun soruyor, cevap veriyorum ama kayda almıyor,
+   kalıyor orada." Ölçüm: emlakta konum kontrolü "Türkiye geneli", birden çok
+   il ve ilçesiz il kaydına izin veriyor, yayın kapısı ise il ve ilçe istiyordu;
+   kart "Ankara" yazıyor, aynı soru yeniden soruluyordu. F4 bunu görmedi çünkü
+   konuma hep "Ankara / Çankaya" cevabını veriyordu. Burada kontrolün
+   verebileceği HER cevap denenir: kilitleyen bir soru, kontrolünün kabul
+   ettiği hiçbir cevaptan sonra açık kalamaz. */
+function emittableAnswers(q: Parameters<typeof scheduledToFocusedQuestion>[0]): string[] {
+  const control = scheduledToFocusedQuestion(q).control;
+  if (!control) return ["belirtildi"];
+  const out: string[] = [];
+  for (const option of [...control.options, ...control.softOptions]) {
+    if (!option.opensCustom && !option.value.startsWith("__")) out.push(option.value);
+  }
+  if (control.controlType === "location_picker") {
+    out.push(...(control.requireDistrict ? ["Ankara / Çankaya"] : ["nationwide", "Ankara", "Ankara, İzmir", "Ankara / Çankaya"]));
+  }
+  if (control.controlType === "money_range") out.push("100000 TL");
+  if (control.controlType === "number_presets") out.push("3 adet");
+  return out.length ? [...new Set(out)] : ["belirtildi"];
+}
+{
+  let blockersAsked = 0;
+  let answersTried = 0;
+  const stillOpen = new Map<string, string>();
+  for (const text of corpus) {
+    const st = syncFromText(null, text).state;
+    const categoryId = st.categoryId ?? "";
+    if (!categoryId) continue;
+    const base: Record<string, { kind?: string; value: string | null; provenance: unknown }> = fieldStatesOf(st as never);
+    const needType = st.fields.needType?.kind === "VALUE" ? String(st.fields.needType.value) : null;
+    const baseValues: Record<string, string> = { city: base.city?.value ?? "", budget: base.budget?.value ?? "" };
+    const scheduleWith = (fieldStates: typeof base, values: Record<string, string>, answeredKeys: string[], locationComplete: boolean) =>
+      scheduleComposerQuestions({ categoryId, needType, rawText: text, candidates: [], values, fieldStates, answeredKeys, optionalSkippedKeys: [],
+        realEstateLocationComplete: categoryId === "real-estate" ? locationComplete : undefined } as Parameters<typeof scheduleComposerQuestions>[0]);
+    const first = scheduleWith(base, baseValues, [], false);
+    for (const q of first.visible) {
+      if (!first.blockingFieldKeys.includes(q.fieldKey)) continue;
+      blockersAsked++;
+      for (const answer of emittableAnswers(q)) {
+        answersTried++;
+        const after = scheduleWith(
+          { ...base, [q.fieldKey]: { kind: "VALUE", value: answer, provenance: "EXPLICIT_BROWSE" } },
+          { ...baseValues, [q.fieldKey]: answer },
+          [q.fieldKey],
+          q.fieldKey === "city" && answer.includes("/"),
+        );
+        if (after.blockingFieldKeys.includes(q.fieldKey) && after.visible.some((x) => x.fieldKey === q.fieldKey)) {
+          const key = `${categoryId} · ${q.fieldKey} · ${JSON.stringify(answer)}`;
+          if (!stillOpen.has(key)) stillOpen.set(key, text);
+        }
+      }
+    }
+  }
+  /* Ölçüm 2026-12-01: 1214 kilitleyen soru, 5310 cevap. Tabanlar ölçümden
+     sonra kondu; gezintinin boş geçip yeşil dönmesini yakalar, hedef değildir. */
+  check("H1 the walk tries at least 1100 blockers and 4800 answers", blockersAsked >= 1100 && answersTried >= 4800, `${blockersAsked} soru, ${answersTried} cevap`);
+  check("H2 no answer a control accepts leaves its blocking question open", stillOpen.size === 0,
+    [...stillOpen].slice(0, 6).map(([key, text]) => `${key} (örn: ${text})`).join("\n    "));
+}
+{
+  const cityQuestion = (categoryId: string, text: string) => {
+    const st = syncFromText(null, text).state;
+    const s = scheduleComposerQuestions({ categoryId, candidates: [], values: {}, rawText: text,
+      fieldStates: { ...fieldStatesOf(st as never), budget: { kind: "VALUE", value: "100000 TL", provenance: "EXPLICIT_BROWSE" } },
+      realEstateLocationComplete: categoryId === "real-estate" ? false : undefined } as Parameters<typeof scheduleComposerQuestions>[0]);
+    const q = s.visible.find((x) => x.fieldKey === "city");
+    return q ? scheduledToFocusedQuestion(q).control : null;
+  };
+  check("H3 in real estate the location control saves only il with ilçe", cityQuestion("real-estate", "satılık daire arıyorum")?.requireDistrict === true);
+  check("H4 elsewhere a province or all of Türkiye is still a valid answer", cityQuestion("appliances", "buzdolabı arıyorum")?.requireDistrict !== true);
+  const panel = readFileSync(path.join(__dirname, "..", "src", "components", "request", "v2", "FocusedQuestionsPanel.tsx"), "utf8");
+  check("H5 the picker reads the canonical flag and will not save without a district",
+    panel.includes("const requireDistrict = props.control.requireDistrict === true;") &&
+    /const canSave = requireDistrict\s*\?\s*districtChosen\s*:/.test(panel) &&
+    /\{requireDistrict \? null : \(\s*<label className=\{`\$\{checkboxRow\} font-semibold`\}>/.test(panel) &&
+    panel.includes('data-testid="location-district-required"'));
+}
+
 if (failures.length) {
   console.error(`verify-talep-dead-ends-v1: ${passed} passed / ${failures.length} failed (${tiles} kutucuk)`);
   for (const f of failures) console.error(`  FAIL ${f}`);

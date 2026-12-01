@@ -39,6 +39,8 @@ import {
   advanceTileFollowUp,
   buildTileFollowUp,
 } from "../src/lib/request-composer/v2/tile-follow-up";
+import { matchTypedCategory, readSubmittedText, seedTypedCategoryState } from "../src/lib/request-composer/v2/typed-category";
+import { syncFromText } from "../src/lib/request-composer/sync";
 
 let passed = 0;
 const failures: string[] = [];
@@ -83,9 +85,22 @@ function pickTile(rootLabel: string, childLabel: string) {
 /** Hook'un `selectBrowseNodeAtColumn(columnIndex, node, walk)` çağrısında yaptığı. */
 function writePick(state: CanonicalRequestState, pick: NonNullable<ReturnType<typeof advanceTileFollowUp>["pick"]>) {
   const walk = selectBrowseWalkAtColumn(pick.walk, pick.columnIndex, pick.node);
+  const selection = browseNodeToSelection(pick.node);
+  if (!selection) {
+    /* Kök seviyesinde dokunulan şey bir alt kategori kutucuğudur: panelden
+       seçilmiş gibi ekilir (hook'un grup dalı, `pickTile` ile aynı çağrı). */
+    const seed = browseGroupSeedText(pick.node, stackText(walk));
+    const seeded = seedBrowseGroupState({
+      seed,
+      node: pick.node,
+      walkCategoryId: walk.categoryId || null,
+      walkSubSlug: walk.subcategorySlug ?? null,
+    });
+    return { state: seeded, text: seeded.lastComposedText ?? seed };
+  }
   return seedBrowseSelectionState({
     previous: state,
-    selection: browseNodeToSelection(pick.node)!,
+    selection,
     stackText: stackText(walk),
     leafLabel: pick.node.kind === "product_type" || pick.node.kind === "service_type" ? pick.node.label : undefined,
     walkCategoryId: walk.categoryId || null,
@@ -249,9 +264,103 @@ check("T3d a picked leaf still has a next question or can publish", noQuestion.l
 for (const child of ["Araç Satın Alma", "Yedek Parça"]) {
   check(`T4k ${child} opens with brands and gets no step`, buildTileFollowUp(pickTile("Otomotiv", child).walk) === null);
 }
-check("T4l a root alone asks nothing", buildTileFollowUp(selectBrowseWalkAtColumn(w0, 0, (listBrowseCascadeColumns(w0)[0] ?? [])[0]!)) === null);
+{
+  /* Yalnız kök seçildiyse sorulan şey o kökün kutucuklarıdır (panelle aynı liste). */
+  const emlak = (listBrowseCascadeColumns(w0)[0] ?? []).find((n) => n.label === "Emlak")!;
+  const rootWalk = selectBrowseWalkAtColumn(w0, 0, emlak);
+  const step = buildTileFollowUp(rootWalk);
+  const sheet = (listBrowseCascadeColumns(rootWalk)[1] ?? []).filter((n) => !n.meta?.any).map((n) => n.label);
+  check("T4l a root alone asks for its own tiles", step !== null && step.options.map((o) => o.label).join("|") === sheet.join("|"), step?.options.map((o) => o.label).join(", "));
+}
 check("T4m no walk, no step", buildTileFollowUp(null) === null);
 check("T5 the step can always be passed", TILE_FOLLOW_UP_SKIP_LABEL.length > 0);
+
+/* ---------- T7: kategori adını yazan kişi o kutucuğa dokunmuştur ---------- */
+/**
+ * Kurucu (2026-12-01, canlı site): "Arama sayfasına emlak yazıyorum, bana hâlâ
+ * kategori soruyor ve yönlendirmiyor, satılık mı kiralık mı falan." Ölçüm:
+ * 11 kök adının hiçbirinde motor emin değildi, "ev ve mutfak" Emlak okunuyordu.
+ */
+{
+  const roots = listBrowseCascadeColumns(w0)[0] ?? [];
+  const rootMiss: string[] = [];
+  for (const root of roots) {
+    for (const text of [root.label.toLocaleLowerCase("tr-TR"), `${root.label} arıyorum`, root.label.toLocaleUpperCase("tr-TR")]) {
+      const typed = matchTypedCategory(text);
+      if (!typed || typed.root.id !== root.id || typed.child) rootMiss.push(text);
+    }
+  }
+  check("T7a every root name typed alone is that root", rootMiss.length === 0, rootMiss.join("; "));
+  for (const [text, label] of [["gayrimenkul", "Emlak"], ["mobilya lazım", "Mobilya ve Ofis"], ["matbaa", "Matbaa ve Ambalaj"], ["hizmet arıyorum", "Hizmetler"], ["makina", "Makine"], ["beyaz esya", "Beyaz Eşya"], ["anne çocuk", "Anne & Çocuk"], ["ev mutfak", "Ev ve Mutfak"]] as const) {
+    check(`T7b everyday spelling: ${text}`, matchTypedCategory(text)?.root.label === label && !matchTypedCategory(text)?.child, matchTypedCategory(text)?.root.label);
+  }
+  for (const [text, root, child] of [["konut", "Emlak", "Konut"], ["araç bakım", "Otomotiv", "Araç Bakım"], ["küçük ev aletleri", "Beyaz Eşya", "Küçük Ev Aletleri"], ["Lastik ve Jant arıyorum", "Otomotiv", "Lastik ve Jant"], ["nakliye", "Hizmetler", "Nakliye"]] as const) {
+    const typed = matchTypedCategory(text);
+    check(`T7c a subcategory name is its tile: ${text}`, typed?.root.label === root && typed.child?.label === child, `${typed?.root.label} > ${typed?.child?.label}`);
+  }
+  /* Adı birden çok yerde geçen ya da birden çok anlama gelen kutucuk tahmin edilmez. */
+  for (const text of ["diğer", "yedek parça", "bakım", "beslenme"]) {
+    check(`T7d an ambiguous name is left to the engine: ${text}`, matchTypedCategory(text) === null);
+  }
+  /* Kural yalnız adın kendisi içindir; fazlası olan cümleyi motor okur. */
+  for (const text of ["kadıköyde emlak", "satılık daire", "emlakçı", "araba", "ev", "telefon", "arıyorum", ""]) {
+    check(`T7e a sentence with more in it is not a tile: ${JSON.stringify(text)}`, matchTypedCategory(text) === null);
+  }
+  const seedBad: string[] = [];
+  for (const root of roots) {
+    const text = root.label.toLocaleLowerCase("tr-TR");
+    const seeded = seedTypedCategoryState({ text, typed: matchTypedCategory(text)! });
+    const filled = Object.entries(seeded.state.fields).filter(([, f]) => f?.kind === "VALUE").map(([k]) => k);
+    if (seeded.state.categoryId !== (root.categoryId || root.id) || seeded.state.lastUserAction !== "browse") seedBad.push(`${text}: ${seeded.state.categoryId}`);
+    else if (seeded.state.understanding.rawInput.trim() !== seeded.text.trim()) seedBad.push(`${text}: okunan ${JSON.stringify(seeded.state.understanding.rawInput)}`);
+    else if (filled.length) seedBad.push(`${text}: yankı ${filled.join(",")}`);
+    else if (!buildTileFollowUp(matchTypedCategory(text)!.walk)) seedBad.push(`${text}: soru yok`);
+  }
+  check("T7f a typed root is that category, reads what was typed, carries no echo and asks its tiles", seedBad.length === 0, seedBad.join("; "));
+  {
+    const seeded = seedTypedCategoryState({ text: "ev ve mutfak", typed: matchTypedCategory("ev ve mutfak")! });
+    check("T7g 'ev ve mutfak' is not real estate", seeded.state.categoryId === "home-kitchen", String(seeded.state.categoryId));
+  }
+  {
+    /* "emlak" yazan kişi: Konut, sonra Satılık, sonra Daire. */
+    const typed = matchTypedCategory("emlak")!;
+    let state = seedTypedCategoryState({ text: "emlak", typed }).state;
+    let walk: BrowseWalkState | null = typed.walk;
+    const asked: string[] = [];
+    for (const label of ["Konut", "Satılık", "Daire"]) {
+      const step = buildTileFollowUp(walk);
+      asked.push(step ? step.options.map((o) => o.label).slice(0, 4).join("/") : "-");
+      const option = step?.options.find((o) => o.label === label);
+      if (!step || !option) break;
+      const { pick, next } = advanceTileFollowUp(step, option);
+      if (pick) state = writePick(state, pick).state;
+      walk = next;
+    }
+    check("T7h typing 'emlak' leads to home, sale or rent, then type",
+      asked[0] === "Konut/İş Yeri/Arsa/Diğer" && asked[1] === "Satılık/Kiralık" && walk === null &&
+        state.categoryId === "real-estate" && value(state.fields.listingType) === "Satılık" && value(state.fields.propertyType) === "Daire",
+      `${asked.join(" → ")} | ${state.categoryId} ${value(state.fields.listingType)} ${value(state.fields.propertyType)}`);
+  }
+  {
+    const typed = matchTypedCategory("araç bakım")!;
+    const seeded = seedTypedCategoryState({ text: "araç bakım", typed });
+    const tile = pickTile("Otomotiv", "Araç Bakım");
+    check("T7i a typed subcategory builds the same request as tapping its tile",
+      seeded.text === (tile.state.lastComposedText ?? "") && seeded.state.categoryId === tile.state.categoryId && seeded.state.subcategorySlug === tile.state.subcategorySlug,
+      `${seeded.text} | ${tile.state.lastComposedText}`);
+  }
+  {
+    /* Ana sayfadaki arama kutusundan gelen metin aynı kuraldan geçer. */
+    const typedRead = readSubmittedText("emlak");
+    const plain = "Ankara Çankaya'da satılık 3+1 daire arıyorum";
+    const plainRead = readSubmittedText(plain);
+    check("T7j a submitted text is read as a tile only when it is a category name",
+      typedRead.typed?.root.label === "Emlak" && typedRead.state.categoryId === "real-estate" && typedRead.state.lastUserAction === "browse" &&
+        plainRead.typed === null && plainRead.text === plain &&
+        JSON.stringify(plainRead.state.fields) === JSON.stringify(syncFromText(null, plain).state.fields),
+      `${typedRead.typed?.root.label} ${typedRead.state.categoryId} | ${plainRead.typed}`);
+  }
+}
 
 /* ---------- T6: sayfa bağlantısı (kaynak metin) ---------- */
 const src = (p: string) => readFileSync(path.join(__dirname, "..", "src", p), "utf8");
@@ -266,6 +375,15 @@ check("T6e typing your own sentence closes the step", /function clearCategoryOve
 check("T6f the pick is written through the hook with the step's own walk", page.includes("hybrid.selectBrowseNodeAtColumn(pick.columnIndex, pick.node, pick.walk)"));
 check("T6g the hook writes a pick with the function measured here", hook.includes("seedBrowseSelectionState({") && !/syncFromText\(stateRef\.current, composed/.test(hook));
 check("T6h the hook accepts the step's walk", hook.includes("baseWalk ?? browseWalk"));
+check("T6j a typed category name is submitted as a tile", page.includes("onSubmit={submitTypedRequest}") &&
+  /function submitTypedRequest\(\) \{\s*const typed = matchTypedCategory\(requestText\);[\s\S]{0,260}hybrid\.selectTypedCategory\(typed\);\s*lockCategoryFromTile\(typed\.root\);\s*setTileStepWalk\(typed\.walk\);/.test(page));
+check("T6k a pending text read cannot overwrite the typed category", /const selectTypedCategory = useCallback\([\s\S]{0,420}clearTimeout\(debounceTimerRef\.current\);[\s\S]{0,160}seqRef\.current \+= 1;/.test(hook));
+check("T6l a root picked in the panel also asks its tiles", /onPickRoot=\{\(root\) => \{[\s\S]{0,200}setTileStepWalk\(\s*selectBrowseWalkAtColumn\(createBrowseWalkState\(\), 0, root\)/.test(page));
+check("T6m text from the home page search is read by the same rule", /const \[initialRead\] = useState\(\(\) => \{[\s\S]{0,220}return readSubmittedText\(initial\);/.test(hook) &&
+  /const read = readSubmittedText\(next\);/.test(hook) && hook.includes("initialRead?.typed?.walk ?? createBrowseWalkState()"));
+check("T6n a category name arriving from the home page starts locked with the step open",
+  /const typed = matchTypedCategory\(queryFromHome\);/.test(page) && page.includes("() => typedFromHome !== null") && page.includes("() => typedFromHome?.walk ?? null") &&
+  /hybrid\.resetWithText\(queryFromHome\);\s*if \(typedFromHome\) lockCategoryFromTile\(typedFromHome\.root\);\s*setTileStepWalk\(typedFromHome\?\.walk \?\? null\);/.test(page));
 check("T6i the component draws model options and the canonical exit", component.includes("model.options") && component.includes("TILE_FOLLOW_UP_SKIP_LABEL") && component.includes("props.onSkip"));
 
 if (failures.length) {
