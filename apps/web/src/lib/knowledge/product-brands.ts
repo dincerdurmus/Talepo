@@ -210,24 +210,43 @@ function catalogSpellings(): Map<string, string> {
 }
 
 /**
+ * SİTE ADI → KATALOG MARKASI (seçilmiş liste, pazar verisi değil).
+ *
+ * "Black" 22 Ağustos dosyasında "+" işaretinde kesilmiş Black+Decker'dır:
+ * 30 Kasım hasadında aynı sitede süpürge satan marka "Black+Decker" yazıyor.
+ * Listeye yeni ad ancak böyle bir kanıtla girer.
+ */
+const SITE_NAME_TO_CATALOG: Record<string, string> = {
+  black: "Black+Decker",
+};
+
+/** Sitenin yazdığı adın katalogdaki karşılığı; yoksa null. */
+function catalogNameFor(name: string): string | null {
+  const key = foldBrand(name);
+  const canonical = catalogSpellings();
+  const direct = canonical.get(key);
+  if (direct) return direct;
+  const mapped = SITE_NAME_TO_CATALOG[key];
+  return mapped ? canonical.get(foldBrand(mapped)) ?? null : null;
+}
+
+/**
  * 2026-08-22 dosyası adları sitenin yazdığı gibi taşıyor: "İsy", "İnfinix",
  * "Karcher", "Hyperx". Aynı markayı katalog "ISY", "Infinix", "Kärcher",
  * "HyperX" yazıyor; kullanıcı listeden seçince alana katalogda olmayan bir
- * yazım düşüyordu. Yalnız YAZIM düzeltilir: katalogda karşılığı olmayan ad
- * (2026-11-30 ölçümü: Bood, Epson, Roborock, Black, Amazfit) olduğu gibi
- * kalır, silinmez ve başka markaya çevrilmez; o beş ad KNOWN-BROKEN'da
- * kayıtlıdır ve kurucu kararı bekler.
+ * yazım düşüyordu. Katalog tek marka otoritesidir: listeye yalnız katalogda
+ * karşılığı olan ad, kataloğun yazımıyla çıkar. 2026-12-01'de eksik beş ad
+ * kataloğa bağlandı (Epson, Amazfit, Roborock, Bood eklendi; "Black"
+ * Black+Decker'a çevrildi), o günden beri bu süzgeçten düşen ad yok.
  */
 function spellLikeCatalog(names: string[]): string[] {
-  const canonical = catalogSpellings();
-  return [...new Set(names.map((name) => canonical.get(foldBrand(name)) ?? name))];
+  return [...new Set(names.map(catalogNameFor).filter((name): name is string => name !== null))];
 }
 
 function buildHarvestIndex() {
-  const canonical = catalogSpellings();
   const brandsByLabel = new Map<number, Array<{ name: string; score: number; count: number }>>();
-  for (const [key, entry] of Object.entries(LINES.brands)) {
-    const name = canonical.get(key) ?? canonical.get(foldBrand(entry.n));
+  for (const entry of Object.values(LINES.brands)) {
+    const name = catalogNameFor(entry.n);
     if (!name) continue;
     for (const [labelIndex, sites, count] of entry.l) {
       const rows = brandsByLabel.get(labelIndex) ?? [];
