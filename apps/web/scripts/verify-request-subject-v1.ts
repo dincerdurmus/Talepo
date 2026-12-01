@@ -288,13 +288,22 @@ check("S3d every product or service pick opens publish once the blockers are ans
     /const requestSubject = readRequestSubject\(\{\s*text: requestText,\s*tileStopLabel: hybrid\.tileStopLabel,\s*listingTypeKnown: Boolean\(questionContext\.listingType\),\s*\}\);/.test(page));
   check("S7d a missing subject is never a dead end: the step is drawn and its answer is read",
     /\{subjectStepShown && requestSubject\.reason \? \(\s*<SubjectStep[\s\S]{0,220}onSubmit=\{applyOwnSubject\}/.test(page) &&
-    /function applyOwnSubject\(text: string\) \{\s*hybrid\.resetWithText\(text\);/.test(page) &&
+    /function applyOwnSubject\(text: string\) \{[\s\S]{0,700}hybrid\.resetWithText\(text\);\s*clearCategoryOverridesOnTextEdit\(\);/.test(page) &&
     component.includes("props.onSubmit(value.trim())") && component.includes("SUBJECT_STEP_HEADING"));
+  /* Canlı sitede ölçüldü (2026-12-01): "mobilya" yazıp adıma "2 kişilik
+     çekyat" yazan kişiye alan yeniden soruluyordu. */
+  check("S7h answering the step keeps the field the person chose unless the engine is sure of another",
+    /const chosenCategory = categoryLockedByUser && categoryOverride \? categoryOverride : null;\s*hybrid\.resetWithText\(text\);/.test(page) &&
+    /const engineSureElsewhere = engine\.confident && engine\.categoryId !== chosenCategory;\s*if \(!engineSureElsewhere\) lockCategoryFromTile\(\{ id: chosenCategory \}\);/.test(page));
   check("S7e one step speaks at a time: the next question waits for the subject",
     /const showQuestionAboveCta = Boolean\([\s\S]{0,200}!subjectStepShown &&/.test(page) &&
     /const subjectStepShown = Boolean\(\s*subjectMissing && !categoryStepShown && !tileFollowUpShown && !askingFieldKey && !hybrid\.isSyncing,/.test(page));
-  check("S7f when nothing was said the subject is asked before the field",
-    /!\(subjectMissing && requestSubject\.reason === "nothing-said"\) &&\s*categoryStepForMaira !== null &&/.test(page));
+  /* Canlı sitede ölçüldü (2026-12-01, "merhaba"): kategori adımı susunca
+     yönlendirme kartı onun yerine çıkıyor ve iki soru birden konuşuyordu. */
+  check("S7f when nothing was said the subject is asked before the field, on both category surfaces",
+    /const subjectSpeaksFirst = subjectMissing && requestSubject\.reason === "nothing-said";/.test(page) &&
+    /!subjectSpeaksFirst &&\s*categoryStepForMaira !== null &&/.test(page) &&
+    /!categoryUserChoice &&\s*!subjectSpeaksFirst &&\s*!categoryStepActive \? \(/.test(page));
   check("S7g the hook sets the stop on a group, clears it on a product and on the person's own words",
     /setTextState\(nextState\.lastComposedText \?\? seed\);\s*setTileStopLabel\(node\.label\);/.test(hook) &&
     /if \(node\.kind === "product_type" \|\| node\.kind === "service_type"\) \{\s*setTileStopLabel\(null\);/.test(hook) &&
