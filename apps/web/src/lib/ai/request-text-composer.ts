@@ -421,24 +421,97 @@ export function resolveSuggestedRequestTitle(
     }
   }
 
-  base = base
-    .replace(/\b(?:sıfır|ikinci\s+el|2\.\s*el)\b/giu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
   /**
    * SON SÜZGEÇ — kural 1e. Konum, reddedilmiş cümle ve arama fiili burada
    * düşer. Temizlik başlığı anlamsız bırakırsa (yalnız konumdan oluşan bir
    * cümle gibi) temizlenmemiş hâl korunur; boş başlık uydurmaktan kötüdür.
    */
-  const trimmed = toRequestTitle(base, {
-    placeSource: input.rawText,
-    placeNames: [input.resolvedPlace],
-  });
-  if (!titleHasMeaningfulSubject(trimmed)) {
-    return enforceTitleSubject(base, input.subject);
-  }
-  return enforceTitleSubject(capitalizeTurkish(trimmed), input.subject);
+  const clean = (candidate: string): string => {
+    const withoutCondition = candidate
+      .replace(/\b(?:sıfır|ikinci\s+el|2\.\s*el)\b/giu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const trimmed = toRequestTitle(withoutCondition, {
+      placeSource: input.rawText,
+      placeNames: [input.resolvedPlace],
+    });
+    return titleHasMeaningfulSubject(trimmed) ? capitalizeTurkish(trimmed) : withoutCondition;
+  };
+  const title = enforceTitleSubject(clean(base), input.subject);
+
+  /*
+    BAŞLIK KİŞİNİN YAZDIĞINDAN EN AZ BİR SÖZCÜK TAŞIR (kurucu, 2026-12-01:
+    "ne olduğu belli değil ilan başlığının"; toplu taramada ölçüldü). Başlık
+    kurulurken ürün yolda kaybolabiliyor: "2. el kompresör" başlığı "arıyorum",
+    "tv sehpası" başlığı "Televizyon", "köy evi almak istiyorum" başlığı "Emlak
+    talebi", "5.000 adet kaplayıcı film" başlığı "5000 adet Matbaa / baskı".
+    Her birinin nedeni ayrıdır; ortak olan, başlığın yazılanla tek sözcük
+    paylaşmamasıdır. O durumda motorun öznesine güvenilmez ve başlık kişinin
+    kendi cümlesinden kurulur (aynı süzgeç: konum, fiil ve dolgu düşer).
+    Yazılanı adlandıran başlığa dokunulmaz; bu bir yama değil son emniyettir.
+  */
+  const place = input.resolvedPlace ?? "";
+  const ownWords = clean(rawTitleFallback(input.rawText));
+  const ownWordsUsable =
+    titleHasMeaningfulSubject(ownWords) && titleNamesWhatWasWritten(ownWords, input.rawText, place);
+  if (!titleNamesWhatWasWritten(title, input.rawText, place)) return ownWordsUsable ? ownWords : title;
+
+  /*
+    KISA ÖBEĞİN BAŞ İSMİ BAŞLIKTA DURUR. Türkçede baş isim sondadır: "tv
+    sehpası" bir sehpadır, "ofis mobilyası" mobilyadır, "karton çanta" çantadır.
+    Bugün canlıda görülen başlık kusurlarının hepsi baş ismin düşmesiydi
+    ("Karton", "Telefon", "Televizyon", "Ofis"). Kişi iki ya da üç sözcüklük
+    yalın bir öbek yazdıysa ve başlık o öbeğin son sözcüğünü taşımıyorsa
+    başlık kişinin öbeği olur. Uzun cümlede baş isim bu kadar basit bulunmaz;
+    orada bu kural susar.
+  */
+  const head = shortPhraseHead(input.rawText, ownWords);
+  if (head && ownWordsUsable && !title.toLocaleLowerCase("tr-TR").includes(head)) return ownWords;
+  return title;
+}
+
+/**
+ * Yalın kısa öbeğin baş ismi (son sözcüğün ilk dört harfi); öbek yalın ve kısa
+ * değilse null. `cleaned` aynı cümlenin konum, fiil ve dolgudan arınmış hâlidir.
+ */
+function shortPhraseHead(rawText: string, cleaned: string): string | null {
+  if (/[,;:/()]|\d|(?:^|\s)(?:ve|veya|ile|için|icin)(?:\s|$)/iu.test(rawText)) return null;
+  const words = cleaned.toLocaleLowerCase("tr-TR").match(/[a-zçğıöşüâî]{3,}/giu) ?? [];
+  if (words.length < 2 || words.length > 3) return null;
+  return words[words.length - 1]!.slice(0, 4);
+}
+
+/**
+ * Adlandıran sözcüklerin ilk dört harfi (ek ve yumuşama farkına dayanıklı) ve
+ * oda düzeni ("2+1"). Yer adı ve talep fiili bir şey adlandırmaz.
+ */
+function namingStems(value: string, place: string): string[] {
+  const placeStems = new Set(
+    (place.toLocaleLowerCase("tr-TR").match(/[a-zçğıöşüâî]{3,}/giu) ?? []).map((token) => token.slice(0, 4)),
+  );
+  const lowered = value.toLocaleLowerCase("tr-TR");
+  return [
+    ...(lowered.match(/[a-zçğıöşüâî]{3,}/giu) ?? [])
+      .filter((token) => !TITLE_OVERLAP_STOP_WORDS.has(token))
+      .map((token) => token.slice(0, 4))
+      /* Dolgu sözcüğü ek alınca da dolgudur: "makinesi", "ürünleri". */
+      .filter((stem) => !placeStems.has(stem) && !NAMING_STOP_STEMS.has(stem)),
+    ...(lowered.match(/\d+\s*\+\s*\d+/gu) ?? []).map((rooms) => rooms.replace(/\s+/gu, "")),
+  ];
+}
+
+/**
+ * Başlık, kişinin yazdığı (ya da gündelik yazımdan çevrilmiş hâlindeki)
+ * adlandıran sözcüklerden en az birini taşıyor mu. Yazılanda adlandıran
+ * sözcük yoksa sorulacak bir şey yoktur.
+ */
+export function titleNamesWhatWasWritten(title: string, rawText: string, place = ""): boolean {
+  const written = new Set([
+    ...namingStems(rawText, place),
+    ...namingStems(normalizeCasualTurkish(rawText), place),
+  ]);
+  if (written.size === 0) return true;
+  return namingStems(title, place).some((stem) => written.has(stem));
 }
 
 const TITLE_OVERLAP_STOP_WORDS = new Set([
@@ -463,6 +536,11 @@ const TITLE_OVERLAP_STOP_WORDS = new Set([
   "hizmet",
   "servis",
 ]);
+
+/** Dolgu sözcüklerinin ilk dört harfi: ek alınca da ad sayılmazlar. */
+const NAMING_STOP_STEMS = new Set(
+  [...TITLE_OVERLAP_STOP_WORDS].filter((word) => word.length >= 4).map((word) => word.slice(0, 4)),
+);
 
 function titleTokens(value: string): string[] {
   return (
@@ -550,7 +628,41 @@ function resolveOfferInstruction(
   return OFFER_INSTRUCTIONS[categoryId] ?? OFFER_INSTRUCTIONS.default;
 }
 
+/*
+  AÇIKLAMA DA YAZILANI ADLANDIRIR (kurucu, 2026-12-01; toplu taramada ölçüldü).
+  Her kategorinin kendi açılış cümlesi var ve ürün alanı boşsa kategorinin
+  adına düşüyor: "Daire arıyorum" için "Gayrimenkul tedarik / kiralama talebi
+  oluşturuyoruz", "aracımın triger seti değişecek" için "Araç satın alma talebi
+  oluşturuyoruz". Ölçüm: 1252 katalog adının 580'inde ve 629 gerçek cümlenin
+  156'sında açılış cümlesi yazılanla tek sözcük paylaşmıyordu.
+
+  Başlık tek yetkiliden gelir ve yazılanı adlandırır. Açılış cümlesi başlığın
+  adlandıran sözcüklerini taşımıyorsa cümle başlıktan kurulur. Başlığı taşıyan
+  açılışa dokunulmaz; başlık verilmemişse davranış değişmez.
+*/
 function composeOpeningSentence(
+  input: ComposeRequestTextInput,
+  values: Record<string, string>,
+): string {
+  const opening = composeCategoryOpening(input, values);
+  const title = (input.commonDraft?.title ?? "").trim();
+  if (!title) return opening;
+  const city = resolveCity(input, values);
+  const place = city ?? "";
+  if (!titleHasMeaningfulSubject(title) || !titleNamesWhatWasWritten(title, input.rawText, place)) {
+    return opening;
+  }
+  /* Ölçü başlıktır: açılış, başlığın adlandıran sözcüklerinin hepsini taşıyorsa
+     kalır. "Üretim makinesi" ile "Plastik enjeksiyon makinesi" yalnız
+     "makine"de buluşur ve o bir ad değildir; "Seti tedarik etmek istiyoruz"
+     ise "Çay seti"nin çayını taşımaz. */
+  const inOpening = new Set(namingStems(opening, place));
+  const named = namingStems(title, place);
+  if (named.length > 0 && named.every((stem) => inOpening.has(stem))) return opening;
+  return `${capitalizeTurkish(title)} için teklif talep ediyoruz${city ? ` (${city})` : ""}.`;
+}
+
+function composeCategoryOpening(
   input: ComposeRequestTextInput,
   values: Record<string, string>,
 ): string {
@@ -976,7 +1088,10 @@ export function toRequestTitle(
       " ",
     )
     .replace(/(?:^|\s)ya(?:\s|$)/gi, " ")
-    .replace(/[.,;:!?'"]+/g, " ")
+    /* Noktalama düşer; RAKAMLAR ARASINDAKİ nokta ve virgül sayının parçasıdır.
+       Ölçüldü (2026-12-01): "10.000 adet" başlıkta "10 000 adet", lastik
+       ölçüsü "22.5" ise "22 5" oluyordu. */
+    .replace(/(?<!\d)[.,]+|[.,]+(?!\d)|[;:!?'"]+/g, " ")
     .replace(/\s+/g, " ")
     /* Reddedilmiş cümle düştükten sonra başta kalan bağlacı bırakma:
        "ama Bosch olmasın Buzdolabı" → "Buzdolabı". */
