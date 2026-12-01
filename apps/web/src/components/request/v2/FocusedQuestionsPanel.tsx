@@ -287,6 +287,13 @@ function LocationPickerControl(props: {
 }) {
   // Kurucu kararı (2026-08-23): il çoklu seçmeli kutucuk; "Tümü" hem il hem
   // ilçe düzeyinde vardır. "Türkiye geneli" / "Konum fark etmez" çipleri yok.
+  /*
+    EMLAKTA İL VE İLÇE BİRLİKTE (kurucu, 2026-12-01). Kontrol kanonik
+    `requireDistrict` işaretini okur; kendi kararını vermez. O işaret açıkken
+    kapının kabul etmediği cevap kaydedilemez: "Türkiye geneli" satırı yoktur,
+    tek il seçilir ve ilçe seçilmeden Kaydet açılmaz.
+  */
+  const requireDistrict = props.control.requireDistrict === true;
   const parsed = parseLocationDraft(props.draft);
   const { onDraftChange } = props;
   const patchDraft = (patch: Partial<LocationDraft>) => {
@@ -326,11 +333,16 @@ function LocationPickerControl(props: {
       ilce: "__all__",
       ils: selectedIls.includes(name)
         ? selectedIls.filter((n) => n !== name)
-        : [...selectedIls, name],
+        : requireDistrict
+          ? [name]
+          : [...selectedIls, name],
     });
   };
 
-  const canSave = allTurkey || selectedIls.length > 0;
+  const districtChosen = Boolean(singleIl && ilce && ilce !== "__all__");
+  const canSave = requireDistrict
+    ? districtChosen
+    : allTurkey || selectedIls.length > 0;
 
   const commit = () => {
     if (allTurkey) {
@@ -369,7 +381,7 @@ function LocationPickerControl(props: {
       ) : null}
       <div>
         <label className={signalLabel} htmlFor="composer-il-filter">
-          İl (birden fazla seçebilirsiniz)
+          {requireDistrict ? "İl" : "İl (birden fazla seçebilirsiniz)"}
         </label>
         <input
           id="composer-il-filter"
@@ -380,17 +392,19 @@ function LocationPickerControl(props: {
           placeholder="İl ara…"
         />
         <div className="mt-2 max-h-52 space-y-0.5 overflow-y-auto rounded-xl border border-[#0f1f1d]/8 bg-white p-1.5">
-          <label className={`${checkboxRow} font-semibold`}>
-            <input
-              type="checkbox"
-              className={checkboxBox}
-              checked={allTurkey}
-              onChange={() =>
-                patchDraft({ all: !allTurkey, ils: [], ilce: "__all__" })
-              }
-            />
-            Tümü (Türkiye geneli)
-          </label>
+          {requireDistrict ? null : (
+            <label className={`${checkboxRow} font-semibold`}>
+              <input
+                type="checkbox"
+                className={checkboxBox}
+                checked={allTurkey}
+                onChange={() =>
+                  patchDraft({ all: !allTurkey, ils: [], ilce: "__all__" })
+                }
+              />
+              Tümü (Türkiye geneli)
+            </label>
+          )}
           {visibleIls.map((name) => (
             <label key={name} className={checkboxRow}>
               <input
@@ -420,7 +434,7 @@ function LocationPickerControl(props: {
             value={ilce}
             onChange={(e) => setIlce(e.target.value)}
           >
-            <option value="__all__">Tümü</option>
+            <option value="__all__">{requireDistrict ? "İlçe seç" : "Tümü"}</option>
             {!singleIl && TURKEY_PROVINCES.map((province) => (
               <optgroup key={province.il} label={province.il}>
                 {province.ilceler.map((name) => <option key={name} value={`${province.il} / ${name}`}>{name} — {province.il}</option>)}
@@ -434,8 +448,17 @@ function LocationPickerControl(props: {
           </select>
         </div>
       ) : null}
+      {requireDistrict && !districtChosen ? (
+        <p
+          data-testid="location-district-required"
+          className="m-0 text-xs leading-5 text-[#0f1f1d]/55"
+        >
+          Emlakta il ve ilçe birlikte gerekli. {singleIl ? `${singleIl} için bir ilçe seç.` : "İl seç, sonra ilçe seç; ya da ilçe listesinden doğrudan seç."}
+        </p>
+      ) : null}
       <button
         type="button"
+        data-testid="location-save"
         disabled={!canSave}
         className="min-h-11 rounded-xl bg-[#0f766e] px-4 text-sm font-medium text-white transition hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-40"
         onClick={commit}

@@ -41,6 +41,11 @@ export type QuestionControlDef = {
   placeholder?: string;
   /** Immediate commit on single chip select */
   commitOnSelect: boolean;
+  /**
+   * Konum yalnız il ve ilçe birlikte seçilince kabul edilir (emlak). Yayın
+   * kapısı böyle istediği için kontrol başka cevabı kaydetmez.
+   */
+  requireDistrict?: boolean;
   /** Only set for controls governed by the measurement contract. */
   measurementKind?: import("@/lib/request-category-engine").MeasurementKind;
 };

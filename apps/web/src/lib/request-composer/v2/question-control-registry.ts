@@ -97,6 +97,14 @@ export function resolveQuestionControl(
       softOptions: locationSoftOptions({ ...ctx, isRealEstate: isRE }),
       allowCustom: false,
       commitOnSelect: true,
+      /*
+        EMLAKTA KAYDEDİLEN CEVAP KAPININ KABUL ETTİĞİ CEVAPTIR (kurucu,
+        2026-12-01, canlı sitede ölçüldü). Yayın kapısı emlakta il ve ilçe
+        ister; kontrol ise "Türkiye geneli", birden çok il ve ilçesiz il
+        kaydına izin veriyordu. Kişi "Ankara, ilçe: Tümü" kaydediyor, kart
+        "Ankara" yazıyor ve aynı soru yeniden soruluyordu.
+      */
+      requireDistrict: isRE,
     };
   }
 
