@@ -89,14 +89,27 @@ export function formatBudgetDigits(raw: string): string {
  * çanta"). Buraya TAŞINDI, kopyalanmadı; sayfa ve toplu tarama aynı
  * fonksiyonu çağırır.
  */
+/**
+ * Yeniden yazılabilecek sayı: düz rakam dizisi ("5000"), noktayla gruplanmış
+ * ("5.000") ya da boşlukla ÜÇER haneli gruplanmış ("30 000") tek bir sayı.
+ *
+ * SAYI KOMŞU SAYILARI YUTMAZ (2026-12-01, toplu taramada ölçüldü). Eski kalıp
+ * rakam ve boşluk dizisinin tamamını tek sayı sayıyordu: "aracıma yaz lastiği
+ * 205 55 16 4 adet" cümlesi "20555164 adet" oluyor, adet yirmi milyon
+ * okunuyordu; "rulman 6205 100 adet" için "6205100 adet". Lastik ölçüsü ve
+ * model numarası adedin parçası değildir. Boşluklu gruplama yalnız her grup
+ * üç haneyse ve önünde başka bir sayı yoksa tek sayıdır.
+ */
+const REWRITABLE_NUMBER = String.raw`(?<![\d.,])(?<!\d\s)(\d{1,3}(?:\.\d{3})+|\d{1,3}(?: \d{3})+|\d+)`;
+
 export function formatBudgetNumbersInText(text: string): string {
   return text
     .replace(
-      /(?:₺\s*)?(\d[\d.\s]*(?:,\d{1,2})?)\s*(?:tl|₺)(?=$|\s|[.,;!?])/giu,
-      (_match, amount: string) => `${formatBudgetDigits(amount)} TL`,
+      new RegExp(String.raw`(?:₺\s*)?${REWRITABLE_NUMBER}((?:,\d{1,2})?)\s*(?:tl|₺)(?=$|\s|[.,;!?])`, "giu"),
+      (_match, amount: string, decimal: string) => `${formatBudgetDigits(`${amount}${decimal}`)} TL`,
     )
     .replace(
-      /\b(\d[\d.\s]*)\s*adet\b/giu,
+      new RegExp(String.raw`${REWRITABLE_NUMBER}\s*adet\b`, "giu"),
       (_match, amount: string) => `${formatBudgetDigits(amount)} adet`,
     );
 }
