@@ -1535,7 +1535,29 @@ export function understandRequest(
    * Masker bu deponun tek yetkili "olumlu görünüm" katmanıdır; marka/model
    * çıkarımı ve besteci zaten onu okuyor, konum okumuyordu.
    */
-  const geoEvidenceInput = withoutRejectedRequestClauses(rawInput);
+  /**
+   * KATALOG ÜRÜN ADININ İÇİNDEKİ SÖZCÜK YER DEĞİLDİR (2026-12-01, toplu
+   * taramada ölçüldü). Kutucuklardaki "Dilsiz Uşak" (mobilya ucu) okununca
+   * konum Uşak doluyordu: il adı çıplak hâliyle de yer sayılır ve "uşak"
+   * gündelik bir sözcüktür. Cümlede birden çok sözcüklü bir katalog adı tek
+   * anlamlı eşleşiyorsa o öbek yer kanıtı aranırken maskelenir; öbeğin
+   * dışında yazılan yer ("dilsiz uşak lazım, Uşak'ta") okunmaya devam eder.
+   * Maske sözcükleri değiştirmez, ofsetleri korur.
+   */
+  const geoEvidenceInput = (() => {
+    const positive = withoutRejectedRequestClauses(rawInput);
+    const claim = findCanonicalCategoryClaim(positive);
+    if (claim?.kind !== "unique" || !claim.phrase.trim().includes(" ")) return positive;
+    const pattern = claim.phrase
+      .trim()
+      .split(/\s+/u)
+      .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("\\s+");
+    return positive.replace(
+      new RegExp(`(?<![\\p{L}\\p{N}])${pattern}(?![\\p{L}\\p{N}])`, "giu"),
+      (match) => " ".repeat(match.length),
+    );
+  })();
 
   const cityRaw =
     structured?.city?.trim() ||
@@ -1681,7 +1703,13 @@ export function understandRequest(
         ],
       });
     } else {
-      if (evidence.status === "CANDIDATE" || catalogBrandDomainMismatch) {
+      /* Selam bir marka adayı olamaz (2026-12-01, ölçüldü): "Merhaba, 3 tane
+         deri çanta lazım" cümlesinde aday "Merhaba" oluyor ve kurulan cümle
+         "Merhaba arıyorum." çıkıyordu. Cümle başındaki büyük harf yanıltıyor. */
+      const greeting = /^(?:merhaba(?:lar)?|selam(?:lar)?|günaydın|gunaydin|iyi\s+günler|kolay\s+gelsin)$/iu.test(
+        String(identity.brand ?? "").trim(),
+      );
+      if (!greeting && (evidence.status === "CANDIDATE" || catalogBrandDomainMismatch)) {
         // Aday korunur ama kesinleşmez; soru motoru/kürasyon için kalıcıdır.
         attributes.brandCandidate = uv(identity.brand, {
           provenance: "INFERRED",
