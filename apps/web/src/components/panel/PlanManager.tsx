@@ -239,10 +239,20 @@ export function PlanManager({
     if (mockUpgradeEnabled && planId === "PROFESSIONAL" && publicPlanId === "STANDARD") {
       return `Test yükselt · ₺${plan.priceTry?.toLocaleString("tr-TR")}/ay`;
     }
-    if (plan.priceTry) {
-      return `₺${plan.priceTry.toLocaleString("tr-TR")}/ay`;
+    /* Fiyat kartta zaten yazıyor; düğme ne yapılacağını söyler. */
+    return `${plan.label}'e geç`;
+  }
+
+  /** Düğme kapalıysa nedenini düz Türkçe söyler; açıksa null. */
+  function planBlockedReason(planId: PlanTierId): string | null {
+    if (publicPlanId === planId || canSelectPlan(planId)) return null;
+    if (!canMutateBilling) {
+      return "Firma planını yalnız sahip veya yönetici değiştirebilir.";
     }
-    return "İncele";
+    if (!checkoutAvailable) {
+      return "Ödeme henüz açılmadı. Açıldığında buradan geçebilirsin; fiyat bilgi amaçlıdır.";
+    }
+    return null;
   }
 
   function mountIyzicoCheckoutForm(checkoutFormContent: string) {
@@ -287,7 +297,7 @@ export function PlanManager({
       }
       if (result.checkoutFormContent) {
         mountIyzicoCheckoutForm(result.checkoutFormContent);
-        setMessage("Ödeme formu açıldı. Plan yalnız doğrulanmış webhook sonrası açılır.");
+        setMessage("Ödeme formu açıldı. Planın ödeme onaylanınca açılır.");
         return;
       }
       if (result.checkoutUrl) {
@@ -423,8 +433,8 @@ export function PlanManager({
 
       {billingPending && (
         <p className="talepo-plan-status talepo-plan-status--warn">
-          Ödemeniz doğrulanıyor. Plan hakları, ödeme sağlayıcısı webhook ile
-          onaylanana kadar açılmaz.
+          Ödemeniz doğrulanıyor. Onay gelince plan haklarınız kendiliğinden
+          açılır; bu genelde birkaç dakika sürer.
         </p>
       )}
 
@@ -537,8 +547,8 @@ export function PlanManager({
         </div>
 
         <p className="relative mt-4 text-[12px] leading-5 text-teal-950/42">
-          Talep oluşturmak ücretsizdir. Profesyonel üyelik doğrulanmış ödeme
-          sonrası açılır.
+          Talep oluşturmak ücretsizdir. Profesyonel üyelik ödeme onaylanınca
+          açılır.
         </p>
 
         {companies.length >= 1 && (
@@ -603,10 +613,10 @@ export function PlanManager({
                       : "border-emerald-200/15 bg-emerald-200/8"
               }`}
             >
-              <div className="flex items-start justify-between">
-                <p className="text-xl font-semibold tracking-[-0.05em] text-white/30">
-                  0{index + 1}
-                </p>
+              {/* Sıra numarası (01-04) kaldırıldı (kurucu, 2026-12-01): dört
+                  kutu bir sıra değil, yan yana dört yetenek. */}
+              <div className="flex items-start justify-between gap-3">
+                <h4 className="font-semibold text-white">{pillar.title}</h4>
                 <FeatureInfoTooltip
                   feature={
                     pillar.id === "capture"
@@ -619,7 +629,6 @@ export function PlanManager({
                   }
                 />
               </div>
-              <h4 className="mt-4 font-semibold text-white">{pillar.title}</h4>
               <p className="mt-2 text-sm leading-6 text-white/55">{pillar.description}</p>
               <p className="mt-3 text-[11px] font-medium leading-5 text-white/40">
                 {pillar.features
@@ -646,7 +655,7 @@ export function PlanManager({
           return (
             <article
               key={plan.id}
-              className={`relative overflow-hidden rounded-[1.35rem] border p-5 sm:p-6 ${visual.border} ${visual.surface} ${
+              className={`relative flex flex-col overflow-hidden rounded-[1.35rem] border p-5 sm:p-6 ${visual.border} ${visual.surface} ${
                 visual.highlight
                   ? (visual.highlightClass ??
                     "shadow-[0_12px_36px_rgba(15,31,29,0.05)]")
@@ -664,7 +673,14 @@ export function PlanManager({
                 className={`pointer-events-none absolute -right-14 -top-14 h-36 w-36 rounded-full blur-[45px] ${visual.glow}`}
               />
 
-              <div className="relative">
+              {/*
+                KART SADELEŞTİRMESİ (kurucu, 2026-12-01). Aynı cümle kartta üç
+                kez yazıyordu: açıklama, fiyatın altındaki slogan ve özellik
+                listesi aynı şeyi söylüyor, koltuk notu iki kez geçiyordu.
+                Artık her bilgi bir kez: slogan, fiyat, liste, not. Kartlar eşit
+                boyda, alt satırları aynı hizada.
+              */}
+              <div className="relative flex flex-1 flex-col">
                 <div className="flex items-start justify-between gap-3">
                   <div
                     className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${visual.accent} ${visual.iconClass}`}
@@ -691,8 +707,8 @@ export function PlanManager({
                   {plan.label}
                 </h3>
 
-                <p className="mt-3 text-sm leading-6 text-black/50">
-                  {plan.description}
+                <p className="mt-2 text-sm leading-6 text-black/50">
+                  {PUBLIC_PLAN_TAGLINES[toPublicPlanId(plan.id)]}
                 </p>
 
                 <div className="mt-5">
@@ -706,15 +722,6 @@ export function PlanManager({
                   ) : (
                     <p className="text-xl font-semibold">Ücretsiz</p>
                   )}
-                  <p className="mt-1 text-xs font-medium text-teal-900/70">
-                    {PUBLIC_PLAN_TAGLINES[toPublicPlanId(plan.id)]}
-                  </p>
-                  <p className="mt-1 text-xs text-black/35">
-                    Teklif kotası:{" "}
-                    {plan.monthlyOfferQuota === null
-                      ? "Sınırsız"
-                      : `${plan.monthlyOfferQuota}/ay`}
-                  </p>
                 </div>
 
                 <ul className="mt-5 space-y-2.5">
@@ -742,35 +749,59 @@ export function PlanManager({
                   </p>
                 ) : null}
 
-                <button
-                  type="button"
-                  disabled={
-                    !canSelectPlan(plan.id) || loadingKey === plan.id
-                  }
-                  onClick={() => {
-                    if (!canSelectPlan(plan.id)) return;
-                    if (checkoutAvailable && isSelfServeCheckoutPlan(plan.id)) {
-                      void startCheckout(plan.id as PlanTierId);
-                      return;
-                    }
-                    void runAction(plan.id, {
-                      action: "upgrade",
-                      planTier: plan.id as PlanTierId,
-                    });
-                  }}
-                  className={`mt-6 flex w-full items-center justify-center gap-2 rounded-full px-4 py-3.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${visual.button}`}
-                >
-                  {loadingKey === plan.id ? (
-                    <LoaderCircle className="h-4 w-4 animate-spin" />
-                  ) : isCurrent ? (
-                    <>
-                      Aktif plan
+                {/*
+                  ALT SATIR. Aktif plan bir düğme değildir: tıklanamayan gri
+                  düğme yerine sade bir durum satırı durur. Seçilemeyen planda
+                  düğmenin neden kapalı olduğu altında yazar; yalnız fiyat
+                  yazan soluk düğme ne yapılacağını söylemiyordu.
+                */}
+                <div className="mt-auto pt-6">
+                  {isCurrent ? (
+                    <p
+                      data-testid="plan-card-current"
+                      className="flex w-full items-center justify-center gap-2 rounded-full border border-teal-900/12 px-4 py-3.5 text-sm font-medium text-teal-950/55"
+                    >
+                      Şu anki planın
                       <Check className="h-4 w-4" />
+                    </p>
+                  ) : plan.id === "STANDARD" && !canSelectPlan(plan.id) ? null : (
+                    <>
+                      <button
+                        type="button"
+                        data-testid="plan-card-cta"
+                        disabled={
+                          !canSelectPlan(plan.id) || loadingKey === plan.id
+                        }
+                        onClick={() => {
+                          if (!canSelectPlan(plan.id)) return;
+                          if (checkoutAvailable && isSelfServeCheckoutPlan(plan.id)) {
+                            void startCheckout(plan.id as PlanTierId);
+                            return;
+                          }
+                          void runAction(plan.id, {
+                            action: "upgrade",
+                            planTier: plan.id as PlanTierId,
+                          });
+                        }}
+                        className={`flex w-full items-center justify-center gap-2 rounded-full px-4 py-3.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${visual.button}`}
+                      >
+                        {loadingKey === plan.id ? (
+                          <LoaderCircle className="h-4 w-4 animate-spin" />
+                        ) : (
+                          planButtonLabel(plan.id)
+                        )}
+                      </button>
+                      {planBlockedReason(plan.id) ? (
+                        <p
+                          data-testid="plan-card-blocked-reason"
+                          className="mt-2 text-center text-xs leading-5 text-black/45"
+                        >
+                          {planBlockedReason(plan.id)}
+                        </p>
+                      ) : null}
                     </>
-                  ) : (
-                    planButtonLabel(plan.id)
                   )}
-                </button>
+                </div>
               </div>
             </article>
           );
@@ -854,16 +885,22 @@ export function PlanManager({
         </p>
       </section>
 
+      {/*
+        ÖDEME NOTU, KULLANICI DİLİYLE (kurucu, 2026-12-01). Burada
+        "PAYMENT_PROVIDER_REQUIRED", "webhook", "ALLOW_MOCK_BILLING" gibi
+        geliştirici sözcükleri müşteriye gösteriliyordu. Test notları yalnız
+        test anahtarı açıkken görünür.
+      */}
       <p className="text-xs leading-5 text-black/35">
         {checkoutAvailable
           ? billing?.mockBillingEnabled
-            ? "Dev billing mock açık (ALLOW_MOCK_BILLING): checkout sonrası plan/credit yalnız imzalı webhook ile açılır. Browser success tek başına authority değildir."
+            ? "Test ödemesi açık: bu ortamda gerçek tahsilat yapılmaz."
             : billing?.providerStatus?.startsWith("IYZICO")
-              ? "iyzico checkout hazır. Kart verisi Talepo’da tutulmaz; plan/kredi yalnız doğrulanmış webhook sonrası açılır."
-              : "Checkout hazır. Plan/kredi yalnız doğrulanmış webhook sonrası açılır."
+              ? "Ödeme iyzico'nun güvenli sayfasında yapılır; kart bilgin Talepo'da tutulmaz. Planın ödeme onaylanınca açılır."
+              : "Planın ödeme onaylanınca açılır."
           : mockUpgradeEnabled
-            ? "Eski test yükseltmesi (ALLOW_MOCK_UPGRADE) hâlâ açık olabilir; production'da kapalıdır. Gerçek provider bağlanana kadar checkout 402 döner."
-            : "Ödeme sağlayıcısı henüz seçilmedi/bağlanmadı (PAYMENT_PROVIDER_REQUIRED). Fiyatlar bilgilendirme amaçlıdır; client plan/fiyat manipülasyonu etkisizdir."}
+            ? "Test yükseltmesi açık: bu ortamda gerçek tahsilat yapılmaz."
+            : "Ödeme henüz açılmadı; fiyatlar bilgi amaçlıdır."}
       </p>
       <div id="iyzipay-checkout-form" className="responsive mt-4" />
     </div>
