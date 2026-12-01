@@ -36,6 +36,7 @@ import {
 import {
   browseGroupSeedText,
   seedBrowseGroupState,
+  seedBrowseSelectionState,
 } from "@/lib/request-composer/browse-seed";
 
 const DEBOUNCE_MS = 250;
@@ -340,67 +341,21 @@ export function useHybridRequestComposer(
 
       const selection = browseNodeToSelection(node);
       if (selection) {
-        applyBrowseSelection(selection);
-        const fromPath = stackLabels();
-        const composed =
-          fromPath ||
-          stateRef.current?.lastComposedText ||
-          `${selection.value} arıyorum.`;
         try {
-          const result = syncFromText(stateRef.current, composed, {
-            force: true,
-            structured: {
-              categoryId: walkCategoryId ?? stateRef.current?.categoryId ?? undefined,
-              fieldValues: {
-                ...(walkSubSlug && stateRef.current?.fields.needType?.kind === "VALUE"
-                  ? {
-                      needType: String(
-                        stateRef.current.fields.needType.value ?? "",
-                      ),
-                    }
-                  : walkSubSlug === "yedek-parca"
-                    ? { needType: "part" }
-                    : walkSubSlug === "arac-satin-alma"
-                      ? { needType: "vehicle" }
-                      : walkSubSlug === "arac-bakim"
-                        ? { needType: "service" }
-                        : walkSubSlug === "lastik-ve-jant"
-                          ? { needType: "tire" }
-                          : {}),
-              },
-            },
+          const picked = seedBrowseSelectionState({
+            previous: stateRef.current,
+            selection,
+            stackText: stackLabels(),
+            walkCategoryId,
+            walkSubSlug,
           });
-          applyState({
-            ...result.state,
-            fields: {
-              ...result.state.fields,
-              [selection.key]:
-                stateRef.current?.fields[selection.key] ??
-                result.state.fields[selection.key]!,
-              ...(stateRef.current?.fields.needType?.provenance ===
-              "EXPLICIT_BROWSE"
-                ? { needType: stateRef.current.fields.needType }
-                : {}),
-            },
-            categoryId:
-              walkCategoryId ??
-              result.state.categoryId ??
-              stateRef.current?.categoryId ??
-              null,
-            subcategorySlug:
-              walkSubSlug ??
-              result.state.subcategorySlug ??
-              stateRef.current?.subcategorySlug ??
-              null,
-            taxonomyNodeId: selection.entityId?.startsWith("tax:")
-              ? selection.entityId
-              : result.state.taxonomyNodeId,
-            lastComposedText: composed,
-            lastUserAction: "browse",
-          });
-          setTextState(composed);
-        } catch {
-          setTextState(composed);
+          applyState(picked.state);
+          setTextState(picked.text);
+          setComposerError(false);
+          setBrowseDegraded(false);
+        } catch (error) {
+          console.error("[hybrid-composer] browse selection failed", error);
+          setBrowseDegraded(true);
         }
         return;
       }
@@ -446,7 +401,7 @@ export function useHybridRequestComposer(
         }
       }
     },
-    [applyBrowseSelection, applyState, browseWalk],
+    [applyState, browseWalk],
   );
 
   const resetBrowseWalk = useCallback(() => {

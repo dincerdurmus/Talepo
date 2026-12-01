@@ -8,8 +8,8 @@
 
 import type { BrowseNode } from "@/lib/knowledge/types";
 
-import { pinBrowseSemanticContext } from "./apply-browse";
-import { syncFromText } from "./sync";
+import { pinBrowseSemanticContext, type BrowseSelectionInput } from "./apply-browse";
+import { createBrowseOnlyState, syncFromBrowse, syncFromText } from "./sync";
 import type { CanonicalRequestState } from "./types";
 
 export function browseGroupSeedText(node: BrowseNode, stackText: string): string {
@@ -18,19 +18,89 @@ export function browseGroupSeedText(node: BrowseNode, stackText: string): string
     : stackText || `${node.label} arıyorum.`;
 }
 
+function needTypeForSubcategory(walkSubSlug: string | null): { needType: string } | undefined {
+  return walkSubSlug === "yedek-parca"
+    ? { needType: "part" }
+    : walkSubSlug === "arac-satin-alma"
+      ? { needType: "vehicle" }
+      : walkSubSlug === "arac-bakim"
+        ? { needType: "service" }
+        : walkSubSlug === "lastik-ve-jant"
+          ? { needType: "tire" }
+          : undefined;
+}
+
 function structuredForSubcategory(walkCategoryId: string | null, walkSubSlug: string | null) {
   return {
     categoryId: walkCategoryId ?? undefined,
-    fieldValues:
-      walkSubSlug === "yedek-parca"
-        ? { needType: "part" }
-        : walkSubSlug === "arac-satin-alma"
-          ? { needType: "vehicle" }
-          : walkSubSlug === "arac-bakim"
-            ? { needType: "service" }
-            : walkSubSlug === "lastik-ve-jant"
-              ? { needType: "tire" }
-              : undefined,
+    fieldValues: needTypeForSubcategory(walkSubSlug),
+  };
+}
+
+/**
+ * UÇ SEÇİMİ (ürün, hizmet, marka, emlak tipi). Seçim önce alana yazılır,
+ * sonra kutucuk yolundan kurulan cümle bir kez okunur; kutucuktan gelen alan
+ * okumanın üstünde kalır. Hook'tan ayrıldı (2026-12-01) ki doğrulayıcı her
+ * ucu sayfanın çağırdığı aynı fonksiyonla seçebilsin; hook bu fonksiyonu
+ * çağırır, kopyası yoktur.
+ */
+export function seedBrowseSelectionState(input: {
+  previous: CanonicalRequestState | null;
+  selection: BrowseSelectionInput;
+  /** Kutucuk yolundan kurulan cümle; boşsa seçimin kendi cümlesi kullanılır. */
+  stackText: string;
+  walkCategoryId: string | null;
+  walkSubSlug: string | null;
+}): { state: CanonicalRequestState; text: string } {
+  const { selection, walkCategoryId, walkSubSlug } = input;
+  const pinned =
+    walkCategoryId && walkSubSlug && input.previous
+      ? pinBrowseSemanticContext(input.previous, {
+          categoryId: walkCategoryId,
+          subcategorySlug: walkSubSlug,
+        })
+      : input.previous;
+  const picked = syncFromBrowse(pinned ?? createBrowseOnlyState([]), selection);
+  const selected = picked.state;
+  const text =
+    input.stackText || selected.lastComposedText || `${selection.value} arıyorum.`;
+  let result: ReturnType<typeof syncFromText>;
+  try {
+    result = syncFromText(selected, text, {
+      force: true,
+      structured: {
+        categoryId: walkCategoryId ?? selected.categoryId ?? undefined,
+        fieldValues: {
+          ...(walkSubSlug && selected.fields.needType?.kind === "VALUE"
+            ? { needType: String(selected.fields.needType.value ?? "") }
+            : needTypeForSubcategory(walkSubSlug) ?? {}),
+        },
+      },
+    });
+  } catch {
+    /* Okuma başarısızsa seçim yine yazılmış kalır; cümle ekrana konur. */
+    return { state: selected, text };
+  }
+  return {
+    text,
+    state: {
+      ...result.state,
+      fields: {
+        ...result.state.fields,
+        [selection.key]: selected.fields[selection.key] ?? result.state.fields[selection.key]!,
+        ...(selected.fields.needType?.provenance === "EXPLICIT_BROWSE"
+          ? { needType: selected.fields.needType }
+          : {}),
+      },
+      categoryId: walkCategoryId ?? result.state.categoryId ?? selected.categoryId ?? null,
+      subcategorySlug:
+        walkSubSlug ?? result.state.subcategorySlug ?? selected.subcategorySlug ?? null,
+      taxonomyNodeId: selection.entityId?.startsWith("tax:")
+        ? selection.entityId
+        : result.state.taxonomyNodeId,
+      lastComposedText: text,
+      lastUserAction: "browse",
+    },
   };
 }
 
