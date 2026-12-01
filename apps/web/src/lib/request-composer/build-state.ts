@@ -62,6 +62,7 @@ import {
   readUsageContextSplit,
   splitCompatibilityPhrase,
 } from "@/lib/request-understanding/part-relation";
+import { classifyNumbers } from "@/lib/request-understanding/number-role";
 import {
   isDeliberateNonValueAnswer,
   isInferenceOnlyAnswer,
@@ -1249,20 +1250,33 @@ export function mapUnderstandingToFields(
         talep). Tarama harfle başlar; "5000 adet karton çanta" cümlesinde
         sayıyı atlayıp "adet karton çanta" buluyor, başlık "Adet karton çanta"
         oluyordu. Ölçüm: "3 tane deri çanta", "20 paket fren balatası", "100
-        adet telefon kılıfı" aynı biçimde bozuluyordu. Adayın hemen önünde bir
-        sayı varsa adet öbeği tek yetkiliye (`readRequestedTarget`) kırptırılır.
+        adet telefon kılıfı" aynı biçimde bozuluyordu. Aday bir adet öbeğinin
+        içinden başlıyorsa öbek addan kırpılır.
+
+        İlk düzeltme canlıda tutmadı (aynı gün ölçüldü): sayfa sayıyı binlik
+        noktayla yazar ("5.000 adet karton çanta") ve kırpma noktayı cümle
+        sonu sanıyordu. Sınama cümleleri noktasız yazılmıştı.
       */
-      const countBefore =
-        candidate && fuller?.index != null
-          ? rawPhrase.slice(0, fuller.index).match(/(\d[\d.,]*)\s*$/u)?.[1]
+      const candidateStart =
+        candidate && fuller?.index != null ? rawPhrase.indexOf(candidate, fuller.index) : -1;
+      const count =
+        candidateStart >= 0
+          ? classifyNumbers(rawPhrase).find(
+              (n) =>
+                n.role === "QUANTITY" &&
+                n.index <= candidateStart &&
+                candidateStart < n.index + n.raw.length,
+            )
           : undefined;
-      if (countBefore) {
-        const withoutCount = readRequestedTarget(`${countBefore} ${candidate}`).value;
-        if (
-          withoutCount &&
-          withoutCount.length < candidate.length &&
-          coversAllTokens(withoutCount, basePart)
-        ) {
+      if (count) {
+        /* Adet öbeği nerede bitiyorsa ad orada başlar; öbeği sayı okuyucu
+           (`classifyNumbers`) çizer, binlik noktalı yazım dahil ("5.000 adet").
+           "5 bin adet" yazımında öbekten sonra kalan birim sözcüğü de düşer. */
+        const withoutCount = candidate
+          .slice(count.index + count.raw.length - candidateStart)
+          .replace(/^\s*(?:adet|tane)\s+/iu, "")
+          .trim();
+        if (withoutCount && coversAllTokens(withoutCount, basePart)) {
           candidate = withoutCount;
         }
       }
