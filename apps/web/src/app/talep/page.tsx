@@ -85,7 +85,7 @@ import {
   advanceTileFollowUp,
   buildTileFollowUp,
 } from "@/lib/request-composer/v2/tile-follow-up";
-import { matchTypedCategory } from "@/lib/request-composer/v2/typed-category";
+import { matchTypedCategory, readSubmittedText } from "@/lib/request-composer/v2/typed-category";
 import type { BrowseNode } from "@/lib/knowledge/types";
 import {
   formatBudgetDigits,
@@ -3804,6 +3804,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   });
   const subjectMissing =
     !requestSubject.named && hybrid.state !== null && !composerReadiness.outOfScopeNotice;
+  /* Hiçbir şey söylenmediyse ("merhaba") önce ne arandığı sorulur; alan
+     sorusu adlandırılan bir şey olduğunda anlam taşır. Kategori yüzeylerinin
+     ikisi de (adım ve yönlendirme kartı) bu sırada susar. */
+  const subjectSpeaksFirst = subjectMissing && requestSubject.reason === "nothing-said";
   const handleTileFollowUpPick = (node: BrowseNode) => {
     if (!tileFollowUp) return;
     const { pick, next } = advanceTileFollowUp(tileFollowUp, node);
@@ -3994,9 +3998,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    */
   const categoryStepActive =
     !composerReadiness.outOfScopeNotice &&
-    /* Hiçbir şey söylenmediyse ("merhaba") önce ne arandığı sorulur; alan
-       sorusu adlandırılan bir şey olduğunda anlam taşır. */
-    !(subjectMissing && requestSubject.reason === "nothing-said") &&
+    !subjectSpeaksFirst &&
     categoryStepForMaira !== null &&
     (categoryRejected ||
       categoryStepForMaira.mode === "confirm" ||
@@ -4222,6 +4224,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    */
   /** "Ne arıyorsun?" adımına yazılan cümle, kutuya yazılmış gibi okunur. */
   function applyOwnSubject(text: string) {
+    /*
+      KİŞİNİN SEÇTİĞİ ALAN YENİDEN SORULMAZ (canlı sitede ölçüldü, 2026-12-01):
+      "mobilya" yazıp bu adıma "2 kişilik çekyat" yazan kişiye "Hangi alanda
+      arayalım?" soruluyordu. Alan bu cümlenin bağlamıdır ve korunur; yalnız
+      motor yeni cümlede başka bir alandan eminse ("klima") onun okuması geçer.
+    */
+    const chosenCategory = categoryLockedByUser && categoryOverride ? categoryOverride : null;
     hybrid.resetWithText(text);
     clearCategoryOverridesOnTextEdit();
     /* Buraya da kategori adı yazılabilir; kutudaki ile aynı yoldan yürür. */
@@ -4229,6 +4238,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     if (typed && browseRoots.some((root) => root.id === typed.root.id)) {
       lockCategoryFromTile(typed.root);
       setTileStepWalk(typed.walk);
+    } else if (chosenCategory) {
+      const engine = resolveSchemaCategory(readSubmittedText(text).state.understanding);
+      const engineSureElsewhere = engine.confident && engine.categoryId !== chosenCategory;
+      if (!engineSureElsewhere) lockCategoryFromTile({ id: chosenCategory });
     }
     setPublishedVersion(null);
     setPublishError(null);
@@ -4912,6 +4925,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   {composerReadiness.outOfScopeNotice ? null : categoryGuidance &&
                   (!assistantProductQuestions || categoryRejected) &&
                   !categoryUserChoice &&
+                  !subjectSpeaksFirst &&
                   !categoryStepActive ? (
                     <CategoryGuidanceCard
                       model={categoryGuidance}
