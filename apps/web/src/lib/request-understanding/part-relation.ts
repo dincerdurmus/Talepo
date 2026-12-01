@@ -128,6 +128,20 @@ export function splitCompatibilityPhrase(text: string): CompatibilitySplit | nul
     : null;
 }
 
+/**
+ * YAN CÜMLE SINIRI. Noktalama cümleyi böler; RAKAMLAR ARASINDAKİ nokta ve
+ * virgül bölmez, çünkü o bir sayının parçasıdır ("5.000 adet", "22,5").
+ *
+ * Ölçüldü (2026-12-01, toplu tarama): ekran adedi binlik noktayla yazar ve
+ * "tuğla 10.000 adet" cümlesi noktadan bölünüyordu; kurulan cümle "tuğla 10
+ * arıyorum", başlık "Tuğla 10" oluyordu. Dört ayrı yerde aynı kalıp elle
+ * yazılmıştı; hepsi artık buradan okur.
+ */
+const CLAUSE_BOUNDARY = String.raw`(?:(?<!\d)[.,]|[.,](?!\d)|[;:!?()/])`;
+const CLAUSE_BOUNDARY_RE = new RegExp(CLAUSE_BOUNDARY, "u");
+const CLAUSE_OR_NEWLINE_RE = new RegExp(`${CLAUSE_BOUNDARY}|\\n`, "u");
+const FIRST_CLAUSE_RE = new RegExp(String.raw`${CLAUSE_BOUNDARY}|\s+(?:ve|veya|ile)\s+`, "iu");
+
 export type RequestedTargetReason = "multi-connective" | "no-content" | "too-long";
 
 export type RequestedTarget = {
@@ -149,7 +163,7 @@ export type RequestedTarget = {
  */
 export function readRequestedTarget(requested: string): RequestedTarget {
   const raw = requested.trim();
-  const firstClause = raw.split(/[,;:.!?()/]|\s+(?:ve|veya|ile)\s+/iu)[0] ?? "";
+  const firstClause = raw.split(FIRST_CLAUSE_RE)[0] ?? "";
   const phrase = firstClause.replace(REQUEST_TAIL_RE, " ").replace(MAKE_VERB_RE, " ").replace(/\s+/g, " ").trim();
   // The quantity belongs to the order, not to the requested object's name.
   // Strip only an explicit leading count span; model digits remain untouched.
@@ -174,7 +188,7 @@ export function readRequestedTarget(requested: string): RequestedTarget {
 export function readRelationContext(parent: string): string | null {
   const raw = String(parent ?? "").trim();
   if (!raw) return null;
-  const clauses = raw.split(/[,;:.!?()/]/u).filter((c) => c.trim());
+  const clauses = raw.split(CLAUSE_BOUNDARY_RE).filter((c) => c.trim());
   const last = clauses[clauses.length - 1] ?? "";
   const t = last.replace(REQUEST_TAIL_RE, " ").replace(/\s+/gu, " ").trim();
   if (!t || !/\p{L}/u.test(t)) return null;
@@ -202,7 +216,7 @@ export function readSafePhraseContaining(
   const raw = String(rawInput ?? "").trim();
   const token = String(needle ?? "").trim();
   if (!raw || !token) return null;
-  for (const clause of raw.split(/[,;:.!?()/\n]/u)) {
+  for (const clause of raw.split(CLAUSE_OR_NEWLINE_RE)) {
     const candidate = clause
       .replace(REQUEST_TAIL_RE, " ")
       .replace(MAKE_VERB_RE, " ")
@@ -232,13 +246,22 @@ const MAKE_VERB_RE =
 export function readSafeLeadingPhrase(rawInput: string): string | null {
   const raw = String(rawInput ?? "").trim();
   if (!raw) return null;
-  const first = raw.split(/[,;:.!?()/\n]/u)[0] ?? "";
+  const first = raw.split(CLAUSE_OR_NEWLINE_RE)[0] ?? "";
   let t = first
     .replace(REQUEST_TAIL_RE, " ")
     .replace(MAKE_VERB_RE, " ")
     .replace(/\s+/gu, " ")
     .trim();
   t = t.replace(/\s+(?:için|icin)$/iu, "").trim();
+  /*
+    ADET SİPARİŞE AİTTİR, ÖBEĞE DEĞİL (2026-12-01, toplu taramada ölçüldü).
+    Adet ayrı alanda okunur ve cümlenin başına ayrıca yazılır; öbekte de
+    kalınca "5000 adet 5.000 adet kaplayıcı film arıyorum." kuruluyordu.
+    Öbeği sayı okuyucu çizer, sondan başa kırpılır ki konumlar kaymasın.
+  */
+  for (const count of classifyNumbers(t).filter((n) => n.role === "QUANTITY").reverse()) {
+    t = `${t.slice(0, count.index)} ${t.slice(count.index + count.raw.length)}`.replace(/\s+/gu, " ").trim();
+  }
   if (!t || !/\p{L}{3,}/u.test(t)) return null;
   if (t.length > MAX_TARGET_CHARS) return null;
   if (/\d{5,}/u.test(t)) return null;
