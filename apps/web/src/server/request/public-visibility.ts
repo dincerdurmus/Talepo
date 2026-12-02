@@ -67,6 +67,30 @@ export function requestPublicationState(request: RequestPublication, now = new D
   };
 }
 
+/**
+ * TALEP 30 GÜN YAYINDA KALIR VE UZATILABİLİR (kurucu, 2026-12-02).
+ *
+ * Süre zaten bir takvim ayıdır (`addOneCalendarMonth`). Uzatma, sürenin
+ * bitmesine 7 gün ya da daha az kaldığında ve süre dolduktan sonra açılır:
+ * daha erken uzatmanın kişiye faydası yok, listeyi de sonsuz açık taleplerle
+ * doldurur. Yeni bitiş, kalan günler yanmasın diye eski bitişten (süre
+ * dolmuşsa bugünden) bir takvim ayı sonrasıdır. 7 gün bir ölçüm değil,
+ * seçilmiş bir sayıdır.
+ */
+export const REQUEST_EXTENSION_WINDOW_DAYS = 7;
+
+export function requestExtensionState(
+  request: Pick<RequestPublication, "status" | "publishedAt" | "expiresAt" | "deletedAt">,
+  now = new Date(),
+): { canExtend: boolean; expiresAt: Date | null; nextExpiresAt: Date | null } {
+  const open = PUBLIC_REQUEST_OPEN_STATUSES.some((status) => status === request.status);
+  const expiry = request.expiresAt ?? (request.publishedAt ? addOneCalendarMonth(request.publishedAt) : null);
+  if (!open || !expiry || request.deletedAt) return { canExtend: false, expiresAt: expiry, nextExpiresAt: null };
+  const windowMs = REQUEST_EXTENSION_WINDOW_DAYS * 86_400_000;
+  if (expiry.getTime() - now.getTime() > windowMs) return { canExtend: false, expiresAt: expiry, nextExpiresAt: null };
+  return { canExtend: true, expiresAt: expiry, nextExpiresAt: addOneCalendarMonth(expiry > now ? expiry : now) };
+}
+
 export function publicRequestWhere(now = new Date()): Prisma.RequestWhereInput {
   return {
     deletedAt: null, isModerationHidden: false, categoryPausedAt: null,

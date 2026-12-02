@@ -1,3 +1,4 @@
+import { ExtendRequestControl } from "@/components/panel/my-requests/ExtendRequestControl";
 import Link from "next/link";
 
 import { MyRequestOverflowMenu } from "@/components/panel/my-requests/MyRequestOverflowMenu";
@@ -83,6 +84,7 @@ export function MyRequestCard({ request }: { request: MyRequestCardModel }) {
           >
             {request.primaryCta.label}
           </Link>
+          {request.canExtend ? <ExtendRequestControl requestId={request.id} /> : null}
           {showOverflow ? <MyRequestOverflowMenu request={request} /> : null}
         </div>
       </div>

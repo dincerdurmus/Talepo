@@ -12,6 +12,7 @@ import {
   parseMyRequestsFilter,
   summarizeMyRequestBanner,
 } from "@/lib/panel/my-requests-surface";
+import { BOOST_COMING_SOON_NOTE } from "@/lib/request/publish-result-status";
 import { requireUser } from "@/server/auth/require-user";
 
 export default async function MyRequestsPage({
@@ -41,6 +42,9 @@ export default async function MyRequestsPage({
           <MyRequestsEmpty filter={filter} totalCount={counts.all} />
         ) : (
           <section className="grid gap-3" aria-label="Taleplerim listesi">
+            <p data-testid="my-requests-boost-coming-soon" className="text-[13px] text-[#0f1f1d]/60">
+              {BOOST_COMING_SOON_NOTE}
+            </p>
             {visible.map((request) => (
               <MyRequestCard key={request.id} request={request} />
             ))}

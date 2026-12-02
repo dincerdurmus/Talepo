@@ -164,6 +164,8 @@ export type MyRequestCardModel = {
   viewHref: string;
   canDelete: boolean;
   canCloneAsDraft: boolean;
+  /** Süre bitmek üzere ya da doldu: kartta "Süreyi 30 gün uzat" düğmesi çıkar. */
+  canExtend: boolean;
 };
 
 export function parseMyRequestsFilter(
@@ -244,7 +246,7 @@ export function myRequestNextStep(input: {
     return "Düzenlemeye devam edip yayınlayın.";
   }
   if (input.lifecycle === "expired") {
-    return "Bu talebin süresi doldu.";
+    return "Bu talebin süresi doldu. Süreyi uzatırsanız yeniden yayına girer.";
   }
   if (input.lifecycle === "concluded") {
     return "Bu talep sonuçlandı.";
@@ -468,6 +470,8 @@ export function toMyRequestCardModel(input: {
   offerCount: number;
   isUrgent: boolean;
   signals: MyRequestSignals;
+  /** Yayın süresi uzatılabilir mi (`requestExtensionState`); verilmezse hayır. */
+  canExtend?: boolean;
 }): MyRequestCardModel {
   const lifecycle = classifyMyRequestLifecycle(input.status);
   const lane = classifyMyRequestLane(input.signals);
@@ -513,6 +517,7 @@ export function toMyRequestCardModel(input: {
     viewHref,
     canDelete: canDeleteMyRequestStatus(input.status),
     canCloneAsDraft: canCloneMyRequestAsDraft(input.status),
+    canExtend: input.canExtend === true,
   };
 }
 

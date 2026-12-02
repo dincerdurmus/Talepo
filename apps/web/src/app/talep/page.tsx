@@ -25,7 +25,10 @@ import {
 import { describeContactInfo, stripContactInfo } from "@/lib/membership/contact-filter";
 import {
   CONTACT_IN_REQUEST_NOTICE,
-  CONTACT_KEEP_ACTION_LABEL,
+  MANUAL_TITLE_KEEP_LABEL,
+  MANUAL_TITLE_NOTICE,
+  MANUAL_TITLE_USE_SUGGESTED_LABEL,
+  OPTIONAL_DETAILS_NOTE,
   CONTACT_REMOVE_ACTION_LABEL,
   contactChoiceTelemetry,
   type ContactChoice,
@@ -67,7 +70,7 @@ import {
   buildStepTrail,
   type StepTrailEntry,
 } from "@/lib/request-composer/v2/step-trail-model";
-import { publishOutcomeFrom } from "@/lib/request/publish-result-status";
+import { BOOST_COMING_SOON_NOTE, publishOutcomeFrom } from "@/lib/request/publish-result-status";
 import {
   CARD_IN_MS,
   EASE_SPRING,
@@ -138,9 +141,20 @@ import {
 import { computeRequestReadiness } from "@/lib/request-brain/request-readiness";
 import type { QuestionCandidate } from "@/lib/request-brain/types";
 import {
+  SIMILAR_OPEN_REQUEST_LINK_LABEL,
+  similarOpenRequestNotice,
+} from "@/lib/request/duplicate-request";
+import {
+  SEPARATE_REQUEST_KEEP_LABEL,
+  SEPARATE_REQUEST_NOTICE,
+  separateRequestContinueLabel,
+  suggestSeparateRequests,
+} from "@/lib/request/separate-requests";
+import {
   composeProfessionalDescription,
   composeRequestTitle,
   resolveSuggestedRequestTitle,
+  titleNamesWhatWasWritten,
 } from "@/lib/ai/request-text-composer";
 import {
   getExploreFilterDefs,
@@ -156,6 +170,7 @@ import { parseRealEstateCity } from "@/lib/geo/turkey-districts";
 import {
   getVisibleCategoryFields,
   isFieldRequired,
+  isPublishBlockingField,
   resolveCommonField,
   resolveRequestCategory,
   withCategoryFieldDefaults,
@@ -1067,6 +1082,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     [dynamicValues, visibleDynamicFields],
   );
 
+  /* Yayını tutanlar: önerilen alanların yalnız konu sayılanları (emlakta
+     işlem ve emlak türü). Öbür önerilen alanlar sorulur ama yayını tutmaz. */
+  const publishBlockingFields = useMemo(
+    () => missingFields.filter((field) => isPublishBlockingField(field, dynamicValues)),
+    [dynamicValues, missingFields],
+  );
+
   const realEstateLocationMissing = isRealEstate
     ? cityTouched && commonDraft.city.trim()
       ? commonDraft.city
@@ -1257,7 +1279,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     if (isRealEstate && realEstateLocationMissing) {
       if (!labels.includes("İl ve ilçe")) labels.push("İl ve ilçe");
     }
-    labels.push(...missingFields.map((field) => field.label));
+    labels.push(...publishBlockingFields.map((field) => field.label));
     return [...new Set(labels)];
   }, [
     budgetRequired,
@@ -1265,7 +1287,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     isRealEstate,
     mergedCommonDraft.city,
     mergedCommonDraft.title,
-    missingFields,
+    publishBlockingFields,
     realEstateLocationMissing,
     understandingCity,
     visibleCommonFieldKeys,
@@ -1285,14 +1307,14 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     if (isRealEstate && realEstateLocationMissing && !keys.includes("city")) {
       keys.push("city");
     }
-    keys.push(...missingFields.map((field) => field.key));
+    keys.push(...publishBlockingFields.map((field) => field.key));
     return [...new Set(keys)];
   }, [
     budgetRequired,
     hasBudget,
     mergedCommonDraft.city,
     mergedCommonDraft.title,
-    missingFields,
+    publishBlockingFields,
     isRealEstate,
     realEstateLocationMissing,
     understandingCity,
@@ -1459,7 +1481,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         locationBlockedReason: isRealEstate
           ? realEstateLocationError(realEstateLocation) ?? undefined
           : undefined,
-        missingRequiredPublishFields: missingFields.map((f) => f.label),
+        missingRequiredPublishFields: publishBlockingFields.map((f) => f.label),
         enrichableCount: enrichmentCandidates.length,
         completeness: brain.completeness,
       }),
@@ -1470,7 +1492,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       hasBudget,
       isRealEstate,
       mergedCommonDraft.title,
-      missingFields,
+      publishBlockingFields,
       realEstateLocation,
       realEstateLocationMissing,
     ],
@@ -1525,6 +1547,31 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     setContactChoice(null);
   }
   const showContactNotice = contactKinds.length > 0 && contactChoice === null;
+
+  /*
+    ELLE YAZILAN BAŞLIK KALIR; ÜRÜNÜ ADLANDIRMIYORSA BİR KEZ SORULUR (kurucu,
+    2026-12-02). Başlık kişinindir ve değiştirilmez. Yazdığı cümledeki
+    adlandıran sözcüklerden hiçbirini taşımıyorsa ("acil lazım", "fiyat
+    alabilir miyim") bunu söyleriz ve önerilen başlığı sunarız; "Böyle
+    kalsın" derse o başlık için bir daha sorulmaz.
+  */
+  /*
+    FARKLI ALANDAKİ İKİ ÜRÜN İÇİN AYRI TALEP ÖNERİLİR (kurucu, 2026-12-02).
+    Yalnız önerir: kişi "Tek talepte kalsın" derse o cümle için bir daha
+    sorulmaz. Karar `suggestSeparateRequests` içindedir.
+  */
+  const [separateKeptText, setSeparateKeptText] = useState<string | null>(null);
+  const separateSuggestion = useMemo(
+    () => (requestText.trim() && separateKeptText !== requestText ? suggestSeparateRequests(requestText) : null),
+    [requestText, separateKeptText],
+  );
+  const [similarOpenRequest, setSimilarOpenRequest] = useState<{ id: string; title: string } | null>(null);
+  const [manualTitleKept, setManualTitleKept] = useState<string | null>(null);
+  const manualTitleNeedsName =
+    titleManuallyEdited &&
+    commonDraft.title.trim() !== "" &&
+    manualTitleKept !== commonDraft.title &&
+    !titleNamesWhatWasWritten(commonDraft.title, requestText, commonDraft.city || understandingCity || "");
 
   const composerOutOfScope =
     isUnsupportedRequestScope(hybrid.state?.understanding?.requestScope?.value);
@@ -3035,9 +3082,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       }
     }
 
-    if (missingFields.length > 0) {
+    if (publishBlockingFields.length > 0) {
       surfacePublishFailure(
-        `Yayın için şu bilgiye ihtiyacımız var: ${missingFields[0]!.label}`,
+        `Yayın için şu bilgiye ihtiyacımız var: ${publishBlockingFields[0]!.label}`,
       );
       setOptionalOpen(true);
       return;
@@ -3060,6 +3107,30 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     setPublishCategoryCheck(buildPublishCategoryCheck(categoryCheckInput));
     setPublishMissingCategory(buildPublishMissingCategoryNotice(categoryCheckInput));
     setUrgencyPromptVersion(version);
+    void checkSimilarOpenRequest(mergedCommonDraft.title);
+  }
+
+  /*
+    AYNI TALEP İKİNCİ KEZ AÇILIRSA UYARILIR (kurucu, 2026-12-02). Yayın
+    penceresi açılırken kişinin açık talepleri sorulur; aynı başlıklı biri
+    varsa pencerede söylenir. Yayını tutmaz: cevap gelmezse, kişi giriş
+    yapmamışsa ya da istek düşerse hiçbir şey gösterilmez.
+  */
+  async function checkSimilarOpenRequest(title: string) {
+    setSimilarOpenRequest(null);
+    if (!title.trim()) return;
+    try {
+      const response = await fetch("/api/requests/similar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      if (!response.ok) return;
+      const result = (await response.json()) as { similar?: { id: string; title: string } | null };
+      if (result.similar?.id) setSimilarOpenRequest(result.similar);
+    } catch {
+      /* Uyarı bir kolaylıktır; kontrol yapılamadıysa yayın yolu aynen sürer. */
+    }
   }
 
   function handlePublishAttempt() {
@@ -3303,7 +3374,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           fields: [
             ...visibleDynamicFields.map((field) => ({
               ...field,
-              required: isFieldRequired(field, dynamicValues),
+              required: isPublishBlockingField(field, dynamicValues),
               /* Değer VE mod birlikte gider (D3e): değer taşımayan bir
                * "Fark etmez" cevabı yalnız etiketle ifade edilemez. */
               value: publishFieldValues[field.key]?.value ?? "",
@@ -3827,6 +3898,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     askingFieldKey !== null && activeQuestion?.fieldKey === askingFieldKey;
   const requestCard = buildRequestCardModel({
     facts: cardFacts,
+    rawText: requestText,
     questions: criticalQuestions,
     /* "Hangisi" adımı konuşurken de kart başka bir satırı sorulan diye göstermez. */
     askingFieldKey: categoryStepHoldsTurn && !rowTookTurn
@@ -4327,6 +4399,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             <p className="m-0 mt-1 max-w-[46ch] text-[15px] leading-6 text-[#0f1f1d]/55">
               {publishOutcome.detail}
             </p>
+            {publishOutcome.kind === "published" ? (
+              <p data-testid="publish-boost-coming-soon" className="mt-2 text-[13px] text-[#0b1917]/60">
+                {BOOST_COMING_SOON_NOTE}
+              </p>
+            ) : null}
             {publishSuccess.title ? (
               <p className="m-0 mt-2 rounded-2xl bg-[#f5f8f7] px-4 py-3 text-sm font-medium text-[#0f1f1d]">
                 {publishSuccess.title}
@@ -4573,9 +4650,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   </p>
 
                   {/*
-                    TALEPTE İLETİŞİM BİLGİSİ — UYARI, ENGEL DEĞİL (D-0031).
-                    Kart yayın yolunu KAPATMAZ; kullanıcı seçene kadar görünür
-                    durur ve seçim yapılınca kapanır.
+                    TALEPTE İLETİŞİM BİLGİSİ — GİZLENİR VE SÖYLENİR (kurucu,
+                    2026-12-02). Kart yayın yolunu KAPATMAZ; kişi "Tamam"
+                    deyince bilgi metinden çıkar ve kart kapanır. Demese de
+                    sunucu yayınlanan metinden çıkarır.
                   */}
                   {showContactNotice ? (
                     <div
@@ -4603,22 +4681,64 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                         >
                           {CONTACT_REMOVE_ACTION_LABEL}
                         </button>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {separateSuggestion && !publishOutcome ? (
+                    <div
+                      data-testid="composer-separate-request-notice"
+                      className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-950"
+                    >
+                      <p>{SEPARATE_REQUEST_NOTICE}</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {[separateSuggestion.first, separateSuggestion.second].map((side) => (
+                          <button
+                            key={side.text}
+                            type="button"
+                            data-testid="composer-separate-request-continue"
+                            className="min-h-10 rounded-lg bg-[#0f766e] px-3 text-sm font-medium text-white"
+                            onClick={() => hybrid.setText(side.text)}
+                          >
+                            {separateRequestContinueLabel(side.text)}
+                          </button>
+                        ))}
                         <button
                           type="button"
-                          data-testid="composer-contact-keep"
+                          data-testid="composer-separate-request-keep"
                           className="min-h-10 rounded-lg border border-amber-300 bg-white px-3 text-sm font-medium text-amber-950"
-                          onClick={() => {
-                            setContactChoice("KEPT");
-                            trackComposerEvent(
-                              "contact_notice_choice",
-                              contactChoiceTelemetry({
-                                choice: "KEPT",
-                                kinds: contactKinds,
-                              }),
-                            );
-                          }}
+                          onClick={() => setSeparateKeptText(requestText)}
                         >
-                          {CONTACT_KEEP_ACTION_LABEL}
+                          {SEPARATE_REQUEST_KEEP_LABEL}
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {manualTitleNeedsName ? (
+                    <div
+                      data-testid="composer-manual-title-notice"
+                      className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-950"
+                    >
+                      <p>{MANUAL_TITLE_NOTICE}</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {aiSuggestedTitle.trim() ? (
+                          <button
+                            type="button"
+                            data-testid="composer-manual-title-use-suggested"
+                            className="min-h-10 rounded-lg bg-[#0f766e] px-3 text-sm font-medium text-white"
+                            onClick={() => updateCommonField("title", "")}
+                          >
+                            {MANUAL_TITLE_USE_SUGGESTED_LABEL}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          data-testid="composer-manual-title-keep"
+                          className="min-h-10 rounded-lg border border-amber-300 bg-white px-3 text-sm font-medium text-amber-950"
+                          onClick={() => setManualTitleKept(commonDraft.title)}
+                        >
+                          {MANUAL_TITLE_KEEP_LABEL}
                         </button>
                       </div>
                     </div>
@@ -4851,6 +4971,18 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                                 Detay ekle — teklifler netleşir (isteğe bağlı)
                               </summary>
                               <div className="grid gap-3 border-t border-[#0b1917]/[0.06] px-4 pb-4 pt-3">
+                                {/*
+                                  ÖNERİ NOTU HER KATEGORİDE (kurucu, 2026-12-02):
+                                  bu sorular yayını tutmaz, ama doldurmanızı
+                                  öneririz. Not kutunun içindedir; kutu hangi
+                                  kategoride açılırsa orada görünür.
+                                */}
+                                <p
+                                  data-testid="composer-optional-note"
+                                  className="text-[13px] leading-5 text-[#0b1917]/70"
+                                >
+                                  {OPTIONAL_DETAILS_NOTE}
+                                </p>
                                 {requestCard.extras.length > 0 ? (
                                   <div
                                     data-testid="talep-card-extras"
@@ -5214,6 +5346,21 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 >
                   {publishCategoryCheck.changeLabel}
                 </button>
+              </div>
+            ) : null}
+
+            {similarOpenRequest ? (
+              <div
+                data-testid="publish-similar-open-request"
+                className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-950"
+              >
+                <p>{similarOpenRequestNotice(similarOpenRequest.title)}</p>
+                <a
+                  href={`/panel/taleplerim/${similarOpenRequest.id}`}
+                  className="mt-1 inline-block font-medium text-[#0f766e] underline"
+                >
+                  {SIMILAR_OPEN_REQUEST_LINK_LABEL}
+                </a>
               </div>
             ) : null}
 

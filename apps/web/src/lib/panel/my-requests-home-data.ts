@@ -8,7 +8,7 @@ import { filterOffersByArchiveView } from "@/lib/offer/offer-archive";
 import { currentPendingNegotiation } from "@/lib/offer/outgoing-offer-inbox";
 import { formatListingBudget } from "@/lib/visuals/category-visuals";
 import { prisma } from "@/lib/prisma";
-import { requestPublicationState } from "@/server/request/public-visibility";
+import { requestExtensionState, requestPublicationState } from "@/server/request/public-visibility";
 import {
   sortMyRequests,
   toMyRequestCardModel,
@@ -146,6 +146,7 @@ export async function loadMyRequestsHome(
         lastActivityAt,
         offerCount,
         isUrgent: request.isUrgent,
+        canExtend: requestExtensionState(request).canExtend,
         signals: signalsFromGroup(
           group,
           incoming.offers,

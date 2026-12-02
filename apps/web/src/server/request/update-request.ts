@@ -3,6 +3,7 @@ import { resolveUpdateProjection } from "@/lib/discovery";
 import { createSubsystemLogger } from "@/lib/observability/logger";
 import { prisma } from "@/lib/prisma";
 import { addOneCalendarMonth } from "./public-visibility";
+import { isProductChange, PRODUCT_CHANGE_NOT_ALLOWED_MESSAGE } from "@/lib/request/product-change";
 import {
   isSystemCategorySlug,
   UNRESOLVED_CATEGORY_NAME,
@@ -62,6 +63,8 @@ export async function updateRequest(
       select: {
         id: true,
         status: true,
+        /* Ürün DEĞİŞTİ Mİ — yayındaki talepte ürün değiştirilmez (aşağıya bak). */
+        title: true,
         formId: true,
         /* Kategori DEĞİŞTİ Mİ — dağıtım kararının girdisi (aşağıya bak). */
         categoryId: true,
@@ -92,6 +95,19 @@ export async function updateRequest(
       throw new RequestValidationError([
         "Bu talep artık düzenlenemez. Tamamlanan veya iptal edilen talepler kilitlenir.",
       ]);
+    }
+
+    /* product-change: yayındaki talepte ürün değiştirilmez (kurucu, 2026-12-02).
+       Taslak yayınlanmadığı için serbesttir. */
+    if (
+      existing.status !== "DRAFT" &&
+      isProductChange(
+        { title: existing.title, rawInput: existing.rawInput },
+        { title: input.title, rawInput: input.rawInput },
+        `${existing.city ?? ""} ${existing.district ?? ""}`,
+      )
+    ) {
+      throw new RequestValidationError([PRODUCT_CHANGE_NOT_ALLOWED_MESSAGE]);
     }
 
     const categoryName = isSystemCategorySlug(input.category.slug)

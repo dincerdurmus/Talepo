@@ -56,3 +56,12 @@ export function publishOutcomeFrom(input: {
       "Tedarikçiler talebini görebilir. Teklifler geldikçe Taleplerim'de toplanır.",
   };
 }
+
+/**
+ * ÖNE ÇIKARMA: "YAKINDA" (kurucu, 2026-12-02). Karar: yayın sonrasında ve
+ * Taleplerim'de öne çıkarma seçenekleri sunulsun. Ödeme altyapısı henüz yok;
+ * kurucu aynı gün "yakında dersin" dedi. Satın alınamayan bir şeye düğme
+ * konmaz; yalnız geleceği söylenir. Seçenekler açılınca bu cümle kalkar.
+ */
+export const BOOST_COMING_SOON_NOTE =
+  "Talebini öne çıkarma seçenekleri yakında burada olacak.";
