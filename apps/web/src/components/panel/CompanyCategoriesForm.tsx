@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { LoaderCircle, Tags } from "lucide-react";
 
+import { CompanySetupAi, type CompanySetupSuggestion } from "@/components/panel/CompanySetupAi";
 import { usePublicCategories } from "@/hooks/usePublicCategories";
 
 type CompanyCategoriesFormProps = {
@@ -11,14 +12,19 @@ type CompanyCategoriesFormProps = {
   mode?: "create" | "edit";
   value?: string[];
   onChange?: (slugs: string[]) => void;
+  /** Pro firma: "Tanıtımdan öner" açık; değilse kilitli tanıtım (kurucu, 2026-12-03). */
+  aiEnabled?: boolean;
 };
 
 export function CompanyCategoryPicker({
   value,
   onChange,
+  highlight = [],
 }: {
   value: string[];
   onChange: (slugs: string[]) => void;
+  /** Yapay zekânın önerdiği kategoriler halkayla gösterilir. */
+  highlight?: string[];
 }) {
   const categories = usePublicCategories();
   useEffect(() => {
@@ -39,6 +45,7 @@ export function CompanyCategoryPicker({
     <div className="flex flex-wrap gap-2">
       {(categories ?? []).map((category) => {
         const active = value.includes(category.id);
+        const suggested = highlight.includes(category.id);
         return (
           <button
             key={category.id}
@@ -48,7 +55,7 @@ export function CompanyCategoryPicker({
               active
                 ? "bg-teal-800 text-white"
                 : "bg-black/[0.04] text-black/55 hover:bg-black/[0.07]"
-            }`}
+            }${suggested ? " ring-2 ring-teal-300 ring-offset-1" : ""}`}
           >
             {category.label}
           </button>
@@ -60,11 +67,27 @@ export function CompanyCategoryPicker({
 
 export function CompanyCategoriesForm({
   initialSlugs = [],
+  aiEnabled = false,
 }: CompanyCategoriesFormProps) {
   const [slugs, setSlugs] = useState(initialSlugs);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
+  const [suggested, setSuggested] = useState<string[]>([]);
+  const [keywords, setKeywords] = useState<Array<{ text: string; on: boolean }>>([]);
+
+  /**
+   * Öneri yalnız formu doldurur, kaydetmez (kurucu: "firma onaylayınca").
+   * Önerilen kategoriler mevcut seçime EKLENİR; firmanın seçtiği hiçbir
+   * kategori kaldırılmaz, yoksa firma o kategorinin taleplerini kaçırırdı.
+   */
+  function applySuggestion(suggestion: CompanySetupSuggestion) {
+    const picked = suggestion.categories.map((category) => category.slug);
+    setSuggested(picked);
+    setSlugs((current) => [...new Set([...current, ...picked])].slice(0, 12));
+    setKeywords(suggestion.keywords.map((text) => ({ text, on: true })));
+    setOk(null);
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -86,6 +109,25 @@ export function CompanyCategoriesForm({
         setError(data.message ?? "Güncellenemedi.");
         return;
       }
+      const chosen = keywords.filter((keyword) => keyword.on).map((keyword) => keyword.text);
+      if (chosen.length > 0) {
+        /* Takip kelimeleri tek uyarı kuralına yazılır; kelimelerden biri geçen yeni talep bildirilir. */
+        const alert = await fetch("/api/monetization/alerts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "create", name: "Tanıtımdan takip kelimeleri", keywords: chosen.join(", ") }),
+        });
+        const alertData = (await alert.json().catch(() => ({}))) as { ok?: boolean; alreadyExists?: boolean; message?: string };
+        if (!alert.ok && !alertData.alreadyExists) {
+          setError(`Kategoriler kaydedildi; takip kelimeleri kaydedilemedi: ${alertData.message ?? "bağlantı hatası"}.`);
+          return;
+        }
+        setKeywords([]);
+        setSuggested([]);
+        setOk("Kategoriler kaydedildi, takip kelimeleri Uyarılar'a eklendi. Yeni talepler bu alanlara göre size iletilir.");
+        return;
+      }
+      setSuggested([]);
       setOk("Kategoriler kaydedildi. Yeni talepler bu alanlara göre size iletilir.");
     } catch {
       setError("Bağlantı hatası.");
@@ -115,8 +157,39 @@ export function CompanyCategoriesForm({
       </div>
 
       <div className="mt-5">
-        <CompanyCategoryPicker value={slugs} onChange={setSlugs} />
+        <CompanySetupAi enabled={aiEnabled} onSuggestion={applySuggestion} />
       </div>
+
+      <div className="mt-4">
+        <CompanyCategoryPicker value={slugs} onChange={setSlugs} highlight={suggested} />
+      </div>
+
+      {keywords.length > 0 ? (
+        <div data-testid="company-setup-keywords" className="mt-4">
+          <p className="text-xs font-semibold text-black/60">Takip kelimeleri</p>
+          <p className="mt-0.5 text-xs text-black/45">
+            Seçili kelimelerden biri geçen yeni talepler size bildirilir. Kaydedince Uyarılar&apos;a eklenir.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {keywords.map((keyword) => (
+              <button
+                key={keyword.text}
+                type="button"
+                onClick={() =>
+                  setKeywords((current) =>
+                    current.map((item) => (item.text === keyword.text ? { ...item, on: !item.on } : item)),
+                  )
+                }
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  keyword.on ? "bg-teal-800 text-white" : "bg-black/[0.04] text-black/45 line-through"
+                }`}
+              >
+                {keyword.text}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {error && (
         <p className="mt-4 text-sm font-medium text-red-600">{error}</p>

@@ -113,7 +113,10 @@ export default async function FirmaAyarlariPage() {
             coverUrl: company.coverUrl,
           }}
         />
-        <CompanyCategoriesForm initialSlugs={activeCategorySlugs} />
+        <CompanyCategoriesForm
+          initialSlugs={activeCategorySlugs}
+          aiEnabled={entitlements.features.ai_offer_assistant === true}
+        />
       </div> : (
         <div className="rounded-[24px] border border-black/[0.06] bg-white p-6">
           <p className="text-sm text-black/60">Firma ayarlarını değiştirmek için firma sahibine başvurun.</p>
