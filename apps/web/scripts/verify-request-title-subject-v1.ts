@@ -135,12 +135,14 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
   const counted = ["5000 adet karton çanta", "5.000 adet karton çanta", "10.000 adet bez çanta", "1.500 tane deri çanta", "5,000 adet karton çanta",
     "5 bin adet karton çanta", "3 tane deri çanta", "20 paket fren balatası", "100 adet telefon kılıfı", "200 adet bez çanta", "10 adet laptop çantası",
     "karton çanta 5000 adet", "karton çanta 5.000 adet"];
+  /* Ad parça alanında ya da (neyin parçası olduğu bilinmiyorsa) ürün alanında durur. */
+  const nameOf = (values: Record<string, string>) => values.part ?? values.productType ?? "";
   const leaked = counted
-    .map((text) => [text, produce(text).values.part ?? ""] as const)
+    .map((text) => [text, nameOf(produce(text).values)] as const)
     .filter(([, part]) => !part || /^(?:adet|tane|paket|koli|kutu)\s/iu.test(part) || /\d/u.test(part));
   check("B1 the order count never becomes part of the name", leaked.length === 0, leaked.map(([t, p]) => `${t} => ${p}`).join(" | "));
   const kept = produce("5000 adet karton çanta").values;
-  check("B2 the count itself is still read", kept.quantity === "5000 adet" && kept.part === "karton çanta", JSON.stringify(kept));
+  check("B2 the count itself is still read", kept.quantity === "5000 adet" && nameOf(kept) === "karton çanta", JSON.stringify(kept));
 }
 
 /* ---------- C: başlık istenen şeyi taşır ---------- */
@@ -149,8 +151,9 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
     ["karton çanta", undefined, /^karton çanta$/iu],
     ["karton çanta", "printing", /^karton çanta$/iu],
     ["5000 adet karton çanta", "printing", /karton çanta$/iu],
-    ["5000 adet karton çanta", undefined, /^karton çanta$/iu],
-    ["5.000 adet karton çanta", undefined, /^karton çanta$/iu],
+    /* Kurucu, 2026-12-02: adet yazıldıysa başlıkta görünür (önceki beklenti adetsizdi). */
+    ["5000 adet karton çanta", undefined, /^5000 adet karton çanta$/iu],
+    ["5.000 adet karton çanta", undefined, /^5\.?000 adet karton çanta$/iu],
     ["5.000 adet karton çanta", "printing", /karton çanta$/iu],
     ["kağıt çanta", "printing", /^kağıt çanta$/iu],
     ["baskılı kraft çanta 2000 adet", undefined, /kraft çanta/iu],
@@ -185,6 +188,11 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
   const corpus = [...FRESH_HOLDOUT_2026_11_27.map((row) => row[1]), ...categoryScenarios.map((row) => row.text)];
   const unitTitles = corpus.filter((text) => /^(?:adet|tane|paket)\b/iu.test(produce(text).title));
   check("C3 no corpus title starts with a unit word", unitTitles.length === 0, unitTitles.slice(0, 6).join(" | "));
+  /* Ürün adı parça adıyla aynıysa başlık onu kendi parçası saymaz. Parça alanı
+     düşürülünce "100 adet Rulman için yedek parça" çıkıyordu (2026-12-02). */
+  const selfParts = ["100 adet Rulman arıyorum", "rulman 6205 100 adet", "bez çanta baskılı 1000 adet", "50 adet harici disk", "sırt çantası 30 litre"]
+    .map((text) => [text, produce(text).title] as const).filter(([, title]) => /için yedek parça/iu.test(title));
+  check("C5 a thing is never titled as a spare part for itself", selfParts.length === 0, selfParts.map(([t, title]) => `${t} => ${title}`).join(" | "));
 }
 
 /* ---------- D: matbaa açıklaması ürünü söyler ---------- */
@@ -192,15 +200,16 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
   const describe = (rawText: string, title: string, quantity?: number) =>
     composeProfessionalDescription({ categoryId: "printing", rawText, attributes: {}, city: "İstanbul", quantity, unit: "adet",
       fields: [], fieldValues: {}, commonDraft: { title, quantity: quantity ? `${quantity} adet` : "", city: "İstanbul", delivery: "", budget: "" } }).split("\n")[0] ?? "";
-  const named = describe("karton çanta", "Karton çanta", 5000);
-  check("D1 the opening sentence names the product, not the category", /5000 adet karton çanta için teklif/iu.test(named) && !/matbaa \/ baskı işi/iu.test(named), named);
+  /* Kurucu, 2026-12-02: açılış alıcının ağzından ve başlıktan kurulur; adet başlıkta durur. */
+  const named = describe("karton çanta", "5000 adet karton çanta", 5000);
+  check("D1 the opening sentence names the product, not the category", /^5000 adet karton çanta arıyorum\.$/iu.test(named), named);
   const once = describe("5000 adet karton çanta", "5000 adet karton çanta", 5000);
   check("D2 the count is said once", (once.match(/5000 adet/giu) ?? []).length === 1, once);
   const generic = describe("baskı işi", "Matbaa / baskı", 1000);
-  check("D3 a title that fell back to the category keeps the old sentence", /1000 adet matbaa \/ baskı işi için teklif/iu.test(generic), generic);
+  check("D3 no opening speaks as a company", /arıyorum\.$/iu.test(generic) && !/[ıiuü]yoruz/iu.test(generic), generic);
   const typed = composeProfessionalDescription({ categoryId: "printing", rawText: "broşür", attributes: {}, city: "", quantity: 1000, unit: "adet",
     fields: [], fieldValues: { printType: "Broşür" }, commonDraft: { title: "1000 adet broşür", quantity: "1000 adet", city: "", delivery: "", budget: "" } }).split("\n")[0] ?? "";
-  check("D4 a stated print type still leads", /1000 adet broşür için teklif/iu.test(typed) && (typed.match(/1000 adet/giu) ?? []).length === 1, typed);
+  check("D4 a stated print type still leads", /^1000 adet broşür arıyorum\.$/iu.test(typed), typed);
 }
 
 /* ---------- E: tek yetkili ---------- */
@@ -249,8 +258,9 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
     .filter(([, title, pattern]) => !pattern.test(title) || /arıyorum/iu.test(title));
   check("N4 the title carries the person's word, and the head noun of a short phrase", unnamed.length === 0, unnamed.map(([t, title]) => `${t} => ${title}`).join(" | "));
   const untouched: [string, RegExp][] = [
-    ["öğrenci evi 2+1 konya selçuklu", /^2\+1 konut$/iu], ["Akülü wheelchair arıyorum", /tekerlekli sandalye/iu],
-    ["kiralık daire", /^kiralık daire$/iu], ["bosch buzdolabı", /^bosch buzdolabı$/iu], ["laptop çantası", /dizüstü bilgisayar için laptop çantası/iu],
+    /* Kurucu, 2026-12-02: başlığa kişinin yazmadığı sözcük eklenmez ("konut", "tekerlekli sandalye", "dizüstü bilgisayar"). */
+    ["öğrenci evi 2+1 konya selçuklu", /öğrenci evi 2\+1/iu], ["Akülü wheelchair arıyorum", /^akülü wheelchair$/iu],
+    ["kiralık daire", /^kiralık daire$/iu], ["bosch buzdolabı", /^bosch buzdolabı$/iu], ["laptop çantası", /^laptop çantası$/iu],
     ["1000 adet kartvizit", /^1000 adet kartvizit$/iu],
   ];
   const disturbed = untouched.map(([text, pattern]) => [text, produce(text).title, pattern] as const).filter(([, title, pattern]) => !pattern.test(title));
@@ -266,7 +276,7 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
   const generic = openings.map(([text, pattern]) => [text, produce(text).opening, pattern] as const).filter(([, opening, pattern]) => !pattern.test(opening));
   check("N5 the opening sentence names the request instead of the category", generic.length === 0, generic.map(([t, opening]) => `${t} => ${opening}`).join(" | "));
   const kept = produce("6 adet ofis sandalyesi arıyorum").opening;
-  check("N5b an opening that already carries the title keeps its own wording", /tedarik/iu.test(kept) && /ofis sandalyesi/iu.test(kept), kept);
+  check("N5b the opening is the title in the buyer's voice", /^6 adet ofis sandalyesi arıyorum\.$/iu.test(kept), kept);
 
   /* N6. Katalog ürün adının içindeki sözcük yer değildir. */
   check("N6 a catalog name is not a province, a place written beside it still is",

@@ -72,11 +72,39 @@
  * attributes/constraints 300 → 299, varsayılan UNKNOWN 977 aynı.
  */
 
+/**
+ * TABAN TAZELENDİ (2026-12-02) — kurucunun "yalnız ürün adı yazıldıysa hep
+ * sorulur" kararıyla beyaz eşya, mobilya, bebek ve ev-mutfak şemalarına
+ * `needType` alanı eklendi. 108 senaryo yayındaki kodla (8d64ca7) yan yana
+ * döküldü; değişen YALNIZ o alandır, 28 senaryoda:
+ *   +needType VALUE "product" (alan yoktu), 25 senaryo: "X arıyorum" yazan
+ *     kişinin satın alma niyeti cümlenin kendisidir (`deriveExplicitNeedType`,
+ *     kurucu 2026-09-01): re-10, appl-01..05, appl-10..12, furn-01, furn-02,
+ *     furn-06, furn-07, baby-01..05, baby-07, home-01..05, home-08.
+ *   needType UNKNOWN → VALUE "part", 3 senaryo: furn-04 (masa için bağlantı
+ *     aparatı), baby-08 (bebek arabası için tekerlek), home-07 (tencere kapağı).
+ *     Motor bunları zaten parça okuyordu; şemada karşılığı olmadığı için alan
+ *     UNKNOWN kalıyordu.
+ * Kanonik alan 1312 → 1337 (+25), varsayılan UNKNOWN 977 → 974 (−3),
+ * attributes/constraints 299 → 327 (+28). Başka hiçbir alan değişmedi.
+ */
+
+/**
+ * TABAN TAZELENDİ (2026-12-02, akşam) — tek satır: home-07 "tencere kapağı".
+ * Ev köklerinde metinden gelen parça etiketi artık yalnız kök emin, ürün
+ * adlandırılmış ve parçanın adı üründen farklıysa kalır (`dropUnhostedHomePart`;
+ * ölçüm: "göğüs pompası" ve "mutfak bataryası" EMİN parça diye kapanıyordu).
+ * home-07'de kök emin değil ve ürün adı yok; needType alanı düştü, parça alanı
+ * duruyor, soru sorulur. 108 senaryoda değişen başka satır yok: furn-04 ve
+ * baby-08 parça olarak kaldı. Kanonik alan 1337 → 1336, attributes/constraints
+ * 327 → 326, varsayılan UNKNOWN 974 aynı.
+ */
+
 /** `CATEGORY_COVERAGE_V1` korpusunda kurulan kanonik alan sayısı. */
-export const CANONICAL_FIELD_UNIVERSE = 1312;
+export const CANONICAL_FIELD_UNIVERSE = 1336;
 
 /** Aynı evrende varsayılan olarak UNKNOWN kalan alan sayısı. */
-export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 977;
+export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 974;
 
 /** Aynı evrende projeksiyonun attributes ve constraints kayıt sayısı. */
-export const CANONICAL_PROJECTION_ROWS = 299;
+export const CANONICAL_PROJECTION_ROWS = 326;

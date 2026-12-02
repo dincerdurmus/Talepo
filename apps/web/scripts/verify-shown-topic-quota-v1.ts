@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { scheduleNextQuestions } from '@/lib/request-composer/v2/question-scheduler';
-const input={categoryId:'furniture',hybridCandidates:[],values:{quantity:'10 adet',budget:'20000 TL',city:'Ankara'}};
+// "Ne istiyorsunuz" sorusu (2026-12-02) ürün konusu değildir; burada cevaplanmış sayılır ki ölçülen ürün konuları olsun.
+const input={categoryId:'furniture',needType:'product',hybridCandidates:[],values:{quantity:'10 adet',budget:'20000 TL',city:'Ankara',needType:'product'}};
 const first=scheduleNextQuestions(input).visible[0];assert(first?.consumesProductTopic);
 const shown=[first.fieldKey];
 const same=scheduleNextQuestions({...input,shownTopicKeys:shown,activeShownTopicKey:first.fieldKey});

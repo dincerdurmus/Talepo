@@ -185,7 +185,9 @@ function run(ruleOff: boolean): Check[] {
   const d4 = parsedDecision(payload(unsure, "machinery", "Makine", { userSelected: true, userChoice: null }), ruleOff);
   check("D4 emin değil + elle seçim → anında yayın", d4 === "PUBLISH", d4);
   const d5 = parsedDecision(payload(unsure, "unresolved", "Belirsiz kategori (sistem)"), ruleOff);
-  check("D5 kategorisiz yayın → anında yayın", d5 === "PUBLISH", d5);
+  /* Kurucu, 2026-12-02: ne seçilmiş ne önerilmiş ne de geri çekilmiş bir kökü olan talep incelemeye
+     düşer (önceki beklenti anında yayındı). Geri çekilmiş kökü olan D2 eskisi gibi kategorisiz yayınlanır. */
+  check("D5 köksüz ve önerisiz yayın → inceleme", d5 === "REVIEW", d5);
   const d6 = parsedDecision(payload(sure, "furniture", "Mobilya"), ruleOff);
   check("D6 emin karar başka kök + onaysız → kategorisiz yayın", d6 === "UNCATEGORIZED", d6);
   const d7 = parsedDecision(payload("termos 1 litre arıyorum", "home-kitchen", "Ev ve Mutfak", { userSelected: "yes", userChoice: "evet" }), ruleOff);

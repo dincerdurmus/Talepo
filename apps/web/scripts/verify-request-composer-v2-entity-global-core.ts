@@ -176,7 +176,8 @@ check("baby review blocked without budget/location", () => {
 /* 2026-11-30 KALICI KARAR (kurucu): bebek ürün köküdür; yayın bütçe ve
    konumun yanında satın alma miktarını da ister ("1 tane istiyorsa yazması
    lazım 1 diye"). Yumuşak bütçe ve konum tek başına artık yetmez. */
-check("baby review stays closed without quantity", () => {
+/* Kurucu, 2026-12-02: miktar artık yayını tutmaz; yumuşak bütçe ve konum yeter. */
+check("baby review opens without quantity", () => {
   const s = scheduleOf("bebek arabası arıyorum", {
     budget: "Teklifleri görmek istiyorum",
     city: "Türkiye geneli",
@@ -189,7 +190,7 @@ check("baby review stays closed without quantity", () => {
     cityValue: "Türkiye geneli",
     quantityValue: "",
   });
-  assert.equal(ready.canReview, false);
+  assert.equal(ready.canReview, true);
 });
 
 check("baby review opens after soft budget+location and quantity", () => {

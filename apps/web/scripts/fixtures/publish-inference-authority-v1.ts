@@ -45,20 +45,29 @@
  * mach-01/02/03/05/07/08, print-07, tech-05/06/07/11. Kayıtlar kaybolmadı;
  * USER_EXPLICIT otoriteyle projection-authority tabanında yaşıyorlar.
  */
+/**
+ * Kurucu kararı (2026-12-02, "tek sözcük ürün adında hep sor"): dört ev
+ * kategorisine (beyaz eşya, mobilya, bebek, ev ve mutfak) "Ne istiyorsunuz?"
+ * sorusu eklendi. Şemada seçenek doğunca 2026-09-01 kuralı orada da işledi:
+ * cümlenin kendisi olan talep türü çıkarım değil açık beyandır. Beş kimlik
+ * (appl-06/07/08/09 ve auto-12 needType; hepsi beyaz eşya cümlesi) INFERRED
+ * evreninden USER_EXPLICIT'e geçti. Aynı kararla parça talebi mobilya ve
+ * bebekte de tanınıyor: furn-04/needType ve baby-08/needType yeni INFERRED
+ * kimliktir ("masa için bağlantı aparatı", "bebek arabası için tekerlek").
+ * furn-04 parça olunca kullanım alanı sorusu görünmüyor; furn-04/usageArea
+ * dokunuşsuz aileden düştü, evrende duruyor.
+ */
 export const BASELINE_INFERRED_IDENTITIES: readonly string[] = [
-  "appl-06/needType",
-  "appl-07/needType",
-  "appl-08/needType",
-  "appl-09/needType",
   "auto-02/condition",
   "auto-05/brandCandidate",
   "auto-08/condition",
   "auto-09/brandCandidate",
   "auto-11/brandCandidate",
-  "auto-12/needType",
+  "baby-08/needType",
   "furn-01/usageArea",
   "furn-03/brandCandidate",
   "furn-03/needType",
+  "furn-04/needType",
   "furn-04/usageArea",
   "furn-05/needType",
   "furn-07/usageArea",
@@ -91,8 +100,8 @@ export const BASELINE_INFERRED_IDENTITIES: readonly string[] = [
   "tech-08/needType",
   "tech-09/needType",
   "tech-10/needType",
-  /** 98+ Faz I: kanonik SERVICE rolü kind'a taşındı — needType=service çıkarımı (tech-12 logo tasarımı). */
   "tech-12/needType",
+  /** 98+ Faz I: kanonik SERVICE rolü kind'a taşındı — needType=service çıkarımı (tech-12 logo tasarımı). */
 ];
 
 /**
@@ -105,8 +114,9 @@ export const BASELINE_INFERRED_IDENTITIES: readonly string[] = [
  */
 export const BASELINE_UNCONFIRMED_PUBLISH_CANDIDATES: readonly string[] = [
   "auto-02/condition",
+  "baby-08/needType",
   "furn-01/usageArea",
-  "furn-04/usageArea",
+  "furn-04/needType",
   "furn-07/usageArea",
   "health-03/usageArea",
   "tech-08/needType",

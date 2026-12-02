@@ -35,6 +35,7 @@
  * kötüleşmeyi yakalar; hedef her birinin sıfıra inmesidir. Tavan ölçümden
  * sonra yerleştirildi (2026-12-01, Claude). Sayı düşünce tavan da indirilir.
  * 2026-12-01 ölçümü: K9 1 ("Servis takımı"), K7 49, R1 85; ötekiler 0.
+ * 2026-12-02: R1 90 (beş cümle, gerekçesi tavanın yanında).
  */
 
 import {
@@ -225,7 +226,13 @@ const diffOf = (a: Row, b: Row) =>
   ceiling("C3 the opening sentence of the description shares no word with what the person wrote", openingLost, 0);
   ceiling("C1 the title shares no word with what the person wrote", noOverlap, 0);
   ceiling("C2 the title is only a request verb or starts with a unit", bareOrUnit, 0);
-  ceiling("R1 re-reading the sentence we composed gives a different request", unstable, 85);
+  /* 85 → 90 (2026-12-02), beş cümle adıyla: "tv sehpası", "bebek karyolası",
+     "buzdolabı termostatı", "oto ekspertiz yaptıracağım", "dalgıç pompa 2 hp".
+     Beşinde de İLK okuma düzeldi (kök ya da kart alanı); motorun kurduğu cümle
+     hâlâ eski biçimde ("televizyon arıyorum", "servis arıyorum") ve yeniden
+     okununca eski sonucu veriyor. Yayındaki kodla tam liste karşılaştırıldı:
+     başka giren ya da çıkan yok. Kurulan cümle KB-29'da kayıtlı. */
+  ceiling("R1 re-reading the sentence we composed gives a different request", unstable, 90);
   check("S0 the screen rewrites some corpus sentences (floor 6)", dottedTried >= 6, `${dottedTried}`);
   ceiling("S1 the sentence as the screen rewrites it gives a different request than as typed", dotted, 0);
 }

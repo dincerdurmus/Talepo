@@ -367,9 +367,11 @@ function emittableAnswers(q: Parameters<typeof scheduledToFocusedQuestion>[0]): 
       }
     }
   }
-  /* Ölçüm 2026-12-01: 1214 kilitleyen soru, 5310 cevap. Tabanlar ölçümden
-     sonra kondu; gezintinin boş geçip yeşil dönmesini yakalar, hedef değildir. */
-  check("H1 the walk tries at least 1100 blockers and 4800 answers", blockersAsked >= 1100 && answersTried >= 4800, `${blockersAsked} soru, ${answersTried} cevap`);
+  /* Ölçüm 2026-12-01: 1214 kilitleyen soru, 5310 cevap. Ölçüm 2026-12-02: 907 soru,
+     2615 cevap; azalma kurucunun kararıdır (yayını yalnız ne arandığı, bütçe ve yer
+     tutar; miktar ve kategori alanları artık kilitlemez). Tabanlar ölçümden sonra
+     kondu; gezintinin boş geçip yeşil dönmesini yakalar, hedef değildir. */
+  check("H1 the walk tries at least 820 blockers and 2350 answers", blockersAsked >= 820 && answersTried >= 2350, `${blockersAsked} soru, ${answersTried} cevap`);
   check("H2 no answer a control accepts leaves its blocking question open", stillOpen.size === 0,
     [...stillOpen].slice(0, 6).map(([key, text]) => `${key} (örn: ${text})`).join("\n    "));
 }

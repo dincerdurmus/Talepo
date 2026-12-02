@@ -466,8 +466,9 @@ console.log(
     },
   });
   ok(
-    "miktar yokken yayını miktar kilitler (2026-11-30 kalıcı karar)",
-    withoutQuantity.blockingFieldKeys.join(",") === "quantity",
+    /* Kurucu, 2026-12-02: yayını yalnız ne arandığı, bütçe ve yer tutar (2026-11-30 kararı miktarı da kilitliyordu). */
+    "miktar yokken yayın kilitlenmez (2026-12-02 kararı)",
+    withoutQuantity.blockingFieldKeys.join(",") === "",
     withoutQuantity.blockingFieldKeys,
   );
   const bareNumber = scheduleComposerQuestions({
@@ -536,7 +537,9 @@ console.log(
     candidates: [],
     values: { budget: "10000", city: "İstanbul / Kadıköy" },
   });
-  ok("satın alma (forklift): miktar yine kilitler", purchase.blockingFieldKeys.includes("quantity"), purchase.blockingFieldKeys);
+  ok("satın alma (forklift): miktar sorulur ama kilitlemez (2026-12-02 kararı)",
+    !purchase.blockingFieldKeys.includes("quantity") && purchase.visible.some((question) => question.fieldKey === "quantity"),
+    `${purchase.blockingFieldKeys} | ${purchase.visible.map((question) => question.fieldKey)}`);
 
   const beforeBudget = scheduleComposerQuestions({
     categoryId: "appliances",
@@ -822,6 +825,7 @@ console.log(
           modelYear: values.modelYear,
         },
         resolvedPlace: values.city ?? values.location ?? "",
+        subject: titleSubjectFromFields(state.fields),
       }),
       composedText,
       autoTitle,
@@ -848,22 +852,20 @@ console.log(
   for (const cumle of CUMLELER) {
     const { title } = uretimBasligi(cumle);
     const place = findProvinceAndDistrictInText(cumle);
-    const konumVar = Boolean(
-      place &&
-        (textMentionsPlace(title, place.il) ||
-          (place.ilce ? textMentionsPlace(title, place.ilce) : false)),
-    );
-    ok(`konum başlığa girmiyor — "${cumle.slice(0, 34)}"`, !konumVar, title);
+    /* Kurucu, 2026-12-02: yer adı her başlıkta, sonda ve virgülle durur (önceki karar başlığa sokmuyordu). */
+    const yer = place?.ilce || place?.il || "";
+    const konumSonda = !yer || title.toLocaleLowerCase("tr-TR").endsWith(`, ${yer.toLocaleLowerCase("tr-TR")}`);
+    ok(`konum başlığın sonunda — "${cumle.slice(0, 34)}"`, konumSonda, title);
     ok(
       `arama fiili başlıktan düşüyor — "${cumle.slice(0, 34)}"`,
       !ARAMA_FIILI.test(title),
       title,
     );
     ok(`başlık boş kalmıyor — "${cumle.slice(0, 34)}"`, title.trim().length >= 3, title);
-    /* Videodaki kısalık: başlık altı sözcüğü geçmez. */
+    /* Kurucu, 2026-12-02: adet, durum, özellik ve yer başlığa girer; sınır sözcük değil 70 karakterdir. */
     ok(
       `başlık kısa kalıyor — "${cumle.slice(0, 34)}"`,
-      title.split(/\s+/u).filter(Boolean).length <= 6,
+      title.length <= 70,
       title,
     );
   }
@@ -872,7 +874,7 @@ console.log(
   ok(
     "emlak başlığı videodaki biçimde",
     uretimBasligi("Kadıköy'de kiralık 3+1, eşyasız, 60 bin TL'ye kadar").title ===
-      "Kiralık 3+1 konut",
+      "Kiralık 3+1 konut, Kadıköy",
     uretimBasligi("Kadıköy'de kiralık 3+1, eşyasız, 60 bin TL'ye kadar").title,
   );
   /* Reddedilen marka başlıkta durmaz, kalan bağlaç da bırakılmaz. */

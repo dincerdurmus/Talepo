@@ -703,11 +703,18 @@ function confirmedFor(input: string[]): string[] {
    *   + cardCorner      (köşe: düz / oval)
    * Kartvizitin diğer dört sorusu (cardFormat, cardStock, cardFinish,
    * cardDesignReady) zaten kart ailesinde vardı; yeni kimlik üretmezler.
+   *
+   * 507 → 513 (kurucu kararları, 2026-12-02). Altı yeni alan kimliği, tek tek:
+   *   + needType  beyaz eşya, mobilya, bebek, ev ve mutfak (dört kimlik):
+   *               "yalnız ürün adı yazıldıysa hep sorulur" kararı
+   *   + jobSize   hizmetler: "hizmet talebinde işin büyüklüğü sorulur"
+   *   + condition ev ve mutfak (yalnız dayanıklı ürün): "ürün talebinde sıfır
+   *               mı ikinci el mi sorulur"
    */
   ok(
     "P:kimlik-sayisi",
-    identities === 507,
-    `beklenen 507 kimlik, ölçülen ${identities}`,
+    identities === 513,
+    `beklenen 513 kimlik, ölçülen ${identities}`,
   );
   ok(
     "P:kimlik-taban-korunur",

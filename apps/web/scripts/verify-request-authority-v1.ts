@@ -91,8 +91,10 @@ const PUBLISHABLE = { budget: "25000", city: "İstanbul", quantity: "1 adet" } a
    yazılım ve kiralamada istemez; istemci o soruyu hiç sormaz, sunucu da
    miktarsız yayını reddetmemelidir. */
 const NO_QUANTITY = { budget: "25000", city: "İstanbul" } as const;
-check("server: product request without quantity is rejected", () => {
-  assert.throws(() =>
+/* Kurucu, 2026-12-02: yayını yalnız ne arandığı, bütçe ve yer tutar; miktar artık reddetmez
+   (önceki beklenti, 2026-11-30 kararıyla, reddi istiyordu). */
+check("server: product request without quantity is accepted", () => {
+  assert.doesNotThrow(() =>
     parseCreateRequestInput({
       title: "Buzdolabı talebi",
       description: "No frost buzdolabı arıyorum, beyaz olsun.",
@@ -100,8 +102,7 @@ check("server: product request without quantity is rejected", () => {
       category: { slug: "appliances", name: "Beyaz Eşya" },
       fields: [],
       ...NO_QUANTITY,
-    }),
-  /miktar/i);
+    }));
 });
 for (const [slug, rawInput] of [
   ["appliances", "klima bakımı ve gaz dolumu"],

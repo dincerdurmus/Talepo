@@ -1,22 +1,19 @@
 /**
- * KAPI: TALEPTE İLETİŞİM BİLGİSİ — UYARI, ENGEL DEĞİL (kurucu kararı D-0031).
+ * KAPI: TALEPTE İLETİŞİM BİLGİSİ — GİZLENİR, TALEP ENGELLENMEZ (kurucu,
+ * 2026-12-02; D-0031'in "Kalsın" seçeneği kaldırıldı).
  *
  * NE KANITLAR, ÜÇ AYRI İDDİA:
  *   1. İletişim bilgisi taşıyan talep ENGELLENMEZ — sunucu kapısı onu
  *      reddetmez. (Teklif ve değerlendirme yollarındaki engelleme davranışı
  *      DEĞİŞMEZ; o ayrı bir karardır ve burada regresyon olarak ölçülür.)
- *   2. "Kaldır" seçildiğinde bilgi yayınlanan metinden GERÇEKTEN çıkar ve
- *      geri kalan cümle korunur.
- *   3. "Kalsın" seçildiğinde metin olduğu gibi kalır — ve seçim
- *      GÖNDERİLMEDİĞİNDE güvenli tarafa düşülür.
+ *   2. Bilgi yayınlanan metinden GERÇEKTEN çıkar ve geri kalan cümle korunur.
+ *   3. İstemci ne gönderirse göndersin sonuç aynıdır: seçim hiç gelmese de,
+ *      eski bir istemci "KEPT" gönderse de bilgi gizlenir.
  *
- * NEDEN SUNUCUDA ÖLÇÜLÜR. Seçim ekranda yapılır ama uygulaması sunucunun
- * işidir: eski bir istemci ya da doğrudan API çağrısı seçimi hiç
- * göndermeyebilir. Kapı bu yüzden `parseCreateRequestInput` üzerinden koşar,
+ * NEDEN SUNUCUDA ÖLÇÜLÜR. Kişiye ekranda söylenir ama uygulaması sunucunun
+ * işidir: eski bir istemci ya da doğrudan API çağrısı başka bir şey
+ * gönderebilir. Kapı bu yüzden `parseCreateRequestInput` üzerinden koşar,
  * bir React bileşeni üzerinden değil.
- *
- * MUTASYON KONTROLÜ (T9): "Kalsın" dalı gerçekten metni koruyor mu — yani
- * kapı iki dalı ayırt edebiliyor mu?
  *
  * Ağ ya da veritabanı gerektirmez.
  */
@@ -113,11 +110,13 @@ for (const [name, text] of [
   );
 }
 
-console.log("\n--- 4. KALSIN DALI ---");
+console.log("\n--- 4. KALSIN DALI KAPANDI (kurucu, 2026-12-02) ---");
 {
+  /* Eski istemci hâlâ "KEPT" gönderebilir; iletişim bilgisi yine de yayına girmez. */
   const parsed = parseWith(PHONE_TEXT, "KEPT");
-  const stillThere = describeContactInfo(parsed.description).includes("PHONE");
-  check("4. kalsin secildiginde metin korunuyor", stillThere, `metin="${parsed.description.slice(0, 60)}"`);
+  const clean =
+    describeContactInfo(`${parsed.title} ${parsed.description} ${parsed.rawInput ?? ""}`).length === 0;
+  check("4. KEPT gonderilse de iletisim bilgisi gizleniyor", clean, `metin="${parsed.description.slice(0, 60)}"`);
 }
 
 console.log("\n--- 5. SECIM YOKSA GUVENLI TARAF ---");
@@ -126,7 +125,7 @@ console.log("\n--- 5. SECIM YOKSA GUVENLI TARAF ---");
   const clean = describeContactInfo(parsed.description).length === 0;
   check("5a. secim gonderilmedi -> kaldirildi", clean, `metin="${parsed.description.slice(0, 60)}"`);
   check("5b. tanimsiz deger -> KALDIR", parseContactChoice("saçma") === "REMOVED", parseContactChoice("saçma"));
-  check("5c. yalniz acik KEPT birakir", parseContactChoice("KEPT") === "KEPT", parseContactChoice("KEPT"));
+  check("5c. KEPT de KALDIR okunur", parseContactChoice("KEPT") === "REMOVED", parseContactChoice("KEPT"));
 }
 
 console.log("\n--- 6. KOMSU KARAR BOZULMADI (teklif/degerlendirme hala engelliyor) ---");
@@ -151,14 +150,14 @@ const mutationOk =
   stripContactInfo(PHONE_TEXT) !== PHONE_TEXT &&
   describeContactInfo(stripContactInfo(PHONE_TEXT)).length === 0;
 console.log(
-  `\nMUTASYON KONTROLU: ${mutationOk ? "gecti" : "GECMEDI"} — ` +
-    "iki dal ayirt edilebiliyor (kaldir metni degistiriyor, kalsin degistirmiyor)",
+  `\nTEMIZLEYICI KONTROLU: ${mutationOk ? "gecti" : "GECMEDI"} — ` +
+    "temizleyici metni gercekten degistiriyor ve geriye iletisim bilgisi birakmiyor",
 );
 if (!mutationOk) red += 1;
 
 console.log(`\nkirmizi ${red}`);
 if (red === 0) {
-  console.log("PASS — talepte iletisim bilgisi uyarir, engellemez; secim sunucuda uygulanir");
+  console.log("PASS — talepte iletisim bilgisi gizlenir, talep engellenmez; uygulama sunucudadir");
   process.exit(0);
 }
 console.log(`KIRMIZI — ${red} sorun`);
