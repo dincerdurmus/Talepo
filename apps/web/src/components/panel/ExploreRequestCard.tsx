@@ -38,6 +38,8 @@ type ExploreRequestCardProps = {
   /** 0–100 match score from RequestMatch when available */
   matchScore?: number | null;
   emphasizeTime?: boolean;
+  /** Akıllı eşleştirmenin kısa nedeni; yalnız güçlü uyumda gelir (kurucu, 2026-12-03). */
+  fitReason?: string | null;
 };
 
 export function ExploreRequestCard({
@@ -61,6 +63,7 @@ export function ExploreRequestCard({
   matchReasons,
   matchScore,
   emphasizeTime,
+  fitReason,
 }: ExploreRequestCardProps) {
   const look = getCategoryVisual(categorySlug);
   const blurb = listingSummary(summary, description);
@@ -109,6 +112,13 @@ export function ExploreRequestCard({
           {blurb ? (
             <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-[#0f1f1d]/48">
               {blurb}
+            </p>
+          ) : null}
+
+          {fitReason ? (
+            <p data-testid="smart-fit-reason" className="mt-1.5 flex items-start gap-1 text-[12px] font-medium leading-5 text-teal-900/80">
+              <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-teal-700/80" aria-hidden />
+              {fitReason}
             </p>
           ) : null}
 

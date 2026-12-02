@@ -38,6 +38,9 @@ import { publicRequestExpiryFilter } from "@/server/request/public-visibility";
 import { requireUser } from "@/server/auth/require-user";
 import { attributedRequestDetailHref } from "@/server/offer/attributed-request-href";
 import { batchMatchCompanyRequests } from "@/server/monetization/batch-matching";
+import { loadCompanyFitProfile, readFreshFits } from "@/server/ai/smart-match";
+import { orderBySmartFit, SMART_MATCH_REASON_FROM } from "@/server/ai/smart-match-core";
+import { SmartMatchRefresher } from "@/components/panel/SmartMatchRefresher";
 import { excludeSystemCategories } from "@/lib/request/raw-input";
 
 type ExploreTab = "matched" | "all" | "newest";
@@ -407,6 +410,29 @@ export default async function ExploreRequestsPage({
     }
   }
 
+  /**
+   * AKILLI EŞLEŞTİRME (kurucu, 2026-12-03): "Size uygun" sekmesinde yapay
+   * zekânın hesapladığı uyum sırayı kurar; yalnız SIRALAR, hiçbir talep
+   * düşmez (orderBySmartFit). Uyumu olmayanlar kurallı sıralarıyla arkada
+   * kalır ve tarayıcı onları bir kez hesaplatır. Neden satırı yalnız güçlü
+   * uyumda yazar. Firmanın aylık hakkından düşmez.
+   */
+  let smartFitReasons = new Map<string, string>();
+  let smartMissingIds: string[] = [];
+  if (hasSmartMatching && companyId && tab === "matched" && requests.length > 0) {
+    const fitProfile = await loadCompanyFitProfile(companyId);
+    if (fitProfile?.rankable) {
+      const fits = await readFreshFits(companyId, fitProfile.profileHash, requests);
+      requests = orderBySmartFit(requests, fits);
+      smartMissingIds = requests.filter((row) => !fits.has(row.id)).map((row) => row.id);
+      smartFitReasons = new Map(
+        [...fits]
+          .filter(([, fit]) => fit.score >= SMART_MATCH_REASON_FROM && fit.reason)
+          .map(([id, fit]) => [id, fit.reason]),
+      );
+    }
+  }
+
   const interestLabels = interestCategories.map((c) => c.name);
   const interestOptions = interestCategories.map((c) => ({
     slug: c.slug,
@@ -768,6 +794,8 @@ export default async function ExploreRequestsPage({
             }
           />
         ) : !showInterestPicker ? (
+          <>
+          {smartMissingIds.length > 0 ? <SmartMatchRefresher missingIds={smartMissingIds} /> : null}
           <ul className="space-y-3">
             {requests.map((request) => {
               const when = request.publishedAt ?? request.createdAt;
@@ -805,11 +833,13 @@ export default async function ExploreRequestsPage({
                       hasSmartMatching ? (request.matchScore ?? null) : null
                     }
                     emphasizeTime={tab === "newest"}
+                    fitReason={smartFitReasons.get(request.id) ?? null}
                   />
                 </li>
               );
             })}
           </ul>
+          </>
         ) : null}
       </PanelExploreHome>
     </>

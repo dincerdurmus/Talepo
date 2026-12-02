@@ -530,6 +530,7 @@ model Company {
   sentMessages             Message[]                 @relation("MessageCompanySender")
 
   addonEntitlement CompanyAddonEntitlement?
+  requestFits      CompanyRequestFit[]
 
   @@index([createdById])
   @@index([status])
@@ -981,6 +982,7 @@ model Request {
   priceObservations  PriceObservation[]
   dealReviews        DealReview[]
   brief              RequestBrief?
+  companyFits        CompanyRequestFit[]
 
   @@index([createdById])
   @@index([companyId])
@@ -1466,6 +1468,25 @@ model RequestBrief {
   text      String   @db.Text
   factsHash String   @db.Text
   writtenAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
+/// Akıllı eşleştirme: firma ve talep başına yapay zekâ uyumu (kurucu, 2026-12-03).
+/// Bir kez hesaplanır; profileHash firmanın tanıtım, kategori ve takip
+/// kelimelerinin, requestHash talebin başlık ve açıklamasının imzasıdır;
+/// biri değişince uyum yeniden hesaplanır. Yalnız sıralamada kullanılır.
+model CompanyRequestFit {
+  companyId   String
+  requestId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  request     Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  score       Int
+  reason      String   @db.Text
+  profileHash String   @db.Text
+  requestHash String   @db.Text
+  writtenAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([companyId, requestId])
+  @@index([requestId])
 }
 
 model IdempotencyRecord {
