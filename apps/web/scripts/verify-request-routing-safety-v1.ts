@@ -270,6 +270,23 @@ function read(typed: string, chosen?: string) {
   check("P10b a contest from words outside the claim still holds", !(fan.root === "automotive" && fan.sure), `${fan.root} ${fan.sure}`);
 }
 
+/* ---------- P11: konut talebi emlaktır, emin (kurucu, 2026-12-02) ---------- */
+{
+  /* Kurucu: "kiralık ev yazınca emin olalım, mantıken emlak zaten". Canlıda bu cümleler kategori soruyordu. */
+  const homes = ["kiralık ev", "satılık ev", "kiralık ev istanbul", "eşyalı kiralık ev", "kiralık 3+1 ev", "satılık köy evi",
+    "öğrenci evi", "yazlık arıyorum", "kiralık oda", "kiralık apart", "bahçeli müstakil ev", "denize sıfır yazlık",
+    "Deniz manzaralı yazlık arıyorum Bodrum'da", "metroya yakın kiralık ev"];
+  const unsure = homes.map((text) => [text, read(text)] as const).filter(([, r]) => r.root !== "real-estate" || !r.sure)
+    .map(([text, r]) => `${text}: ${r.root || "yok"} ${r.sure}`);
+  check("P11 a housing request is certain real estate", unsure.length === 0, unsure.join(" | "));
+  /* Konut adını taşıyan ama konut olmayan: geriye konut adından başka sözcük kalır. */
+  const lookalikes = ["kuş evi", "satılık kuş evi", "köpek evi", "ev tekstili", "ev arkadaşı", "yazlık lastik", "oyuncak ev",
+    "evden eve nakliye", "ev temizliği", "oda spreyi", "kat kaloriferi", "ev aletleri"];
+  const taken = lookalikes.map((text) => [text, read(text)] as const).filter(([, r]) => r.root === "real-estate" && r.sure)
+    .map(([text]) => text);
+  check("P11b a word of a house inside another thing is not certain real estate", taken.length === 0, taken.join(" | "));
+}
+
 /* ---------- P12: durum, ölçü ve adet kararı zayıflatmaz (aynı karar) ---------- */
 {
   const pairs: [string, string][] = [

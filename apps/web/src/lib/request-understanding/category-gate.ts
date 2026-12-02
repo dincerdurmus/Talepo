@@ -22,7 +22,7 @@ import { foldTr } from "./tr-fold";
 import { readTireRequestContext } from "./tire-request-context";
 import { clamp01 } from "@/lib/request-understanding/provenance";
 import { detectCategoryResult } from "@/lib/ai/parser/category";
-import { findCanonicalCategoryClaim, withoutPlaceAndBudget } from "@/lib/taxonomy/phrase-classification";
+import { CLAIM_TAIL, findCanonicalCategoryClaim, withoutListingWords, withoutPlaceAndBudget } from "@/lib/taxonomy/phrase-classification";
 import { categoryOwnsServiceLeaves } from "@/lib/taxonomy";
 import {
   SERVICE_LEMMAS,
@@ -86,6 +86,51 @@ function outsideOfClaim(rawInput: string, phrase: string, categoryId: string): s
     .join(" ");
 }
 
+/**
+ * KONUT TALEBİ EMLAKTIR (kurucu, 2026-12-02: "kiralık ev yazınca emin olalım,
+ * mantıken emlak zaten"). Canlı sitede "kiralık ev", "satılık köy evi",
+ * "öğrenci evi", "yazlık arıyorum" ve "kiralık oda" kategori soruyordu: "ev"
+ * tek başına başka ailelerde de geçtiği için skorlayıcıda anahtar değil,
+ * yazlık, apart, oda ve köy evi taksonomide ad değil.
+ *
+ * Kural dar tutulur: cümleden ilan durumu, yer, bütçe, oda düzeni, metrekare,
+ * niteleme ("eşyalı", "deniz manzaralı", "denize sıfır") ve talep fiili
+ * çıkarıldıktan sonra GERİYE YALNIZ bir konut adı kalmalıdır. "kuş evi",
+ * "yazlık lastik", "ev tekstili" ya da "ev arkadaşı" bu yüzden emlak olmaz.
+ * Oda, kat ve bina tek başına konut değildir; ancak ilan durumu yazıldıysa
+ * ("kiralık oda") emlaktır.
+ */
+const DWELLING = new Set([
+  "ev", "daire", "villa", "yazlık", "apart", "apart daire", "rezidans", "residence", "konut",
+  "köy evi", "bağ evi", "dağ evi", "öğrenci evi", "çiftlik evi", "müstakil", "müstakil ev",
+  "dubleks", "tripleks", "dubleks daire", "stüdyo daire", "bahçe katı", "çatı katı", "yalı", "köşk", "konak",
+]);
+const DWELLING_WITH_LISTING = new Set(["oda", "kat", "bina", "çiftlik", "stüdyo"]);
+/* Niteleme yalnız bu kökler için düşer; genel "-lı/-li" kuralı "ev tekstili" gibi tamlamaları da yutardı. */
+const DWELLING_QUALIFIER =
+  /^(?:eşya|bahçe|havuz|asansör|otopark|balkon|doğalgaz|kombi|güvenlik|teras|şömine|klima|jakuzi|manzara|merkez|site|metro|garaj|bodrum)(?:l[ıiuü]|s[ıiuü]z)$/u;
+const DWELLING_FILLER = new Set([
+  "uygun", "acil", "temiz", "geniş", "ucuz", "lüks", "yeni", "full", "aylık", "günlük", "haftalık",
+  "yıllık", "sezonluk", "öğrenciye", "aileye", "bekara", "site", "içinde", "içi", "ve", "bir",
+]);
+
+export function readDwellingRequest(rawInput: string): boolean {
+  const text = rawInput
+    .toLocaleLowerCase("tr-TR")
+    .replace(/[^\p{L}\p{N}+\s'’]/gu, " ")
+    .replace(/(?<![\p{L}])\p{L}+\s+manzaral[ıi](?![\p{L}])/gu, " ")
+    .replace(/(?<![\p{L}])\p{L}+(?:a|e|ya|ye)\s+(?:s[ıi]f[ıi]r|yak[ıi]n)(?![\p{L}])/gu, " ")
+    .replace(/\d+\s*\+\s*\d+/gu, " ")
+    .replace(/\d+\s*(?:m2|m²|metrekare)(?![\p{L}])/gu, " ");
+  const parts = text.split(/\s+/u).filter(Boolean);
+  const listed = withoutListingWords(parts).length < parts.length;
+  const core = withoutListingWords(withoutPlaceAndBudget(parts, rawInput))
+    .filter((word) => !CLAIM_TAIL.has(word) && !DWELLING_FILLER.has(word))
+    .filter((word) => !DWELLING_QUALIFIER.test(word));
+  const phrase = core.join(" ");
+  return DWELLING.has(phrase) || (listed && DWELLING_WITH_LISTING.has(phrase));
+}
+
 export function gateCategory(
   rawInput: string,
   intent: RequestIntent,
@@ -116,6 +161,14 @@ export function gateCategory(
       confidence: 0.55,
       status: "TENTATIVE",
       evidence: ["ambiguous-helper-service-clarification"],
+    };
+  }
+  if (readDwellingRequest(rawInput)) {
+    return {
+      value: "real-estate",
+      confidence: 0.95,
+      status: "CONFIDENT",
+      evidence: ["dwelling-request"],
     };
   }
 
