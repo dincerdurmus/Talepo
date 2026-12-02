@@ -13,6 +13,7 @@ import {
 import { OfferExistingStatus } from "@/components/panel/OfferExistingStatus";
 import { OfferDraftSuggestion } from "@/components/panel/OfferDraftSuggestion";
 import { OfferIntelligenceCard } from "@/components/panel/OfferIntelligenceCard";
+import { RequestBriefCard } from "@/components/panel/RequestBriefCard";
 import { RequestChangeBanner } from "@/components/panel/RequestChangeBanner";
 import { SmartMatchPanel } from "@/components/panel/SmartMatchPanel";
 import { WatchlistToggle } from "@/components/panel/WatchlistToggle";
@@ -442,21 +443,20 @@ export default async function ExploreRequestDetailPage({
                 <Sparkles className="h-3.5 w-3.5 text-teal-200/85" />
               </span>
               <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#aebbb7]">
-                Signal · AI özeti
+                Talep özeti
               </p>
             </div>
-            <p className="mt-3 whitespace-pre-line text-[13px] leading-6 text-[#e8eeec]/90">
-              {request.aiSummary ||
-                "Talep AI tarafından analiz edilerek yayınlandı."}
-            </p>
+            {/* Kurucu, 2026-12-03: eski teknik satırlar (AI güveni, tahmini firma) kaldırıldı; alıcı bu kutuyu görmez. */}
+            {!isRequestOwner ? (
+              <div className="mt-3">
+                <RequestBriefCard
+                  requestId={request.id}
+                  enabled={entitlements.features.ai_offer_assistant === true}
+                />
+              </div>
+            ) : null}
             <dl className="mt-4 grid grid-cols-2 gap-2">
               <SignalStat label="Kategori" value={request.category.name} />
-              {request.aiScore !== null ? (
-                <SignalStat
-                  label="AI güven"
-                  value={`${request.aiScore}/100`}
-                />
-              ) : null}
               <SignalStat
                 label="Eşleşen firma"
                 value={String(matchedCompanyCount)}

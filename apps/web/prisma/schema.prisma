@@ -980,6 +980,7 @@ model Request {
   dealOutcomes       DealOutcome[]
   priceObservations  PriceObservation[]
   dealReviews        DealReview[]
+  brief              RequestBrief?
 
   @@index([createdById])
   @@index([companyId])
@@ -1454,6 +1455,17 @@ model AiUsage {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([userId, createdAt])
+}
+
+/// Pro firmalara gösterilen yapay zekâ talep özeti (kurucu, 2026-12-03).
+/// Talep başına bir kez yazılır; factsHash talebin o anki hâlinin imzasıdır,
+/// talep düzenlenince eşleşmez ve özet yeniden yazılır. text JSON taşır.
+model RequestBrief {
+  requestId String   @id
+  request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  text      String   @db.Text
+  factsHash String   @db.Text
+  writtenAt DateTime @default(now()) @db.Timestamptz(3)
 }
 
 model IdempotencyRecord {

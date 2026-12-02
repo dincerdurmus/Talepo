@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, MapPin, Sparkles } from "lucide-react";
 
+import { RequestBriefCard } from "@/components/panel/RequestBriefCard";
 import { splitEditorialRequestDescription } from "@/lib/panel/editorial-request-description";
 
 type FieldItem = {
@@ -16,7 +17,9 @@ type OfferRequestPreviewProps = {
   title: string;
   city: string | null;
   description: string;
-  aiSummary: string | null;
+  requestId: string;
+  /** Pro firma: yapay zekâ talep özeti; değilse kilitli tanıtım (kurucu, 2026-12-03). */
+  briefEnabled: boolean;
   budgetLabel?: string | null;
   fields: FieldItem[];
 };
@@ -26,7 +29,8 @@ export function OfferRequestPreview({
   title,
   city,
   description,
-  aiSummary,
+  requestId,
+  briefEnabled,
   budgetLabel = null,
   fields,
 }: OfferRequestPreviewProps) {
@@ -115,17 +119,13 @@ export function OfferRequestPreview({
           ) : null}
         </div>
 
-        {aiSummary ? (
-          <div className="rounded-[14px] border border-white/10 bg-[linear-gradient(155deg,#151d1b_0%,#111716_55%,#19302d_100%)] px-3.5 py-3 text-[#f5f7f6]">
-            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#aebbb7]">
-              <Sparkles className="h-3.5 w-3.5 text-teal-200/80" />
-              AI özet
-            </p>
-            <p className="mt-1.5 text-[13px] leading-5 text-[#e8eeec]/90">
-              {aiSummary}
-            </p>
-          </div>
-        ) : null}
+        <div className="rounded-[14px] border border-white/10 bg-[linear-gradient(155deg,#151d1b_0%,#111716_55%,#19302d_100%)] px-3.5 py-3 text-[#f5f7f6]">
+          <p className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#aebbb7]">
+            <Sparkles className="h-3.5 w-3.5 text-teal-200/80" />
+            Talep özeti
+          </p>
+          <RequestBriefCard requestId={requestId} enabled={briefEnabled} />
+        </div>
 
         {budgetLabel || fields.length > 0 ? (
           <div>

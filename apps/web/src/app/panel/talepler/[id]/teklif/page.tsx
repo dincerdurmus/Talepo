@@ -61,7 +61,6 @@ export default async function OfferRequestPage({
       title: true,
       description: true,
       professionalDescription: true,
-      aiSummary: true,
       city: true,
       budgetMin: true,
       budgetMax: true,
@@ -140,7 +139,8 @@ export default async function OfferRequestPage({
             title={request.title}
             city={request.city}
             description={description}
-            aiSummary={request.aiSummary}
+            requestId={request.id}
+            briefEnabled={entitlements.features.ai_offer_assistant === true}
             budgetLabel={formatListingBudget(
               request.budgetMin,
               request.budgetMax,
