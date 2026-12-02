@@ -642,9 +642,11 @@ const fold = (value: string) => lower(value).replace(/ç/gu, "c").replace(/ğ/gu
   if (ext(at(-5)).nextExpiresAt?.getTime() !== addOneCalendarMonth(expiry).getTime()) extensionBroken.push("erken uzatmada kalan günler yanıyor");
   if (ext(at(3)).nextExpiresAt?.getTime() !== addOneCalendarMonth(at(3)).getTime()) extensionBroken.push("dolmuş talep bugünden bir ay uzamıyor");
   /* Ö4 davranışla ölçülür: aynı sözcükler aynı taleptir; adet ya da ürün farklıysa değildir. */
-  const openTitles = [{ title: "5000 adet karton çanta, İstanbul" }, { title: "Kiralık 3+1 daire, Kadıköy" }];
+  const openTitles = [{ title: "5000 adet karton çanta, İstanbul" }, { title: "Kiralık 3+1 daire, Kadıköy" }, { title: "Dyson Hava Temizleme Cihazı" }];
   const dupes: [string, boolean][] = [["5000 adet karton çanta, İstanbul", true], ["5000 adet Karton Çanta İstanbul", true], ["İstanbul, 5000 adet karton çanta", true],
-    ["3000 adet karton çanta, İstanbul", false], ["Kiralık 2+1 daire, Kadıköy", false], ["Buzdolabı", false], ["", false]];
+    ["3000 adet karton çanta, İstanbul", false], ["Kiralık 2+1 daire, Kadıköy", false], ["Buzdolabı", false], ["", false],
+    /* Eski başlıkta yer yoktu (2026-12-02 öncesi): yalnız ürün kısmı karşılaştırılır; iki yer de yazılı ve farklıysa başka taleptir. */
+    ["Kiralık 3+1 daire", true], ["5000 adet karton çanta, Ankara", false], ["Dyson hava temizleme cihazı, İstanbul", true]];
   const duplicateBroken = dupes.filter(([title, wanted]) => Boolean(findSimilarOpenRequest(title, openTitles)) !== wanted)
     .map(([title, wanted]) => `${title || "(boş başlık)"}: ${wanted ? "uyarılmalıydı" : "uyarılmamalıydı"}`);
   /* Ö2 davranışla ölçülür: ürünü değiştiren düzenleme reddedilir, ayrıntı düzeltmesi geçer. */
