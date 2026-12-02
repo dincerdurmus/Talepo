@@ -29,10 +29,32 @@ export type AiRouteVerdict = {
 };
 
 const DAILY_CALL_CAP = Number(process.env.TALEPO_AI_ROUTE_DAILY_CAP ?? "3000") || 3000;
+/**
+ * BAĞLANTI DÜŞERSE SİTE DÜŞMEZ (kurucu, 2026-12-03: "yapay zekâ çökerse
+ * sitemiz de çökmüş olacak mı?"). Okuma hiçbir zaman beklenen bir adım
+ * değildir: hata, zaman aşımı ya da tavan "okuma yok" demektir ve sayfa
+ * kurallı motorla devam eder. Üst üste üç hatadan sonra iki dakika hiç
+ * çağrı yapılmaz; böylece düşmüş bir bağlantı her talepte zaman aşımı
+ * beklenerek yoklanmaz.
+ */
+const TIMEOUT_MS = 6_000;
+const BREAKER_FAILURES = 3;
+const BREAKER_OPEN_MS = 120_000;
+let consecutiveFailures = 0;
+let breakerOpenUntil = 0;
 const CACHE_LIMIT = 2000;
 const cache = new Map<string, AiRouteVerdict>();
 let day = "";
 let callsToday = 0;
+
+/** Yalnız testler için: önbelleği, günlük sayacı ve kesiciyi sıfırlar. */
+export function resetAiRouteStateForTests(): void {
+  cache.clear();
+  day = "";
+  callsToday = 0;
+  consecutiveFailures = 0;
+  breakerOpenUntil = 0;
+}
 
 export class AiRouteUnavailable extends Error {
   constructor(public readonly code: "disabled" | "budget" | "unavailable" | "invalid") {
@@ -116,6 +138,7 @@ export async function readRequestRouteWith(
   const cached = cache.get(key);
   if (cached) return cached;
   if (!config.enabled || config.apiKey.length < 10) throw new AiRouteUnavailable("disabled");
+  if (Date.now() < breakerOpenUntil) throw new AiRouteUnavailable("unavailable");
   spend();
   const { prompt, ids } = routePrompt();
   const schema = {
@@ -152,16 +175,22 @@ export async function readRequestRouteWith(
       redirect: "error",
       headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) throw new AiRouteUnavailable("unavailable");
     const json = (await response.json()) as { choices?: Array<{ message?: { content?: unknown } }> };
     const content = json.choices?.[0]?.message?.content;
     parsed = typeof content === "string" ? (JSON.parse(content) as Record<string, unknown>) : {};
   } catch (error) {
+    consecutiveFailures += 1;
+    if (consecutiveFailures >= BREAKER_FAILURES) {
+      breakerOpenUntil = Date.now() + BREAKER_OPEN_MS;
+      consecutiveFailures = 0;
+    }
     if (error instanceof AiRouteUnavailable) throw error;
     throw new AiRouteUnavailable("unavailable");
   }
+  consecutiveFailures = 0;
   const categoryId = typeof parsed.category_id === "string" && ids.includes(parsed.category_id) ? parsed.category_id : null;
   const kinds = ["product", "part", "service", "property", "vehicle", "none"] as const;
   const verdict: AiRouteVerdict = {

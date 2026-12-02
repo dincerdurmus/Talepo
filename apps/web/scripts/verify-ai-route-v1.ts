@@ -55,6 +55,18 @@ async function main() {
       && !core.verifyRouteVerdict("satılık ev", "real-estate", signature) && !core.verifyRouteVerdict("kiralık ev", "real-estate", "x"),
     signature);
 
+  /* R5: bağlantı düşerse okuma "yok" döner; üst üste üç hatadan sonra bağlantı hiç yoklanmaz. */
+  core.resetAiRouteStateForTests();
+  let attempts = 0;
+  const down = (async () => { attempts += 1; throw new Error("ECONNRESET"); }) as typeof fetch;
+  const codes: string[] = [];
+  for (let i = 0; i < 5; i += 1) {
+    try { await core.readRequestRouteWith({ ...config }, `düşük bağlantı ${i}`, down); } catch (error) { codes.push((error as Error).message); }
+  }
+  check("R5 a dead connection answers nothing and is not retried after three failures",
+    codes.length === 5 && codes.every((code) => code === "unavailable") && attempts === 3,
+    `${codes.join(",")} / deneme ${attempts}`);
+
   /* R4: uç aynı kaynaktan gelen isteği kabul eder ve kişi başına sınır uygular; giriş istemez. */
   const route = readFileSync(join(process.cwd(), "src/app/api/request-route/route.ts"), "utf8");
   const missing = [
