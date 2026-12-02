@@ -1169,7 +1169,13 @@ export function toRequestTitle(
   for (const name of placeNames) {
     const value = name?.trim();
     if (!value) continue;
-    const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    /* Noktalı ve noktasız I büyük-küçük harf eşleşmesinde kendiliğinden eşleşmez: /İstanbul/iu
+       "istanbul"u bulmaz (canlı kartta görüldü, 2026-12-02: "buzdolabı istanbul" başlığı
+       "Buzdolabı istanbul, İstanbul" oluyordu; "izmir" de aynı, "ankara" değil). */
+    const escaped = value
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      .replace(/[İi]/gu, "[İi]")
+      .replace(/[Iı]/gu, "[Iı]");
     withoutPlace = withoutPlace.replace(
       new RegExp(
         `(?<![\\p{L}\\p{N}])${escaped}(?:['’]?(?:da|de|ta|te|dan|den|tan|ten))?(?![\\p{L}\\p{N}])`,

@@ -317,6 +317,11 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
   check("R4 a size alone gives a plain tyre, a season or a written compound keeps the compound, a tyre brand is not the vehicle",
     /lastik$/u.test(plain.title) && season.title === "4 adet Michelin kış lastiği" && /315 80 22\.5 lastiği$/u.test(truck.title),
     `${plain.title} | ${season.title} | ${truck.title}`);
+  /* Küçük harfle yazılan "istanbul" ve "izmir" başlıkta ürünün içinde kalıyordu (I harfi, canlı kart 2026-12-02). */
+  const dotted = ["buzdolabı istanbul", "kiralık ev istanbul", "buzdolabı izmir", "buzdolabı istanbulda", "buzdolabı İstanbul", "Iğdır'da buzdolabı"]
+    .map((text) => [text, produce(text).title] as const)
+    .filter(([, title]) => /(?:istanbul|izmir|iğdır|ığdır).*,/iu.test(title) || !/, (?:İstanbul|İzmir|Iğdır)$/u.test(title));
+  check("R5 a place written in lower case leaves the product name and closes the title", dotted.length === 0, dotted.map(([t, title]) => `${t} => ${title}`).join(" | "));
 }
 
 if (failures.length) {
