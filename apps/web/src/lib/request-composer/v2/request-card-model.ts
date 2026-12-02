@@ -343,6 +343,20 @@ function withoutOrphanPartLabel(facts: readonly RequestCardFact[], rawText: stri
  * olan iki satırdan, değeri öbürünün içinde tam sözcük olarak geçen kısa
  * olan yazılmaz. Alanın kendisi durur; yalnız kartta tekrar edilmez.
  */
+/**
+ * AYNI ADET İKİ SATIRDA YAZILMAZ (canlı kart, 2026-12-02): lastik talebinde
+ * "Adet: 4" ve "Satın alma miktarı ve birimi: 4 adet" alt alta duruyordu.
+ * Genel miktar satırı varsa, aynı sayıyı taşıyan kategoriye özgü adet satırı
+ * ("tireQuantity" gibi, anahtarı "Quantity" ile biten) yazılmaz. Genel satır
+ * kalır, çünkü düzenleme sorusu ona bağlıdır.
+ */
+function withoutRepeatedCount(facts: readonly RequestCardFact[]): readonly RequestCardFact[] {
+  const lead = (value: string) => value.trim().match(/^\d[\d.,]*/u)?.[0]?.replace(/[.,]/gu, "") ?? "";
+  const general = lead(facts.find((fact) => fact.key === "quantity")?.displayValue ?? "");
+  if (!general) return facts;
+  return facts.filter((fact) => !(fact.key !== "quantity" && /Quantity$/u.test(fact.key) && lead(fact.displayValue) === general));
+}
+
 function withoutEchoRows(facts: readonly RequestCardFact[]): readonly RequestCardFact[] {
   const norm = (value: string) => value.trim().toLocaleLowerCase("tr-TR");
   return facts.filter((fact) => {
@@ -371,7 +385,7 @@ export function buildRequestCardModel(input: {
   const maxFilled = input.maxFilledRows ?? DEFAULT_MAX_FILLED_ROWS;
   const rows: RequestCardRow[] = [];
   const seen = new Set<string>();
-  const facts = withoutEchoRows(withoutOrphanPartLabel(input.facts, input.rawText ?? ""));
+  const facts = withoutRepeatedCount(withoutEchoRows(withoutOrphanPartLabel(input.facts, input.rawText ?? "")));
 
   /**
    * Kırpma kararı SIRALAMADAN önce verilir: önce hangi olguların kartta

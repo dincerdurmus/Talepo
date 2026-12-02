@@ -218,6 +218,20 @@ function read(typed: string, chosen?: string) {
     }).rows.filter((row) => row.value).map((row) => row.label);
   })();
   check("P8b rows with different labels are all kept", kept.includes("Marka") && kept.some((label) => /ürün/iu.test(label)), kept.join(","));
+  /* 2026-12-02 canlıda görüldü: lastik kartında "Miktar: 4 adet" ve lastik alanının "Adet: 4" satırı
+     alt alta yazıyordu. Metinden okunan durum bu ikisini birlikte taşımadığı için kart doğrudan ölçülür:
+     aynı sayı bir kez yazılır, farklı sayı iki satırda kalır. */
+  const countLines = (tireCount: string) => buildRequestCardModel({
+    facts: [
+      { key: "productType", label: "Ürün", displayValue: "Lastik" },
+      { key: "quantity", label: "Satın alma miktarı ve birimi", displayValue: "4 adet" },
+      { key: "tireQuantity", label: "Adet", displayValue: tireCount },
+    ],
+    questions: [], rawText: "4 adet 205 55 R16 lastik",
+  }).rows.filter((row) => /^\d/u.test(String(row.value ?? "").trim())).map((row) => `${row.label}: ${row.value}`);
+  const same = countLines("4");
+  const different = countLines("2");
+  check("P8c the count is written once on the card", same.length === 1 && different.length === 2, `${same.join(", ")} / ${different.join(", ")}`);
 }
 
 /* ---------- P9: şehir ve bütçe eklemek kökü değiştirmez (2026-12-02) ---------- */
