@@ -1,5 +1,14 @@
 /**
- * Locked “Teklif taslağı” product surface until presentation status is LIVE.
+ * TEKLİF TASLAĞI SÖZLEŞMESİ.
+ *
+ * 2026-12-03'e kadar bu dosya taslağın KİLİTLİ ("yakında aktif") kaldığını
+ * ölçüyordu. Kurucu o gün taslağı yapay zekâyla açtı ve kuralları verdi:
+ * talebe madde madde cevap ve eksik olanı soran en fazla iki soru; resmi ve
+ * kısa; firma düğmeye basınca yazılır; fiyat yazılmaz, fiyatı firma girer;
+ * Pro dışı firmaya kilitli tanıtım; kullanım Pro'ya dahil, ayda 300.
+ * Artık bu kurallar ölçülür. Tek çekirdek kuralı (FD-3) aynen kalır.
+ *
+ * Model çağrılmaz: sahte `fetch` modelin cevabını taklit eder.
  * Run: npx tsx scripts/verify-offer-draft-lock-v1.ts
  */
 import assert from "node:assert/strict";
@@ -7,6 +16,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { isOfferDraftAssistantLive } from "../src/lib/offer/offer-draft-assistant";
+import { composeOfferDraft, cleanOfferDraftParts, writeOfferDraftWith } from "../src/server/ai/offer-draft-core";
+import { callOpenAiJson, resetAiToolStateForTests } from "../src/server/ai/openai-json-core";
+import { AI_MONTHLY_QUOTA, istanbulMonthStart } from "../src/server/ai/ai-quota-core";
 
 const root = join(process.cwd(), "src");
 
@@ -17,89 +29,119 @@ function read(rel: string) {
 let pass = 0;
 let fail = 0;
 
-function check(label: string, ok: boolean) {
+function check(label: string, ok: boolean, detail = "") {
   if (ok) {
     pass += 1;
     console.log(`PASS — ${label}`);
   } else {
     fail += 1;
-    console.log(`FAIL — ${label}`);
+    console.log(`FAIL — ${label}${detail ? `: ${detail}` : ""}`);
   }
 }
 
-console.log("\n=== OFFER DRAFT LOCK V1 ===\n");
+async function main() {
+  console.log("\n=== OFFER DRAFT V1 ===\n");
 
-check("draft assistant not LIVE", isOfferDraftAssistantLive() === false);
+  check("draft assistant is LIVE (kurucu, 2026-12-03)", isOfferDraftAssistantLive() === true);
 
-const draftUi = read("components/panel/OfferDraftSuggestion.tsx");
-const form = read("components/panel/OfferForm.tsx");
-const helper = read("lib/offer/offer-draft-assistant.ts");
+  const button = read("components/panel/OfferDraftAiButton.tsx");
+  const form = read("components/panel/OfferForm.tsx");
+  const route = read("app/api/offer-draft/route.ts");
+  const quota = read("server/ai/ai-quota.ts");
 
-check(
-  "shared availability helper exists",
-  helper.includes("isOfferDraftAssistantLive") &&
-    helper.includes('status === "LIVE"'),
-);
+  check(
+    "the form shows the draft button and gates it by the Pro entitlement",
+    form.includes("<OfferDraftAiButton") && form.includes("enabled={entitlements.features.ai_offer_assistant === true}"),
+  );
+  check(
+    "the button writes only when pressed and sends only the request id",
+    button.includes('fetch("/api/offer-draft"') && button.includes("JSON.stringify({ requestId })") && !/useEffect/u.test(button),
+  );
+  check(
+    "a non Pro firm sees a locked teaser that links to the plans",
+    button.includes('data-testid="offer-draft-ai-locked"') && button.includes('href="/panel/plan"'),
+  );
+  check(
+    "the endpoint checks the Pro entitlement and reads the request on the server with supplier visibility",
+    route.includes('requireEntitledFeature(user.id, "ai_offer_assistant")') && route.includes("isModerationHidden: false") &&
+      route.includes("publicRequestExpiryFilter()") && route.includes('status: { in: ["PUBLISHED"'),
+  );
+  check(
+    "the endpoint refuses the firm's own request and spends quota only after a draft",
+    route.includes("found.createdById === user.id") && route.includes("if (remaining <= 0)") &&
+      route.includes("aiQuotaRemaining(user.id)") &&
+      route.indexOf("aiQuotaRemaining(user.id)") < route.indexOf("writeOfferDraftWith(") &&
+      route.indexOf("writeOfferDraftWith(") < route.indexOf('recordAiUse(user.id, "offer_draft")'),
+  );
+  check(
+    "the buyer's budget never reaches the model",
+    /HIDDEN_FIELDS = \/\^\(\?:budget\|budgetMin\|budgetMax/u.test(route) && !/budgetMin:\s*true|budgetMax:\s*true/u.test(route),
+  );
+  check("the monthly quota is 300 and counted per user", AI_MONTHLY_QUOTA === 300 && quota.includes('WHERE "userId" = ${userId}'));
+  check(
+    "the month starts at Istanbul midnight",
+    istanbulMonthStart(new Date("2026-12-31T22:30:00Z")).toISOString() === "2026-12-31T21:00:00.000Z" &&
+      istanbulMonthStart(new Date("2026-12-15T10:00:00Z")).toISOString() === "2026-11-30T21:00:00.000Z",
+  );
 
-check(
-  "detail draft has disabled button",
-  draftUi.includes("disabled") && draftUi.includes('aria-disabled="true"'),
-);
+  /* Taslak: madde madde cevap, en fazla iki soru, tutar içeren satır yok, uzun tire yok. */
+  const fake = (content: Record<string, unknown>): typeof fetch =>
+    (async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }), { status: 200 })) as typeof fetch;
+  const draft = await writeOfferDraftWith(
+    { enabled: true, apiKey: "sk-test-0123456789" },
+    { title: "5000 adet karton çanta, İstanbul", text: "5000 adet karton çanta arıyorum", categoryName: "Matbaa", place: "İstanbul", quantity: "5000 adet", fields: [] },
+    fake({
+      opening: "Talebiniz için teşekkür ederiz — teklifimiz aşağıdadır.",
+      points: ["5000 adet karton çanta üretebiliriz.", "İstanbul teslimatı yapabiliriz.", "Birim fiyatımız 4,50 TL olur."],
+      questions: ["Çantaların ölçüsü nedir?", "Baskı kaç renk olacak?", "Kulp tipi nedir?"],
+      closing: "Saygılarımızla.",
+    }),
+  );
+  check(
+    "a draft answers point by point, asks at most two questions and writes no price",
+    draft.includes("• 5000 adet karton çanta üretebiliriz.") && draft.includes("Teklifimizi netleştirmek için:") &&
+      (draft.match(/\?/gu) ?? []).length === 2 && !/TL|₺/u.test(draft) && !/[—–]/u.test(draft),
+    draft,
+  );
+  check(
+    "an empty model answer gives no draft",
+    composeOfferDraft(cleanOfferDraftParts({ opening: "", points: [], questions: [], closing: "" })) === "",
+  );
 
-check(
-  "detail draft has no offer-assistant fetch",
-  !draftUi.includes("/api/monetization/offer-assistant") &&
-    !draftUi.includes("generateDraft"),
-);
+  /* Bağlantı düşerse üç denemeden sonra yoklanmaz. */
+  resetAiToolStateForTests();
+  let attempts = 0;
+  const down = (async () => { attempts += 1; throw new Error("ECONNRESET"); }) as typeof fetch;
+  for (let i = 0; i < 5; i += 1) {
+    try { await callOpenAiJson({ enabled: true, apiKey: "sk-test-0123456789" }, { name: "x", system: "x", user: "x", schema: {} }, down); } catch { /* beklenen */ }
+  }
+  check("a dead connection is tried three times, then left alone", attempts === 3, `deneme ${attempts}`);
 
-check(
-  "detail draft has no Link navigation to form draft",
-  !draftUi.includes("Teklif formuna aktar") && !draftUi.includes("?draft="),
-);
+  /**
+   * TEK INTELLIGENCE CORE (FD-3 kurucu kararı, 2026-08-31).
+   *
+   * Kural tabanlı eski giriş yüzeyleri korunur ve tek çekirdekten türer:
+   * `@/lib/ai/offer-assistant` (generateOfferAssistantDraft). Monetization
+   * sağlayıcısı kendi ikinci şablonunu/fiyat metnini KURAMAZ.
+   */
+  const monetizationProvider = read("server/monetization/ai-offer-assistant.ts");
+  check(
+    "monetization provider derives from the single core",
+    monetizationProvider.includes('from "@/lib/ai/offer-assistant"') &&
+      monetizationProvider.includes("generateOfferAssistantDraft"),
+  );
+  check(
+    "monetization provider keeps no second draft template",
+    !monetizationProvider.includes("Kapsam:") &&
+      !monetizationProvider.includes("Gerçek AI fiyat önerisi bir sonraki fazda"),
+  );
 
-check(
-  "composer uses locked draft row",
-  form.includes("OfferDraftComposerLock") &&
-    !form.includes('href={`/panel/asistan?request=${requestId}`}'),
-);
-
-check(
-  "composer does not link Teklif taslağı oluştur when locked",
-  !form.includes(">Teklif taslağı oluştur<") &&
-    form.includes("OfferDraftComposerLock"),
-);
-
-check(
-  "coming soon copy present",
-  draftUi.includes("yakında kullanıma açılacak") ||
-    helper.includes("yakında kullanıma açılacak"),
-);
-
-/**
- * TEK INTELLIGENCE CORE (FD-3 kurucu kararı, 2026-08-31).
- *
- * İki asistan giriş yüzeyi (panel bağlamı + teklif bağlamı) korunur ama
- * taslak/fiyat mantığı TEK çekirdekten türer: `@/lib/ai/offer-assistant`
- * (generateOfferAssistantDraft). Monetization sağlayıcısı kendi ikinci
- * şablonunu/fiyat metnini KURAMAZ — ölçülen kusur: rule-based stub ayrı
- * bir taslak şablonu ve sahte pricingHint taşıyordu.
- */
-const monetizationProvider = read("server/monetization/ai-offer-assistant.ts");
-check(
-  "monetization provider derives from the single core",
-  monetizationProvider.includes('from "@/lib/ai/offer-assistant"') &&
-    monetizationProvider.includes("generateOfferAssistantDraft"),
-);
-check(
-  "monetization provider keeps no second draft template",
-  !monetizationProvider.includes("Kapsam:") &&
-    !monetizationProvider.includes("Gerçek AI fiyat önerisi bir sonraki fazda"),
-);
-
-if (fail > 0) {
-  console.log(`\nFAILED ${fail} / ${pass + fail}`);
-  process.exit(1);
+  if (fail > 0) {
+    console.log(`\nFAILED ${fail} / ${pass + fail}`);
+    process.exit(1);
+  }
+  console.log(`\nALL ${pass} PASSED`);
+  assert.equal(fail, 0);
 }
 
-console.log(`\nALL ${pass} PASSED`);
-assert.equal(fail, 0);
+void main();
