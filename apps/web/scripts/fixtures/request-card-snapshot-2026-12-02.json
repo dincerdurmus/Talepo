@@ -1970,7 +1970,7 @@
   "title": "Oto kaporta",
   "opening": "Oto kaporta arıyorum.",
   "root": "automotive",
-  "sure": false,
+  "sure": true,
   "fields": {
    "productType": "oto kaporta",
    "needType": "service",
@@ -3112,7 +3112,7 @@
   "title": "Redüktörlü motor 1.5 kw",
   "opening": "Redüktörlü motor 1.5 kw arıyorum.",
   "root": "machinery",
-  "sure": false,
+  "sure": true,
   "fields": {
    "productType": "redüktörlü motor",
    "color": "Kırmızı",
@@ -3612,8 +3612,8 @@
   "fields": {}
  },
  "evden eve nakliyat kadıköyden ataşehire 3+1": {
-  "title": "Evden eve nakliyat ataşehire 3+1, Kadıköy",
-  "opening": "Evden eve nakliyat ataşehire 3+1 arıyorum.",
+  "title": "Evden eve nakliyat 3+1, Kadıköy'den Ataşehir'e",
+  "opening": "Kadıköy'den Ataşehir'e evden eve nakliyat 3+1 arıyorum.",
   "root": "services",
   "sure": true,
   "fields": {

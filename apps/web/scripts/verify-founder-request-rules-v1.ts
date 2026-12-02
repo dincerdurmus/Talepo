@@ -148,7 +148,11 @@ const view = (text: string) => produceRequestView(text);
   const placed = rows.filter(([, row]) => row.fields.city && !/^(?:uzaktan|türkiye geneli)/iu.test(row.fields.city));
   const broken = placed.filter(([, row]) => {
     const place = row.fields.city.split("/").map((part) => part.trim()).filter(Boolean).pop() ?? "";
-    return !lower(row.title).endsWith(`, ${lower(place)}`);
+    /* 2026-12-02: nakliyede yer bir güzergâhtır ve yine sonda, virgülle durur:
+       "Evden eve nakliye 3+1, Kadıköy'den Ataşehir'e". Güzergâh yerin kendisiyle başlamalıdır. */
+    const tail = lower(row.title).split(", ").pop() ?? "";
+    const route = new RegExp(`^${lower(place).replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}['’](?:dan|den|tan|ten) \\S+['’](?:ya|ye|a|e)$`, "u");
+    return !lower(row.title).endsWith(`, ${lower(place)}`) && !route.test(tail);
   }).map(([text, row]) => `${text} => "${row.title}" (yer ${row.fields.city})`);
   rule("K2", "yer adı her başlıkta, sonda ve virgülle", placed.length, broken);
 }
@@ -479,7 +483,8 @@ const fold = (value: string) => lower(value).replace(/ç/gu, "c").replace(/ğ/gu
     const written = new Set(stems(text));
     const writtenWords = fold(text).split(/[^a-z0-9]+/u).filter((word) => word.length >= 3);
     const free = new Set([...stems(row.fields.city ?? ""), ...(row.fields.brandEvidence === "VERIFIED_CATALOG" ? stems(`${row.fields.brand ?? ""} ${row.fields.model ?? ""}`) : [])]);
-    const added = fold(row.title).split(/[^a-z0-9]+/u).filter((word) => word.length >= 3 && !/^\d/u.test(word))
+    /* Kesme işaretinden sonraki ek sözcük değildir: "Kadıköy'den" kişinin yazdığı "kadıköyden"dir. */
+    const added = fold(row.title).replace(/['’][a-z]+/gu, "").split(/[^a-z0-9]+/u).filter((word) => word.length >= 3 && !/^\d/u.test(word))
       .filter((word) => !ALLOWED.has(word) && !written.has(word.slice(0, 4)) && !free.has(word.slice(0, 4))
         /* yazım düzeltmesi: yazılan bir sözcüğe bir harf uzaklıktaysa eklenmiş sayılmaz */
         && !writtenWords.some((other) => Math.abs(other.length - word.length) <= 1 && oneEdit(other, word))
