@@ -11,6 +11,7 @@ import {
 } from "./attribute-hints";
 import { resolveDomainEntity } from "@/lib/catalog";
 import { getCategoryById } from "@/lib/request-category-engine";
+import { TIRE_BRANDS } from "@/lib/ai/parser/brand-catalog";
 import { normalizeUnderstandingInput } from "@/lib/request-understanding/normalize";
 import { withoutRejectedRequestClauses } from "@/lib/ai/parser/negation";
 import {
@@ -398,20 +399,45 @@ function composeAutoPart(state: CanonicalRequestState): string {
     const details = [
       quantity,
       size,
-      fieldValue(state, "tireSeason")?.toLocaleLowerCase("tr-TR"),
       fieldValue(state, "condition")?.toLocaleLowerCase("tr-TR"),
+      fieldValue(state, "tireSeason")?.toLocaleLowerCase("tr-TR"),
     ].filter(Boolean);
-    const identity = planIdentityPhrase(
-      fieldValue(state, "brand"),
-      fieldValue(state, "model"),
-      fieldValue(state, "generation"),
-    );
-    const noun =
-      tireItem.toLocaleLowerCase("tr-TR") === "lastik"
-        ? "lastiği"
-        : tireItem.toLocaleLowerCase("tr-TR");
-    const isTire = noun === "lastiği";
-    const request = `${details.length ? `${details.join(isTire ? " " : ", ")} ` : ""}${noun} arıyorum.`;
+    /* Lastik markası aracın kimliği değildir: "Michelin kış lastiği" talebi
+       "Michelin için kış lastiği" olmaz (canlı kart, 2026-12-02). Marka lastik
+       kataloğundaysa ve model yazılmamışsa lastiğin hemen önüne yazılır. */
+    const brandValue = fieldValue(state, "brand");
+    const tireBrand =
+      brandValue &&
+      !fieldValue(state, "model") &&
+      TIRE_BRANDS.some(
+        (entry) => entry.canonical.toLocaleLowerCase("tr-TR") === brandValue.toLocaleLowerCase("tr-TR"),
+      )
+        ? brandValue
+        : null;
+    const identity = tireBrand
+      ? []
+      : planIdentityPhrase(
+          brandValue,
+          fieldValue(state, "model"),
+          fieldValue(state, "generation"),
+        );
+    /* "Kış lastiği" bir tamlamadır, "205/55 R16 lastik" değildir (canlı kart, 2026-12-02:
+       başlık "4 adet 205 55 R16 lastiği" diye bitiyordu). İyelik eki yalnız mevsim varken gelir;
+       mevsim bu yüzden lastiğin hemen önüne, durumdan sonraya yazılır ("ikinci el kış lastiği"). */
+    const isTireItem = tireItem.toLocaleLowerCase("tr-TR") === "lastik";
+    /* Kişi kendisi "lastiği" yazdıysa ("kamyon lastiği") o biçim kalır; başlık kuralı kişinin
+       baş ismini arar ve yalın biçimi bulamayınca ebatı da düşürüyordu (karşılaştırmada görüldü). */
+    const wroteCompound = /(?<![\p{L}])lasti[ğg]i(?![\p{L}])/iu.test(state.understanding?.rawInput ?? "");
+    const noun = isTireItem
+      ? fieldValue(state, "tireSeason") || wroteCompound ? "lastiği" : "lastik"
+      : tireItem.toLocaleLowerCase("tr-TR");
+    const isTire = isTireItem;
+    /* Marka mevsimden önce gelir: "4 adet Michelin kış lastiği". */
+    const season = fieldValue(state, "tireSeason")?.toLocaleLowerCase("tr-TR");
+    const ordered = tireBrand
+      ? [...details.filter((part) => part !== season), tireBrand, ...(season ? [season] : [])]
+      : details;
+    const request = `${ordered.length ? `${ordered.join(isTire ? " " : ", ")} ` : ""}${noun} arıyorum.`;
     return identity.length
       ? `${identity.join(" ")} için ${request}`
       : request;

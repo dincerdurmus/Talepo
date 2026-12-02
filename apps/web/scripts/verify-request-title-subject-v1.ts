@@ -311,6 +311,12 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
   check("R2 a route written with apostrophes leaves nothing behind in the title", typed.title === "Ev taşıma, İstanbul'dan Ankara'ya", typed.title);
   const market = produce("kadıköyden pazara kadar nakliye");
   check("R3 an everyday word that is also a district name is not a route end", !/Pazar'/u.test(market.title), market.title);
+  const plain = produce("lastik 205 55 r16 4 adet");
+  const season = produce("michelin kış lastiği 4 adet");
+  const truck = produce("kamyon lastiği 315 80 22.5 6 adet");
+  check("R4 a size alone gives a plain tyre, a season or a written compound keeps the compound, a tyre brand is not the vehicle",
+    /lastik$/u.test(plain.title) && season.title === "4 adet Michelin kış lastiği" && /315 80 22\.5 lastiği$/u.test(truck.title),
+    `${plain.title} | ${season.title} | ${truck.title}`);
 }
 
 if (failures.length) {
