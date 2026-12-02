@@ -333,6 +333,29 @@ function withoutOrphanPartLabel(facts: readonly RequestCardFact[], rawText: stri
     .map((fact) => (fact.key === "part" ? { ...fact, label: "Ürün" } : fact));
 }
 
+/**
+ * AYNI ETİKETLE İKİ SATIR, BİRİ ÖBÜRÜNÜN PARÇASIYSA TEK SATIRDIR (canlı kart,
+ * 2026-12-02). "göğüs pompası elektrikli" kartında "Ürün: Göğüs pompası" ve
+ * hemen altında "Ürün: göğüs" yazıyordu: bebek kategorisinin ürün türü alanı
+ * adın bir sözcüğünü taşıyor ve aynı etiketle görünüyordu. Ölçüm: 785 cümlenin
+ * 52'sinde, hepsi bebek kategorisinde ("Ürün: bebek" / "Bebek arabası",
+ * "Ürün: koltuğu" / "Oto koltuğu"). Kural kategoriye bakmaz: etiketi aynı
+ * olan iki satırdan, değeri öbürünün içinde tam sözcük olarak geçen kısa
+ * olan yazılmaz. Alanın kendisi durur; yalnız kartta tekrar edilmez.
+ */
+function withoutEchoRows(facts: readonly RequestCardFact[]): readonly RequestCardFact[] {
+  const norm = (value: string) => value.trim().toLocaleLowerCase("tr-TR");
+  return facts.filter((fact) => {
+    const value = norm(fact.displayValue);
+    if (!value) return true;
+    return !facts.some((other) => {
+      if (other === fact || norm(other.label) !== norm(fact.label)) return false;
+      const longer = norm(other.displayValue);
+      return longer.length > value.length && ` ${longer} `.includes(` ${value} `);
+    });
+  });
+}
+
 export function buildRequestCardModel(input: {
   facts: readonly RequestCardFact[];
   questions: readonly RequestCardQuestion[];
@@ -348,7 +371,7 @@ export function buildRequestCardModel(input: {
   const maxFilled = input.maxFilledRows ?? DEFAULT_MAX_FILLED_ROWS;
   const rows: RequestCardRow[] = [];
   const seen = new Set<string>();
-  const facts = withoutOrphanPartLabel(input.facts, input.rawText ?? "");
+  const facts = withoutEchoRows(withoutOrphanPartLabel(input.facts, input.rawText ?? ""));
 
   /**
    * Kırpma kararı SIRALAMADAN önce verilir: önce hangi olguların kartta

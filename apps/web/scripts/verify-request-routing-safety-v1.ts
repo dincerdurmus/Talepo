@@ -20,6 +20,9 @@
 
 import { syncFromText } from "../src/lib/request-composer/sync";
 import { syncFromBrowse } from "../src/lib/request-composer";
+import { buildUnderstoodFacts } from "../src/lib/request-composer/ui-helpers";
+import { buildRequestCardModel } from "../src/lib/request-composer/v2/request-card-model";
+import { enrichUnderstoodFacts } from "../src/lib/request-composer/v2/understood-facts";
 import { formatBudgetNumbersInText } from "../src/lib/request-composer/v2/answer-apply-plan";
 import { resolveSchemaCategory } from "../src/lib/request-understanding/activation-bridge";
 import { FRESH_HOLDOUT_2026_11_27 } from "./fixtures/fresh-holdout-2026-11-27";
@@ -191,6 +194,30 @@ function read(typed: string, chosen?: string) {
   const repair = read("Buzdolabı tamiri arıyorum");
   check("P7d an installation sentence closes as installation, a repair as service",
     fit.values.needType === "installation" && repair.values.needType === "service", `${fit.values.needType} / ${repair.values.needType}`);
+}
+
+/* ---------- P8: kart aynı etiketle bir adın parçasını ikinci kez yazmaz (2026-12-02) ---------- */
+{
+  /* Canlı kartta "Ürün: Göğüs pompası" altında "Ürün: göğüs" yazıyordu; 785 cümlenin 52'sinde, hepsi bebek kategorisinde. */
+  const echoes = ["göğüs pompası elektrikli", "bebek arabası", "Oto koltuğu arıyorum 9-36 kg", "çocuk bisikleti"].flatMap((text) => {
+    const state = syncFromText(null, text).state;
+    const rows = buildRequestCardModel({
+      facts: enrichUnderstoodFacts({ facts: buildUnderstoodFacts(state), understanding: state.understanding, categoryId: state.categoryId }),
+      questions: [], rawText: text,
+    }).rows.filter((row) => row.value);
+    const low = (value: unknown) => String(value ?? "").trim().toLocaleLowerCase("tr-TR");
+    return rows.filter((a) => rows.some((b) => a !== b && low(a.label) === low(b.label) && low(b.value).length > low(a.value).length && ` ${low(b.value)} `.includes(` ${low(a.value)} `)))
+      .map((row) => `${text}: ${row.label} "${row.value}"`);
+  });
+  check("P8 the card does not repeat a word of the product under the same label", echoes.length === 0, echoes.join(" | "));
+  const kept = (() => {
+    const state = syncFromText(null, "Bosch çamaşır makinesi 9 kg").state;
+    return buildRequestCardModel({
+      facts: enrichUnderstoodFacts({ facts: buildUnderstoodFacts(state), understanding: state.understanding, categoryId: state.categoryId }),
+      questions: [], rawText: "Bosch çamaşır makinesi 9 kg",
+    }).rows.filter((row) => row.value).map((row) => row.label);
+  })();
+  check("P8b rows with different labels are all kept", kept.includes("Marka") && kept.some((label) => /ürün/iu.test(label)), kept.join(","));
 }
 
 /* ---------- P5: 473 taze cümlede ölçüm ---------- */
