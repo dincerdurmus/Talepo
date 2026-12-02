@@ -121,8 +121,8 @@ function read(typed: string, chosen?: string) {
   check("P2g a name that is already the product keeps its part field", bearing.part === "rulman" && bearing.productType === "Rulman", JSON.stringify(bearing));
   const backpack = read("sırt çantası 30 litre").values;
   check("P2h with no root a lexicon name becomes the product even when the reading is unsure", backpack.productType === "sırt çantası" && !backpack.needType, JSON.stringify(backpack));
-  const module = read("Logo yazılımı için e-fatura modülü arıyorum").values;
-  check("P2f in a known root an uncertain name is not erased", /e-fatura modülü/iu.test(`${module.part ?? ""} ${module.productType ?? ""}`), JSON.stringify(module));
+  const softwareModule = read("Logo yazılımı için e-fatura modülü arıyorum").values;
+  check("P2f in a known root an uncertain name is not erased", /e-fatura modülü/iu.test(`${softwareModule.part ?? ""} ${softwareModule.productType ?? ""}`), JSON.stringify(softwareModule));
 }
 
 /* ---------- P3: sayıdan sonra gelen "hp" beygir gücüdür ---------- */
