@@ -2,7 +2,6 @@
  * Composer publish readiness — gates review CTA and hard publish.
  */
 
-import { requiresPurchaseQuantity, isPurchaseQuantityComplete } from "../application-fields";
 import { MODERATION_SLA_HOURS } from "@/lib/moderation/sla-hours";
 import { isUnsupportedRequestScope } from "@/lib/request-understanding/types";
 import type { RequestScope } from "@/lib/request-understanding/types";
@@ -199,8 +198,10 @@ export function computeComposerPublishReadiness(input: {
     }).named;
   const blocking = [...(subjectOk ? [] : [SUBJECT_BLOCKING_LABEL]), ...input.schedule.blockingLabels];
 
-  const quantityOk = !requiresPurchaseQuantity(input.categoryId, input.verifiedOutsideProduct, { needType: input.needType, rawText: input.rawText }) || isPurchaseQuantityComplete(input.quantityValue);
-  if (!quantityOk && !blocking.some((l) => /miktar/i.test(l))) blocking.push("Satın alma miktarı ve birimi");
+  /* Kurucu, 2026-12-02: ne arandığı, bütçe ve yer tamamsa yayınlanabilir. Miktar
+     artık yayını tutmaz; sorusu durur ve "doldurursan daha iyi teklif alırsın"
+     notunun altında kalır. */
+  const quantityOk = true;
   const budgetOk = isBudgetSatisfiedForPublish(input.budgetValue);
   const locationOk = isLocationSatisfiedForPublish({
     cityValue: input.cityValue,

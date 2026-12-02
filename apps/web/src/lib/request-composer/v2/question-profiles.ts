@@ -93,6 +93,20 @@ const BABY_DURABLE_PRODUCT_TYPES = [
   "oyun parki",
 ];
 
+/** Ev ve mutfakta ikinci eli olan dayanıklı ürünler (küratörlü; katlanmış alt dize eşleşmesi). */
+const HOME_DURABLE_PRODUCT_TYPES = [
+  "tencere",
+  "tava",
+  "düdüklü",
+  "duduklu",
+  "çaydanlık",
+  "caydanlik",
+  "semaver",
+  "termos",
+  "fırın tepsisi",
+  "firin tepsisi",
+];
+
 const STANDARD: QuestionProfileDef[] = [
   {
     fieldKey: "needType",
@@ -100,6 +114,37 @@ const STANDARD: QuestionProfileDef[] = [
     summaryLabel: "Talep türü",
     importance: "routing_critical",
     categories: ["automotive", "machinery"],
+    rank: 100,
+    allowDontCare: false,
+    allowUnknown: false,
+    inputHint: "select",
+  },
+  {
+    /*
+      YALNIZ ÜRÜN ADI YAZILDIYSA HEP SORULUR (kurucu kararı, 2026-12-02).
+      Kurucuya üç yol soruldu (satın alma say, iki anlamlı üründe sor, hep
+      sor); cevap "hep sor": "klima" satın alma da, montaj da, servis de,
+      kiralama da olabilir. Soru ilk ekranda durur ama yayını tutmaz ve
+      doğrulanmamış çıkarım kuralına girmez (`quote_critical`): "çamaşır
+      makinesi tamiri" yazan kişiden cevabını bir daha onaylaması istenmez.
+    */
+    fieldKey: "needType",
+    prompt: "Satın almak mı istiyorsunuz, yoksa montaj, servis ya da kiralama mı?",
+    summaryLabel: "Talep türü",
+    importance: "quote_critical",
+    categories: ["appliances", "furniture", "home-kitchen", "baby"],
+    rank: 100,
+    allowDontCare: false,
+    allowUnknown: false,
+    inputHint: "select",
+  },
+  {
+    /* Teknolojide aynı soru kendi seçenekleriyle sorulur (yazılım, donanım, bakım). */
+    fieldKey: "needType",
+    prompt: "Ne arıyorsunuz: donanım mı, yazılım mı, bakım ve destek mi?",
+    summaryLabel: "Talep türü",
+    importance: "quote_critical",
+    categories: ["technology"],
     rank: 100,
     allowDontCare: false,
     allowUnknown: false,
@@ -249,6 +294,23 @@ const STANDARD: QuestionProfileDef[] = [
     rank: 50,
     allowDontCare: true,
     allowUnknown: true,
+  },
+  {
+    /*
+      EV VE MUTFAKTA YALNIZ DAYANIKLI ÜRÜNDE (kurucu, 2026-12-02: ürün talebinde
+      sıfır mı ikinci el mi sorulur). Kökün tamamına açılamaz: aynı kökte
+      temizlik malzemesi ve yemek takımı da durur ve tüketim malına ikinci el
+      sorulmaz (önceki kural; zamanlayıcı doğrulayıcısı tutar). Liste KÜRATÖRLÜDÜR,
+      pazar verisinden türetilmedi: ikinci eli alınıp satılan pişirme gereçleri.
+    */
+    fieldKey: "condition",
+    prompt: "Ürün durumu tercihiniz var mı?",
+    summaryLabel: "Durum",
+    importance: "optional",
+    categories: ["home-kitchen"],
+    whenProductTypes: HOME_DURABLE_PRODUCT_TYPES,
+    rank: 50,
+    allowDontCare: true,
   },
   {
     fieldKey: "condition",
@@ -510,6 +572,19 @@ const STANDARD: QuestionProfileDef[] = [
     categories: ["printing"],
     rank: 72,
     allowUnknown: true,
+  },
+  {
+    /* Kurucu, 2026-12-02: hizmet talebinde işin büyüklüğü sorulur (kaç oda, kaç
+       metrekare, kaç parça eşya). Serbest yazılır; "bilmiyorum" bir cevaptır. */
+    fieldKey: "jobSize",
+    prompt: "İş ne kadar büyük? Kaç oda, kaç metrekare ya da kaç parça?",
+    summaryLabel: "İşin büyüklüğü",
+    importance: "quote_critical",
+    categories: ["services"],
+    rank: 70,
+    allowUnknown: true,
+    allowDontCare: true,
+    inputHint: "text",
   },
   {
     fieldKey: "roomCount",
@@ -1166,6 +1241,11 @@ function matchesProfileContext(
     activeContract?.restrictStandardProfiles &&
     !def.contractScope &&
     def.categories?.includes(input.categoryId) &&
+    /* "Ne istiyorsunuz" sorusu ürün sözleşmesinin dışındadır: sözleşme ürünün
+       sorularını seçer, bu soru ise ürünle ne yapılacağını sorar (2026-12-02).
+       Yalnız o soru: otomotiv ve makinedeki yönlendirme sorusu sözleşmeye
+       bağlı kalır ("lastik eldiven"de sorulmaz). */
+    !(def.fieldKey === "needType" && def.importance === "quote_critical") &&
     !activeContract.allowedCandidateFieldKeys.includes(def.fieldKey)
   ) {
     return false;

@@ -7687,6 +7687,28 @@ export function isFieldRequired(
   return Boolean(field.required) && isFieldVisible(field, values);
 }
 
+/**
+ * YAYINI TUTAN KATEGORİ ALANI (kurucu, 2026-12-02).
+ *
+ * Karar: "Ne aradığı, bütçe ve yer tamamsa yayınlayabilsin; ek sorular
+ * isteğe bağlı kalır." Ölçüm: 784 cümlenin 170'inde bir kategori alanı
+ * (makine türü, mobilya türü, mutfak ürünü türü, model yılı…) boş olduğu
+ * için yayın tutuluyordu; "tv sehpası" yazan kişiden "Mobilya türü"
+ * isteniyordu. O alanlar hâlâ ÖNERİLİR (`isFieldRequired`: soru sırası ve
+ * yıldız onlara bakar) ama yayını tutmaz.
+ *
+ * İstisna emlaktır: satılık mı kiralık mı ve ne tür emlak, emlakta "ne
+ * arandığı"nın kendisidir; onlar olmadan talep konusuzdur.
+ */
+const PUBLISH_BLOCKING_FIELD_KEYS = new Set(["listingType", "propertyType"]);
+
+export function isPublishBlockingField(
+  field: DynamicField,
+  values: Record<string, string | undefined>,
+): boolean {
+  return PUBLISH_BLOCKING_FIELD_KEYS.has(field.key) && isFieldRequired(field, values);
+}
+
 const PRODUCT_FOLD_MAP: Record<string, string> = {
   ç: "c", Ç: "c", ğ: "g", Ğ: "g", ı: "i", İ: "i",
   ö: "o", Ö: "o", ş: "s", Ş: "s", ü: "u", Ü: "u",
@@ -8523,6 +8545,25 @@ const CATEGORY_DEFINITIONS: RequestCategory[] = [
     questionContracts: FURNITURE_PRODUCT_QUESTION_CONTRACTS,
     fields: [
       {
+        /* Kurucu, 2026-12-02: yalnız ürün adı yazıldıysa hep sorulur. "Klima" satın
+           alma da, montaj da, servis de, kiralama da olabilir. Soru önerilir, yayını tutmaz. */
+        key: "needType",
+        label: "Ne istiyorsunuz?",
+        type: "select",
+        options: [
+          { label: "Satın alma", value: "product" },
+          { label: "Montaj / kurulum", value: "installation" },
+          { label: "Bakım / servis", value: "service" },
+          { label: "Kiralama", value: "rental" },
+          /* Parça ve aksesuar talebi satın almadan ayrı durur: "oto koltuğu kılıfı"
+             yazan kişi "Satın alma" derse koltuğun soruları (grup, bağlantı) kılıfa
+             sızıyordu; "çamaşır makinesi tahliye pompası"nda da aynısı (stres
+             sözleşmeleri yakaladı, 2026-12-02). Motor bu talebi kendisi "part"
+             diye okur ve soru sorulmaz. */
+          { label: "Yedek parça / aksesuar", value: "part" },
+        ],
+      },
+      {
         key: "furnitureType",
         label: "Ürün türü",
         type: "text",
@@ -9034,6 +9075,25 @@ const CATEGORY_DEFINITIONS: RequestCategory[] = [
     questionContracts: APPLIANCE_PRODUCT_QUESTION_CONTRACTS,
     fields: [
       {
+        /* Kurucu, 2026-12-02: yalnız ürün adı yazıldıysa hep sorulur. "Klima" satın
+           alma da, montaj da, servis de, kiralama da olabilir. Soru önerilir, yayını tutmaz. */
+        key: "needType",
+        label: "Ne istiyorsunuz?",
+        type: "select",
+        options: [
+          { label: "Satın alma", value: "product" },
+          { label: "Montaj / kurulum", value: "installation" },
+          { label: "Bakım / servis", value: "service" },
+          { label: "Kiralama", value: "rental" },
+          /* Parça ve aksesuar talebi satın almadan ayrı durur: "oto koltuğu kılıfı"
+             yazan kişi "Satın alma" derse koltuğun soruları (grup, bağlantı) kılıfa
+             sızıyordu; "çamaşır makinesi tahliye pompası"nda da aynısı (stres
+             sözleşmeleri yakaladı, 2026-12-02). Motor bu talebi kendisi "part"
+             diye okur ve soru sorulmaz. */
+          { label: "Yedek parça / aksesuar", value: "part" },
+        ],
+      },
+      {
         // Free text so taxonomy leaves (Blender, Robot Süpürge, …) persist & match explore
         key: "applianceType",
         label: "Ürün türü",
@@ -9248,6 +9308,25 @@ const CATEGORY_DEFINITIONS: RequestCategory[] = [
     questionContracts: BABY_PRODUCT_QUESTION_CONTRACTS,
     fields: [
       {
+        /* Kurucu, 2026-12-02: yalnız ürün adı yazıldıysa hep sorulur. "Klima" satın
+           alma da, montaj da, servis de, kiralama da olabilir. Soru önerilir, yayını tutmaz. */
+        key: "needType",
+        label: "Ne istiyorsunuz?",
+        type: "select",
+        options: [
+          { label: "Satın alma", value: "product" },
+          { label: "Montaj / kurulum", value: "installation" },
+          { label: "Bakım / servis", value: "service" },
+          { label: "Kiralama", value: "rental" },
+          /* Parça ve aksesuar talebi satın almadan ayrı durur: "oto koltuğu kılıfı"
+             yazan kişi "Satın alma" derse koltuğun soruları (grup, bağlantı) kılıfa
+             sızıyordu; "çamaşır makinesi tahliye pompası"nda da aynısı (stres
+             sözleşmeleri yakaladı, 2026-12-02). Motor bu talebi kendisi "part"
+             diye okur ve soru sorulmaz. */
+          { label: "Yedek parça / aksesuar", value: "part" },
+        ],
+      },
+      {
         key: "babyProductType",
         label: "Ürün türü",
         type: "select",
@@ -9383,6 +9462,25 @@ const CATEGORY_DEFINITIONS: RequestCategory[] = [
     },
     questionContracts: HOME_KITCHEN_PRODUCT_QUESTION_CONTRACTS,
     fields: [
+      {
+        /* Kurucu, 2026-12-02: yalnız ürün adı yazıldıysa hep sorulur. "Klima" satın
+           alma da, montaj da, servis de, kiralama da olabilir. Soru önerilir, yayını tutmaz. */
+        key: "needType",
+        label: "Ne istiyorsunuz?",
+        type: "select",
+        options: [
+          { label: "Satın alma", value: "product" },
+          { label: "Montaj / kurulum", value: "installation" },
+          { label: "Bakım / servis", value: "service" },
+          { label: "Kiralama", value: "rental" },
+          /* Parça ve aksesuar talebi satın almadan ayrı durur: "oto koltuğu kılıfı"
+             yazan kişi "Satın alma" derse koltuğun soruları (grup, bağlantı) kılıfa
+             sızıyordu; "çamaşır makinesi tahliye pompası"nda da aynısı (stres
+             sözleşmeleri yakaladı, 2026-12-02). Motor bu talebi kendisi "part"
+             diye okur ve soru sorulmaz. */
+          { label: "Yedek parça / aksesuar", value: "part" },
+        ],
+      },
       {
         key: "kitchenProductType",
         label: "Ürün türü",

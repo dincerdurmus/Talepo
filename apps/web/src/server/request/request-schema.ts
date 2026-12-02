@@ -1,5 +1,4 @@
 import { formatBudgetAnswer } from "@/lib/request-composer/v2/answer-apply-plan";
-import { requiresPurchaseQuantity, isNonPurchaseNeed, isPurchaseQuantityComplete } from "@/lib/request-composer/application-fields";
 import { syncFromText } from "@/lib/request-composer/sync";
 import { isBudgetSatisfiedForPublish, isLocationSatisfiedForPublish } from "@/lib/request-composer/v2/global-core-profile";
 import { parseDiscoveryProjection } from "@/lib/discovery";
@@ -8,6 +7,7 @@ import {
   isValidRealEstateLocation,
   parseRealEstateCity,
   resolveLocationPair,
+  splitDistrictSelection,
 } from "@/lib/geo/turkey-districts";
 import { isValidNeighborhoodSelection } from "@/lib/geo/turkey-neighborhoods";
 import { getCategoryById, type RequestCategory } from "@/lib/request-category-engine";
@@ -216,17 +216,6 @@ export function readCategoryChosenByUser(rawProjection: unknown): boolean {
   return isCategoryChosenByUser(resolution as Record<string, unknown>);
 }
 
-/** Kullanıcı metninden ihtiyaç türü (hizmet, yazılım, ürün); okunamazsa null. */
-function needTypeFromText(text: string | null | undefined): string | null {
-  if (!text || text.trim().length < 3) return null;
-  try {
-    const field = syncFromText(null, text).state.fields.needType;
-    return field?.kind === "VALUE" ? String(field.value ?? "") : null;
-  } catch {
-    return null;
-  }
-}
-
 export function parseCreateRequestInput(
   value: unknown,
   options?: { decisionBundle?: JevDecisionBundle | null; availableCategories?: readonly RequestCategory[] },
@@ -299,13 +288,11 @@ export function parseCreateRequestInput(
    * yolunda da çalıştığı için güncelleme ile arz ilanı yayınlanamaz.
    */
   /**
-   * İLETİŞİM BİLGİSİ SEÇİMİ SUNUCUDA UYGULANIR (D-0031, 2026-09-23).
+   * İLETİŞİM BİLGİSİ SUNUCUDA GİZLENİR (kurucu, 2026-12-02; D-0031'in yerine).
    *
-   * Karar kullanıcınındır ama UYGULAMA sunucunundur: istemci metni
-   * temizlemeyi unutsa da, eski bir istemci seçimi hiç göndermese de
-   * yayınlanan metin seçimle tutarlı olmalıdır. Varsayılan güvenli taraftır
-   * (`parseContactChoice`), yani "bıraktı" yalnız kullanıcı açıkça öyle
-   * dediğinde olur.
+   * İstemci metni temizlemeyi unutsa da, eski bir istemci "KEPT" gönderse de
+   * yayınlanan başlık, açıklama ve saklanan cümle iletişim bilgisi taşımaz
+   * (`parseContactChoice` her değeri "kaldır" okur).
    */
   const contactChoice = parseContactChoice(raw.contactChoice);
   const contactKinds = describeContactInfo(
@@ -426,6 +413,7 @@ export function parseCreateRequestInput(
       const rest = requestPublishDisposition({
         ...dispositionInput,
         publishedCategoryId: null,
+        tentativeCategoryId: categoryDowngradedFrom,
       });
       if (rest.decision === "BLOCK") {
         issues.push(outOfScopeNoticeFor(scope.value));
@@ -471,23 +459,16 @@ export function parseCreateRequestInput(
   const suppliedCity = asCleanString(raw.city, 120);
   const suppliedDistrict = asCleanString(raw.district, 120);
   const completedLocation = resolveLocationPair(suppliedCity, suppliedDistrict);
-  const district = suppliedDistrict || completedLocation?.ilce || "";
+  /* Birden çok ilçe tek biçimde saklanır ("Kadıköy, Üsküdar"); ilçe süzgeci bu
+     biçime güvenir (`districtFilterWhere`). */
+  const district = splitDistrictSelection(suppliedDistrict || completedLocation?.ilce || "").join(", ");
   const city = completedLocation?.ilce
     ? categorySlug === "real-estate" || suppliedCity.includes("/") ? `${completedLocation.il} / ${completedLocation.ilce}` : completedLocation.il
     : suppliedCity;
   if (!isBudgetSatisfiedForPublish(asCleanString(raw.budget, 120))) issues.push("Bütçe belirtin veya teklifleri görmek istediğinizi seçin.");
   if (categorySlug !== "real-estate" && !isLocationSatisfiedForPublish({ cityValue: city, districtValue: district, categoryId: categorySlug })) issues.push("İlçe, il veya teslimat kapsamını belirtin.");
-  /* Hizmet, yazılım ve kiralamada satın alma miktarı istenmez (kurucu,
-     2026-11-30). Sunucu ihtiyaç türünü kendi okur (kullanıcının metninden);
-     istemcinin gönderdiği ihtiyaç türü de hizmet diyorsa kapı yine kapanır.
-     Böylece istemcinin sormadığı miktar sunucuda yayını reddetmez. */
-  const declaredNeedType = fields.find((field) => field.key === "needType")?.value ?? null;
-  if (
-    requiresPurchaseQuantity(categorySlug) &&
-    !isPurchaseQuantityComplete(asCleanString(raw.quantity, 120)) &&
-    !isNonPurchaseNeed({ needType: declaredNeedType, rawText: scopeText }) &&
-    !isNonPurchaseNeed({ needType: needTypeFromText(scopeText) })
-  ) issues.push("Satın alma miktarı ve birimi zorunludur.");
+  /* Kurucu, 2026-12-02: yayını yalnız ne arandığı, bütçe ve yer tutar. Miktar
+     burada artık reddetmez; ekrandaki kapıyla aynı karar. */
 
   // Store the same application answer in the editable form and dedicated payload.
   // Otherwise direct API callers could validate one value and persist another.
@@ -510,9 +491,6 @@ export function parseCreateRequestInput(
         key === "city" && fieldLocation && completedLocation ? fieldLocation.il === completedLocation.il && fieldLocation.ilce === completedLocation.ilce : field.value === value;
       if (!sameValue && (field.mode === undefined || field.mode === "VALUE")) {
         issues.push(`${label} bilgisi formdaki cevapla eşleşmiyor.`);
-      }
-      if (key === "quantity" && requiresPurchaseQuantity(categorySlug) && field.mode && field.mode !== "VALUE") {
-        issues.push("Satın alma miktarı bilinmiyor olarak yayınlanamaz.");
       }
       if (field.mode && field.mode !== "VALUE" &&
           ((key === "budget" && value !== "open_to_offers" && value !== "Teklifleri görmek istiyorum") ||

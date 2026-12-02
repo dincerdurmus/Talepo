@@ -45,6 +45,7 @@ import {
 } from "@/lib/request/raw-input";
 import type { CategoryUserChoice } from "@/lib/request/understanding-snapshot";
 import {
+  CATEGORY_MISSING,
   CATEGORY_UNCONFIRMED,
   isCategoryChosenByUser,
   requestPublishDisposition,
@@ -220,6 +221,15 @@ export const PUBLISH_MISSING_CATEGORY_COPY: PublishMissingCategoryNotice = {
   publishLabel: "Alan seçmeden yayınla",
 };
 
+export const PUBLISH_MISSING_CATEGORY_REVIEW_COPY: PublishMissingCategoryNotice = {
+  eyebrow: "Kategori",
+  prompt: "Talebinizin alanını belirleyemedik.",
+  helper:
+    "Alan seçerseniz talebiniz hemen o alandaki firmaların listesine düşer. Seçmeden gönderirseniz talebiniz incelemeye alınır; alanı biz belirleyince firmalara gider.",
+  chooseLabel: "Alan seç",
+  publishLabel: "Alan seçmeden gönder",
+};
+
 export function buildPublishMissingCategoryNotice(
   input: PublishCategoryCheckInput,
 ): PublishMissingCategoryNotice | null {
@@ -237,6 +247,11 @@ export function buildPublishMissingCategoryNotice(
     publishedCategoryId: null,
     categoryChosenByUser: false,
   });
+  /* Kökü de önerisi de olmayan talep artık incelemeye düşer (kurucu, 2026-12-02);
+     kişi bunu yayından ÖNCE öğrenir, habersiz inceleme olmaz. */
+  if (verdict.decision === "REVIEW" && verdict.evidence.includes(CATEGORY_MISSING)) {
+    return PUBLISH_MISSING_CATEGORY_REVIEW_COPY;
+  }
   if (verdict.decision !== "PUBLISH") return null;
   return PUBLISH_MISSING_CATEGORY_COPY;
 }

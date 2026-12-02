@@ -591,7 +591,20 @@ export function scheduleNextQuestions(input: {
       kabul ettiği konumla kapanır; o durumda yukarıda zaten atlanmıştır.
     */
     const realEstateCityOpen = fieldKey === "city" && input.categoryId === "real-estate";
-    const satisfied = !realEstateCityOpen && isFieldSatisfied({
+    /*
+      TAHMİN EDİLEN TALEP TÜRÜ SORUYU KAPATMAZ (kurucu, 2026-12-02: "yalnız
+      ürün adı yazıldıysa hep sor", "emin değilken öneriyle sor"). "televizyon"
+      yazınca motor talep türünü donanım diye tahmin ediyor, tahmin değer
+      çantasına düşüyor ve soru hiç sorulmuyordu; kişi kurulum ya da servis
+      istiyor olabilir. Aday öneri taşıyorsa (onaylanmamış çıkarım) soru
+      önerisiyle birlikte sorulur. Cümlenin kendisi olan talep türü
+      ("televizyon arıyorum", "laptop tamiri") öneri değil beyandır ve
+      sorulmaz. Yalnız talep türü için: öbür alanlarda tahmin bugünkü gibi
+      sessizce doldurur.
+    */
+    const guessedNeedType =
+      fieldKey === "needType" && hybridByKey.get(fieldKey)?.inferredSuggestion?.confirmed === false;
+    const satisfied = !realEstateCityOpen && !guessedNeedType && isFieldSatisfied({
       fieldKey,
       state,
       importance: profile.importance,

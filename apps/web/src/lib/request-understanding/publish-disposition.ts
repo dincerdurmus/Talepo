@@ -137,6 +137,11 @@ export function isPublishedCategoryBacked(input: {
 }
 
 export type PublishDispositionInput = {
+  /**
+   * Onaysız olduğu için yayından geri çekilmiş kök (kategorisiz yayında "olası"
+   * etiketiyle dağıtımda kullanılır). Varsa talep köksüz sayılmaz.
+   */
+  tentativeCategoryId?: string | null;
   /** Anlama katmanının kapsam kararı (bkz. RequestScope). */
   requestScope?: string | null;
   /** O kararın güveni. */
@@ -176,6 +181,9 @@ export type PublishDispositionInput = {
    */
   subjectNamed?: boolean | null;
 };
+
+/** Talebin ne seçilmiş ne de önerilmiş bir kökü var; dağıtılamaz, incelemede bekler. */
+export const CATEGORY_MISSING = "category-missing";
 
 export function requestPublishDisposition(
   input: PublishDispositionInput,
@@ -256,6 +264,25 @@ export function requestPublishDisposition(
         `engine=${decision.value ?? "none"}:${decision.status ?? "UNKNOWN"}`,
       ],
     };
+  }
+
+  /**
+   * KÖKÜ DE ÖNERİSİ DE OLMAYAN TALEP İNCELEMEYE DÜŞER (kurucu kararı, 2026-12-02).
+   *
+   * Kişi kategori seçmeden ilerleyebilir: alıcı engellenmez ve talep kaydolur.
+   * Motorun bir önerisi varsa 2026-11-28 kararı geçerlidir ve DEĞİŞMEZ: talep
+   * kategorisiz yayınlanır, öneri "olası" etiketiyle dağıtımda kullanılır
+   * (`tentative-routing`); o karar taleplerin yüzde 11'inin bir yöneticiyi
+   * beklediği ölçülünce alınmıştı. Bu kural yalnız geriye kalan durumu kapatır:
+   * ne kişi bir kök seçti, ne motor bir kök önerebildi, ne de onaysız diye
+   * geri çekilmiş bir kök var (`tentativeCategoryId`: o kök "olası" diye
+   * dağıtımda kullanılır). O talebin gideceği
+   * hiçbir tedarikçi listesi yoktur; bir yönetici kategoriyi atayana kadar
+   * bekler. Kuralı yukarıdaki gibi çağıran açar: kategori kararını vermeyen
+   * çağıranda hüküm eskisidir.
+   */
+  if (decision && !published && !decision.value && !input.tentativeCategoryId) {
+    return { decision: "REVIEW", evidence: [...evidence, CATEGORY_MISSING] };
   }
 
   const noul = input.jevScopeNoul;

@@ -104,7 +104,9 @@ export function globalCoreQuestionProfiles(
   return [
     ...(requiresPurchaseQuantity(categoryId, extras?.verifiedOutsideProduct, { needType: extras?.needType, rawText: extras?.rawText }) ? [{
       fieldKey: "quantity", prompt: "Kaç adet ya da ne kadar satın alacaksınız?",
-      summaryLabel: "Satın alma miktarı ve birimi", importance: "publish_required" as const,
+      /* Kurucu, 2026-12-02: yayını yalnız ne arandığı, bütçe ve yer tutar. Miktar
+         sorulur ve öne alınır ama yayını tutmaz (önceki karar zorunlu kılıyordu). */
+      summaryLabel: "Satın alma miktarı ve birimi", importance: "quote_critical" as const,
       rank: 94, inputHint: "text" as const, allowUnknown: false, allowDontCare: false,
     }] : []),
     {
@@ -210,7 +212,10 @@ export function parseBudgetStatus(
   if (
     fold === "open_to_offers" ||
     fold === "teklifleri görmek istiyorum" ||
-    fold === "teklif bekliyorum"
+    fold === "teklif bekliyorum" ||
+    /* Kurucunun çıkış cümlesi (2026-12-02): "Bütçem yok, teklifleri görmek istiyorum". */
+    fold === "bütçem yok" ||
+    /^bütçem yok[,.]?\s+teklifleri görmek istiyorum\.?$/u.test(fold)
   ) {
     return "open_to_offers";
   }
@@ -253,8 +258,18 @@ export function isLocationSatisfiedForPublish(input: {
   districtValue?: string | null;
 }): boolean {
   if (input.categoryId === "real-estate") {
+    if (input.realEstateComplete === true) return true;
+    /* Kurucu, 2026-12-02: emlakta ilçe zorunludur ama birden çok ilçe ve "Tümü"
+       seçilebilir. Her ilçe o ilin ilçesi olmalıdır; il tek başına yetmez. */
+    const districts = (input.districtValue ?? "").split(",").map((part) => part.trim()).filter(Boolean);
+    if (districts.length === 1 && /^(?:tümü|tum[uü]|tüm ilçeler)$/iu.test(districts[0]!)) {
+      const status = parseLocationStatus(input.cityValue);
+      /* Yalın il adı durum taşımaz (null); "Türkiye geneli", "Uzaktan", "Bilmiyorum" il değildir. */
+      return Boolean((input.cityValue ?? "").trim()) && (status === "city_district" || status === null);
+    }
+    if (districts.length > 1) return districts.every((district) => Boolean(resolveLocationPair(input.cityValue, district)?.ilce));
     const location = resolveLocationPair(input.cityValue, input.districtValue);
-    return Boolean(location?.il && location.ilce) || input.realEstateComplete === true;
+    return Boolean(location?.il && location.ilce);
   }
   if (input.districtValue?.trim()) return Boolean(resolveLocationPair(input.cityValue, input.districtValue));
   const fromCity = parseLocationStatus(input.cityValue);
