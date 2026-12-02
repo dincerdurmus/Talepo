@@ -1,0 +1,105 @@
+/**
+ * YAPAY ZEKÂ İLE TEKLİF TASLAĞI (kurucu, 2026-12-03).
+ *
+ * Kurucu kararları: taslak talebe madde madde cevap verir ve talepte eksik
+ * olanı alıcıya kibarca sorar; dil resmi ve kısadır; firma düğmeye basınca
+ * yazılır; fiyat YAZILMAZ, fiyatı firma girer; Pro dışı üyeye kilitli
+ * tanıtım görünür; kullanım Pro'ya dahil, ayda 300.
+ *
+ * Model alıcının bütçesini GÖRMEZ: taslak bir fiyat ima edemesin diye girdiye
+ * hiç konmaz. Model yine de tutar yazarsa o satır taslağa girmez.
+ */
+import { callOpenAiJson, type OpenAiJsonConfig } from "./openai-json-core";
+
+export type OfferDraftFacts = {
+  title: string;
+  text: string;
+  categoryName: string;
+  place?: string | null;
+  quantity?: string | null;
+  fields: Array<{ label: string; value: string }>;
+};
+
+export type OfferDraftParts = {
+  opening: string;
+  points: string[];
+  questions: string[];
+  closing: string;
+};
+
+const SYSTEM = [
+  "Sen Talepo'da teklif veren bir firmanın teklif metnini yazıyorsun. Alıcının talebi kullanıcı mesajında JSON olarak verilir.",
+  "Resmi ve kısa yaz; \"siz\" dili kullan; Türkçe yaz.",
+  "KURALLAR:",
+  "1. Talepteki her isteğe (ne istendiği, adet, yer, durum, özellikler) ayrı bir maddede karşılık ver; firmanın bunu sunabileceğini sade bir cümleyle söyle.",
+  "2. Fiyat, tutar, indirim, para birimi YAZMA. Fiyatı firma teklifin fiyat alanına kendisi girer.",
+  "3. Talepte olmayan bir şeyi uydurma: stok, teslim süresi, garanti, marka, model, sertifika gibi sözler verme.",
+  "4. Talepte eksik olan ve teklifi netleştirecek en fazla iki soruyu kibarca sor. Eksik yoksa soru sorma.",
+  "5. Uzun ve kısa tire işareti kullanma.",
+  "ÇIKTI: opening (bir cümle), points (madde cümleleri), questions (en fazla iki soru), closing (bir cümle).",
+].join("\n");
+
+const SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["opening", "points", "questions", "closing"],
+  properties: {
+    opening: { type: "string" },
+    points: { type: "array", items: { type: "string" } },
+    questions: { type: "array", items: { type: "string" } },
+    closing: { type: "string" },
+  },
+};
+
+/** Tutar içeren cümle taslağa girmez (fiyatı firma girer). */
+const MONEY = /\d[\d.,]*\s*(?:tl|₺|lira|bin\s*tl|usd|dolar|\$|€|euro|eur)(?![\p{L}])/iu;
+const tidy = (value: unknown, max: number) =>
+  typeof value === "string"
+    ? value.replace(/\s*[—–]\s*/gu, ", ").replace(/\s+/gu, " ").trim().slice(0, max)
+    : "";
+
+export function cleanOfferDraftParts(raw: Record<string, unknown>): OfferDraftParts {
+  const list = (value: unknown, max: number) =>
+    (Array.isArray(value) ? value : [])
+      .map((item) => tidy(item, 300))
+      .filter((item) => item && !MONEY.test(item))
+      .slice(0, max);
+  const opening = tidy(raw.opening, 300);
+  const closing = tidy(raw.closing, 300);
+  return {
+    opening: MONEY.test(opening) ? "" : opening,
+    points: list(raw.points, 8),
+    questions: list(raw.questions, 2),
+    closing: MONEY.test(closing) ? "" : closing,
+  };
+}
+
+export function composeOfferDraft(parts: OfferDraftParts): string {
+  const blocks: string[] = [];
+  if (parts.opening) blocks.push(parts.opening);
+  if (parts.points.length) blocks.push(parts.points.map((point) => `• ${point}`).join("\n"));
+  if (parts.questions.length) {
+    blocks.push(["Teklifimizi netleştirmek için:", ...parts.questions.map((question) => `• ${question}`)].join("\n"));
+  }
+  if (parts.closing) blocks.push(parts.closing);
+  return blocks.join("\n\n").trim();
+}
+
+export async function writeOfferDraftWith(
+  config: OpenAiJsonConfig,
+  facts: OfferDraftFacts,
+  fetcher: typeof fetch = fetch,
+): Promise<string> {
+  const user = JSON.stringify({
+    talep_basligi: facts.title.slice(0, 200),
+    alicinin_cumlesi: facts.text.slice(0, 1_500),
+    kategori: facts.categoryName,
+    yer: facts.place ?? null,
+    adet: facts.quantity ?? null,
+    ayrintilar: facts.fields.slice(0, 20).map((field) => ({ alan: field.label, deger: field.value })),
+  });
+  const raw = await callOpenAiJson(config, { name: "talepo_offer_draft", system: SYSTEM, user, schema: SCHEMA, maxTokens: 1_200 }, fetcher);
+  const draft = composeOfferDraft(cleanOfferDraftParts(raw));
+  if (!draft) throw new Error("empty_draft");
+  return draft;
+}

@@ -1444,6 +1444,18 @@ model RequestAssistantConversation {
   @@index([owner, updatedAt, id])
 }
 
+/// Pro yapay zekâ araçlarının kullanım kaydı (kurucu, 2026-12-03): ayda 300 kullanım
+/// kotası bu tablodan sayılır. Yalnız ekleme yapılır; içerik (talep metni, taslak)
+/// burada TUTULMAZ.
+model AiUsage {
+  id        String   @id @db.Uuid
+  userId    String   @db.Text
+  feature   String   @db.Text
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+}
+
 model IdempotencyRecord {
   id         String   @id @default(cuid())
   userId     String

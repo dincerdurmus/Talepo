@@ -12,9 +12,7 @@ import {
   LetterSendButton,
   waitForLetterSend,
 } from "@/components/panel/LetterSendButton";
-import {
-  OfferDraftComposerLock,
-} from "@/components/panel/OfferDraftSuggestion";
+import { OfferDraftAiButton } from "@/components/panel/OfferDraftAiButton";
 import { OfferPhotoPicker, type PendingOfferPhoto } from "@/components/panel/OfferPhotoPicker";
 import { OfferMediaThumbStrip } from "@/components/panel/OfferMediaThumbStrip";
 import { TrMoneyInput } from "@/components/ui/TrMoneyInput";
@@ -770,10 +768,13 @@ export function OfferForm({
         </p>
       </section>
 
-      {!isRevise && !draftApplied ? (
-        <div className="opacity-90">
-          <OfferDraftComposerLock />
-        </div>
+      {!isRevise ? (
+        <OfferDraftAiButton
+          requestId={requestId}
+          enabled={entitlements.features.ai_offer_assistant === true}
+          hasText={description.trim().length > 0}
+          onDraft={(draft) => setDescription(draft)}
+        />
       ) : null}
 
       <div className={`space-y-1 ${helperClass}`}>
