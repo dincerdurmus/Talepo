@@ -117,6 +117,27 @@ const CASES: readonly Case[] = [
     expected: null,
     why: "ad 'kiralık'ın hemen önünde değil; Bahçe burada evin katıdır",
   },
+  // --- 2026-12-02: ilan sonu biçimi (canlı sitede ölçüldü) ---
+  {
+    input: "2+1 kiralık daire kadıköy 35000 tl",
+    expected: "İstanbul / Kadıköy",
+    why: "ilan sonu: ad mülk adının hemen ardında, cümlede 'kiralık' var, addan sonra sayı geliyor",
+  },
+  {
+    input: "satılık arsa silivri 500 m2",
+    expected: "İstanbul / Silivri",
+    why: "ilan sonu arsada da aynıdır",
+  },
+  {
+    input: "kiralık daire bahçe katı",
+    expected: null,
+    why: "addan sonra sözcük geliyor; Bahçe burada evin katıdır",
+  },
+  {
+    input: "daire kadıköy",
+    expected: null,
+    why: "ilan sonu 'kiralık' ya da 'satılık' ister; yoksa çıplak ilçe adı kanıt değildir",
+  },
   {
     input: "kiralık konak arıyorum",
     expected: null,

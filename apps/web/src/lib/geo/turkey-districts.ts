@@ -1742,13 +1742,30 @@ export function placeMentionEvidence(
       "iu",
     ).test(haystack) && LISTING_PROPERTY_NOUN.test(haystack);
 
+  /**
+   * (e) BİÇİMİ — ilan sonu (canlı sitede ölçüldü, 2026-12-02): "2+1 kiralık
+   * daire kadıköy 35000 tl" ve "satılık arsa silivri 500 m2" başlığa yer
+   * yazmıyor, konumu yeniden soruyordu. Ad bir mülk adının (ya da oda
+   * sayısının) HEMEN ardındadır, cümlede "kiralık" ya da "satılık" vardır ve
+   * addan sonra cümle biter ya da bir sayı gelir. Üçü birlikte gerekir:
+   * "kiralık daire bahçe katı"nda Bahçe'den sonra sözcük gelir, "satılık
+   * konak"ta ad mülkün kendisidir, "daire kadıköy" bir ilan cümlesi değildir.
+   */
+  const asListingTail =
+    /(?<![\p{L}\p{N}])(?:kiral[ıi]k|sat[ıi]l[ıi]k)(?![\p{L}\p{N}])/iu.test(haystack) &&
+    new RegExp(
+      `(?:${LISTING_PROPERTY_NOUN.source})\\s+${escaped}(?=\\s*(?:$|\\d|[,.;]))`,
+      "iu",
+    ).test(haystack);
+
   return {
     mentioned: true,
     explicit:
       withSuffix.test(haystack) ||
       withQualifier.test(haystack) ||
       asSegment ||
-      asListingHead,
+      asListingHead ||
+      asListingTail,
   };
 }
 
