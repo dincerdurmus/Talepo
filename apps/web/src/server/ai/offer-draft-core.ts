@@ -36,7 +36,7 @@ const SYSTEM = [
   "1. Talepteki her isteğe (ne istendiği, adet, yer, durum, özellikler) ayrı bir maddede karşılık ver; firmanın bunu sunabileceğini sade bir cümleyle söyle.",
   "2. Fiyat, tutar, ücret, indirim, para birimi YAZMA; bütçe sorma. Fiyatı firma teklifin fiyat alanına kendisi girer.",
   "3. Talepte olmayan bir şeyi uydurma: stok, teslim süresi, garanti, marka, model, malzeme, sertifika gibi sözler verme.",
-  "4. teklifte_beklenenler varsa, fiyat dışındaki her beklenen bilgi için ayrı bir madde yaz: bilginin adı, iki nokta ve firmanın dolduracağı üç nokta (örnek: \"Malzeme: …\", \"Teslim süresi: …\"). Bu bilgileri sen doldurma.",
+  "4. teklifte_beklenenler için madde yazma; o bilgileri sistem, firmanın dolduracağı satırlar olarak ekler.",
   "5. Ürün seçimini değiştiren temel bir bilgi (kapasite, ölçü, malzeme, model, kullanım yeri gibi) talepte yoksa onu soran en az bir, en fazla iki kibar soru sor. Talep bu bilgileri veriyorsa soru sorma.",
   "6. Uzun ve kısa tire işareti kullanma.",
   "ÇIKTI: opening (bir cümle), points (madde cümleleri), questions (en fazla iki soru), closing (bir cümle).",
@@ -62,6 +62,41 @@ const tidy = (value: unknown, max: number) =>
   typeof value === "string"
     ? value.replace(/\s*[—–]\s*/gu, ", ").replace(/\s+/gu, " ").trim().slice(0, max)
     : "";
+
+/**
+ * "Teklifte birim fiyat, malzeme, teslim süresi ve varsa ambalaj koşulları ayrı
+ * ayrı belirtilmelidir." cümlesinden firmanın dolduracağı başlıkları çıkarır.
+ * Fiyat ve tutar başlıkları çıkmaz (fiyatı firma fiyat alanına girer). Model bu
+ * maddeleri ilk canlı denemede yazmadı; bu yüzden kod ekler.
+ */
+export function expectationSlots(sentence: string | null | undefined): string[] {
+  if (!sentence) return [];
+  const body = sentence
+    .trim()
+    .replace(/^teklif(?:te|inizde)\s+/iu, "")
+    .replace(/\s*ayrı ayrı belirtilmelidir\.?$/iu, "")
+    .replace(/\.$/u, "");
+  const seen = new Set<string>();
+  const slots: string[] = [];
+  for (const part of body.split(/\s*,\s*|\s+ve\s+/u)) {
+    const item = part.replace(/^varsa\s+/iu, "").trim();
+    if (!item || item.length > 60 || PRICE_TALK.test(item)) continue;
+    const key = item.toLocaleLowerCase("tr");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    slots.push(item.charAt(0).toLocaleUpperCase("tr") + item.slice(1));
+  }
+  return slots.slice(0, 6);
+}
+
+/** Modelin maddelerine, henüz yazılmamış beklenen başlıkları "Başlık: …" olarak ekler. */
+export function withExpectationSlots(parts: OfferDraftParts, slots: string[]): OfferDraftParts {
+  const written = parts.points.map((point) => point.toLocaleLowerCase("tr"));
+  const extra = slots
+    .filter((slot) => !written.some((point) => point.startsWith(`${slot.toLocaleLowerCase("tr")}:`)))
+    .map((slot) => `${slot}: …`);
+  return { ...parts, points: [...parts.points, ...extra] };
+}
 
 export function cleanOfferDraftParts(raw: Record<string, unknown>): OfferDraftParts {
   const list = (value: unknown, max: number) =>
@@ -105,7 +140,7 @@ export async function writeOfferDraftWith(
     ayrintilar: facts.fields.slice(0, 20).map((field) => ({ alan: field.label, deger: field.value })),
   });
   const raw = await callOpenAiJson(config, { name: "talepo_offer_draft", system: SYSTEM, user, schema: SCHEMA, maxTokens: 1_200 }, fetcher);
-  const draft = composeOfferDraft(cleanOfferDraftParts(raw));
+  const draft = composeOfferDraft(withExpectationSlots(cleanOfferDraftParts(raw), expectationSlots(facts.expectations)));
   if (!draft) throw new Error("empty_draft");
   return draft;
 }
