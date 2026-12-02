@@ -3927,3 +3927,52 @@ alanını dolduruyor, "kamyon lastiği 315 80 22.5 6 adet" cümlesinde teslim al
 (1) ve (4) yukarıdaki hâliyle açık.
 
 **Ne zamandan beri.** Bisect yapılmadı; tarama 2026-12-01'de ilk kez koştu.
+
+## KB-29 — EMİN ve yanlış köke giden taze cümleler (beşten bire indi)
+
+**Durum: AÇIK, bir cümle kaldı.** Kayıt 2026-12-01'de, canlı kartta "tv sehpası" Teknoloji'ye EMİN düşünce
+yapılan ölçümle açıldı. Ölçüm `verify-request-routing-safety-v1` içinde koşar (P5): 473 taze cümlenin 438'i
+ölçülür. 2026-12-02 sonu: 277 doğru, 160'ında kişiye sorulur, 1'i EMİN ve yanlıştır. Ölçüm başladığında bu
+sayı 8'di, bir gün önce 5'ti.
+
+**Kapanan dört cümle (2026-12-02, kurucu kararı "bu adlarda hep sor").** "sanayi tipi düz dikiş makinesi"
+(EMİN Beyaz Eşya), "banyo paspas seti", "elektrik motoru 7.5 kw" ve "kapı kilidi değişimi" (üçü EMİN
+Otomotiv) artık soruyor. Kurucuya üç yol soruldu (yandaki sözcük karar versin, hep sor, olduğu gibi kalsın);
+cevap "hep sor" oldu. Dört ad ve arandıkları kökler `routing-ambiguity-policy` içinde
+`FOUNDER_ALWAYS_ASK_NAMES` olarak durur; kart yalnız o kökleri önerir (dikiş makinesi: Beyaz Eşya, Makine;
+paspas: Mobilya, Ev ve Mutfak, Otomotiv; elektrik motoru: Makine, Otomotiv; kapı kilidi: Otomotiv, Ev ve
+Mutfak). Kökler elle seçilmiştir, pazar verisi değildir. Ev tipi kapı kilidinin taksonomide kendi yaprağı
+yok; "Ev ve Mutfak" en yakın köktür, kesin karşılığı değildir. Karar "yandaki sözcük karar versin" yolunu
+reddettiği için "araba paspası" ve "oto kapı kilidi" de soruyor: bir dokunuş fazladan, bilerek. Motor adın
+arandığı köklerin dışında bir kök bulduysa kural karışmaz ("dikiş makinesi masası" Mobilya'ya emin gider).
+Genel bir kural önceki gün denenmiş ve ölçümle reddedilmişti ("cümlenin tamamını kapsamayan ad emin
+saymaz" 84 doğru kararı da soruya çevirirdi).
+
+**Kalan cümle.**
+"oto döşeme deri koltuk kaplama": beklenen Otomotiv, EMİN Hizmetler. Araç hizmeti kuralı bu cümleyi
+bilerek dışarıda bırakır, çünkü otomotiv her "kaplama"yı koruma filmi (PPF) okur: cümle otomotive
+taşındığında başlık "PPF kaplama", ürün "Koruma filmi / kaplama" oluyordu. PPF okuması beş ayrı yerde
+yazılıdır (`understand-request` iki yer, `ai/parser/entity`, `compose-text`, `resolve-browse-path`) ve
+kişi Otomotiv'i elle seçip "koltuk kaplama" yazdığında bugün de aynı sonucu verir; düzeltilmedi.
+
+**Ev köklerinde parça (2026-12-02).** Mobilya, bebek ve "ev ve mutfak"ta "Ne istiyorsunuz?" sorusu açılınca
+parça sözlüğünün bu köklerdeki okuması görünür oldu: "göğüs pompası elektrikli" ve "mutfak bataryası
+spiralli" EMİN parça diye kapanıyor, "tencere kapağı" başlığı "Kapak"a düşüyordu (yayındaki kodla yan yana
+karşılaştırmada görüldü, yayına çıkmadı). Bu üç kökte metinden gelen parça etiketi artık yalnız kök emin,
+ürün adlandırılmış ve parçanın adı üründen farklıysa kalır. Sözlük "pompa", "batarya", "başlık", "kapak"
+sözcüklerini hâlâ parça okur; düzeltilen okumanın kendisi değil, bu köklerdeki sonucudur.
+
+**Aynı ölçümde görülen kalıntılar.** "dalgıç pompa 2 hp" artık Teknoloji'ye gitmiyor ve marka kanıtı
+yazılmıyor, ama marka alanında hâlâ "HP" duruyor (dördüncü bir okuma yolu) ve başlık "HP için dalgıç
+pompa". "cilt bezi kapak ajanda" parça etiketi taşıyor (üst ürün "ajanda" sayılıyor). "rulman 6205 100
+adet" kökü sayfada seçili değilken parça etiketi taşıyor: ad ürün alanında da durduğu için dokunulmadı,
+çünkü parça alanı düşünce başlık "Rulman için yedek parça" oluyordu. "1000 parça puzzle" başlığı
+"Parça". Motorun kendi kurduğu cümle "tv sehpası" için hâlâ "televizyon arıyorum", "oto ekspertiz
+yaptıracağım" için "servis arıyorum" (yazılan cümle ekranda yeniden kurulmaz; kutucuk yolunda kullanılır).
+"buzdolabı termostatı" kartında ürün satırı kalmadı (beyaz eşya türü "Buzdolabı" duruyor).
+
+**Ne zamandan beri.** Bisect yapılmadı; taze cümle seti 2026-11-27'de yazıldı ve kapanan dördü o günden
+beri ölçülen yanlışların içindeydi. Kalan cümle 2026-12-02'de bilerek geri bırakıldı.
+
+**Sahibi.** Dinçer (PPF okumasının kapsamı, ev tipi kapı kilidinin kökü), Claude (uygulama).
+
