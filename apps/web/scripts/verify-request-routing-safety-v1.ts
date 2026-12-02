@@ -93,7 +93,11 @@ function read(typed: string, chosen?: string) {
 
 /* ---------- P2: neyin parçası olduğu bilinmeyen şey "yedek parça" değildir ---------- */
 {
-  const orphans = ["karton çanta", "okul çantası", "sırt çantası", "harici disk 2 tb", "akü lazım 72 amper", "1000 parça puzzle"];
+  /* 2026-12-02: "akü lazım 72 amper" listeden çıktı. Cümle kökü olmadığı için parça etiketi taşımıyordu,
+     yani satır bir şey ölçmüyordu; ölçü artık ürünü örtmeyince yalın "akü lazım" ile aynı okunur
+     (otomotiv, emin). Otomotivde parça etiketi "hangi araç?" sorusunu açar ve yalın cümlede bu
+     yayındaki kodda da böyledir. */
+  const orphans = ["karton çanta", "okul çantası", "sırt çantası", "harici disk 2 tb", "1000 parça puzzle"];
   const labelled = orphans.map((text) => [text, read(text).values] as const).filter(([, v]) => v.needType === "part" || v.part);
   check("P2a a thing with no named parent carries no spare part label", labelled.length === 0, labelled.map(([t, v]) => `${t}: ${v.needType}/${v.part}`).join(" | "));
   const bag = read("5000 adet karton çanta").values;

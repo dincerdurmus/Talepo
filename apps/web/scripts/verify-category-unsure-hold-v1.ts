@@ -190,7 +190,8 @@ function run(ruleOff: boolean): Check[] {
   check("D5 köksüz ve önerisiz yayın → inceleme", d5 === "REVIEW", d5);
   const d6 = parsedDecision(payload(sure, "furniture", "Mobilya"), ruleOff);
   check("D6 emin karar başka kök + onaysız → kategorisiz yayın", d6 === "UNCATEGORIZED", d6);
-  const d7 = parsedDecision(payload("termos 1 litre arıyorum", "home-kitchen", "Ev ve Mutfak", { userSelected: "yes", userChoice: "evet" }), ruleOff);
+  /* 2026-12-02: "termos 1 litre" artık emindir (ölçü kararı zayıflatmaz), bu kontrol emin OLMAYAN cümle ister. */
+  const d7 = parsedDecision(payload(unsure, "appliances", "Beyaz Eşya", { userSelected: "yes", userChoice: "evet" }), ruleOff);
   check("D7 bozuk fotoğraf onay sayılmaz → kategorisiz yayın", d7 === "UNCATEGORIZED", d7);
   const d8 = parsedDecision(payload("  KADIKÖYDE 2+1 KİRALIK DAİRE 30 bine kadar ", "real-estate", "Emlak"), ruleOff);
   check("D8 büyük harf / boşluk emin kararı bozmaz → anında yayın", d8 === "PUBLISH", d8);

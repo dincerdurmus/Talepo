@@ -423,8 +423,8 @@
  "100 adet rulman": {
   "title": "100 adet Rulman",
   "opening": "100 adet Rulman arıyorum.",
-  "root": "",
-  "sure": false,
+  "root": "machinery",
+  "sure": true,
   "fields": {
    "productType": "Rulman",
    "needType": "part",
@@ -504,8 +504,8 @@
  "100 adet Rulman arıyorum": {
   "title": "100 adet Rulman",
   "opening": "100 adet Rulman arıyorum.",
-  "root": "",
-  "sure": false,
+  "root": "machinery",
+  "sure": true,
   "fields": {
    "productType": "Rulman",
    "needType": "part",
@@ -638,10 +638,12 @@
  "20 adet akü lazım": {
   "title": "20 adet akü",
   "opening": "20 adet akü arıyorum.",
-  "root": "",
-  "sure": false,
+  "root": "automotive",
+  "sure": true,
   "fields": {
-   "productType": "akü",
+   "needType": "part",
+   "part": "akü",
+   "partSystem": "Elektrik & Elektronik",
    "quantity": "20 adet"
   }
  },
@@ -771,7 +773,7 @@
   "title": "Deniz manzaralı yazlık, Bodrum",
   "opening": "Deniz manzaralı yazlık arıyorum.",
   "root": "real-estate",
-  "sure": false,
+  "sure": true,
   "fields": {
    "brandCandidate": "Deniz",
    "city": "Muğla / Bodrum"
@@ -1385,12 +1387,12 @@
  "Jeneratör arıyorum 100 kVA": {
   "title": "Jeneratör",
   "opening": "Jeneratör arıyorum.",
-  "root": "",
-  "sure": false,
+  "root": "machinery",
+  "sure": true,
   "fields": {
    "productType": "Jeneratör",
-   "needType": "machine",
-   "generatorPower": "100 kVA"
+   "generatorPower": "100 kVA",
+   "needType": "machine"
   }
  },
  "CNC marka bir ürün arıyorum": {
@@ -1993,10 +1995,12 @@
  "akü lazım 72 amper": {
   "title": "Akü",
   "opening": "Akü arıyorum.",
-  "root": "",
-  "sure": false,
+  "root": "automotive",
+  "sure": true,
   "fields": {
-   "productType": "akü"
+   "needType": "part",
+   "part": "akü",
+   "partSystem": "Elektrik & Elektronik"
   }
  },
  "focus 1.6 tdci enjektör": {
@@ -2498,7 +2502,7 @@
   "title": "Termos 1 litre",
   "opening": "Termos 1 litre arıyorum.",
   "root": "home-kitchen",
-  "sure": false,
+  "sure": true,
   "fields": {
    "productType": "Termos",
    "drinkwareVolume": "1 litre"
@@ -2934,7 +2938,7 @@
   "title": "Monitör 27 inç",
   "opening": "Monitör 27 inç arıyorum.",
   "root": "technology",
-  "sure": false,
+  "sure": true,
   "fields": {
    "productType": "Monitör",
    "screenSize": "27",
@@ -4619,7 +4623,7 @@
   "title": "Köy evi",
   "opening": "Köy evi arıyorum.",
   "root": "real-estate",
-  "sure": false,
+  "sure": true,
   "fields": {}
  },
  "kiralık depo arıyorum hadımköy 1000 m2": {
@@ -5395,7 +5399,7 @@
   "title": "1000 adet Magnet",
   "opening": "1000 adet Magnet arıyorum.",
   "root": "printing",
-  "sure": false,
+  "sure": true,
   "fields": {
    "productType": "Magnet",
    "quantity": "1000 adet"
