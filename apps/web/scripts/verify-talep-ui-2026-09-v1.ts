@@ -1212,7 +1212,11 @@ const gate = {
     /<CategoryConfirmationCard[\s\S]*?onAction=\{applyCategoryConfirmation\}/.test(
       pageSrc,
     ),
-  /** (c) Yayın butonu isteğe bağlı bölümün ÜSTÜNDE ve bölüm kapalı doğar. */
+  /**
+   * (c) Yayın butonu isteğe bağlı bölümün ÜSTÜNDE durur. Bölüm kapalı doğar;
+   * yalnız öne çıkarılan soru varken açık gelir (kurucu, 2026-12-02: "orası
+   * gözden kaçıyor"; önceki beklenti "her zaman kapalı doğar" idi).
+   */
   publishAboveOptional: (pageSrc: string) => {
     const cta = pageSrc.indexOf('data-testid="composer-review-cta"');
     const details = pageSrc.indexOf('data-testid="composer-optional-details"');
@@ -1220,7 +1224,8 @@ const gate = {
       cta >= 0 &&
       details > cta &&
       /const \[optionalOpen, setOptionalOpen\] = useState\(false\)/.test(pageSrc) &&
-      /open=\{optionalOpen\}/.test(pageSrc) &&
+      /const optionalOpenEffective =\s*optionalOpen \|\| \(!optionalClosedByUser && composerReadiness\.canReview && recommendedQuestions\.length > 0\)/.test(pageSrc) &&
+      /open=\{optionalOpenEffective\}/.test(pageSrc) &&
       /showQuestionInDetails[\s\S]{0,400}?optionalOpen/.test(pageSrc)
     );
   },
@@ -1282,7 +1287,7 @@ ok(
 );
 
 ok(
-  "(c) yayın butonu isteğe bağlı bölümün ÜSTÜNDE ve bölüm kapalı doğar",
+  "(c) yayın butonu isteğe bağlı bölümün ÜSTÜNDE; bölüm yalnız öne çıkarılan soru varken açık doğar",
   Boolean(page && gate.publishAboveOptional(page)),
 );
 ok(
