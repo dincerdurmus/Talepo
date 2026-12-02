@@ -96,6 +96,32 @@ const CASES: readonly Case[] = [
     expected: "İzmir",
     why: "yalnız il — ilçe kuralı il adını daraltmaz",
   },
+  // --- 2026-12-02: ilan başı biçimi (kurucunun kendi örneği) ---
+  {
+    input: "Kadıköy kiralık 3+1 daire",
+    expected: "İstanbul / Kadıköy",
+    why: "ilan başı: ad 'kiralık'ın hemen önünde ve cümlede mülk adı var",
+  },
+  {
+    input: "beşiktaş satılık dükkan arıyorum",
+    expected: "İstanbul / Beşiktaş",
+    why: "ilan başı küçük harfle de aynıdır; büyük harf bilgi taşımaz",
+  },
+  {
+    input: "Araç kiralık",
+    expected: null,
+    why: "ilan başı mülk adı ister; yoksa çıplak ilçe adı kanıt değildir",
+  },
+  {
+    input: "bahçe katı kiralık daire",
+    expected: null,
+    why: "ad 'kiralık'ın hemen önünde değil; Bahçe burada evin katıdır",
+  },
+  {
+    input: "kiralık konak arıyorum",
+    expected: null,
+    why: "ad 'kiralık'tan SONRA geliyor; konak burada mülkün kendisidir",
+  },
 
   /* ═════════════════════════════════════════════════════════════════════
      2026-09-25 EKİ — YAZILI KONUM SORULMAZ (D-0030) VE SEMT ADI DA BİR

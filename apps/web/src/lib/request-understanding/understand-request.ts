@@ -66,6 +66,7 @@ import type {
 } from "@/lib/request-understanding/types";
 import { detectCategoryResult, hasFurnitureObjectNoun } from "@/lib/ai/parser/category";
 import { findCanonicalCategoryClaim, isCanonicalWholeProductPhrase } from "@/lib/taxonomy/phrase-classification";
+import { founderAlwaysAskFor } from "@/lib/taxonomy/routing-ambiguity-policy";
 import { extractBudgetFromText } from "@/lib/ai/parser/budget";
 import { detectCity } from "@/lib/ai/parser/entity";
 import { findProvinceAndDistrictInText, textMentionsPlace } from "@/lib/geo/turkey-districts";
@@ -2382,6 +2383,32 @@ export function understandRequest(
      * yaprağıyla sınırlı değil. Bu yüzden bir hizmet talebi taksonomi dışı
      * sayılmaz; yedek çalışmaya devam eder.
      */
+    /*
+      ARAÇ ÜZERİNDEKİ HİZMET OTOMOTİVDE KALIR, ARAÇ ADI "OTO" DİYE YAZILSA DA
+      (2026-12-01, taze cümle ölçümü). Kurucu kuralı zaten bu; ama kural
+      kategorinin otomotiv okunmuş olmasına bakıyordu ve "oto ekspertiz
+      yaptıracağım" ile "oto döşeme deri koltuk kaplama" cümlelerinde motor
+      otomotivi hiç görmüyor, talep genel Hizmetler'e EMİN düşüyordu. Cümle
+      aracı kendi sözcüğüyle adlandırıyorsa (oto, araç, araba, otomobil) hizmet
+      talebi otomotive yazılır.
+
+      "Kaplama" geçen cümle bunun dışındadır: otomotiv her "kaplama"yı koruma
+      filmi (PPF) okur ve "oto döşeme deri koltuk kaplama" başlığı "PPF kaplama"
+      oluyordu (yayındaki kodla yan yana karşılaştırma, 2026-12-02). O cümle
+      eskisi gibi Hizmetler'de kalır; kök yanlışı ve PPF okuması KB-29'dadır.
+    */
+    const namesVehicle =
+      /(?<![\p{L}\p{N}])(?:oto|araç|arac|araba|otomobil)(?![\p{L}\p{N}])/iu.test(rawInput) &&
+      !/kaplama/iu.test(rawInput);
+    if (!relationDomain && !categoryFromCanonicalClaim() && category.value !== "automotive" && namesVehicle) {
+      category = {
+        value: "automotive",
+        confidence: Math.max(category.confidence, requestSubject.kind.confidence),
+        status: "CONFIDENT",
+        evidence: [...(category.evidence ?? []), "vehicle-service-stays-automotive"],
+        alternatives: category.alternatives,
+      };
+    }
     if (
       !relationDomain &&
       !categoryFromCanonicalClaim() &&
@@ -2436,6 +2463,39 @@ export function understandRequest(
     );
     intentDecision.status = decisionStatus(intentDecision.confidence);
     subjectDecision.value = "MANUFACTURED_GOOD";
+  }
+
+  /*
+    DÖRT ADDA HİÇ EMİN OLUNMAZ (kurucu kararı, 2026-12-02; KB-29). Adlar,
+    arandıkları kökler ve gerekçe routing-ambiguity-policy içinde durur.
+    Kök silinmez: öneri olarak kalır, adın arandığı öbür kökler de aday
+    olarak eklenir ki kart tek seçenekle "emin misiniz" diye sormasın. Motor
+    zaten kararsızsa da adaylar eklenir; karar yine kişinindir.
+  */
+  const alwaysAsk = founderAlwaysAskFor(rawInput, category.value);
+  if (alwaysAsk) {
+    const confidence =
+      category.status === "CONFIDENT" ? Math.min(category.confidence, 0.5) : category.confidence;
+    const known = new Set([
+      category.value,
+      ...(category.alternatives ?? []).map((alt) => alt.value),
+    ]);
+    category = {
+      ...category,
+      confidence,
+      status: category.status === "CONFIDENT" ? "TENTATIVE" : category.status,
+      evidence: [...(category.evidence ?? []), "founder-always-ask-name"],
+      alternatives: [
+        ...(category.alternatives ?? []),
+        ...alwaysAsk.categoryIds
+          .filter((id) => !known.has(id))
+          .map((id) => ({
+            value: id,
+            confidence: Math.max(0, confidence - 0.05),
+            evidence: ["founder-always-ask-name"],
+          })),
+      ],
+    };
   }
 
   if (semConfident && semKind === "REAL_ESTATE") {

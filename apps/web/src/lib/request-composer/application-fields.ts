@@ -13,7 +13,7 @@ const QUANTITY_ROOTS = new Set(["appliances", "technology", "health", "furniture
  * İhtiyaç türü hizmet ya da yazılımsa, ya da metin kiralama diyorsa kapı
  * kapanır. Metin ve ihtiyaç türü yoksa eski davranış (kök kuralı) sürer.
  */
-const NON_PURCHASE_NEEDS = new Set(["service", "repair", "maintenance", "installation", "software"]);
+const NON_PURCHASE_NEEDS = new Set(["service", "repair", "maintenance", "installation", "software", "rental"]);
 const RENTAL_TEXT = /(?<![\p{L}\p{N}])kira(?:l[ıi]k|la\p{L}*|ya)(?![\p{L}\p{N}])/iu;
 
 export function isNonPurchaseNeed(context?: { needType?: string | null; rawText?: string | null } | null): boolean {

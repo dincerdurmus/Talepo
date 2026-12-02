@@ -213,6 +213,11 @@ const NEED_TYPE_CATEGORIES: Record<string, ReadonlySet<string>> = {
     "technology",
     "machinery",
     "printing",
+    /* 2026-12-02: bu üç kökte "ne istiyorsunuz" sorusu açıldı ve parça / aksesuar
+       onun bir cevabıdır ("oto koltuğu kılıfı", "koltuk ayağı", "tencere kapağı"). */
+    "baby",
+    "furniture",
+    "home-kitchen",
   ]),
   tire: new Set(["automotive"]),
 };

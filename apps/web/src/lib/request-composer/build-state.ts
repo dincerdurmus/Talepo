@@ -62,8 +62,10 @@ import {
   readUsageContextSplit,
   splitCompatibilityPhrase,
 } from "@/lib/request-understanding/part-relation";
+import { readCompoundHead, readCompoundHeadElsewhere } from "@/lib/request-understanding/category-gate";
 import { classifyNumbers } from "@/lib/request-understanding/number-role";
 import {
+  classifyAnswerAuthority,
   isDeliberateNonValueAnswer,
   isInferenceOnlyAnswer,
 } from "./answer-authority";
@@ -457,7 +459,15 @@ function bindWrittenOptionValues(
     wholeOnly?: boolean;
   }> = [];
   const category = getCategoryById(categoryId);
+  const purchaseIntentQuestion = Boolean(
+    category?.fields.some((def) => def.key === "needType" && def.options?.some((option) => option.value === "rental")),
+  );
   for (const def of category?.fields ?? []) {
+    /* "Ne istiyorsunuz" sorusunun cevabı sözcük eşleşmesiyle bağlanmaz: "klima
+       12000 btu montaj dahil" bir satın almadır, montaj talebi değil; seçenek
+       etiketindeki "montaj" sözcüğü onu "montaj" diye bağlıyordu (2026-12-02).
+       Talep türünün tek karar sahibi `deriveExplicitNeedType`tır. */
+    if (def.key === "needType" && purchaseIntentQuestion) continue;
     if (def.type === "select" && def.options?.length) {
       optionDefs.push({ key: def.key, options: def.options });
     }
@@ -465,6 +475,7 @@ function bindWrittenOptionValues(
   try {
     for (const def of resolveRequestSchema({ categoryId }).fields) {
       if (def.type !== "ENUM" || !def.options?.length) continue;
+      if (def.key === "needType" && purchaseIntentQuestion) continue;
       if (optionDefs.some((d) => d.key === def.key)) continue;
       optionDefs.push({ key: def.key, options: def.options });
     }
@@ -2313,6 +2324,20 @@ export function buildCanonicalRequestState(input: {
     preserveExplicitText: true,
     previousFields: input.progressiveReset ? input.previous?.fields : undefined,
   });
+  fields = dropOrphanPart(
+    fields,
+    categoryId,
+    input.understanding.requestSubject?.kind?.status === "CONFIDENT",
+    (input.understanding.requestSubject?.kind?.evidence ?? []).includes("open-world-part"),
+    String(input.understanding.rawInput ?? ""),
+  );
+  fields = dropUnhostedHomePart(
+    fields,
+    categoryId,
+    input.understanding.category?.status === "CONFIDENT",
+    String(input.understanding.rawInput ?? ""),
+  );
+  fields = dropModifierProduct(fields, String(input.understanding.rawInput ?? ""));
 
   return {
     version: "hybrid-v1",
@@ -2326,6 +2351,164 @@ export function buildCanonicalRequestState(input: {
     lastComposedText: input.previous?.lastComposedText,
     syncGeneration: (input.previous?.syncGeneration ?? 0) + 1,
   };
+}
+
+/**
+ * NEYİN PARÇASI OLDUĞU BİLİNMEYEN ŞEY "YEDEK PARÇA" DEĞİLDİR (kurucu,
+ * 2026-12-01, canlı kart). "karton çanta" yazınca kartta "Talep türü: Yedek
+ * parça" ve "Parça: karton çanta" çıkıyordu: "çanta", "kapak", "disk" parça
+ * sözlüğündedir ve tek başlarına parça okunur. Ölçüm, 473 taze cümle:
+ * kategorisi olmayan 10 talep "yedek parça" etiketi taşıyordu ("okul
+ * çantası", "sırt çantası", "harici disk 2 tb", "rulman", "1000 parça
+ * puzzle"; "halı ... salon için gri" cümlesinde parça "gri" idi).
+ *
+ * Parça bir şeyin parçasıdır. Etiket üç durumda kalır: talep otomotivdedir
+ * (akü, balata, rulman orada kendi başına parçadır), ait olduğu şey
+ * adlandırılmıştır (ürün, marka, model) ya da kişi ona kendisi parça demiştir
+ * ("torna tezgahı için yedek parça", Yedek parça seçeneği). Öbür durumda o
+ * şey bir üründür: adı ürün alanına geçer, parça ve talep türü alanları düşer.
+ * Ad güvenilir değilse ("parça", ya da "için" kalıbından tahmin edilmiş bir
+ * sözcük) ürün alanı yazılmaz: kök de bilinmiyorsa etiket düşer ve adı
+ * kişinin kendi cümlesi taşır; kök biliniyorsa hiçbir şey değişmez. Kişi
+ * sonradan Otomotiv'i seçerse durum yeniden kurulur ve etiket geri gelir.
+ *
+ * İlk yazımda kural daha genişti ve 734 cümlelik karşılaştırmada üç "X için
+ * yedek parça" cümlesinin etiketini, bir yazılım modülünün adını siliyordu;
+ * daraltma o ölçümden gelir (2026-12-01).
+ *
+ * Otomotiv istisnası bugün ölçülebilir bir fark yaratmıyor: istisna
+ * kaldırıldığında 748 cümlede ve 16 yalın parça adında hiçbir alan değişmedi
+ * (otomotivde ürün alanı katalogdan dolar ya da ad güvenilir sayılmaz). Satır
+ * bir niyet beyanı olarak duruyor; mutasyonla kanıtlı değildir.
+ */
+function dropOrphanPart(
+  fields: CanonicalRequestState["fields"],
+  categoryId: string | null | undefined,
+  partIsCertain: boolean,
+  partIsGuessed: boolean,
+  rawInput: string,
+): CanonicalRequestState["fields"] {
+  const text = (key: string) => {
+    const field = (fields as Record<string, { kind?: string; value?: unknown } | undefined>)[key];
+    return field?.kind === "VALUE" ? String(field.value ?? "").trim() : "";
+  };
+  if (text("needType") !== "part" || categoryId === "automotive") return fields;
+  const part = text("part").toLocaleLowerCase("tr-TR");
+  const parent = ["productType", "brand", "model", "machineModel", "machineType"]
+    .map((key) => text(key).toLocaleLowerCase("tr-TR"))
+    .some((value) => value && value !== part);
+  if (parent) return fields;
+  /* Kişi ona kendisi parça dediyse ("torna tezgahı için yedek parça", ya da
+     Yedek parça seçeneğine basmışsa) etiket onundur; dokunulmaz. */
+  if (/yedek\s+par[çc]a|par[çc]a(?:s[ıi]|lar[ıi])/iu.test(rawInput)) return fields;
+  if (classifyAnswerAuthority((fields as Record<string, unknown>).needType as never) === "USER_EXPLICIT") return fields;
+  const product = text("productType").toLocaleLowerCase("tr-TR");
+  /* Ad güvenilirdir: parça sözlüğünden gelmiştir ("çanta", "disk"; "için"
+     kalıbından tahmin edilmemiştir), "parça" sözcüğünün kendisi değildir ve
+     ya okuma emindir ya da kök bilinmiyordur ("sırt çantası 30 litre"). */
+  const named =
+    !partIsGuessed && (partIsCertain || !categoryId) && part !== "" && !/(?<![\p{L}\p{N}])par[çc]a/iu.test(part);
+  /* Kök biliniyor ve ad güvenilir değilse dokunulmaz: ad yalnız bu alanda
+     duruyor olabilir ("Logo yazılımı için e-fatura modülü") ve başlık parça
+     ilişkisini bu alandan kurar ("rulman 6205": alan düşünce başlık "Rulman
+     için yedek parça" oluyordu, tarama R1'de görüldü). */
+  if (categoryId && !named) return fields;
+  /* Ad ürün alanında zaten duruyorsa da dokunulmaz: başlık parça ilişkisini
+     parça alanından okur; alan düşünce "100 adet rulman arıyorum" başlığı
+     "100 adet Rulman için yedek parça" oluyordu (yayındaki kodla yan yana
+     karşılaştırmada görüldü, 2026-12-02). */
+  if (product !== "" && product === part) return fields;
+  const next = { ...fields } as Record<string, unknown>;
+  if (named && product === "") next.productType = (fields as Record<string, unknown>).part;
+  for (const key of ["needType", "part", "partSystem", "partPosition", "partPreference"]) delete next[key];
+  return next as CanonicalRequestState["fields"];
+}
+
+/**
+ * EV KÖKLERİNDE PARÇA, NEYİN PARÇASI OLDUĞU YAZILDIYSA PARÇADIR (2026-12-02).
+ *
+ * Mobilya, bebek ve "ev ve mutfak"ta "Ne istiyorsunuz?" sorusu açılınca
+ * "Yedek parça / aksesuar" o sorunun bir cevabı oldu ve parça sözlüğünün bu
+ * köklerdeki okuması görünür hâle geldi. Ölçüm (784 cümlelik kart tabanı ve
+ * 438 taze cümle, yayındaki kodla yan yana): "göğüs pompası elektrikli" ve
+ * "mutfak bataryası spiralli" EMİN parça diye kapanıyordu (sözlük "pompa" ve
+ * "batarya"yı parça okur; ürün alanı ile parça alanı aynı adı taşıyordu),
+ * "tencere kapağı" başlığı "Kapak"a düşüyordu, kökü belirsiz "baza başlık
+ * yatak seti" parça etiketi alıyordu.
+ *
+ * Bu üç kökte metinden gelen parça etiketi yalnız şu durumda kalır: kök emin,
+ * ait olduğu ürün adlandırılmış ve parçanın adı üründen farklı ("bebek
+ * arabası için tekerlek", "düdüklü tencere contası"), ya da kişi ona kendisi
+ * parça ya da aksesuar demiş. Öbür durumda yalnız talep türü düşer; parça
+ * alanı ve başlık yayındaki koddaki gibi kalır, soru sorulur. Kişinin kendi
+ * seçtiği cevaba dokunulmaz.
+ *
+ * "Ürün adlandırılmış" koşulunun boş ürün yarısı mutasyonla kanıtlı değildir:
+ * 15 denemede kökü emin, ürünü boş ve parçası dolu bir cümle bulunamadı
+ * ("tencere kapağı", "mobilya kulpu" köke emin düşmüyor). Satır kuralın
+ * kendisini söylediği için duruyor.
+ */
+const HOME_PART_ROOTS: ReadonlySet<string> = new Set(["baby", "furniture", "home-kitchen"]);
+
+function dropUnhostedHomePart(
+  fields: CanonicalRequestState["fields"],
+  categoryId: string | null | undefined,
+  categoryIsSure: boolean,
+  rawInput: string,
+): CanonicalRequestState["fields"] {
+  if (!categoryId || !HOME_PART_ROOTS.has(categoryId)) return fields;
+  const bag = fields as Record<string, { kind?: string; value?: unknown } | undefined>;
+  const text = (key: string) =>
+    bag[key]?.kind === "VALUE" ? String(bag[key]?.value ?? "").trim().toLocaleLowerCase("tr-TR") : "";
+  if (text("needType") !== "part") return fields;
+  /* Soru kartından verilen cevap "structured:" kanıtıyla gelir; dokunulmaz.
+     Göz atarak verilen cevap buraya hiç bu hâliyle ulaşmıyor: koruyan satır
+     kaldırıldığında da cevap duruyordu (mutasyonla denendi, P7f), o yüzden
+     ayrı bir satırı yok. */
+  const answer = bag.needType as { evidence?: string[] } | undefined;
+  if ((answer?.evidence ?? []).some((item) => String(item).startsWith("structured:"))) return fields;
+  if (/yedek\s+par[çc]a|par[çc]a(?:s[ıi]|lar[ıi])|aksesuar/iu.test(rawInput)) return fields;
+  const product = text("productType");
+  const part = text("part");
+  if (categoryIsSure && product !== "" && part !== "" && product !== part) return fields;
+  const next = { ...fields } as Record<string, unknown>;
+  delete next.needType;
+  return next as CanonicalRequestState["fields"];
+}
+
+/**
+ * NİTELEYEN SÖZCÜK ÜRÜN DEĞİLDİR (kurucu, 2026-12-01, canlı kart). "tv
+ * sehpası" kartında "Ürün: Televizyon" yazıyordu: ürün sözlüğü "tv"yi tanıyor
+ * ve tamlamanın baş ismine ("sehpa") bakmıyordu. Kişi Mobilya'yı seçse de
+ * satır değişmiyordu.
+ *
+ * Türkçe tamlamada baş isim sondadır. İki ya da üç sözcüklük yalın tamlamada
+ * hiçbir alan baş ismi taşımıyorsa ürün alanı niteleyenden gelmiştir ve
+ * düşer; onunla birlikte ondan türeyen çözüm türü ve talep türü de. Baş ismi
+ * taşıyan bir alan varsa ("telefon kılıfı" parçadır, "bulaşık makinesi
+ * tamiri" hizmettir, "bebek arabası" ürünün kendisidir) hiçbir şey değişmez.
+ * Ürünün adını kişinin kendi cümlesi taşır.
+ */
+function dropModifierProduct(
+  fields: CanonicalRequestState["fields"],
+  rawInput: string,
+): CanonicalRequestState["fields"] {
+  const compound = readCompoundHead(rawInput);
+  if (!compound) return fields;
+  /* Yalnız kategori kararının da şüphe ettiği durumda: sözlüğün bulduğu kök
+     niteleyenden geliyor ve baş isim başka kökü gösteriyor. Öbür durumda
+     niteleyen ürünün kendisidir ("lazer kesim makinesi", "biberon seti"). */
+  if (!readCompoundHeadElsewhere(rawInput)) return fields;
+  const bag = fields as Record<string, { kind?: string; value?: unknown } | undefined>;
+  if (bag.productType?.kind !== "VALUE") return fields;
+  const stem = compound.lemma.slice(0, 4);
+  const carried = Object.values(bag).some(
+    (field) => field?.kind === "VALUE" && String(field.value ?? "").toLocaleLowerCase("tr-TR").includes(stem),
+  );
+  if (carried) return fields;
+  const next = { ...fields } as Record<string, unknown>;
+  for (const key of ["productType", "solutionType", "needType"]) delete next[key];
+  return next as CanonicalRequestState["fields"];
 }
 
 /** Field bag for question resolver / schema (sentinels for ANY/NA). */
@@ -2457,7 +2640,14 @@ export function deriveExplicitNeedType(
     TECH_SOFTWARE_SIGNAL.test(String(result.rawInput ?? "")) &&
     !TECH_HARDWARE_SIGNAL.test(String(result.rawInput ?? ""));
   if (isSoftwareProject) candidates = ["software"];
-  else if (iv === "SERVICE" || kindVal === "SERVICE") candidates = ["service"];
+  else if (iv === "SERVICE" || kindVal === "SERVICE")
+    /* "Klima montajı" bakım değil kurulumdur: şemada kurulum seçeneği varsa
+       (2026-12-02'de dört ev kategorisine eklendi) cümle oraya kapanır;
+       yoksa eskisi gibi "service". Ölçüm: montaj cümlesi "Bakım / servis"
+       diye kapanıyordu. */
+    candidates = /(?<![\p{L}\p{N}])(?:montaj|kurulum)/iu.test(String(result.rawInput ?? ""))
+      ? ["installation", "service"]
+      : ["service"];
   else if (iv === "PART" || kindVal === "PART" || kindVal === "ACCESSORY")
     candidates = ["part"];
   else if (kindVal === "VEHICLE" && (iv === "BUY" || iv === "RENT"))
@@ -2476,7 +2666,8 @@ export function deriveExplicitNeedType(
       const sw = TECH_SOFTWARE_SIGNAL.test(raw);
       candidates = hw && !sw ? ["hardware"] : sw && !hw ? ["software"] : [];
     } else {
-      candidates = ["machine", "product"];
+      /* Kiralama, şemada karşılığı varsa kiralamadır ("kiralık klima"); yoksa eskisi gibi ürün. */
+      candidates = iv === "RENT" ? ["rental", "machine", "product"] : ["machine", "product"];
     }
   }
   const resolved = candidates.find((c) => schemaVals.has(c));

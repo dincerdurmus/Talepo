@@ -35,6 +35,7 @@ import type { TaxonomyNode } from "../src/lib/taxonomy";
 import {
   AMBIGUITY_RULES,
   recordedCollisionCategories,
+  founderAlwaysAskFor,
   foldAmbiguityPhrase,
 } from "../src/lib/taxonomy/routing-ambiguity-policy";
 import { REQUEST_CATEGORIES } from "../src/lib/request-category-engine";
@@ -283,7 +284,16 @@ for (const c of cases) {
   const gotCat = u.category?.value ?? null;
   /* Kart sorusu değil denetim sorusu: yazılı kararı olan çakışmanın her
      iki tarafı da meşru iniştir (2026-09-15). */
-  const allowed = recordedCollisionCategories(c.phrase, c.node.categoryId);
+  /* Kurucunun "hep sor" dediği dört ad (2026-12-02): taksonomide tek kökte
+     dururlar, o yüzden çakışma tablosunda kayıtları olamaz; arandıkları
+     kökler ayrı bir kayıttan okunur ve kart yalnız onları gösterebilir. */
+  const alwaysAsk = founderAlwaysAskFor(c.text, c.node.categoryId);
+  const allowed = [
+    ...new Set([
+      ...recordedCollisionCategories(c.phrase, c.node.categoryId),
+      ...(alwaysAsk?.categoryIds ?? []),
+    ]),
+  ];
   const needType = String(u.attributes?.needType?.value ?? "");
   const subjectKind = u.requestSubject?.kind?.value ?? "";
 

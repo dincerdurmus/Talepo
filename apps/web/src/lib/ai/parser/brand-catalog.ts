@@ -997,7 +997,13 @@ function escapeRegex(value: string) {
 
 function aliasMatches(normalized: string, alias: string): boolean {
   const needle = alias.toLocaleLowerCase("tr-TR").replace(/ı/g, "i");
-  normalized = normalized.replace(/ı/g, "i");
+  /* SAYIDAN SONRA GELEN "hp" BEYGİR GÜCÜDÜR, MARKA DEĞİL (2026-12-01, taze
+     cümle ölçümü). "dalgıç pompa 2 hp" HP markası okunuyor, talep
+     Teknoloji'ye EMİN düşüyordu; "5 hp motor" da öyle. Birim öbeği her alias
+     sınamasından önce maskelenir; "hp laptop", "hp yazıcı" marka kalır. */
+  normalized = normalized
+    .replace(/ı/g, "i")
+    .replace(/\d+(?:[.,]\d+)?\s*hp(?![a-zçğöşü0-9])/gi, " ");
   if (!needle) return false;
 
   /**

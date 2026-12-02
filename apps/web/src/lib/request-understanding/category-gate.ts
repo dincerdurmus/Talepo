@@ -435,6 +435,45 @@ export function gateCategory(
     };
   }
 
+  /**
+   * TAMLAMANIN BAŞ İSMİ BAŞKA KÖKÜ GÖSTERİYORSA EMİN OLUNMAZ (kurucu,
+   * 2026-12-01, canlı kart). "tv sehpası" Teknoloji'ye EMİN düşüyor, kartta
+   * ürün "Televizyon" yazıyordu: sözcük puanı niteleyenden ("tv", 11 puan)
+   * geliyor, baş isim ("sehpa", mobilya) bir puanla ikinci kalıyordu. Talep
+   * mobilyacıya değil teknoloji satıcısına gider; bu sessiz bir kaçırmadır.
+   *
+   * Türkçede belirtisiz ad tamlamasının baş ismi sondadır ve iyelik eki
+   * taşır: "tv sehpası" bir sehpadır. Kural dardır ve ölçülmüştür: iki ya da
+   * üç sözcüklük öbek, son sözcük iyelik ekli, baş isim puana hiçbir şey
+   * katmamış (o sözcük çıkınca kazanan ve puanı aynı), ve baş isim tek
+   * başına BAŞKA bir ürün kökünü gösteriyor. O durumda karar baş ismin
+   * köküne TENTATIVE düşer, kişiye sorulur; eski kazanan seçenek olarak
+   * kalır. Hizmet baş isimleri ("tamiri", "montajı") bu kuralın dışındadır,
+   * onların kendi yönlendirmesi var. 473 taze cümlede yalnız bu örnekte
+   * ateşler; 63 doğru EMİN karar değişmez.
+   */
+  const headRoot = compoundHeadRoot(rawInput, detected);
+  if (detected.confident && headRoot) {
+    return {
+      value: headRoot,
+      confidence: 0.5,
+      status: "TENTATIVE",
+      evidence: [
+        `detector=${detected.categoryId}`,
+        `score=${detected.score}`,
+        "compound-head-points-elsewhere",
+        `headRoot=${headRoot}`,
+      ],
+      alternatives: [
+        {
+          value: detected.categoryId,
+          confidence: scoreConf,
+          evidence: ["modifier-keyword"],
+        },
+      ],
+    };
+  }
+
   // Detector found evidence (score > 0): never nullify value.
   // Weak scores stay TENTATIVE so filters follow the detected category.
   const status = decisionStatus(scoreConf, {
@@ -458,4 +497,58 @@ export function gateCategory(
     ],
     alternatives,
   };
+}
+
+/** İstek kuyruğu; baş isim aranırken sondan atılır. */
+const REQUEST_TAIL_WORDS = new Set([
+  "arıyorum", "ariyorum", "lazım", "lazim", "istiyorum", "gerekiyor", "gerek", "bakıyorum", "bakiyorum",
+]);
+
+/**
+ * İki ya da üç sözcüklük tamlamada, puana katkısı olmayan iyelik ekli baş
+ * ismin tek başına gösterdiği kök; kural ateşlemiyorsa null.
+ */
+/**
+ * İki ya da üç sözcüklük yalın tamlamanın iyelik ekli baş ismi ("tv sehpası"
+ * için sehpası / sehpa); öbek böyle bir tamlama değilse null. Tek tanım:
+ * kategori kararı da kart alanları da buraya sorar.
+ */
+export function readCompoundHead(
+  rawInput: string,
+): { words: string[]; head: string; lemma: string } | null {
+  if (/[\d,;:/()]/u.test(rawInput)) return null;
+  const words = rawInput.toLocaleLowerCase("tr-TR").split(/\s+/u).filter(Boolean);
+  while (words.length && REQUEST_TAIL_WORDS.has(words[words.length - 1]!)) words.pop();
+  if (words.length < 2 || words.length > 3) return null;
+  const head = words[words.length - 1]!;
+  const lemma = head.replace(/(?:s[ıiuü]|[ıiuü])$/u, "");
+  if (lemma === head || lemma.length < 3) return null;
+  return { words, head, lemma };
+}
+
+function compoundHeadRoot(
+  rawInput: string,
+  detected: { categoryId: string | null; score: number },
+): string | null {
+  if (!detected.categoryId) return null;
+  const compound = readCompoundHead(rawInput);
+  if (!compound) return null;
+  const { words, head, lemma } = compound;
+  const withoutHead = detectCategoryResult(words.slice(0, -1).join(" "));
+  if (withoutHead.categoryId !== detected.categoryId || withoutHead.score < detected.score) return null;
+  const claim = findCanonicalCategoryClaim(lemma);
+  const alone = detectCategoryResult(head);
+  const root =
+    claim?.kind === "unique" ? claim.categoryId : alone.score > 0 ? alone.categoryId : null;
+  if (!root || root === detected.categoryId || root === "services") return null;
+  return root;
+}
+
+/**
+ * Aynı soru, kart alanları için: sözlüğün bu öbekte bulduğu kök niteleyenden
+ * geliyor ve baş isim başka bir kökü gösteriyorsa o kök; değilse null. Kişi
+ * kökü elle seçmiş olsa da cevap değişmez, çünkü yalnız yazılana bakar.
+ */
+export function readCompoundHeadElsewhere(rawInput: string): string | null {
+  return compoundHeadRoot(rawInput, detectCategoryResult(rawInput));
 }

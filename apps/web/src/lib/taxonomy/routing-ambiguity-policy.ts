@@ -203,3 +203,66 @@ export function recordedCollisionCategories(
   if (rule && rule.policy !== "FORBIDDEN_ROUTE") return rule.categoryIds;
   return [canonicalCategoryId];
 }
+
+/**
+ * KURUCUNUN "HEP SOR" DEDİĞİ DÖRT AD (2026-12-02; KB-29).
+ *
+ * Yukarıdaki tablodan ayrı durur, çünkü kaynağı farklıdır: o tablo
+ * taksonomideki ad çakışmasından doğar ve matris onu iki yönde denetler; bu
+ * dört ad ise taksonomide TEK kökte durur ama hayatta birden fazla yerde
+ * aranır. Ölçüm: "sanayi tipi düz dikiş makinesi" Beyaz Eşya'ya, "banyo
+ * paspas seti", "elektrik motoru 7.5 kw" ve "kapı kilidi değişimi"
+ * Otomotiv'e EMİN gidiyordu. Kurucuya üç yol soruldu (yandaki sözcük karar
+ * versin, hep sor, olduğu gibi kalsın); cevap "bu adlarda hep sor".
+ *
+ * `categoryIds` ELLE SEÇİLMİŞTİR (curated, pazar verisi değil): adın
+ * arandığı kökler. Kart yalnız bunları önerir. Motor bu kümenin DIŞINDA bir
+ * kök bulduysa kişi başka bir şey adlandırmıştır ("dikiş makinesi masası"
+ * mobilyadır) ve kural karışmaz. Ev tipi kapı kilidinin taksonomide kendi
+ * yaprağı yok; "Ev ve Mutfak" en yakın köktür, kesin karşılığı değildir.
+ * Listeyi genişletmek bir ürün kararıdır.
+ */
+export type FounderAlwaysAskName = {
+  name: string;
+  pattern: RegExp;
+  categoryIds: readonly string[];
+};
+
+export const FOUNDER_ALWAYS_ASK_NAMES: readonly FounderAlwaysAskName[] = [
+  {
+    name: "dikiş makinesi",
+    pattern: /(?<![\p{L}\p{N}])diki[şs]\s+makine/iu,
+    categoryIds: ["appliances", "machinery"],
+  },
+  {
+    name: "paspas",
+    pattern: /(?<![\p{L}\p{N}])paspas/iu,
+    categoryIds: ["furniture", "home-kitchen", "automotive"],
+  },
+  {
+    name: "elektrik motoru",
+    pattern: /(?<![\p{L}\p{N}])elektrik\s+motor/iu,
+    categoryIds: ["machinery", "automotive"],
+  },
+  {
+    name: "kapı kilidi",
+    pattern: /(?<![\p{L}\p{N}])kap[ıi]\s+kilid/iu,
+    categoryIds: ["automotive", "home-kitchen"],
+  },
+];
+
+/**
+ * Yazılan metin dört addan birini taşıyor VE motorun bulduğu kök o adın
+ * arandığı köklerden biriyse kaydı döndürür; değilse null.
+ */
+export function founderAlwaysAskFor(
+  rawInput: string,
+  detectedCategoryId: string | null | undefined,
+): FounderAlwaysAskName | null {
+  if (!detectedCategoryId) return null;
+  for (const entry of FOUNDER_ALWAYS_ASK_NAMES) {
+    if (!entry.pattern.test(rawInput)) continue;
+    return entry.categoryIds.includes(detectedCategoryId) ? entry : null;
+  }
+  return null;
+}

@@ -1452,6 +1452,13 @@ export function parseRealEstateCity(
   if (parts.length >= 2) {
     const il = parts[0];
     const ilce = parts[parts.length - 1];
+    /* Birden çok ilçe ya da "Tümü": il gerçek bir ilse seçim olduğu gibi döner. */
+    if (isMultiDistrictSelection(ilce)) {
+      const province = TURKEY_PROVINCES.find((p) => p.il === il);
+      return province && isValidRealEstateLocation(province.il, ilce)
+        ? { il: province.il, ilce: splitDistrictSelection(ilce).join(", ") }
+        : null;
+    }
     return resolveDistrictLocation(ilce, il);
   }
   const ilOnly = TURKEY_PROVINCES.find((p) => p.il === parts[0]);
@@ -1664,6 +1671,10 @@ export function suffixedPlaceCandidates(text: string): string[] {
   return out;
 }
 
+/** (d) biçiminin mülk adları; gerekçe placeMentionEvidence içinde. */
+const LISTING_PROPERTY_NOUN =
+  /(?<![\p{L}\p{N}])(?:daire|ev|konut|arsa|tarla|d[üu]kkan|ofis|villa|i[şs]\s?yeri|depo|bina|rezidans|m[üu]stakil|st[üu]dyo)(?:s[ıi]|[ıiuü]|ler[ıi]?|lar[ıi]?)?(?![\p{L}\p{N}])|\d\s?\+\s?\d/iu;
+
 /**
  * BİR YER ADININ METİNDE GEÇMESİ, KULLANICININ ORAYI KASTETTİĞİ ANLAMINA
  * GELMEZ (2026-08-26).
@@ -1714,10 +1725,30 @@ export function placeMentionEvidence(
     (segment) => foldPlaceLower(segment) === needle,
   );
 
+  /**
+   * (d) BİÇİMİ — ilan başı (kurucu örneği, 2026-12-02): "Kadıköy kiralık 3+1
+   * daire". Emlak ilanı bu sırayla yazılır ve yer eksiz, cümlenin başında
+   * durur; öbür üç biçim onu görmüyor, konum hem başlığa girmiyor hem yeniden
+   * soruluyordu. Kanıt iki şeyi birlikte ister: ad "kiralık" ya da
+   * "satılık"ın HEMEN önündedir ve cümlede bir mülk adı vardır. İkisi de
+   * gereklidir: "araç kiralık" tek başına Kastamonu değildir, "bahçe katı
+   * kiralık daire"de Bahçe "kiralık"ın yanında değildir. Mülk adları ELLE
+   * SEÇİLMİŞTİR (curated). Bedeli bilinir: "Konak kiralık daire" İzmir
+   * Konak'tır, "Çiftlik satılık arsa" Niğde Çiftlik sayılır.
+   */
+  const asListingHead =
+    new RegExp(
+      `(?<![\\p{L}\\p{N}])${escaped}\\s+(?:kiral[ıi]k|sat[ıi]l[ıi]k)(?![\\p{L}\\p{N}])`,
+      "iu",
+    ).test(haystack) && LISTING_PROPERTY_NOUN.test(haystack);
+
   return {
     mentioned: true,
     explicit:
-      withSuffix.test(haystack) || withQualifier.test(haystack) || asSegment,
+      withSuffix.test(haystack) ||
+      withQualifier.test(haystack) ||
+      asSegment ||
+      asListingHead,
   };
 }
 
@@ -1830,7 +1861,37 @@ function findDistrictEvidenceInText(
   return { il: hits[0].il, ilce: hits[0].ilce };
 }
 
+/**
+ * EMLAKTA BİRDEN ÇOK İLÇE VE "TÜMÜ" (kurucu, 2026-12-02): "İlçe zorunlu olsun
+ * ama birden fazla seçim ve tümü seçeneği de olsun."
+ *
+ * Seçim tek bir metin olarak taşınır, çünkü konumun bütün tüketicileri (yayın
+ * kapısı, sunucu şeması, alarm eşleşmesi) ilçeyi metin olarak okur: tek ilçe
+ * "Kadıköy", birden çok ilçe "Kadıköy, Üsküdar", il geneli "Tümü". Şehir
+ * alanında "İstanbul / Kadıköy, Üsküdar" biçiminde saklanır. Her ilçe o ilin
+ * gerçek ilçesi olmalıdır; "Tümü" yalnız gerçek bir ille geçerlidir.
+ */
+export const ALL_DISTRICTS_LABEL = "Tümü";
+
+export function splitDistrictSelection(ilce: string | null | undefined): string[] {
+  return [...new Set((ilce ?? "").split(",").map((part) => part.trim()).filter(Boolean))];
+}
+
+export function isAllDistrictsSelection(ilce: string | null | undefined): boolean {
+  const parts = splitDistrictSelection(ilce);
+  return parts.length === 1 && parts[0] === ALL_DISTRICTS_LABEL;
+}
+
+/** "Tümü" ya da birden çok ilçe: tek ilçeye özgü alanlar (mahalle) kapanır. */
+export function isMultiDistrictSelection(ilce: string | null | undefined): boolean {
+  return isAllDistrictsSelection(ilce) || splitDistrictSelection(ilce).length > 1;
+}
+
 export function isValidRealEstateLocation(il: string, ilce: string): boolean {
   if (!il?.trim() || !ilce?.trim()) return false;
-  return getDistrictsForProvince(il).includes(ilce);
+  const districts = getDistrictsForProvince(il);
+  if (districts.length === 0) return false;
+  if (isAllDistrictsSelection(ilce)) return true;
+  const parts = splitDistrictSelection(ilce);
+  return parts.length > 0 && parts.every((part) => districts.includes(part));
 }

@@ -292,6 +292,16 @@ export function classifyBrandEvidence(
     return { status: "CANDIDATE", reason: "rejected-or-comparison-mention" };
   }
 
+  /* 0b) SAYIDAN SONRA GELEN "hp" BEYGİR GÜCÜDÜR (2026-12-01, taze cümle
+     ölçümü). "dalgıç pompa 2 hp", "7.5 hp kompresör" cümlelerinde marka HP
+     doluyordu. Cümledeki her "hp" bir sayının ardındaysa bu bir birimdir;
+     aday bile değildir. "hp laptop", "hp 15 laptop" marka kalır. */
+  if (/^hp$/iu.test(value)) {
+    const mentions = raw.match(/(?<![\p{L}\p{N}])hp(?![\p{L}\p{N}])/giu)?.length ?? 0;
+    const asUnit = raw.match(/\d\s*hp(?![\p{L}\p{N}])/giu)?.length ?? 0;
+    if (mentions > 0 && mentions === asUnit) return { status: "NONE", reason: "unit-not-brand" };
+  }
+
   // 1) Kanonik katalog doğrulaması.
   if (catalogBrandInText(value)) {
     return { status: "VERIFIED_CATALOG", reason: "catalog" };
