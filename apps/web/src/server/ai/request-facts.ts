@@ -1,6 +1,7 @@
 import "server-only";
 
 import { displayRequestFieldValue } from "@/lib/field-display";
+import { stripContactInfo } from "@/lib/membership/contact-filter";
 import { splitEditorialRequestDescription } from "@/lib/panel/editorial-request-description";
 import { prisma } from "@/lib/prisma";
 import { publicRequestExpiryFilter } from "@/server/request/public-visibility";
@@ -12,9 +13,9 @@ export type SupplierVisibleRequest = {
   id: string;
   createdById: string;
   title: string;
-  /** Alıcının kendi cümlesi; yoksa açıklama. */
+  /** Alıcının kendi cümlesi; yoksa açıklama. İletişim bilgisi çıkarılmış. */
   buyerSentence: string;
-  /** Açıklamanın gövdesi, "teklifte beklenenler" cümlesi hariç. */
+  /** Açıklamanın gövdesi, "teklifte beklenenler" cümlesi hariç. İletişim bilgisi çıkarılmış. */
   description: string;
   categoryName: string;
   place: string | null;
@@ -27,8 +28,10 @@ export type SupplierVisibleRequest = {
  * PRO YAPAY ZEKÂ ARAÇLARININ TALEBİ OKUDUĞU TEK YER (2026-12-03).
  *
  * Talep sunucuda, firmanın görebildiği koşulla okunur; istemcinin gönderdiği
- * metne güvenilmez. Bütçe ve iletişim alanları modele hiç gitmez. Teklif
- * taslağı ve talep özeti aynı okumayı kullanır.
+ * metne güvenilmez. Bütçe ve iletişim alanları modele hiç gitmez. Eski
+ * taleplerin saklanan cümlesinde iletişim bilgisi kalmış olabilir
+ * (sunucudaki temizlik 2026-12-02'de geldi); bu yüzden metin burada da
+ * temizlenir. Teklif taslağı ve talep özeti aynı okumayı kullanır.
  */
 export async function readSupplierVisibleRequest(requestId: string): Promise<SupplierVisibleRequest | null> {
   const found = await prisma.request.findFirst({
@@ -70,16 +73,16 @@ export async function readSupplierVisibleRequest(requestId: string): Promise<Sup
   return {
     id: found.id,
     createdById: found.createdById,
-    title: found.title,
-    buyerSentence: found.rawInput?.trim() || found.description,
-    description: [editorial.lead, editorial.body].filter(Boolean).join("\n"),
+    title: stripContactInfo(found.title),
+    buyerSentence: stripContactInfo(found.rawInput?.trim() || found.description),
+    description: stripContactInfo([editorial.lead, editorial.body].filter(Boolean).join("\n")),
     categoryName: found.category.name,
     place: [found.district, found.city].filter(Boolean).join(", ") || null,
     quantity: quantity ? displayRequestFieldValue(quantity) : null,
     expectations: editorial.expectations,
     fields: found.fieldValues
       .filter((value) => !HIDDEN_FIELDS.test(value.field.key))
-      .map((value) => ({ label: value.field.label, value: displayRequestFieldValue(value) }))
+      .map((value) => ({ label: value.field.label, value: stripContactInfo(displayRequestFieldValue(value)) }))
       .filter((field) => field.value.trim()),
   };
 }
