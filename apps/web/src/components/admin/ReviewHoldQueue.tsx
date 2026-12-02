@@ -8,10 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { isPendingReviewCase } from "@/lib/request/review-hold";
+import { reviewReasonsFor } from "@/lib/request/review-hold-reasons";
 
 type ReviewCase = {
   id: string; subjectId: string; subjectType: string; status: string; summary: string;
-  createdAt: string; priority: string;
+  createdAt: string; priority: string; details?: string | null;
   contentModeration: { title?: string; status?: string; moderationHiddenById?: string | null } | null;
   sla: { dueAt: string; breached: boolean };
 };
@@ -62,6 +63,9 @@ export function ReviewHoldQueue({ items, canDecide, onUpdated }: { items: Review
           <div className="min-w-0 flex-1">
             <Link href={`/admin/requests/${encodeURIComponent(item.subjectId)}`} className="break-words font-semibold text-foreground hover:text-primary hover:underline">{item.contentModeration?.title ?? item.summary}</Link>
             <p className="mt-2 break-words text-sm text-muted-foreground">{item.summary}</p>
+            {reviewReasonsFor(item.details).length ? <ul data-testid="review-hold-reasons" className="mt-2 space-y-1 text-sm text-foreground">
+              {reviewReasonsFor(item.details).map((reason) => <li key={reason} className="break-words">Neden incelemede: {reason}</li>)}
+            </ul> : null}
             <p className="mt-2 text-xs text-muted-foreground">Kuyruğa giriş: {new Date(item.createdAt).toLocaleString("tr-TR")}</p>
             <p className={`mt-1 text-xs ${item.sla.breached ? "font-medium text-rose-700" : "text-muted-foreground"}`}>İnceleme hedefi: {new Date(item.sla.dueAt).toLocaleString("tr-TR")}{item.sla.breached ? " · Süre aşıldı" : ""}</p>
           </div>
