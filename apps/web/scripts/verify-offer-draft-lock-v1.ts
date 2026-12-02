@@ -77,8 +77,9 @@ async function main() {
       route.indexOf("writeOfferDraftWith(") < route.indexOf('recordAiUse(user.id, "offer_draft")'),
   );
   check(
-    "the buyer's budget never reaches the model",
-    /HIDDEN_FIELDS = \/\^\(\?:budget\|budgetMin\|budgetMax/u.test(facts) && !/budgetMin:\s*true|budgetMax:\s*true/u.test(facts),
+    "the buyer's budget and contact details never reach the model",
+    /HIDDEN_FIELDS = \/\^\(\?:budget\|budgetMin\|budgetMax/u.test(facts) && !/budgetMin:\s*true|budgetMax:\s*true/u.test(facts) &&
+      facts.includes("buyerSentence: stripContactInfo(") && route.includes("text: found.buyerSentence"),
   );
   check("the monthly quota is 300 and counted per user", AI_MONTHLY_QUOTA === 300 && quota.includes('WHERE "userId" = ${userId}'));
   check(
