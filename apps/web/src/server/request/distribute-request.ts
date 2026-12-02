@@ -1,3 +1,4 @@
+import { requestCityMatchesCompanyCity } from "@/lib/geo/location-match";
 import { COMPANY_STORED_WRITE_ROLES } from "@/lib/membership/company-permissions";
 import { payingWorkspaceWhere } from "@/lib/membership/paying-workspace";
 import { getPlanDefinition } from "@/lib/membership/plans";
@@ -54,10 +55,8 @@ function citiesMatch(
   requestCity: string | null | undefined,
   companyCity: string | null | undefined,
 ) {
-  const a = normalizeCity(requestCity);
-  const b = normalizeCity(companyCity);
-  if (!a || !b) return false;
-  return a === b || a.includes(b) || b.includes(a);
+  /* Kural tek yerde: birden çok ilçe ve "Tümü" de orada okunur (2026-12-02). */
+  return requestCityMatchesCompanyCity(requestCity, companyCity);
 }
 
 export type DistributeOptions = {

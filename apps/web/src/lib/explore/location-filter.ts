@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 
 import {
+  ALL_DISTRICTS_LABEL,
   parseRealEstateCity,
   TURKEY_PROVINCES,
 } from "@/lib/geo/turkey-districts";
@@ -39,6 +40,50 @@ export function cityFilterWhere(
   };
 }
 
+/**
+ * BİR İLÇE SÜZGECİ, O İLÇEYİ TAŞIYAN HER TALEBİ GETİRİR (2026-12-02).
+ *
+ * Emlak talebi artık birden çok ilçe ("Kadıköy, Üsküdar") ya da il geneli
+ * ("Tümü") taşıyabilir (kurucu kararı). Süzgeç yalnız eşitliğe baksaydı
+ * "Kadıköy"e bakan firma, Kadıköy'ü de kapsayan talebi listesinde görmezdi:
+ * ücretli tedarikçi uygun talebi sessizce kaçırırdı. İlçe listesi veritabanında
+ * ", " ile birleşik tek metindir (`splitDistrictSelection(...).join(", ")`);
+ * süzgeç adı tek başına, başta, sonda ve ortada arar. "Tümü" yalnız ili
+ * bilinen süzgeçte eşleşir: ili bilinmeyen çıplak ilçe adı başka bir ilin
+ * "Tümü" talebini getirmemelidir.
+ */
+function districtNameWhere(name: string): Prisma.RequestWhereInput[] {
+  return [
+    equalsInsensitive("district", name),
+    { district: { startsWith: `${name}, `, mode: "insensitive" as const } },
+    { district: { endsWith: `, ${name}`, mode: "insensitive" as const } },
+    { district: { contains: `, ${name}, `, mode: "insensitive" as const } },
+  ];
+}
+
+/**
+ * İl, şehir kolonunda iki biçimde durabilir: yalnız il ("İstanbul") ya da
+ * emlakta olduğu gibi "İl / İlçe" ("İstanbul / Kadıköy"). İlçe süzgeci ikisini
+ * de aynı il sayar; yalnız eşitliğe baksaydı emlak talebi il koşulundan
+ * düşerdi.
+ */
+function provinceWhere(il: string): Prisma.RequestWhereInput {
+  return {
+    OR: [
+      equalsInsensitive("city", il),
+      { city: { startsWith: `${il} /`, mode: "insensitive" as const } },
+    ],
+  };
+}
+
+function provinceOfDistrict(name: string): string | null {
+  const key = name.toLocaleLowerCase("tr-TR");
+  const owners = TURKEY_PROVINCES.filter((province) =>
+    province.ilceler.some((ilce) => ilce.toLocaleLowerCase("tr-TR") === key),
+  );
+  return owners.length === 1 ? owners[0]!.il : null;
+}
+
 export function districtFilterWhere(
   districts: string[],
 ): Prisma.RequestWhereInput | null {
@@ -49,13 +94,21 @@ export function districtFilterWhere(
     if (pair?.il && pair.ilce) {
       clauses.push({
         AND: [
-          equalsInsensitive("city", pair.il),
-          equalsInsensitive("district", pair.ilce),
+          provinceWhere(pair.il),
+          { OR: [...districtNameWhere(pair.ilce), equalsInsensitive("district", ALL_DISTRICTS_LABEL)] },
         ],
       });
       continue;
     }
-    clauses.push(equalsInsensitive("district", token));
+    const il = provinceOfDistrict(token);
+    clauses.push({
+      OR: [
+        ...districtNameWhere(token),
+        ...(il
+          ? [{ AND: [provinceWhere(il), equalsInsensitive("district", ALL_DISTRICTS_LABEL)] }]
+          : []),
+      ],
+    });
   }
   if (clauses.length === 1) return clauses[0]!;
   return { OR: clauses };

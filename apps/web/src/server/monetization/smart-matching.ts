@@ -1,3 +1,4 @@
+import { isAllDistrictsSelection, splitDistrictSelection } from "@/lib/geo/turkey-districts";
 import { prisma } from "@/lib/prisma";
 import type { MatchResult } from "@/lib/monetization/types";
 import { REVIEW_HOLD_GUARD } from "@/lib/request/review-hold";
@@ -63,9 +64,15 @@ export function scoreCompanyRequestMatch(
   }
 
   if (company.district && request.district) {
+    /* Emlak talebi birden çok ilçe ("Kadıköy, Üsküdar") ya da il geneli
+       ("Tümü") taşıyabilir (kurucu, 2026-12-02); firmanın ilçesi seçilenlerden
+       biriyse ya da talep il geneliyse ilçe eşleşir. */
+    const companyDistrict = company.district.toLocaleLowerCase("tr");
     const sameDistrict =
-      company.district.toLocaleLowerCase("tr") ===
-      request.district.toLocaleLowerCase("tr");
+      isAllDistrictsSelection(request.district) ||
+      splitDistrictSelection(request.district).some(
+        (part) => part.toLocaleLowerCase("tr") === companyDistrict,
+      );
     if (sameDistrict) {
       score += 15;
       reasons.push("İlçe eşleşmesi");

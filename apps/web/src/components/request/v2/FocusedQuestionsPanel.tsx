@@ -13,7 +13,10 @@ import type { FocusedQuestion } from "@/lib/request-composer/v2/focused-question
 import type { QuestionControlDef } from "@/lib/request-composer/v2/question-control-types";
 import type { QuestionPhase } from "@/lib/request-composer/v2/question-profile-types";
 import {
+  ALL_DISTRICTS_LABEL,
   getDistrictsForProvince,
+  isAllDistrictsSelection,
+  splitDistrictSelection,
   TURKEY_IL_NAMES,
   TURKEY_PROVINCES,
   parseRealEstateCity,
@@ -339,6 +342,26 @@ function LocationPickerControl(props: {
     });
   };
 
+  /*
+    EMLAKTA BİRDEN ÇOK İLÇE VE "TÜMÜ" (kurucu, 2026-12-02): "İlçe zorunlu
+    olsun ama birden fazla seçim ve tümü seçeneği de olsun." Taslakta ilçe tek
+    metindir: "Kadıköy", "Kadıköy, Üsküdar" ya da "Tümü". "Tümü" seçiliyken
+    bir ilçeye dokunmak il genelini bırakıp o ilçeyi seçer.
+  */
+  const districtsChosen = ilce && ilce !== "__all__" ? splitDistrictSelection(ilce) : [];
+  const allDistrictsChosen = isAllDistrictsSelection(ilce);
+  const toggleDistrict = (name: string) => {
+    const next = allDistrictsChosen
+      ? [name]
+      : districtsChosen.includes(name)
+        ? districtsChosen.filter((n) => n !== name)
+        : [...districtsChosen, name];
+    patchDraft({ ilce: next.length > 0 ? next.join(", ") : "__all__" });
+  };
+  const toggleAllDistricts = () =>
+    patchDraft({ ilce: allDistrictsChosen ? "__all__" : ALL_DISTRICTS_LABEL });
+  const multiDistrictPicker = requireDistrict && Boolean(singleIl);
+
   const districtChosen = Boolean(singleIl && ilce && ilce !== "__all__");
   const canSave = requireDistrict
     ? districtChosen
@@ -423,7 +446,35 @@ function LocationPickerControl(props: {
           ) : null}
         </div>
       </div>
-      {!allTurkey && selectedIls.length <= 1 ? (
+      {multiDistrictPicker ? (
+        <div data-testid="location-district-multi">
+          <p className={signalLabel}>İlçe (birden çok seçebilirsiniz)</p>
+          <div className="max-h-56 overflow-y-auto rounded-xl border border-[#0f1f1d]/10 p-1">
+            <label className={checkboxRow}>
+              <input
+                type="checkbox"
+                className={checkboxBox}
+                data-testid="location-district-all"
+                checked={allDistrictsChosen}
+                onChange={toggleAllDistricts}
+              />
+              {ALL_DISTRICTS_LABEL} ({singleIl} geneli)
+            </label>
+            {districts.map((d) => (
+              <label key={d} className={checkboxRow}>
+                <input
+                  type="checkbox"
+                  className={checkboxBox}
+                  data-testid="location-district-option"
+                  checked={!allDistrictsChosen && districtsChosen.includes(d)}
+                  onChange={() => toggleDistrict(d)}
+                />
+                {d}
+              </label>
+            ))}
+          </div>
+        </div>
+      ) : !allTurkey && selectedIls.length <= 1 ? (
         <div>
           <label className={signalLabel} htmlFor="composer-ilce">
             İlçe

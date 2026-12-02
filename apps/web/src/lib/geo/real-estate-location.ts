@@ -6,9 +6,11 @@ import {
 import {
   findProvinceAndDistrictInText,
   formatRealEstateCity,
+  isMultiDistrictSelection,
   isValidRealEstateLocation,
   parseRealEstateCity,
   resolveDistrictLocation,
+  splitDistrictSelection,
 } from "@/lib/geo/turkey-districts";
 
 export type RealEstateLocation = {
@@ -78,6 +80,12 @@ export function resolveRealEstateLocationFromSources(options: {
 }
 
 export function realEstateLocationToCity(location: RealEstateLocation): string {
+  /* Birden çok ilçe ya da "Tümü" tek ilçeye çözülmez; geçerliyse olduğu gibi yazılır. */
+  if (isMultiDistrictSelection(location.ilce)) {
+    return isValidRealEstateLocation(location.il, location.ilce)
+      ? formatRealEstateCity(location.il, splitDistrictSelection(location.ilce).join(", "))
+      : "";
+  }
   const complete = resolveDistrictLocation(location.ilce, location.il || undefined);
   return complete ? formatRealEstateCity(complete.il, complete.ilce) : "";
 }

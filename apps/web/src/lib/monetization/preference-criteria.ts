@@ -103,10 +103,14 @@ export function locationMatches(
   const fd = trimOrNull(filterDistrict);
   if (fd) {
     const needle = locFold(fd);
-    const districtParts = dedicatedDistrict
-      ? [dedicatedDistrict]
-      : cityParts.slice(1);
-    if (!districtParts.some((p) => locFold(p) === needle)) return false;
+    /* Emlak talebi birden çok ilçe ("Kadıköy, Üsküdar") ya da il geneli
+       ("Tümü") taşıyabilir (kurucu, 2026-12-02). Her ilçe ayrı parçadır;
+       "Tümü" o ilin her ilçe kriteriyle eşleşir. Yoksa ikinci ilçeyi izleyen
+       alarm talebi sessizce kaçırırdı. */
+    const districtParts = (dedicatedDistrict ? [dedicatedDistrict] : cityParts.slice(1))
+      .flatMap((part) => part.split(",").map((p) => p.trim()).filter(Boolean));
+    const wholeProvince = districtParts.some((p) => locFold(p) === locFold("Tümü"));
+    if (!wholeProvince && !districtParts.some((p) => locFold(p) === needle)) return false;
   }
   return true;
 }
