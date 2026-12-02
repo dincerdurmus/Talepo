@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { isOfferDraftAssistantLive } from "../src/lib/offer/offer-draft-assistant";
-import { composeOfferDraft, cleanOfferDraftParts, writeOfferDraftWith } from "../src/server/ai/offer-draft-core";
+import { composeOfferDraft, cleanOfferDraftParts, expectationSlots, writeOfferDraftWith } from "../src/server/ai/offer-draft-core";
 import { callOpenAiJson, resetAiToolStateForTests } from "../src/server/ai/openai-json-core";
 import { AI_MONTHLY_QUOTA, istanbulMonthStart } from "../src/server/ai/ai-quota-core";
 
@@ -120,7 +120,7 @@ async function main() {
     sentToModel = String(init?.body ?? "");
     return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({
       opening: "Talebiniz için teklifimizi sunarız.",
-      points: ["1 adet düdüklü tencere sunabiliriz.", "Birim fiyat: …", "Malzeme: …", "Teslim süresi: …"],
+      points: ["1 adet düdüklü tencere sunabiliriz.", "Birim fiyat: …", "Malzeme: …"],
       questions: ["Bütçeniz nedir?", "Tencerenin kaç litre olmasını istersiniz?"],
       closing: "Saygılarımızla.",
     }) } }] }), { status: 200 });
@@ -138,16 +138,29 @@ async function main() {
     sentToModel.includes("teklifte_beklenenler") && sentToModel.includes("malzeme ve teslim süresi"),
   );
   check(
-    "expected items become fill-in points; price and budget talk is dropped",
+    "expected items become fill-in points once each; price and budget talk is dropped",
     slotDraft.includes("• Malzeme: …") && slotDraft.includes("• Teslim süresi: …") && slotDraft.includes("kaç litre") &&
-      !/fiyat|bütçe/iu.test(slotDraft),
+      (slotDraft.match(/Malzeme: …/gu) ?? []).length === 1 && !/fiyat|bütçe/iu.test(slotDraft),
     slotDraft,
+  );
+  /* İkinci canlı deneme: model kurala rağmen beklenen maddeleri yazmadı; başlıkları kod çıkarır. */
+  const slots = expectationSlots(
+    "Teklifte birim fiyat, parça/kişilik bilgisi, malzeme, teslim süresi ve varsa ambalaj koşulları ayrı ayrı belirtilmelidir.",
+  );
+  check(
+    "expectation headings are read from the template sentence without price items",
+    JSON.stringify(slots) === JSON.stringify(["Parça/kişilik bilgisi", "Malzeme", "Teslim süresi", "Ambalaj koşulları"]) &&
+      JSON.stringify(expectationSlots("Teklifte birim/toplam fiyat, teslim süresi, garanti ve cihaz durumu ayrı ayrı belirtilmelidir.")) ===
+        JSON.stringify(["Teslim süresi", "Garanti", "Cihaz durumu"]) &&
+      expectationSlots(null).length === 0,
+    JSON.stringify(slots),
   );
   const coreSource = read("server/ai/offer-draft-core.ts");
   const routeSource = read("app/api/offer-draft/route.ts");
   check(
-    "the rules ask for fill-in slots and at least one question when a basic fact is missing",
-    coreSource.includes("firmanın dolduracağı üç nokta") && coreSource.includes("en az bir, en fazla iki"),
+    "the draft gets fill-in slots from code and the rules ask at least one question when a basic fact is missing",
+    coreSource.includes("withExpectationSlots(cleanOfferDraftParts(raw), expectationSlots(facts.expectations))") &&
+      coreSource.includes("en az bir, en fazla iki"),
   );
   check(
     "the endpoint reads the expectations from the request description",
