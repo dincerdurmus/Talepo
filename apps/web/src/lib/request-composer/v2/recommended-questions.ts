@@ -12,6 +12,7 @@
  * açılmaz.
  *
  * LİSTE KURUCUNUNDUR, pazar verisi değildir:
+ *   emlak             türü bilinmiyorsa emlak türü ("Tümü" dahil), sonra:
  *   emlak, konut      oda sayısı
  *   emlak, arsa ve işyeri   metrekare
  *   ürün (beyaz eşya, teknoloji, mobilya, ev ve mutfak, bebek, sağlık, makine)
@@ -52,6 +53,9 @@ export function isRecommendedQuestion(input: {
   const { categoryId, fieldKey } = input;
   if (!categoryId) return false;
   if (categoryId === "real-estate") {
+    /* Emlak türü bilinmiyorsa önce o sorulur (kurucu: "daire, rezidans, villa, müstakil ev...
+       tümü seçeneği de olsun"); oda sayısı ve metrekare türe göre ondan sonra gelir. */
+    if (!(input.propertyType ?? "").trim()) return fieldKey === "propertyType";
     return isResidentialPropertyType(input.propertyType) ? fieldKey === "roomCount" : fieldKey === "area";
   }
   if (categoryId === "services") return SERVICE_WHEN.test(fieldKey) || SERVICE_SIZE.test(fieldKey);

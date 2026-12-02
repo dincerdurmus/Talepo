@@ -375,6 +375,7 @@ const view = (text: string) => produceRequestView(text);
   const exact: [string, string[], { key: string; value: string }?][] = [
     ["kiralık daire", ["roomCount"]], ["satılık arsa", ["area"]], ["kiralık dükkan", ["area"]],
     ["kiralık ev istanbul", ["roomCount"], { key: "propertyType", value: "Konut" }],
+    ["kiralık ev istanbul", ["propertyType"]],
     ["buzdolabı", ["needType", "brand", "condition"]], ["klima arıyorum", ["brand", "condition"]],
     ["televizyon", ["needType", "brand", "condition"]], ["koltuk takımı arıyorum", ["brand", "condition"]],
   ];
