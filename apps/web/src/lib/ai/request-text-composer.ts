@@ -757,16 +757,23 @@ function composeOpeningSentence(
     durur ve cümleye girmez; kartta kendi satırı vardır.
   */
   const placeName = place.split("/").map((part) => part.trim()).filter(Boolean).pop() ?? "";
-  const subjectPhrase = placeName && title.toLocaleLowerCase("tr-TR").endsWith(`, ${placeName.toLocaleLowerCase("tr-TR")}`)
-    ? title.slice(0, title.length - placeName.length - 2).trim()
-    : title;
+  /* Başlık bir yolla bitiyorsa ("…, Kadıköy'den Ataşehir'e") yol cümlenin başına geçer:
+     "Kadıköy'den Ataşehir'e evden eve nakliye arıyorum." */
+  const routeMatch = title.match(/, (\p{Lu}[\p{L}]*['’](?:dan|den|tan|ten) \p{Lu}[\p{L}]*['’](?:ya|ye|a|e))$/u);
+  const subjectPhrase = routeMatch
+    ? title.slice(0, title.length - routeMatch[0].length).trim()
+    : placeName && title.toLocaleLowerCase("tr-TR").endsWith(`, ${placeName.toLocaleLowerCase("tr-TR")}`)
+      ? title.slice(0, title.length - placeName.length - 2).trim()
+      : title;
   /* Başlık adedi taşımıyorsa (kişi başlığı elle yazdıysa) adet cümlede kaybolmaz. */
   const quantity = (input.commonDraft?.quantity ?? values.quantity ?? "").trim();
   const amount = (quantity.match(/^\d[\d.]*/u)?.[0] ?? "").replace(/\./gu, "");
   const counted = amount && !subjectPhrase.replace(/[\s.]/gu, "").includes(amount)
     ? `${/\p{L}/u.test(quantity) ? quantity : `${quantity} adet`} ${subjectPhrase.charAt(0).toLocaleLowerCase("tr-TR")}${subjectPhrase.slice(1)}`
     : subjectPhrase;
-  return `${capitalizeTurkish(counted)} arıyorum.`;
+  return routeMatch
+    ? `${routeMatch[1]} ${counted.charAt(0).toLocaleLowerCase("tr-TR")}${counted.slice(1)} arıyorum.`
+    : `${capitalizeTurkish(counted)} arıyorum.`;
 }
 
 function composeCategoryOpening(

@@ -301,6 +301,18 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
     /if \(request\.city\) shownAsCommon\.add\("city"\);\s*if \(budgetLabel\) shownAsCommon\.add\("budget"\);\s*for \(const value of request\.fieldValues\) \{\s*if \(shownAsCommon\.has\(value\.field\.key\)\) continue;/.test(detail));
 }
 
+/* ---------- R: nereden nereye ve lastik başlığı (canlı kart, 2026-12-02) ---------- */
+{
+  const route = produce("evden eve nakliye 3+1 kadıköyden ataşehire");
+  check("R1 a from-to route closes the title and opens the sentence",
+    route.title === "Evden eve nakliye 3+1, Kadıköy'den Ataşehir'e" && /^Kadıköy'den Ataşehir'e evden eve nakliye 3\+1 arıyorum\.$/u.test(route.opening ?? ""),
+    `${route.title} | ${route.opening}`);
+  const typed = produce("İstanbul'dan Ankara'ya ev taşıma");
+  check("R2 a route written with apostrophes leaves nothing behind in the title", typed.title === "Ev taşıma, İstanbul'dan Ankara'ya", typed.title);
+  const market = produce("kadıköyden pazara kadar nakliye");
+  check("R3 an everyday word that is also a district name is not a route end", !/Pazar'/u.test(market.title), market.title);
+}
+
 if (failures.length) {
   console.error(`verify-request-title-subject-v1: ${passed} passed / ${failures.length} failed`);
   for (const failure of failures) console.error(`  FAIL ${failure}`);

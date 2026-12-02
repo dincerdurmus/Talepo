@@ -45,6 +45,8 @@ export type TitleRuleContext = {
   spellings?: readonly (readonly [string, string])[];
 };
 
+import { TURKEY_PROVINCES } from "@/lib/geo/turkey-districts";
+
 const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
 const fold = (value: string) =>
   lower(value).replace(/ç/gu, "c").replace(/ğ/gu, "g").replace(/ı/gu, "i").replace(/ö/gu, "o").replace(/ş/gu, "s").replace(/ü/gu, "u");
@@ -235,6 +237,55 @@ function lowerLead(core: string, ctx: TitleRuleContext): string {
   return core.charAt(0).toLocaleLowerCase("tr-TR") + core.slice(1);
 }
 
+/**
+ * NEREDEN NEREYE (canlı kart, 2026-12-02): "evden eve nakliye 3+1 kadıköyden
+ * ataşehire" başlığı "Evden eve nakliye 3+1 ataşehire, Kadıköy" çıkıyordu;
+ * ikinci yer başlığın ortasında, küçük harfle ve ekiyle kalıyordu. Cümlede
+ * çıkma eki taşıyan bir yer adının ardından yönelme eki taşıyan bir yer adı
+ * geliyorsa ikisi başlığın sonuna yol olarak yazılır: "Kadıköy'den Ataşehir'e".
+ *
+ * Yanlış okumaya karşı iki şart vardır: uçlardan biri konum okuyucusunun
+ * bulduğu yerdir (ilin ya da ilçenin kendisi) ve öbür uç gündelik sözcük
+ * olan ilçe adlarından biri değildir ("pazara", "merkeze", "araca").
+ */
+const ROUTE_COMMON_WORDS = new Set(["merkez", "pazar", "araç", "bahçe", "çiftlik", "saray", "kale", "konak", "yayla", "ova", "köprü", "liman", "sahil", "ada"]);
+let routePlaceIndex: Map<string, string> | null = null;
+function routePlaces(): Map<string, string> {
+  if (routePlaceIndex) return routePlaceIndex;
+  routePlaceIndex = new Map();
+  for (const province of TURKEY_PROVINCES) {
+    routePlaceIndex.set(lower(province.il), province.il);
+    for (const ilce of province.ilceler) if (!/\s/u.test(ilce)) routePlaceIndex.set(lower(ilce), ilce);
+  }
+  return routePlaceIndex;
+}
+
+function readRoute(rawText: string, place: string): { phrase: string; words: string[]; parts: [string, string][] } | null {
+  const tokens = rawText.split(/\s+/u).filter(Boolean);
+  const known = new Set(place.split(/[/,]/u).map((part) => lower(part.trim())).filter(Boolean));
+  const end = (token: string, pattern: RegExp) => {
+    const match = lower(token).replace(/[.,;!?]+$/u, "").match(pattern);
+    if (!match) return null;
+    const name = routePlaces().get(match[1]!);
+    return name && !ROUTE_COMMON_WORDS.has(lower(name)) ? { name, suffix: match[2]!, token } : null;
+  };
+  for (let i = 0; i < tokens.length - 1; i += 1) {
+    const from = end(tokens[i]!, /^(\p{L}+?)(?:'|’)?(dan|den|tan|ten)$/u);
+    if (!from) continue;
+    for (let j = i + 1; j < Math.min(tokens.length, i + 3); j += 1) {
+      const to = end(tokens[j]!, /^(\p{L}+?)(?:'|’)?(ya|ye|a|e)$/u);
+      if (!to || to.name === from.name) continue;
+      if (!known.has(lower(from.name)) && !known.has(lower(to.name))) continue;
+      return {
+        phrase: `${from.name}'${from.suffix} ${to.name}'${to.suffix}`,
+        words: [from.token, to.token],
+        parts: [[lower(from.name), from.suffix], [lower(to.name), to.suffix]],
+      };
+    }
+  }
+  return null;
+}
+
 export function applyFounderTitleRules(base: string, ctx: TitleRuleContext): string {
   const start = base.trim();
   if (!start) return start;
@@ -264,7 +315,25 @@ export function applyFounderTitleRules(base: string, ctx: TitleRuleContext): str
     placeParts.length > 0 && (narrowest === "Tümü" || narrowest.split(",").filter((part) => part.trim()).length > 2)
       ? placeParts[placeParts.length - 1]!
       : narrowest;
-  const place = placeName && !/^(?:uzaktan|türkiye geneli)/iu.test(placeName) && !lower(core).endsWith(`, ${lower(placeName)}`) ? placeName : "";
+  const route = readRoute(ctx.rawText ?? "", ctx.place ?? "");
+  if (route) {
+    /* Yol sözcükleri başlıktan çıkar; yazılış ne olursa olsun: "kadıköyden",
+       "Kadıköy'den" ya da kesme işaretinin boşluğa çevrildiği "Kadıköy den". */
+    const words = core.split(/\s+/u).filter(Boolean);
+    const keep: string[] = [];
+    for (let i = 0; i < words.length; i += 1) {
+      const token = lower(words[i]!).replace(/[.,;!?]+$/u, "").replace(/['’]/gu, "");
+      const next = lower(words[i + 1] ?? "").replace(/[.,;!?]+$/u, "");
+      const hit = route.parts.find(([name, suffix]) => token === `${name}${suffix}` || (token === name && next === suffix));
+      if (!hit) { keep.push(words[i]!); continue; }
+      if (token === hit[0]) i += 1;
+    }
+    const without = tidy(keep.join(" "));
+    if (names(without)) core = without;
+  }
+  const place = route
+    ? route.phrase
+    : placeName && !/^(?:uzaktan|türkiye geneli)/iu.test(placeName) && !lower(core).endsWith(`, ${lower(placeName)}`) ? placeName : "";
 
   const headOf = (name: string) => capitalize([...lead, lead.length ? lowerLead(name, ctx) : name].join(" "));
   /* Özellik adın içinde de yazılmış olabilir ("tezgahı 200x80x90"); o da atılabilir. */
