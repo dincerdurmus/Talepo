@@ -220,6 +220,31 @@ function read(typed: string, chosen?: string) {
   check("P8b rows with different labels are all kept", kept.includes("Marka") && kept.some((label) => /ürün/iu.test(label)), kept.join(","));
 }
 
+/* ---------- P9: şehir ve bütçe eklemek kökü değiştirmez (2026-12-02) ---------- */
+{
+  /*
+    Canlı sitede ölçüldü: "buzdolabı" emin Beyaz Eşya'ya gidiyor, "buzdolabı istanbul 30000 tl" ise
+    "Hangi alanda arayalım?" diye soruyordu; "tv sehpası istanbul 3000 tl" emin Teknoloji'ye gidiyordu.
+    784 cümlelik korpustan 400 cümleye " istanbul 30000 tl" eklenince yayındaki kodda 21 cümlenin
+    kararı değişiyordu (9'unda kök), bugün 7'sinde; kalan yedisinin hepsi eminden soruya döner, hiçbiri
+    yeni bir emin kök üretmez.
+  */
+  const pairs: [string, string][] = [
+    ["buzdolabı", "buzdolabı istanbul 30000 tl"], ["koltuk takımı", "koltuk takımı kadıköy 40.000 tl"],
+    ["buzdolabı", "buzdolabı istanbulda bütçem 30 bin"], ["tv sehpası", "tv sehpası istanbul 3000 tl"],
+    ["dikiş makinesi", "dikiş makinesi istanbul 5000 tl"], ["çamaşır makinesi", "çamaşır makinesi ankara 20000 tl"],
+  ];
+  const moved = pairs.map(([bare, full]) => [bare, full, read(bare), read(full)] as const)
+    .filter(([, , a, b]) => a.root !== b.root || a.sure !== b.sure)
+    .map(([bare, full, a, b]) => `${bare} (${a.root} ${a.sure}) / ${full} (${b.root} ${b.sure})`);
+  check("P9 adding a city and a budget does not change the root or its certainty", moved.length === 0, moved.join(" | "));
+  /* Tek başına sayı ve kanıtsız ilçe adı düşmez: bunlar ürünün parçası olabilir. */
+  const kept = [["rulman 6205 100 adet", ""], ["araç kiralık", "automotive"]] as const;
+  const keptWrong = kept.map(([text, root]) => [text, root, read(text)] as const).filter(([, root, r]) => root && r.root !== root)
+    .map(([text, root, r]) => `${text}: ${r.root} (beklenen ${root})`);
+  check("P9b a bare number and a district name without evidence stay in the sentence", keptWrong.length === 0, keptWrong.join(" | "));
+}
+
 /* ---------- P5: 473 taze cümlede ölçüm ---------- */
 {
   const sureWrong: string[] = [];

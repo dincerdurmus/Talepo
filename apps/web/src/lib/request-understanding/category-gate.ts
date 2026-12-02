@@ -22,7 +22,7 @@ import { foldTr } from "./tr-fold";
 import { readTireRequestContext } from "./tire-request-context";
 import { clamp01 } from "@/lib/request-understanding/provenance";
 import { detectCategoryResult } from "@/lib/ai/parser/category";
-import { findCanonicalCategoryClaim } from "@/lib/taxonomy/phrase-classification";
+import { findCanonicalCategoryClaim, withoutPlaceAndBudget } from "@/lib/taxonomy/phrase-classification";
 import { categoryOwnsServiceLeaves } from "@/lib/taxonomy";
 import {
   SERVICE_LEMMAS,
@@ -516,8 +516,11 @@ const REQUEST_TAIL_WORDS = new Set([
 export function readCompoundHead(
   rawInput: string,
 ): { words: string[]; head: string; lemma: string } | null {
-  if (/[\d,;:/()]/u.test(rawInput)) return null;
-  const words = rawInput.toLocaleLowerCase("tr-TR").split(/\s+/u).filter(Boolean);
+  /* Yer ve bütçe tamlamanın parçası değildir: "tv sehpası istanbul 3000 tl" de "tv sehpası"dır
+     (canlı sitede ölçüldü, 2026-12-02; bkz. withoutPlaceAndBudget). */
+  const core = withoutPlaceAndBudget(rawInput.trim().split(/\s+/u).filter(Boolean), rawInput).join(" ");
+  if (/[\d,;:/()]/u.test(core)) return null;
+  const words = core.toLocaleLowerCase("tr-TR").split(/\s+/u).filter(Boolean);
   while (words.length && REQUEST_TAIL_WORDS.has(words[words.length - 1]!)) words.pop();
   if (words.length < 2 || words.length > 3) return null;
   const head = words[words.length - 1]!;

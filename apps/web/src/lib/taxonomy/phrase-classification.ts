@@ -13,6 +13,7 @@
  * tek tanım burada durur ve türetildiği yetkinin (taxonomy) yanında yaşar.
  */
 import { listTaxonomyAliasCandidates, resolveTaxonomyAlias } from "./registry";
+import { findProvinceAndDistrictInText } from "@/lib/geo/turkey-districts";
 import type { TaxonomyNode, TaxonomyNodeType } from "./types";
 
 /** Kanonik yetkinlik adları — bkz. KnowledgeCapability ve
@@ -270,10 +271,90 @@ export const CLAIM_TAIL = new Set([
   "için",
 ]);
 
+/**
+ * YER VE BÜTÇE ÜRÜNÜN PARÇASI DEĞİLDİR (canlı sitede ölçüldü, 2026-12-02).
+ *
+ * "buzdolabı" tek başına Beyaz Eşya'ya emin gider; "buzdolabı istanbul 30000
+ * tl" ise "Hangi alanda arayalım?" diye soruyordu. Sebep aşağıdaki kuraldır:
+ * tek sözcüklük iddia yalnız çekirdek de tek sözcükse geçer, ve şehir ile
+ * bütçe çekirdeği uzatıyordu. Kişi en çok bu iki bilgiyi ekler; ekledikçe
+ * talep belirsizleşiyordu.
+ *
+ * Çekirdekten yalnız iki şey düşer, ikisi de dar tanımlıdır. Bütçe: para
+ * birimiyle biten ya da "bütçe" ile başlayan sayı öbeği ("30000 tl",
+ * "30.000 lira", "bütçem 5 bin"); tek başına sayı düşmez ("rulman 6205",
+ * "iphone 15" değişmez). Yer: konum okuyucusunun bu metinde yer diye
+ * bulduğu il ya da ilçe adı (ekiyle birlikte: "istanbulda"); kanıtı
+ * olmayan ilçe adı ("araç kiralık") düşmez. Sözcükler sırayla aranır; adın
+ * kendisi taksonomide olsa bile yer diye okunduysa düşer.
+ */
+const CURRENCY_TOKEN = /^(?:tl|try|lira|liralık|₺|usd|dolar|euro|eur)$/u;
+const AMOUNT_TOKEN = /^\d[\d.,]*(?:k|bin)?(?:tl|₺)?$/u;
+const AMOUNT_WORD = /^(?:bin|milyon)$/u;
+const BUDGET_WORD = /^(?:bütçe|butce|bütçem|butcem|bütçemiz|butcemiz)$/u;
+const PLACE_SUFFIX = /^(?:'|’)?(?:d[ae]|t[ae]|d[ae]n|t[ae]n|y[ae]|[ae]|n[ae]|ya|ye)?$/u;
+const placeCache = new Map<string, string[]>();
+
+function placeNamesIn(text: string): string[] {
+  const cached = placeCache.get(text);
+  if (cached) return cached;
+  const found = findProvinceAndDistrictInText(text);
+  const names = [found?.il ?? "", found?.ilce ?? ""]
+    .map((name) => name.toLocaleLowerCase("tr-TR"))
+    .filter((name) => name && !name.includes(" "));
+  if (placeCache.size > 500) placeCache.clear();
+  placeCache.set(text, names);
+  return names;
+}
+
+export function withoutPlaceAndBudget(parts: readonly string[], text: string): string[] {
+  const lower = parts.map((part) => part.toLocaleLowerCase("tr-TR").replace(/[.,;:!?]+$/u, ""));
+  const drop = new Set<number>();
+  for (let i = 0; i < lower.length; i += 1) {
+    if (CURRENCY_TOKEN.test(lower[i]!) || /^\d[\d.,]*(?:tl|₺)$/u.test(lower[i]!)) {
+      drop.add(i);
+      let j = i - 1;
+      while (j >= 0 && (AMOUNT_TOKEN.test(lower[j]!) || AMOUNT_WORD.test(lower[j]!))) drop.add(j--);
+    }
+    if (BUDGET_WORD.test(lower[i]!)) {
+      drop.add(i);
+      let j = i + 1;
+      while (j < lower.length && (AMOUNT_TOKEN.test(lower[j]!) || AMOUNT_WORD.test(lower[j]!) || CURRENCY_TOKEN.test(lower[j]!))) drop.add(j++);
+    }
+  }
+  const places = placeNamesIn(text);
+  if (places.length) {
+    lower.forEach((token, i) => {
+      if (places.some((place) => token.startsWith(place) && PLACE_SUFFIX.test(token.slice(place.length)))) drop.add(i);
+    });
+  }
+  const kept = parts.filter((_, i) => !drop.has(i));
+  return kept.length ? kept : [...parts];
+}
+
+/**
+ * Yer adı bir katalog adının içindeyse yer değildir ("Dilsiz Uşak" bir
+ * mobilyadır, Uşak ili değil). Önce metnin kendisi taranır; bulunan iddia
+ * düşürülecek bir sözcüğü taşıyorsa o iddia geçerlidir. Taşımıyorsa yer ve
+ * bütçe çıkarılmış metin taranır.
+ */
 export function findCanonicalCategoryClaim(
   text: string,
 ): CanonicalCategoryClaim | null {
-  const parts = words(String(text ?? ""));
+  const raw = String(text ?? "");
+  const all = words(raw);
+  const kept = withoutPlaceAndBudget(all, raw);
+  if (kept.length === all.length) return scanCanonicalCategoryClaim(all);
+  const keptSet = new Set(kept.map((word) => foldAmbiguityPhrase(word)));
+  const dropped = all.map((word) => foldAmbiguityPhrase(word)).filter((word) => !keptSet.has(word));
+  const whole = scanCanonicalCategoryClaim(all);
+  if (whole && words(whole.phrase).some((word) => dropped.includes(foldAmbiguityPhrase(word)))) return whole;
+  return scanCanonicalCategoryClaim(kept);
+}
+
+function scanCanonicalCategoryClaim(
+  parts: readonly string[],
+): CanonicalCategoryClaim | null {
   /* Kuyruk sözcükleri sondan atılır; ortadaki metin olduğu gibi kalır. */
   let end = parts.length;
   while (
