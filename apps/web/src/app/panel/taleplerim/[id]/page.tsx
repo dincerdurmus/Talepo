@@ -262,12 +262,6 @@ export default async function RequestDetailPage({
                   Acil
                 </span>
               )}
-              {request.aiScore !== null && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.05] bg-white/55 px-2.5 py-1 text-[11px] font-medium text-black/45">
-                  <Sparkles className="h-3 w-3 text-sky-700/70" aria-hidden />
-                  AI kalite {request.aiScore}/100
-                </span>
-              )}
             </div>
 
             <h1 className="mt-2.5 max-w-3xl text-[1.7rem] font-semibold tracking-[-0.04em] text-[#0f1f1d] sm:mt-3 sm:text-[2.25rem] sm:leading-[1.08]">
@@ -373,35 +367,7 @@ export default async function RequestDetailPage({
         </section>
 
         <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
-          <div className="relative overflow-hidden rounded-[28px] border border-teal-950/25 bg-gradient-to-br from-[#0f2926] via-[#132a35] to-[#122845] p-6 text-white shadow-[0_24px_75px_rgba(15,118,110,0.24)]">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-teal-400/15 blur-[52px]"
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -bottom-8 left-0 h-28 w-28 rounded-full bg-sky-400/12 blur-[44px]"
-            />
-            <div className="relative">
-              <div className="flex h-11 w-11 items-center justify-center rounded-[17px] border border-white/10 bg-white/10">
-                <Sparkles className="h-5 w-5 text-teal-300" />
-              </div>
-              <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-white/45">
-                AI özeti
-              </p>
-              <p className="mt-3 whitespace-pre-line text-sm leading-7 text-white/85">
-                {request.aiSummary ||
-                  "Talep AI tarafından analiz edilerek yayınlandı."}
-              </p>
-              {request.aiScore !== null && (
-                <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/90">
-                  <Sparkles className="h-3.5 w-3.5 text-sky-300" />
-                  Kalite puanı {request.aiScore}/100
-                </div>
-              )}
-            </div>
-          </div>
-
+          {/* Kurucu, 2026-12-03: alıcı "AI özeti" kutusunu görmez (eski teknik satırlar ve kalite puanı kaldırıldı). */}
           <div className="rounded-[28px] border border-black/[0.06] bg-white p-5 shadow-[0_16px_55px_rgba(0,0,0,0.035)] sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-black/35">
               Durum ve işlemler

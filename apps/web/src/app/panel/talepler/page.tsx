@@ -57,7 +57,6 @@ const requestListSelect = {
   publishedAt: true,
   createdAt: true,
   coverImageUrl: true,
-  aiSummary: true,
   description: true,
   budgetMin: true,
   budgetMax: true,
@@ -76,7 +75,6 @@ type RequestRow = {
   publishedAt: Date | null;
   createdAt: Date;
   coverImageUrl: string | null;
-  aiSummary: string | null;
   description: string;
   budgetMin: { toString(): string } | null;
   budgetMax: { toString(): string } | null;
@@ -786,7 +784,6 @@ export default async function ExploreRequestsPage({
                     categorySlug={request.category.slug}
                     city={request.city}
                     coverImageUrl={request.coverImageUrl}
-                    summary={request.aiSummary}
                     description={request.description}
                     budgetMin={request.budgetMin}
                     budgetMax={request.budgetMax}

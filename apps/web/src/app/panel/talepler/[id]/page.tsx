@@ -309,12 +309,6 @@ export default async function ExploreRequestDetailPage({
                   Öne çıkan
                 </span>
               )}
-              {request.aiScore !== null && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.05] bg-white/55 px-2.5 py-1 text-[11px] font-medium text-black/45">
-                  <Sparkles className="h-3 w-3 text-sky-700/70" aria-hidden />
-                  AI kalite {request.aiScore}/100
-                </span>
-              )}
             </div>
 
             <h1 className="mt-2.5 max-w-3xl text-[1.7rem] font-semibold tracking-[-0.04em] text-[#0f1f1d] sm:mt-3 sm:text-[2.25rem] sm:leading-[1.08]">
