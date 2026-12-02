@@ -381,6 +381,12 @@ export function parseCreateRequestInput(
        * ekranın geçirdiği bir talep sunucuda reddedilmesin (KB-27).
        */
       subjectNamed: readRequestSubject({ text: scopeText, listingTypeKnown: true }).named,
+      /**
+       * Satıcı gibi görünen cümlede kişinin "arıyorum" cevabı (kurucu,
+       * 2026-12-02). Kapsam yukarıda cevap OKUNMADAN metinden verilir; cevap
+       * yalnız engeli incelemeye çevirir, talebi yayınlatamaz.
+       */
+      supplyRole: raw.supplyRole === "BUYER" ? ("BUYER" as const) : null,
     };
     const disposition = requestPublishDisposition(dispositionInput);
     if (disposition.decision === "BLOCK") {

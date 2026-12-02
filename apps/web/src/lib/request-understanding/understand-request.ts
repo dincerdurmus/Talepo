@@ -147,6 +147,17 @@ export type UnderstandRequestInput = {
    * motor kullanılır — bu alan yolu kurar, anahtarı çevirmez.
    */
   decisionBundle?: JevDecisionBundle | null;
+  /**
+   * SATICI GİBİ GÖRÜNEN CÜMLEDE KİŞİNİN KENDİ CEVABI (kurucu, 2026-12-02).
+   *
+   * "sahibinden kiralık ev" ya da "arabamı satıyorum" gibi cümlede sayfa
+   * önce sorar: ilanın sahibi misiniz, yoksa sahibinden arıyor musunuz?
+   * "Arıyorum" diyen kişinin cümlesi ekranda talep gibi okunur (kapsam
+   * DEMAND, kanıtında `supply-buyer-claimed`). Yayın kapısı ise bu cevabı
+   * almadan metinden yeniden okur; cevap talebi YAYINLATMAZ, yalnız
+   * engellemek yerine incelemeye düşürür (`requestPublishDisposition`).
+   */
+  supplyRole?: "BUYER" | null;
 };
 
 /**
@@ -3102,6 +3113,11 @@ export function understandRequest(
   const supplyListingReading = readSupplyListingForm(scopeHay);
   const isSupplyListingForm =
     !isUnsupportedSupply && supplyListingReading.kind === "LISTING";
+  const supplyClaimedBuyer =
+    typeof input !== "string" &&
+    input.supplyRole === "BUYER" &&
+    !isProhibitedRequest &&
+    (isUnsupportedSupply || isSupplyListingForm);
   /**
    * SORU SÖZCÜĞÜ İLE KİP BİRLİKTE ARANIR, SIRA ARANMAZ (2026-09-25).
    *
@@ -3238,8 +3254,10 @@ export function understandRequest(
   const requestScope: UnderstandingDecision<RequestScope> = {
     value: isProhibitedRequest
       ? "UNSUPPORTED_PROHIBITED"
-      : isUnsupportedSupply || isSupplyListingForm
+      : (isUnsupportedSupply || isSupplyListingForm) && !supplyClaimedBuyer
       ? "UNSUPPORTED_SUPPLY"
+      : supplyClaimedBuyer
+      ? "DEMAND"
       : isMedicalAdviceQuestion
         ? "UNSUPPORTED_MEDICAL_ADVICE"
         : isPharmacyProductRequest
@@ -3251,7 +3269,7 @@ export function understandRequest(
               : "DEMAND",
     confidence: isProhibitedRequest
       ? 0.95
-      : isSupplyListingForm
+      : supplyClaimedBuyer || isSupplyListingForm
       ? 0.9
       : isUnsupportedSupply
       ? reconciled.intent.confidence
@@ -3269,6 +3287,8 @@ export function understandRequest(
     status: "CONFIDENT",
     evidence: isProhibitedRequest
       ? ["prohibited-goods", ...prohibitedReading.evidence]
+      : supplyClaimedBuyer
+      ? ["demand", "supply-buyer-claimed", ...(isSupplyListingForm ? supplyListingReading.evidence : [`intent=${String(reconciled.intent.value)}`])]
       : isSupplyListingForm && supplyListingReading.kind === "LISTING"
       ? ["supply-side-disposal", "listing-form", ...supplyListingReading.evidence]
       : isUnsupportedSupply

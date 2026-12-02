@@ -138,6 +138,11 @@ export function isPublishedCategoryBacked(input: {
 
 export type PublishDispositionInput = {
   /**
+   * Satıcı gibi görünen cümlede kişinin cevabı ("arıyorum"). Yalnız
+   * `UNSUPPORTED_SUPPLY` hükmünü engelden incelemeye çevirir.
+   */
+  supplyRole?: "BUYER" | null;
+  /**
    * Onaysız olduğu için yayından geri çekilmiş kök (kategorisiz yayında "olası"
    * etiketiyle dağıtımda kullanılır). Varsa talep köksüz sayılmaz.
    */
@@ -185,6 +190,9 @@ export type PublishDispositionInput = {
 /** Talebin ne seçilmiş ne de önerilmiş bir kökü var; dağıtılamaz, incelemede bekler. */
 export const CATEGORY_MISSING = "category-missing";
 
+/** Satıcı gibi görünen cümlede kişi "arıyorum" dedi; talep incelemede bekler. */
+export const SUPPLY_BUYER_CLAIMED = "supply-buyer-claimed";
+
 export function requestPublishDisposition(
   input: PublishDispositionInput,
 ): PublishDisposition {
@@ -204,6 +212,19 @@ export function requestPublishDisposition(
       decision: "REVIEW",
       evidence: evidence.length ? evidence : ["scope-unresolved"],
     };
+  }
+
+  /**
+   * SATICI GİBİ GÖRÜNEN CÜMLE, "ARIYORUM" CEVABIYLA İNCELEMEYE DÜŞER (kurucu,
+   * 2026-12-02). Sayfa kişiye sorar: ilanın sahibi misiniz, yoksa sahibinden
+   * arıyor musunuz? "Arıyorum" deyip cümlesini değiştirmeyen kişinin talebi
+   * engellenmez, ama yayınlanmaz da: ekip bakar ve karar verir. Cevap
+   * istemciden gelir ve bu yüzden YALNIZ engeli incelemeye çevirir; hiçbir
+   * cevap bir arz cümlesini doğrudan yayınlatamaz. Yasaklı ürün ve ilaç
+   * hükümleri bu cevaptan etkilenmez.
+   */
+  if (scope === "UNSUPPORTED_SUPPLY" && input.supplyRole === "BUYER") {
+    return { decision: "REVIEW", evidence: [...evidence, SUPPLY_BUYER_CLAIMED] };
   }
 
   if (isUnsupportedRequestScope(scope)) {

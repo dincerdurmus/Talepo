@@ -91,7 +91,12 @@ function withUserSelectedProvenance(
 export function syncFromText(
   previous: CanonicalRequestState | null | undefined,
   rawText: string,
-  opts?: { structured?: UnderstandRequestInput["structured"]; force?: boolean },
+  opts?: {
+    structured?: UnderstandRequestInput["structured"];
+    force?: boolean;
+    /** Satıcı gibi görünen cümlede kişinin "arıyorum" cevabı (bkz. understandRequest). */
+    supplyRole?: UnderstandRequestInput["supplyRole"];
+  },
 ): SyncFromTextResult {
   const text = rawText ?? "";
   const previousBrowseNeed =
@@ -141,6 +146,7 @@ export function syncFromText(
       ? previous.understanding
       : understandRequest({
           rawInput: text,
+          supplyRole: opts?.supplyRole ?? null,
           structured:
             opts?.structured ??
             (previousBrowseNeed
@@ -167,6 +173,7 @@ export function syncFromText(
   const native = understandRequest({
     rawInput: text,
     structured: opts?.structured,
+    supplyRole: opts?.supplyRole ?? null,
   });
 
   const authority = resolveTextSyncAuthority({
@@ -198,6 +205,7 @@ export function syncFromText(
     understanding = understandRequest({
       rawInput: text,
       structured,
+      supplyRole: opts?.supplyRole ?? null,
     });
   }
 

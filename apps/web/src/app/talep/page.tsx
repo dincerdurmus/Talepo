@@ -208,6 +208,8 @@ import {
 } from "@/lib/request-composer/v2/focused-questions";
 import { requiresPurchaseQuantity, statedQuantityText } from "@/lib/request-composer/application-fields";
 import { computeComposerPublishReadiness } from "@/lib/request-composer/v2/publish-readiness";
+import { SUPPLY_REVIEW_NOTE, type SupplyAnswer } from "@/lib/request-composer/v2/supply-role";
+import { SupplyRoleQuestion } from "@/components/request/SupplyRoleQuestion";
 import { readRequestSubject, subjectStepHint } from "@/lib/request-composer/v2/request-subject";
 import {
   ASSISTANT_PHASE_HEADING,
@@ -413,8 +415,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const [categoryLockedByUser, setCategoryLockedByUser] = useState(
     () => typedFromHome !== null,
   );
+  /* Satıcı gibi görünen cümlede kişinin cevabı (kurucu, 2026-12-02; bkz. supply-role.ts).
+     Cevap yazıldığı cümleye aittir: cümle değişince silinir. */
+  const [supplyAnswerState, setSupplyAnswerState] = useState<{ answer: SupplyAnswer; text: string } | null>(null);
   const hybrid = useHybridRequestComposer({ initialText: queryFromHome, categories, selectedCategoryId: categoryOverride });
   const requestText = hybrid.text;
+  const supplyAnswer = supplyAnswerState && supplyAnswerState.text === requestText.trim() ? supplyAnswerState.answer : null;
   const assistant = useRequestAssistant(requestText, hybrid.resetWithText);
   useEffect(() => {
     const snapshot = assistant.current;
@@ -1954,6 +1960,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         cityTouched?: boolean;
         budgetTouched?: boolean;
         questionDisplay?: { keys: string[]; active: string | null };
+        supplyAnswer?: string;
       };
       if (
         !draft?.text?.trim() ||
@@ -1970,6 +1977,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       // donen kullanicinin butun cevaplari sessizce kaybolur.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setManualValues(draft.manualValues ?? {});
+      if (draft.supplyAnswer === "BUYER") {
+        setSupplyAnswerState({ answer: "BUYER", text: draft.text.trim() });
+        hybrid.setSupplyRole({ role: "BUYER", text: draft.text.trim() });
+      }
       if (draft.questionDisplay && Array.isArray(draft.questionDisplay.keys) && draft.questionDisplay.keys.every((key) => typeof key === "string")) {
         setQuestionDisplay({ keys: [...new Set(draft.questionDisplay.keys)], active: typeof draft.questionDisplay.active === "string" ? draft.questionDisplay.active : null });
       }
@@ -3393,6 +3404,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           /* D-0031: seçim sunucuya gider; sunucu metni ona göre uygular ve
              seçim gönderilmediyse GÜVENLİ tarafa (kaldır) düşer. */
           contactChoice: contactChoice ?? "REMOVED",
+          /* Satıcı gibi görünen cümlede "arıyorum" cevabı: sunucu talebi engellemez, incelemeye alır. */
+          supplyRole: supplyAnswer === "BUYER" ? "BUYER" : undefined,
           // Phase 3A + Phase 1 understanding snapshot
           discoveryProjection: discoveryProjection ?? undefined,
           fields: [
@@ -3475,6 +3488,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 cityTouched,
                 budgetTouched,
                 questionDisplay,
+                supplyAnswer: supplyAnswer === "BUYER" ? "BUYER" : undefined,
               }),
             );
           } catch {
@@ -4834,7 +4848,30 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     soru ve yayın dallarının ÖNÜNDEDİR; kapsam dışında hiçbir
                     yayın yolu render edilmez.
                   */}
-                  {!hybrid.isSyncing && composerReadiness.outOfScopeNotice ? (
+                  {!hybrid.isSyncing && composerReadiness.outOfScopeNotice && hybrid.state?.understanding?.requestScope?.value === "UNSUPPORTED_SUPPLY" ? (
+                    <SupplyRoleQuestion
+                      text={requestText}
+                      answer={supplyAnswer}
+                      onAnswer={(answer) => {
+                        setSupplyAnswerState({ answer, text: requestText.trim() });
+                        if (answer === "BUYER") hybrid.setSupplyRole({ role: "BUYER", text: requestText.trim() });
+                      }}
+                      onEdit={() => {
+                        setSupplyAnswerState(null);
+                        setIntroDecided(false);
+                        setReadingPhase("quote");
+                        window.setTimeout(() => {
+                          const el = document.getElementById("talep-composer");
+                          el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                          (el as HTMLTextAreaElement | null)?.focus();
+                        }, 60);
+                      }}
+                      onRewrite={(rewritten) => {
+                        setSupplyAnswerState(null);
+                        hybrid.setText(rewritten);
+                      }}
+                    />
+                  ) : !hybrid.isSyncing && composerReadiness.outOfScopeNotice ? (
                     <div
                       data-testid="composer-out-of-scope"
                       className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-950"
@@ -4863,6 +4900,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     </div>
                   ) : (
                     <>
+                      {supplyAnswer === "BUYER" &&
+                      hybrid.state?.understanding?.requestScope?.evidence?.includes("supply-buyer-claimed") ? (
+                        <p
+                          data-testid="composer-supply-review-note"
+                          className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-950"
+                        >
+                          {SUPPLY_REVIEW_NOTE}
+                        </p>
+                      ) : null}
                       {/*
                         TEK SORU ALANI (kurucu, 2026-09-25 tanıtım videosu).
                         Kategori doğrulaması artık kartın içinde değil, burada

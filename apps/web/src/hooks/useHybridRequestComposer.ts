@@ -69,6 +69,8 @@ export type UseHybridRequestComposerResult = {
   isSyncing: boolean;
   /** Re-run understanding for the current text after a composer error. */
   retrySync: () => void;
+  /** Satıcı gibi görünen cümlede "arıyorum" cevabı; verildiği cümleye bağlıdır. */
+  setSupplyRole: (next: { role: "BUYER"; text: string } | null) => void;
   applyBrowseSelection: (selection: BrowseSelectionInput) => void;
   /**
    * `kind` verildiğinde `value` YALNIZ kullanıcıya gösterilen etikettir ve
@@ -131,6 +133,7 @@ export function useHybridRequestComposer(
   useEffect(() => {
     textRef.current = text;
   }, [text]);
+  const supplyRoleRef = useRef<{ role: "BUYER"; text: string } | null>(null);
   const [rawState, setState] = useState<CanonicalRequestState | null>(
     initialRead?.state ?? null,
   );
@@ -177,7 +180,13 @@ export function useHybridRequestComposer(
       if (expectedToken !== seqRef.current) return;
       setIsSyncing(true);
       try {
-        const result = syncFromText(previous, raw);
+        /* Cevap yalnız verildiği cümle okunurken geçerlidir. */
+        const role = supplyRoleRef.current;
+        const result = syncFromText(
+          previous,
+          raw,
+          role && role.text === raw.trim() ? { supplyRole: role.role, force: true } : undefined,
+        );
         if (expectedToken !== seqRef.current) return;
         if (result.clearedStaleBrowse) {
           skipPathWalkSyncRef.current = false;
@@ -282,6 +291,21 @@ export function useHybridRequestComposer(
       }
     },
     [applyState],
+  );
+
+  /**
+   * Satıcı gibi görünen cümlede kişinin "arıyorum" cevabı (kurucu, 2026-12-02).
+   * Cevap verildiği cümleye bağlanır ve yalnız o cümle okunurken geçerlidir;
+   * cümle değişince kendiliğinden düşer. Cevap gelince aynı metin yeniden okunur.
+   */
+  const setSupplyRole = useCallback(
+    (next: { role: "BUYER"; text: string } | null) => {
+      supplyRoleRef.current = next;
+      if (!textRef.current.trim()) return;
+      const token = ++seqRef.current;
+      runSyncFromText(textRef.current, token);
+    },
+    [runSyncFromText],
   );
 
   const retrySync = useCallback(() => {
@@ -594,6 +618,7 @@ export function useHybridRequestComposer(
     browseDegraded,
     isSyncing,
     retrySync,
+    setSupplyRole,
     applyBrowseSelection,
     applyQuickOption,
     browseWalk: availableBrowseWalk,
