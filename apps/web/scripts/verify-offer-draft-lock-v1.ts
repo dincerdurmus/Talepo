@@ -108,6 +108,52 @@ async function main() {
     composeOfferDraft(cleanOfferDraftParts({ opening: "", points: [], questions: [], closing: "" })) === "",
   );
 
+  /*
+   * İlk canlı taslak (2026-12-03, düdüklü tencere) tek maddeydi ve hiç soru
+   * sormadı: model talep açıklamasının sonundaki "teklifte beklenenler"
+   * cümlesini hiç görmüyordu. Beklenenler artık modele gider; fiyat dışındaki
+   * her biri firmanın dolduracağı bir madde olur; temel bilgi eksikse en az bir
+   * soru sorulur. Fiyat ya da bütçe konuşan madde ve soru taslağa girmez.
+   */
+  let sentToModel = "";
+  const capture = (async (_url: unknown, init?: RequestInit) => {
+    sentToModel = String(init?.body ?? "");
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({
+      opening: "Talebiniz için teklifimizi sunarız.",
+      points: ["1 adet düdüklü tencere sunabiliriz.", "Birim fiyat: …", "Malzeme: …", "Teslim süresi: …"],
+      questions: ["Bütçeniz nedir?", "Tencerenin kaç litre olmasını istersiniz?"],
+      closing: "Saygılarımızla.",
+    }) } }] }), { status: 200 });
+  }) as typeof fetch;
+  const slotDraft = await writeOfferDraftWith(
+    { enabled: true, apiKey: "sk-test-0123456789" },
+    {
+      title: "Düdüklü tencere", text: "1 adet tencere", categoryName: "Ev ve Mutfak", place: "İstanbul", quantity: "1 adet",
+      expectations: "Teklifte birim fiyat, malzeme ve teslim süresi ayrı ayrı belirtilmelidir.", fields: [],
+    },
+    capture,
+  );
+  check(
+    "the offer expectations reach the model",
+    sentToModel.includes("teklifte_beklenenler") && sentToModel.includes("malzeme ve teslim süresi"),
+  );
+  check(
+    "expected items become fill-in points; price and budget talk is dropped",
+    slotDraft.includes("• Malzeme: …") && slotDraft.includes("• Teslim süresi: …") && slotDraft.includes("kaç litre") &&
+      !/fiyat|bütçe/iu.test(slotDraft),
+    slotDraft,
+  );
+  const coreSource = read("server/ai/offer-draft-core.ts");
+  const routeSource = read("app/api/offer-draft/route.ts");
+  check(
+    "the rules ask for fill-in slots and at least one question when a basic fact is missing",
+    coreSource.includes("firmanın dolduracağı üç nokta") && coreSource.includes("en az bir, en fazla iki"),
+  );
+  check(
+    "the endpoint reads the expectations from the request description",
+    routeSource.includes("expectations: splitEditorialRequestDescription(found.description).expectations"),
+  );
+
   /* Bağlantı düşerse üç denemeden sonra yoklanmaz. */
   resetAiToolStateForTests();
   let attempts = 0;
