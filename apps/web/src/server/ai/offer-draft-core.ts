@@ -55,9 +55,9 @@ const SCHEMA = {
 };
 
 /** Tutar içeren cümle taslağa girmez (fiyatı firma girer). */
-const MONEY = /\d[\d.,]*\s*(?:tl|₺|lira|bin\s*tl|usd|dolar|\$|€|euro|eur)(?![\p{L}])/iu;
+export const MONEY = /\d[\d.,]*\s*(?:tl|₺|lira|bin\s*tl|usd|dolar|\$|€|euro|eur)(?![\p{L}])/iu;
 /** Fiyat ya da bütçe konuşan madde ve soru da taslağa girmez ("Birim fiyat: …", "Bütçeniz nedir?"). */
-const PRICE_TALK = /(?<![\p{L}])(?:fiyat|tutar|ücret|indirim|bütçe)/iu;
+export const PRICE_TALK = /(?<![\p{L}])(?:fiyat|tutar|ücret|indirim|bütçe)/iu;
 const tidy = (value: unknown, max: number) =>
   typeof value === "string"
     ? value.replace(/\s*[—–]\s*/gu, ", ").replace(/\s+/gu, " ").trim().slice(0, max)

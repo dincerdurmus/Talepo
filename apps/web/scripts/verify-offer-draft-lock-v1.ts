@@ -48,6 +48,8 @@ async function main() {
   const form = read("components/panel/OfferForm.tsx");
   const route = read("app/api/offer-draft/route.ts");
   const quota = read("server/ai/ai-quota.ts");
+  /* Talep okuma 2026-12-03'te talep özetiyle ortak dosyaya taşındı. */
+  const facts = read("server/ai/request-facts.ts");
 
   check(
     "the form shows the draft button and gates it by the Pro entitlement",
@@ -63,8 +65,9 @@ async function main() {
   );
   check(
     "the endpoint checks the Pro entitlement and reads the request on the server with supplier visibility",
-    route.includes('requireEntitledFeature(user.id, "ai_offer_assistant")') && route.includes("isModerationHidden: false") &&
-      route.includes("publicRequestExpiryFilter()") && route.includes('status: { in: ["PUBLISHED"'),
+    route.includes('requireEntitledFeature(user.id, "ai_offer_assistant")') && route.includes("readSupplierVisibleRequest(requestId)") &&
+      facts.includes("isModerationHidden: false") && facts.includes("publicRequestExpiryFilter()") &&
+      facts.includes('status: { in: ["PUBLISHED"'),
   );
   check(
     "the endpoint refuses the firm's own request and spends quota only after a draft",
@@ -75,7 +78,7 @@ async function main() {
   );
   check(
     "the buyer's budget never reaches the model",
-    /HIDDEN_FIELDS = \/\^\(\?:budget\|budgetMin\|budgetMax/u.test(route) && !/budgetMin:\s*true|budgetMax:\s*true/u.test(route),
+    /HIDDEN_FIELDS = \/\^\(\?:budget\|budgetMin\|budgetMax/u.test(facts) && !/budgetMin:\s*true|budgetMax:\s*true/u.test(facts),
   );
   check("the monthly quota is 300 and counted per user", AI_MONTHLY_QUOTA === 300 && quota.includes('WHERE "userId" = ${userId}'));
   check(
@@ -164,7 +167,7 @@ async function main() {
   );
   check(
     "the endpoint reads the expectations from the request description",
-    routeSource.includes("expectations: splitEditorialRequestDescription(found.description).expectations"),
+    routeSource.includes("expectations: found.expectations") && facts.includes("expectations: editorial.expectations"),
   );
 
   /* Bağlantı düşerse üç denemeden sonra yoklanmaz. */
