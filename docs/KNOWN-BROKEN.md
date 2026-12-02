@@ -3743,7 +3743,7 @@ soruyor; alan, sıra ve seçenekler formla birebir aynı.
 
 ## KB-24 — 2026-11-30 gece push'u (`f809809`) sonrası dört bilinen kırmızının artışı
 
-**Durum: AÇIK.** Kayıt Claude tarafından, kurucunun talimatıyla yapılan miktar ve soru sırası
+**Durum: KAPANDI (2026-12-02, aşağıdaki kapanış ayrımı).** İlk durum: AÇIK. Kayıt Claude tarafından, kurucunun talimatıyla yapılan miktar ve soru sırası
 güncellemesi sırasında açıldı (2026-11-30). Bu artışların hiçbiri o güncellemeyle gelmedi; sayılar
 güncellemeden önce ve sonra birebir aynı ölçüldü.
 
@@ -3775,6 +3775,41 @@ tabanı (`canonical-field-baseline.ts`) tek satırla tazelendi: tech-09'da tekno
 `platform: Web` düştü (1313 → 1312, attributes/constraints 300 → 299, UNKNOWN 977 aynı).
 `verify-approved-answer-source-fixes-v1` içindeki web sitesi satırı kurucu kararına göre `services`
 bekler. Kalan sınıflar yukarıdaki gibi açıktır.
+
+**Kapanış ayrımı (2026-12-02).** Üç cetvelin `df6597e`'den bu yana aşılan kısmı satır satır
+ayrıldı; ürün hatası çıkmadı, hepsi ya bayat beklenti ya da 2026-11-30'da kanonik alan tabanında
+(`canonical-field-baseline.ts`) tek tek gerekçelendirilmiş davranış değişikliğidir.
+
+`verify-understanding-invariants-v1` 11 → 6, cetvelle aynı ve 18d5e7b'deki altı kontrolün
+kendisi (I21, I29, I31, I49b, I50h, I51a). I47f, I48g ve I48h bayat fixture'dı: sunucu yayın
+kapısı bütçe ve konum ister, fixture'lara eklendi, kontrol ettikleri kapsam kuralı değişmedi.
+I9 ve I9b bayat boşaltmaydı: zamanlayıcı cevabı olmayan "cevaplandı" kaydıyla soruyu kapatmıyor
+ve konusu olmayan talepte önce ürünü soruyor; boşaltma artık gerçek cevaplarla yürür. Bu derin
+boşaltma bir beklentiyi de açığa çıkardı: laptopun kendi ekran sorusu (13–14, 15–16, 17+ inç)
+25ce816'dan beri vardır, eski boşaltma oraya hiç inmiyordu. Korunan şey televizyon inç
+seçeneklerinin laptopa sızmamasıdır; bu ayrıca ölçülür ve laptop ekran seçeneğine "55 inç"
+konunca I9 kırmızı veriyor.
+
+`verify-projection-authority-v1` cetvel 192 → 218 (+26). Yayındaki ağacın (67d1020) tam listesi
+18d5e7b ile yan yana döküldü. +85 kaydının sınıfları çıkarıldıktan sonra kalan 26 satırın
+hepsi 2026-11-30 tabanındaki dört sınıftır: metinde yazılan il artık kanonik alan (re-01, re-02,
+re-03, re-04, re-05, re-12, auto-05; 14 satır), "Özel ölçü dolap yaptırmak istiyorum" ürün
+olarak okunur (furn-03 needType ve serviceType evrenden çıktı, productType girdi; net 2 satır
+artı imza), miktar birimiyle saklanır ve web sitesi ile logo cümlelerinin alanları değişti (10
+yeni payload imzası: re-01, re-02, re-05, re-12, tech-09, print-03, print-11, furn-02, furn-03,
+home-04), "Ev arıyorum" artık daire sayılmıyor (re-06 ve re-08 propertyType satırları düştü,
+−4). 6 + 14 + 10 − 4 = 26.
+
+`verify-publish-inference-authority-v1` cetvel 8 → 9 (+1): furn-03/needType INFERRED evreninden
+çıktı; aynı furn-03 sınıfıdır. Mobilyada talep türü artık yazılı değilse sorulur (kurucu,
+2026-12-02), yani tahmin edilen değer yayına sızmaz.
+
+Bu kayıtla bayat fixture'lar ve kayıtlı sınıflar kapandı; projection ve publish-inference
+fixture'larının satır satır rebase'i (OL-0011) ayrı iş olarak açık kalır. CI işinin süresi de
+30 → 45 dakika oldu: aynı commit bir dalda 23 dakikada bitmiş, öbüründe 30. dakikada iptal
+edilmişti.
+
+**Durum: KAPANDI (cetvel aşımı).** Kalan altı invariant 2026-09-15 kaydının altısıdır.
 
 ---
 
