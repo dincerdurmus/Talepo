@@ -270,6 +270,19 @@ function read(typed: string, chosen?: string) {
   check("P10b a contest from words outside the claim still holds", !(fan.root === "automotive" && fan.sure), `${fan.root} ${fan.sure}`);
 }
 
+/* ---------- P12: durum, ölçü ve adet kararı zayıflatmaz (aynı karar) ---------- */
+{
+  const pairs: [string, string][] = [
+    ["buzdolabı", "satılık buzdolabı"], ["buzdolabı", "sıfır buzdolabı"], ["jeneratör", "kiralık jeneratör"],
+    ["forklift", "ikinci el forklift"], ["termos", "termos 1 litre"], ["monitör", "monitör 27 inç 144 hz"],
+    ["magnet", "magnet 1000 adet"], ["akü lazım", "akü lazım 72 amper"],
+  ];
+  const weaker = pairs.map(([bare, full]) => [bare, full, read(bare), read(full)] as const)
+    .filter(([, , a, b]) => a.root !== b.root || a.sure !== b.sure)
+    .map(([bare, full, a, b]) => `${bare} (${a.root} ${a.sure}) / ${full} (${b.root} ${b.sure})`);
+  check("P12 a listing word, a measure or a count gives the same decision as the bare name", weaker.length === 0, weaker.join(" | "));
+}
+
 /* ---------- P5: 473 taze cümlede ölçüm ---------- */
 {
   const sureWrong: string[] = [];

@@ -333,6 +333,51 @@ export function withoutPlaceAndBudget(parts: readonly string[], text: string): s
 }
 
 /**
+ * İLAN DURUMU ÜRÜNÜN ADI DEĞİLDİR (kurucu, 2026-12-02: "kiralık ev yazınca
+ * emin olalım, mantıken emlak"). "kiralık ev" de "ev"dir, "satılık
+ * buzdolabı" da "buzdolabı": durum sözcüğü tek sözcüklük iddianın çekirdeği
+ * kaplamasını engellemez. Durumu kendi adında taşıyan kanonik ad ("satılık
+ * daire", "satılık müstakil ev") önce metnin kendisinde bulunur ve aynen kalır.
+ */
+const LISTING_WORD = /^(?:kiral[ıi]k|sat[ıi]l[ıi]k|devren|sahibinden|s[ıi]f[ıi]r)$/u;
+
+export function withoutListingWords(parts: readonly string[]): string[] {
+  const lower = parts.map((part) => part.toLocaleLowerCase("tr-TR").replace(/[.,;:!?]+$/u, ""));
+  const drop = new Set<number>();
+  lower.forEach((word, i) => {
+    if (LISTING_WORD.test(word)) drop.add(i);
+    /* "ikinci el" ve "2. el" de bir durumdur, ürünün adı değil. */
+    if (word === "el" && i > 0 && /^(?:ikinci|2\.?)$/u.test(lower[i - 1]!)) { drop.add(i); drop.add(i - 1); }
+  });
+  const kept = parts.filter((_, i) => !drop.has(i));
+  return kept.length ? kept : [...parts];
+}
+
+/**
+ * ÖLÇÜ VE ADET DE ÜRÜNÜN ADI DEĞİLDİR (aynı karar). "monitör 27 inç", "termos 1
+ * litre", "magnet 1000 adet": ölçüyü yazmak, ürünü yalın
+ * yazmaktan daha az emin bir karar doğurmaz. Birimi olmayan çıplak sayı
+ * düşmez; o bir model adı olabilir ("rulman 6205").
+ */
+const MEASURE_UNIT =
+  /^(?:mm|cm|m|mt|metre|km|lt|litre|ml|kg|gr|g|ton|kw|kva|hp|btu|inç|inc|tb|gb|mb|hz|w|watt|v|volt|amper|cc|m2|m²|metrekare|dönüm|adet|tane|kutu|paket|koli|rulo|parça|kişilik|kapaklı|katlı)$/u;
+/* En x boy ölçüsü ("160x200") bilerek düşmez: "kilim 120x180" taze cümle tabanında kök dışı
+   beklenir, taksonomi ise kilimi ev dekorasyonunda tutar; o karar kurucunundur. */
+const MEASURE_TOKEN =
+  /^\d+(?:[.,]\d+)?(?:mm|cm|m|mt|lt|ml|kg|gr|g|kw|kva|hp|btu|tb|gb|mb|hz|w|v|cc|m2|m²)$|^\d+\+\d+$/u;
+
+export function withoutMeasures(parts: readonly string[]): string[] {
+  const lower = parts.map((part) => part.toLocaleLowerCase("tr-TR").replace(/[,;:!?]+$/u, ""));
+  const drop = new Set<number>();
+  lower.forEach((word, i) => {
+    if (MEASURE_TOKEN.test(word)) drop.add(i);
+    if (MEASURE_UNIT.test(word) && i > 0 && /^\d+(?:[.,]\d+)?$/u.test(lower[i - 1]!)) { drop.add(i); drop.add(i - 1); }
+  });
+  const kept = parts.filter((_, i) => !drop.has(i));
+  return kept.length ? kept : [...parts];
+}
+
+/**
  * Yer adı bir katalog adının içindeyse yer değildir ("Dilsiz Uşak" bir
  * mobilyadır, Uşak ili değil). Önce metnin kendisi taranır; bulunan iddia
  * düşürülecek bir sözcüğü taşıyorsa o iddia geçerlidir. Taşımıyorsa yer ve
@@ -343,7 +388,18 @@ export function findCanonicalCategoryClaim(
 ): CanonicalCategoryClaim | null {
   const raw = String(text ?? "");
   const all = words(raw);
-  const kept = withoutPlaceAndBudget(all, raw);
+  const placed = withoutPlaceAndBudget(all, raw);
+  const claim = claimWithout(all, placed);
+  if (claim) return claim;
+  /* Durum, ölçü ve adet çıkarılınca bulunan iddia yalnız TEK SAHİPLİYSE kullanılır;
+     netleştirme gerektiren ad ("davlumbaz") eski yoldan, skorlayıcıyla okunur. */
+  const plain = withoutMeasures(withoutListingWords(placed));
+  if (plain.length === placed.length) return claim;
+  const bare = claimWithout(all, plain);
+  return bare?.kind === "unique" ? bare : claim;
+}
+
+function claimWithout(all: readonly string[], kept: readonly string[]): CanonicalCategoryClaim | null {
   if (kept.length === all.length) return scanCanonicalCategoryClaim(all);
   const keptSet = new Set(kept.map((word) => foldAmbiguityPhrase(word)));
   const dropped = all.map((word) => foldAmbiguityPhrase(word)).filter((word) => !keptSet.has(word));
