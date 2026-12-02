@@ -103,6 +103,12 @@ export type QuestionPhase = "essentials" | "detail";
 
 export type ScheduleResult = {
   visible: ScheduledQuestion[];
+  /**
+   * Yayın hazırken öne çıkarılan sorular (kurucunun saydıkları; bkz.
+   * `recommended-questions`). Sıralıdır, sayısı sınırlı değildir; zorunlu bir
+   * soru açıkken boştur. Hiçbiri yayını tutmaz.
+   */
+  recommended: ScheduledQuestion[];
   remainingCriticalCount: number;
   remainingOptionalCount: number;
   canEnterReview: boolean;

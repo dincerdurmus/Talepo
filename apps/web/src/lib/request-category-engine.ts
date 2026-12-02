@@ -8854,6 +8854,9 @@ const CATEGORY_DEFINITIONS: RequestCategory[] = [
         type: "select",
         required: true,
         options: [
+          /* Kurucu, 2026-12-02: konut tipi fark etmiyorsa kişi "Tümü"yü seçer. Değer "Konut"tur;
+             konuta özgü alanlar (oda sayısı, kat, ısıtma) onda da görünür. */
+          { label: "Tümü (konut tipi fark etmez)", value: "Konut" },
           { label: "Daire", value: "Daire" },
           { label: "Rezidans", value: "Rezidans" },
           { label: "Müstakil Ev", value: "Müstakil Ev" },
@@ -8895,6 +8898,7 @@ const CATEGORY_DEFINITIONS: RequestCategory[] = [
             "Daire",
             "Villa",
             "Rezidans",
+            "Konut",
             "Müstakil Ev",
             "Çiftlik Evi",
             "Köşk & Konak",
@@ -8943,6 +8947,7 @@ const CATEGORY_DEFINITIONS: RequestCategory[] = [
           in: [
             "Daire",
             "Rezidans",
+            "Konut",
             "Yalı Dairesi",
             "Stüdyo",
             "Dubleks",
@@ -8962,6 +8967,7 @@ const CATEGORY_DEFINITIONS: RequestCategory[] = [
             "Daire",
             "Villa",
             "Rezidans",
+            "Konut",
             "Müstakil Ev",
             "Çiftlik Evi",
             "Köşk & Konak",
@@ -8983,6 +8989,7 @@ const CATEGORY_DEFINITIONS: RequestCategory[] = [
             "Daire",
             "Villa",
             "Rezidans",
+            "Konut",
             "Müstakil Ev",
             "Çiftlik Evi",
             "Köşk & Konak",

@@ -5,6 +5,7 @@
  * every category question askable.
  */
 
+import { isRecommendedQuestion, withoutRepeatedWhen } from "@/lib/request-composer/v2/recommended-questions";
 import type { QuestionCandidate } from "@/lib/request-brain/types";
 import { fieldDisplayLabel } from "@/lib/request-composer/ui-helpers";
 import {
@@ -602,8 +603,12 @@ export function scheduleNextQuestions(input: {
       sorulmaz. Yalnız talep türü için: öbür alanlarda tahmin bugünkü gibi
       sessizce doldurur.
     */
+    /* Geçilen soru geri gelmez: ölçüldü (2026-12-02), "Şimdilik geç" denilen tahminli talep türü
+       her seferinde yeniden soruluyordu, çünkü tahmin geçme kaydını da eziyordu. */
     const guessedNeedType =
-      fieldKey === "needType" && hybridByKey.get(fieldKey)?.inferredSuggestion?.confirmed === false;
+      fieldKey === "needType" &&
+      !optionalSkipped.has(fieldKey) &&
+      hybridByKey.get(fieldKey)?.inferredSuggestion?.confirmed === false;
     const satisfied = !realEstateCityOpen && !guessedNeedType && isFieldSatisfied({
       fieldKey,
       state,
@@ -814,8 +819,24 @@ export function scheduleNextQuestions(input: {
   const blocking = blockingCritical.map((c) => c.fieldKey);
   const canEnterReview = !input.productQuestionsPending && blockingCritical.length === 0;
 
+  /* Öne çıkarılan sorular: yalnız talep yayına hazırken, yalnız kurucunun saydıkları, sıralamanın
+     kendi sırasıyla. Görünür üçlüden bağımsızdır: "sıfır mı ikinci el mi" dördüncü sırada da olsa gelir. */
+  const propertyType = input.fieldStates?.propertyType?.value ?? input.values.propertyType ?? null;
+  const recommended = canEnterReview
+    ? withoutRepeatedWhen(
+        input.categoryId,
+        pending.filter((item) => isRecommendedQuestion({ categoryId: input.categoryId, fieldKey: item.fieldKey, propertyType })),
+        profileByKey.keys(),
+      ).map((item) => {
+          const { sortScore: _score, ...q } = item;
+          void _score;
+          return { ...q, consumesProductTopic: isProductTopic(q.fieldKey) };
+        })
+    : [];
+
   return {
     visible,
+    recommended,
     remainingCriticalCount: blockingCritical.length,
     remainingOptionalCount: pending.length - blockingCritical.length,
     canEnterReview,

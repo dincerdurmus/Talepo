@@ -89,6 +89,7 @@ import { filterRenderableCandidates } from "../src/lib/request-composer/ui-helpe
 import { requestPublishDisposition } from "../src/lib/request-understanding/publish-disposition";
 import { isPublishBlockingField } from "../src/lib/request-category-engine";
 import { isProductChange } from "../src/lib/request/product-change";
+import { syncFromBrowse } from "../src/lib/request-composer";
 import { resolveSuggestedRequestTitle } from "../src/lib/ai/request-text-composer";
 import { districtFilterWhere } from "../src/lib/explore/location-filter";
 import { findSimilarOpenRequest } from "../src/lib/request/duplicate-request";
@@ -346,6 +347,58 @@ const view = (text: string) => produceRequestView(text);
     if (firstScreen(text).includes("needType")) broken.push(`${text}: ne istediği yazılı ama yine soruluyor`);
   }
   rule("K21", "yalnız ürün adı yazıldıysa satın alma mı, montaj mı, servis mi, kiralama mı sorulur", bare.length + 2, broken);
+}
+
+/* ---------- K28: öne çıkarılan sorular kurucunun saydıklarıdır, başkası değil ---------- */
+{
+  /*
+    Kurucu, 2026-12-02: "Taleplerde ne sorulması gerektiğini bilip onları sormamız lazım, gereksizleri de
+    sormamamız lazım." Canlıda ölçüldü: talep yayına hazır olunca oda sayısı dahil her soru kapalı kutuda
+    kalıyordu. Sorular kutuda kalır ama kutu açık gelir ve yalnız aşağıdakiler sırayla sorulur. Liste
+    zamanlayıcının kendi çıktısından (`recommended`) okunur; her soru "geçildi" sayılarak yürünür.
+  */
+  const sequence = (text: string, browse?: { key: string; value: string }) => {
+    let state = view(text).state;
+    if (browse) state = syncFromBrowse(state, browse).state;
+    const inputs = productionInputs(state, text);
+    if (!inputs.categoryId) return ["(kök yok)"];
+    const candidates = filterRenderableCandidates(inputs.renderInputWithout(resolveHybridQuestions(state, inputs.options)));
+    const asked: string[] = [];
+    for (let step = 0; step < 12; step += 1) {
+      const next = scheduleComposerQuestions({ categoryId: inputs.categoryId, candidates, values: { ...inputs.values, budget: "40000", city: "İstanbul / Kadıköy" },
+        rawText: text, realEstateLocationComplete: true, optionalSkippedKeys: asked }).recommended[0];
+      if (!next) return asked;
+      asked.push(next.fieldKey);
+    }
+    return [...asked, "(bitmiyor)"];
+  };
+  const exact: [string, string[], { key: string; value: string }?][] = [
+    ["kiralık daire", ["roomCount"]], ["satılık arsa", ["area"]], ["kiralık dükkan", ["area"]],
+    ["kiralık ev istanbul", ["roomCount"], { key: "propertyType", value: "Konut" }],
+    ["buzdolabı", ["needType", "brand", "condition"]], ["klima arıyorum", ["brand", "condition"]],
+    ["televizyon", ["needType", "brand", "condition"]], ["koltuk takımı arıyorum", ["brand", "condition"]],
+  ];
+  const broken = exact.map(([text, wanted, browse]) => [text, wanted, sequence(text, browse)] as const)
+    .filter(([, wanted, got]) => got.join(",") !== wanted.join(","))
+    .map(([text, wanted, got]) => `${text}: sırayla ${got.join(", ") || "(hiç)"}; beklenen ${wanted.join(", ")}`);
+  const includes: [string, RegExp[], RegExp?][] = [
+    ["golf arıyorum", [/modelYear|year/iu, /mileage|km/iu, /fuel/iu, /transmission/iu, /^condition$/u]],
+    ["kartvizit", [/^quantity$/u, /stock|paper/iu, /design/iu]],
+    ["ev temizliği", [/size/iu, /^delivery$|date/iu]],
+    ["evden eve nakliye", [/size/iu, /date/iu], /^delivery$/u],
+  ];
+  for (const [text, needs, never] of includes) {
+    const got = sequence(text);
+    const missing = needs.filter((pattern) => !got.some((key) => pattern.test(key)));
+    if (missing.length || got.includes("(bitmiyor)")) broken.push(`${text}: sırayla ${got.join(", ") || "(hiç)"}; eksik ${missing.map(String).join(" ")}`);
+    if (never && got.some((key) => never.test(key))) broken.push(`${text}: aynı şey iki kez soruluyor (${got.join(", ")})`);
+  }
+  /* Ekran yarısı (kaynaktan): kutu öne çıkarılan soru varken açık gelir, başlığı sayıyı söyler, panel o soruları yürür. */
+  const talepPage = readFileSync(join(__dirname, "..", "src", "app", "talep", "page.tsx"), "utf8");
+  if (!/const optionalOpenEffective =[\s\S]{0,160}recommendedQuestions\.length > 0/u.test(talepPage)) broken.push("sayfa: kutu öne çıkarılan soru varken açık gelmiyor");
+  if (!/open=\{optionalOpenEffective\}/u.test(talepPage) || !/\{optionalBoxTitle\(recommendedQuestions\.length\)\}/u.test(talepPage)) broken.push("sayfa: kutu başlığı ya da açıklığı öne çıkarılan sorulara bağlı değil");
+  if (!/recommendedFlow \? recommendedQuestions : focusedQuestions/u.test(talepPage)) broken.push("sayfa: panel öne çıkarılan soruları yürümüyor");
+  rule("K28", "öne çıkarılan sorular kurucunun saydıklarıdır; kutu açık gelir ve gereksiz soru açılmaz", exact.length + includes.length + 3, broken);
 }
 
 /* ---------- K16: elle yazılan başlık (kaynak) ---------- */

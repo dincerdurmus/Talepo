@@ -333,6 +333,7 @@ const STANDARD: QuestionProfileDef[] = [
     whenProductTypes: [
       "daire",
       "rezidans",
+      "konut",
       "müstakil",
       "villa",
       "çiftlik evi",
@@ -596,6 +597,7 @@ const STANDARD: QuestionProfileDef[] = [
     whenProductTypes: [
       "daire",
       "rezidans",
+      "konut",
       "müstakil",
       "mustakil",
       "villa",

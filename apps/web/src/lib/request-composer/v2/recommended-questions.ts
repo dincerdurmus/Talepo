@@ -1,0 +1,84 @@
+/**
+ * HANGİ SORULAR ÖNE ÇIKARILIR (kurucu, 2026-12-02).
+ *
+ * Kurucunun cümlesi: "Taleplerde ne sorulması gerektiğini bilip onları
+ * sormamız lazım, gereksizleri de sormamamız lazım." Canlıda ölçülen: bütçe
+ * ve yer girilince talep yayına hazır oluyor ve oda sayısı dahil her soru
+ * kapalı "Detay ekle" kutusunda kalıyordu; kimse sormuyordu.
+ *
+ * Karar iki parçadır. Sorular yayını tutmaz ve kutuda kalır, ama kutu
+ * belirgin olur ("orası gözden kaçıyor"). Kutuda sırayla açılan sorular
+ * yalnız kurucunun saydıklarıdır; öbür alanlar düğme olarak durur, kendiliğinden
+ * açılmaz.
+ *
+ * LİSTE KURUCUNUNDUR, pazar verisi değildir:
+ *   emlak, konut      oda sayısı
+ *   emlak, arsa ve işyeri   metrekare
+ *   ürün (beyaz eşya, teknoloji, mobilya, ev ve mutfak, bebek, sağlık, makine)
+ *                     ne istendiği (cümle söylemiyorsa), marka, sıfır mı ikinci el mi
+ *   hizmet            ne zaman, işin büyüklüğü
+ *   araç              yıl, kilometre, yakıt, vites, hasar
+ *   matbaa            adet, kağıt ve baskı, tasarım hazır mı
+ * Alan anahtarları kategoriden kategoriye değiştiği için hizmet, araç ve
+ * matbaada anahtar değil anahtarın söylediği şey okunur (aynı desenler
+ * verify-founder-request-rules-v1 içinde K18, K22 ve K23'ü ölçer).
+ */
+import { getCategoryById } from "@/lib/request-category-engine";
+
+const PRODUCT_ROOTS: ReadonlySet<string> = new Set([
+  "appliances", "technology", "furniture", "home-kitchen", "baby", "health", "machinery",
+]);
+const PRODUCT_KEYS: ReadonlySet<string> = new Set(["needType", "brand", "condition"]);
+const SERVICE_WHEN = /^delivery$|date|time|when|urgency|schedule|deadline|timing/iu;
+const SERVICE_SIZE = /jobSize|size|area|m2|seatCount|roomCount|volume|scope/iu;
+/* Hasar ayrı bir soru değildir: "Araç durumu" (condition) onu da sorar (kurucu, 2026-09-12). */
+const VEHICLE = /^condition$|modelYear|year|mileage|km|fuel|transmission|bodyCondition|damage/iu;
+const PRINT = /^quantity$|stock|gsm|paper|printSides|printMethod|coating|design|artwork|file/iu;
+
+/** Oda sayısı sorulan emlak türleri: şemanın kendi listesi, ayrıca "Konut" (tip fark etmez). */
+export function isResidentialPropertyType(propertyType: string | null | undefined): boolean {
+  const value = (propertyType ?? "").trim();
+  if (!value) return false;
+  const rooms = (getCategoryById("real-estate")?.fields ?? []).find((field) => field.key === "roomCount");
+  const listed = (rooms as { when?: { in?: readonly string[] } } | undefined)?.when?.in ?? [];
+  return listed.some((item) => item.toLocaleLowerCase("tr-TR") === value.toLocaleLowerCase("tr-TR"));
+}
+
+export function isRecommendedQuestion(input: {
+  categoryId: string | null | undefined;
+  fieldKey: string;
+  propertyType?: string | null;
+}): boolean {
+  const { categoryId, fieldKey } = input;
+  if (!categoryId) return false;
+  if (categoryId === "real-estate") {
+    return isResidentialPropertyType(input.propertyType) ? fieldKey === "roomCount" : fieldKey === "area";
+  }
+  if (categoryId === "services") return SERVICE_WHEN.test(fieldKey) || SERVICE_SIZE.test(fieldKey);
+  if (categoryId === "automotive") return fieldKey === "needType" || VEHICLE.test(fieldKey);
+  if (categoryId === "printing") return PRINT.test(fieldKey);
+  if (PRODUCT_ROOTS.has(categoryId)) return PRODUCT_KEYS.has(fieldKey);
+  return false;
+}
+
+/**
+ * Aynı şeyi iki kez sormayız: hizmette kategoriye özgü bir tarih sorusu varsa
+ * ("Taşınma tarihi") genel "ne zaman" sorusu öne çıkarılmaz.
+ */
+export function withoutRepeatedWhen<T extends { fieldKey: string }>(
+  categoryId: string | null | undefined,
+  questions: readonly T[],
+  /** Bu talebin bütün soru anahtarları: tarih sorusu cevaplanmış ya da geçilmiş olsa da genel soru dönmez. */
+  allFieldKeys: Iterable<string>,
+): T[] {
+  if (categoryId !== "services") return [...questions];
+  const hasOwnDate = [...allFieldKeys].some((key) => key !== "delivery" && /date/iu.test(key));
+  return hasOwnDate ? questions.filter((q) => q.fieldKey !== "delivery") : [...questions];
+}
+
+/** Kutunun başlığı: öne çıkarılan soru varsa sayısını söyler. */
+export function optionalBoxTitle(recommendedCount: number): string {
+  return recommendedCount > 0
+    ? `Daha iyi teklif için ${recommendedCount} soru daha (isteğe bağlı)`
+    : "Detay ekle (isteğe bağlı)";
+}

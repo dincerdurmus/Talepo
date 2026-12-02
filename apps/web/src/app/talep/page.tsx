@@ -140,6 +140,7 @@ import {
 } from "@/lib/request-composer/resume-publish";
 import { computeRequestReadiness } from "@/lib/request-brain/request-readiness";
 import type { QuestionCandidate } from "@/lib/request-brain/types";
+import { optionalBoxTitle } from "@/lib/request-composer/v2/recommended-questions";
 import {
   SIMILAR_OPEN_REQUEST_LINK_LABEL,
   similarOpenRequestNotice,
@@ -362,6 +363,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * kullanıcı "Detay ekle" bağlantısına dokununca açılır.
    */
   const [optionalOpen, setOptionalOpen] = useState(false);
+  const [optionalClosedByUser, setOptionalClosedByUser] = useState(false);
   /**
    * OKUMA ANI IŞIK NABZI — DEKORATİF. Her vurgu açıldığında artan sayaç;
    * yalnız Maira'nın yüzüne gider, hiçbir kararı etkilemez.
@@ -621,6 +623,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       setIntroDecided(true);
       setReadingPhase("reading");
       setOptionalOpen(false);
+      setOptionalClosedByUser(false);
       setFiltersOpen(false);
       setAiCompanionOpen(false);
     }
@@ -1580,6 +1583,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     if (composerOutOfScope) {
       return {
         visible: [],
+        recommended: [],
         remainingCriticalCount: 0,
         remainingOptionalCount: 0,
         canEnterReview: false,
@@ -1811,6 +1815,26 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     focusedQuestionSchedule.visible,
     questionContext,
   ]);
+
+  /*
+    ÖNE ÇIKARILAN SORULAR (kurucu, 2026-12-02): "ne sorulması gerektiğini
+    bilip onları sormamız lazım, gereksizleri de sormamamız lazım." Liste
+    zamanlayıcıdan gelir (`recommended-questions`); sayfa yalnız gösterir.
+    Bu sorular "Detay ekle" kutusunda sırayla açılır ve yayını tutmaz.
+  */
+  const recommendedQuestions = useMemo(() => {
+    const hybridByKey = new Map(enrichmentCandidates.map((c) => [c.fieldKey, c]));
+    return focusedQuestionSchedule.recommended.map((q) =>
+      scheduledToFocusedQuestion(q, hybridByKey.get(q.fieldKey), {
+        productType: questionContext.productType,
+        needType: questionContext.needType,
+        brand: questionContext.brand,
+        isRemoteService: questionContext.isRemoteService,
+        listingType: questionContext.listingType,
+      }),
+    );
+  }, [enrichmentCandidates, focusedQuestionSchedule.recommended, questionContext]);
+
 
   const composerReadiness = useMemo(
     () =>
@@ -3799,7 +3823,18 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     !focusedQuestions.some((q) => q.fieldKey === askingFieldKey)
       ? resolveAnswerEditQuestion(askingFieldKey)
       : null;
-  const questionsForPanel = editQuestion ? [editQuestion] : focusedQuestions;
+  /*
+    Talep yayına hazırken ve kişi bir alana dokunmamışken panel yalnız öne
+    çıkarılan soruları sırayla gösterir; onlar bitince soru açılmaz, öbür
+    alanlar kutuda düğme olarak kalır. Zorunlu bir soru açıkken ve asistan
+    sorusunda eski davranış sürer.
+  */
+  const recommendedFlow =
+    composerReadiness.canReview &&
+    !askingFieldKey &&
+    !editQuestion &&
+    !focusedQuestions[0]?.fieldKey.startsWith("assistant:");
+  const questionsForPanel = editQuestion ? [editQuestion] : recommendedFlow ? recommendedQuestions : focusedQuestions;
   const activeQuestion =
     (askingFieldKey ? questionsForPanel.find((q) => q.fieldKey === askingFieldKey) : null) ??
     questionsForPanel[0] ??
@@ -4075,7 +4110,21 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const questionPanel = activeQuestion ? (
     <FocusedQuestionsPanel
       questions={questionsForPanel}
-      draftByKey={focusedDraftByKey}
+      /*
+        EMLAKTA BİLİNEN İL SEÇİLİ GELİR (canlı sitede görüldü, 2026-12-02):
+        "istanbul kiralık daire" yazan kişi il seçicide İstanbul'u yeniden
+        işaretlemek zorunda kalıyor, ilçe listesi o zamana kadar açılmıyordu.
+        Kişi seçiciye dokunana kadar taslak, anlaşılan ille başlar; dokunduktan
+        sonra kendi taslağı geçerlidir (ili kaldırırsa kaldırılmış kalır).
+      */
+      draftByKey={
+        isRealEstate && !focusedDraftByKey.city && realEstateLocation.il && !realEstateLocation.ilce
+          ? {
+              ...focusedDraftByKey,
+              city: JSON.stringify({ ils: [realEstateLocation.il], all: false, ilce: "__all__", filter: "" }),
+            }
+          : focusedDraftByKey
+      }
       healthNotice={isHealthCategory}
       remainingCriticalCount={composerReadiness.remainingCriticalCount}
       phase={focusedQuestionSchedule.phase}
@@ -4176,6 +4225,14 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const isAssistantQuestionActive = Boolean(
     activeQuestion?.fieldKey.startsWith("assistant:"),
   );
+  /*
+    KUTU GÖZDEN KAÇMAZ (kurucu, 2026-12-02: "orası gözden kaçıyor, insanlar
+    oraya bakıp bakmamak gerektiğini anlamıyorlar"). Öne çıkarılan soru varken
+    kutu açık gelir, başlığı kaç soru kaldığını söyler ve ilk soru içinde
+    açıktır. Kişi kutuyu kapatırsa kapalı kalır; yayın butonu hep yerindedir.
+  */
+  const optionalOpenEffective =
+    optionalOpen || (!optionalClosedByUser && composerReadiness.canReview && recommendedQuestions.length > 0);
   const askedOptional = Boolean(
     !isAssistantQuestionActive &&
       askingFieldKey &&
@@ -4207,7 +4264,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       composerReadiness.canReview &&
       !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
       (askedOptional || !askingFieldKey) &&
-      optionalOpen,
+      optionalOpenEffective,
   );
 
   /**
@@ -4270,6 +4327,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     setClosedStepNotice(null);
     setReadingPulse(0);
     setOptionalOpen(false);
+    setOptionalClosedByUser(false);
     setReadingPhase("reading");
     if (assistantProductQuestions && !assistant.current) {
       startAssistant();
@@ -4447,6 +4505,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   setCityTouched(false);
                   setBudgetTouched(false);
                   setOptionalOpen(false);
+                  setOptionalClosedByUser(false);
                   setAiCompanionOpen(false);
                   setEnrichmentFieldKey(null);
                   setEnrichmentDraft("");
@@ -4958,17 +5017,28 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                           {requestCard.extras.length > 0 || questionPanel ? (
                             <details
                               data-testid="composer-optional-details"
-                              open={optionalOpen}
+                              open={optionalOpenEffective}
                               onToggle={(event) => {
                                 const isOpen = event.currentTarget.open;
                                 setOptionalOpen(isOpen);
+                                setOptionalClosedByUser(!isOpen);
                                 /* Kutu kapanınca içinde açık duran isteğe bağlı soru da kapanır. */
                                 if (!isOpen && askedOptional) setAskingFieldKey(null);
                               }}
-                              className="rounded-[18px] border border-[#0b1917]/[0.08] bg-white"
+                              data-recommended={recommendedQuestions.length > 0 ? "true" : "false"}
+                              className={
+                                recommendedQuestions.length > 0
+                                  ? "rounded-[18px] border-2 border-[#0f766e]/40 bg-[#f0fdfa]"
+                                  : "rounded-[18px] border border-[#0b1917]/[0.08] bg-white"
+                              }
                             >
-                              <summary className="cursor-pointer list-none px-4 py-3 text-[14px] font-medium text-[#0f766e] marker:content-none [&::-webkit-details-marker]:hidden">
-                                Detay ekle — teklifler netleşir (isteğe bağlı)
+                              <summary
+                                data-testid="composer-optional-summary"
+                                className={`cursor-pointer list-none px-4 py-3 text-[#0f766e] marker:content-none [&::-webkit-details-marker]:hidden ${
+                                  recommendedQuestions.length > 0 ? "text-[15px] font-semibold" : "text-[14px] font-medium"
+                                }`}
+                              >
+                                {optionalBoxTitle(recommendedQuestions.length)}
                               </summary>
                               <div className="grid gap-3 border-t border-[#0b1917]/[0.06] px-4 pb-4 pt-3">
                                 {/*
