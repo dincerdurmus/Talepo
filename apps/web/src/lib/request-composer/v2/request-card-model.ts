@@ -106,6 +106,9 @@ export function titleSubjectFromFields(
   serviceType: string | null;
   needType: string | null;
   attributeValues: string[];
+  quantity: string | null;
+  brandEvidence: string | null;
+  generation: string | null;
 } {
   const valueOf = (key: string) => {
     const field = fields?.[key];
@@ -125,6 +128,9 @@ export function titleSubjectFromFields(
     attributeValues: TITLE_ATTRIBUTE_KEYS.map(valueOf).filter(
       (value): value is string => Boolean(value),
     ),
+    quantity: valueOf("quantity"),
+    brandEvidence: valueOf("brandEvidence"),
+    generation: valueOf("generation"),
   };
 }
 
@@ -294,6 +300,39 @@ function normalizeLabel(value: string | undefined, fallback: string): string {
   return trimmed.length > 0 ? trimmed : fallback;
 }
 
+/**
+ * "YEDEK PARÇA" YALNIZ NEYİN PARÇASI BELLİYSE GÖRÜNÜR (kurucu, 2026-12-02).
+ *
+ * Kurucuya üç yol soruldu; cevap kategori ayrımı yapmayan yoldu: ait olduğu
+ * araç, makine ya da ürün yazıldıysa, ya da kişi kendisi "parça" dediyse.
+ * Ölçüm: otomotivde tek başına "yağ filtresi" ve "hava filtresi", kökü
+ * olmayan "rulman", matbaada "bez çanta" kartında "Talep türü: Yedek parça"
+ * yazıyordu.
+ *
+ * Kural YALNIZ SUNUMDADIR: satır karttan çekilir ve "Parça" satırı "Ürün"
+ * diye yazılır. Alan, soru sırası (hangi araç için?) ve tedarikçi filtresi
+ * değişmez; otomotivde parça soruları sorulmaya devam eder.
+ */
+const PART_PARENT_KEYS = ["productType", "brand", "model", "machineModel", "machineType", "applianceType", "vehicle"] as const;
+
+function withoutOrphanPartLabel(facts: readonly RequestCardFact[], rawText: string): readonly RequestCardFact[] {
+  const norm = (value: string | undefined) => (value ?? "").trim().toLocaleLowerCase("tr-TR");
+  const part = norm(facts.find((fact) => fact.key === "part")?.displayValue);
+  const saysPart = facts.some((fact) => fact.key === "needType" && /^(?:(?:yedek\s+)?par[çc]a|part)$/u.test(norm(fact.displayValue)));
+  if (!part && !saysPart) return facts;
+  if (/par[çc]a/iu.test(rawText)) return facts;
+  const parent = PART_PARENT_KEYS.some((key) => {
+    const value = norm(facts.find((fact) => fact.key === key)?.displayValue);
+    return value !== "" && value !== part;
+  });
+  if (parent) return facts;
+  /* Aynı adı taşıyan "Ürün" satırı varsa o kalır; yoksa "Parça" satırı "Ürün" diye yazılır. */
+  const hasProduct = facts.some((fact) => fact.key === "productType" && norm(fact.displayValue) === part);
+  return facts
+    .filter((fact) => !(fact.key === "needType" && saysPart) && !(fact.key === "part" && hasProduct))
+    .map((fact) => (fact.key === "part" ? { ...fact, label: "Ürün" } : fact));
+}
+
 export function buildRequestCardModel(input: {
   facts: readonly RequestCardFact[];
   questions: readonly RequestCardQuestion[];
@@ -303,10 +342,13 @@ export function buildRequestCardModel(input: {
   /** Cevaplanmış / atlanmış opsiyonel alanlar chip listesinden düşer. */
   answeredFieldKeys?: readonly string[];
   maxFilledRows?: number;
+  /** Kişinin cümlesi; "yedek parça" satırının kişinin kendi sözü olup olmadığı buradan okunur. */
+  rawText?: string | null;
 }): RequestCardModel {
   const maxFilled = input.maxFilledRows ?? DEFAULT_MAX_FILLED_ROWS;
   const rows: RequestCardRow[] = [];
   const seen = new Set<string>();
+  const facts = withoutOrphanPartLabel(input.facts, input.rawText ?? "");
 
   /**
    * Kırpma kararı SIRALAMADAN önce verilir: önce hangi olguların kartta
@@ -315,7 +357,7 @@ export function buildRequestCardModel(input: {
    */
   const candidates: RequestCardFact[] = [];
   const candidateKeys = new Set<string>();
-  for (const fact of input.facts) {
+  for (const fact of facts) {
     const value = (fact.displayValue ?? "").trim();
     if (!value || candidateKeys.has(fact.key)) continue;
     candidateKeys.add(fact.key);

@@ -1,0 +1,278 @@
+/**
+ * KURUCUNUN BAŞLIK KURALLARI (kurucu, 2026-12-02; yirmi soruluk karar turu).
+ *
+ * Başlığı kuran yer burası DEĞİLDİR: özne `resolveSuggestedRequestTitle`
+ * içinde bulunur. Burası bulunan özneyi kurucunun kararlarına göre son
+ * biçimine getirir. Kararlar ve ölçümleri `verify-founder-request-rules-v1`
+ * içindedir; buradaki sıra o kararların sırasıdır:
+ *
+ *   biçim   [durum] [adet] [ürün] [özellik], [yer]
+ *           "İkinci el 5000 adet karton çanta 30x40, İstanbul"
+ *
+ *   K1  adet yazıldıysa başlıkta görünür
+ *   K2  yer adı sonda, virgülle durur
+ *   K3  sıfır, ikinci el, kiralık, satılık yazıldıysa görünür
+ *   K4  ürünü belirleyen özellik (kapasite, ölçü, oda, motor hacmi) görünür
+ *   K5  fiil ve yakınma başlıkta kalmaz
+ *   K6  onaysız marka ve kişinin yazmadığı araç kuşağı başlığa girmez
+ *   K14 tanınan sözcüğün yazımı düzeltilir
+ *   K15 başlık uzarsa önce özellik, sonra yer atılır; ürün, adet, durum kalır
+ *   K19 kişinin yazmadığı sözcük eklenmez
+ *   K20 "A ve B" yazıldıysa başlık ikisini de taşır
+ *
+ * Hiçbir adım yeni bir şey ANLAMAZ: yalnız kişinin yazdığına ve zaten
+ * anlaşılmış alanlara bakar. Bir adım başlığı anlamsız bırakacaksa o adım
+ * uygulanmaz; boş başlık, kusurlu başlıktan kötüdür.
+ */
+
+/** Uzunluk sınırı kurucudan gelmedi; liste satırına sığan değer varsayıldı. */
+export const REQUEST_TITLE_MAX_LENGTH = 70;
+
+export type TitleRuleContext = {
+  rawText: string;
+  /** Anlaşılmış yer ("İstanbul / Kadıköy"); son parçası başlığa girer. */
+  place?: string | null;
+  /** Kişinin kendi cümlesi; konum, fiil ve dolgu düşülmüş hâli. */
+  ownWords?: string | null;
+  quantity?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  brandEvidence?: string | null;
+  generation?: string | null;
+  /** Kişinin sorulara verdiği cevaplar (renk, kasa, yakıt…); cümlede yazmasa da onun sözüdür. */
+  answered?: readonly string[];
+  /** Katalogun bulduğu yazım düzeltmeleri: [yazılan, doğrusu]. Başka sözcük değişmez. */
+  spellings?: readonly (readonly [string, string])[];
+};
+
+const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
+const fold = (value: string) =>
+  lower(value).replace(/ç/gu, "c").replace(/ğ/gu, "g").replace(/ı/gu, "i").replace(/ö/gu, "o").replace(/ş/gu, "s").replace(/ü/gu, "u");
+const squash = (value: string) => lower(value).replace(/[\s.]/gu, "");
+const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+const tidy = (value: string) =>
+  value.replace(/\s+/gu, " ").replace(/\s+,/gu, ",").replace(/(?:\s*[/,]|\s+(?:için|ve|ile))+\s*$/iu, "").replace(/^\s*(?:[/,]|(?:için|ve|ile)\s)+/iu, "").trim();
+const namingWords = (value: string) => fold(value).split(/[^a-z0-9]+/u).filter((word) => word.length >= 3 && !/^\d/u.test(word));
+/** "Ev" de bir addır: iki harfli sözcük başlığı tek başına taşıyabilir. */
+const names = (value: string) => /[\p{L}]{2,}/u.test(value.replace(/(?<![\p{L}])(?:için|ve|ile|adet|tane)(?![\p{L}])/giu, " "));
+
+const STATE = /(?<![\p{L}\p{N}])(ikinci el|2\.? ?el|sıfır|kiralık|satılık)(?![\p{L}\p{N}])/iu;
+const SPEC =
+  /\d+\s*\+\s*\d+|\d+(?:[.,]\d+)?\s*(?:tb|gb|cc|btu|kw|hp|inç|inc|litre|lt|kg|m2|metrekare)(?![\p{L}\p{N}])|\d+\s*x\s*\d+(?:\s*x\s*\d+)?/giu;
+/** Başlıkta kalmayan fiil ve yakınma sözcükleri. "kiralamak" ada çevrilir. */
+const TALK =
+  /(?<![\p{L}\p{N}])(?:satın\s+almak|alabilir\s+m[iı]y[iı]m|arıyorum|ariyorum|istiyorum|lazım|bakıyorum|yaptıracağım|yaptırmak|almak|soğutmuyor|çalışmıyor|bozuldu|değişecek|acil)(?![\p{L}\p{N}])/giu;
+/** Eklenmiş sayılmayan sözcükler: biçimin kendi sözcükleri ("2019 model", "5000 adet"). */
+const ALLOWED = new Set(["icin", "adet", "ikinci", "sifir", "kiralik", "satilik", "tane", "model", "uzeri", "arasi", "oncesi", "sonrasi"]);
+/** Bütçe cümlesi ("60 bin TL'ye kadar", "bütçem 700 bin") başlığa girmez. */
+const BUDGET =
+  /(?:bütçe\p{L}*\s+(?:aylık\s+)?)?\d[\d.,]*\s*(?:bin|milyon)?\s*(?:tl|lira|₺)(?:['’\s]?(?:ye|ya|e|a)(?![\p{L}]))?(?:\s+kadar)?|bütçe\p{L}*\s+(?:aylık\s+)?\d[\d.,]*\s*(?:bin|milyon)?/giu;
+const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
+
+/** K6: kişinin yazmadığı araç kuşağı başlıkta durmaz; yazdıysa yazdığı gibi durur. */
+function dropUnwrittenGeneration(title: string, ctx: TitleRuleContext): string {
+  const generation = (ctx.generation ?? "").trim();
+  if (!generation || !lower(title).includes(lower(generation))) return title;
+  const raw = lower(ctx.rawText);
+  if (raw.includes(lower(generation))) return title;
+  const swap = (replacement: string) => tidy(title.replace(new RegExp(escape(generation), "iu"), replacement));
+  const piece = generation.split("/").map((part) => part.trim()).find((part) => part && raw.includes(lower(part)));
+  if (piece) return swap(piece);
+  const model = (ctx.model ?? "").trim();
+  if (model && lower(generation).startsWith(lower(model))) {
+    /* Roma rakamı Türkçe küçültülmez: "VII" tr-TR ile "vıı" olur. */
+    const number = ROMAN[generation.slice(model.length).trim().toLowerCase()];
+    const wrote = number && new RegExp(`${escape(lower(model))}\\s*${number}(?!\\d)`, "u").test(raw);
+    return swap(wrote ? `${model} ${number}` : model);
+  }
+  return swap("");
+}
+
+/** K6: kişinin yazmadığı ve katalogda doğrulanmamış marka başlıkta durmaz. */
+function dropUnconfirmedBrand(title: string, ctx: TitleRuleContext): string {
+  const brand = (ctx.brand ?? "").trim();
+  if (!brand || !lower(title).includes(lower(brand)) || ctx.brandEvidence === "VERIFIED_CATALOG") return title;
+  const raw = lower(ctx.rawText);
+  const word = escape(lower(brand));
+  const mentions = raw.match(new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, "gu"))?.length ?? 0;
+  /* "2 hp" bir birimdir, marka değil. */
+  const asUnit = raw.match(new RegExp(`\\d\\s*${word}(?![\\p{L}\\p{N}])`, "gu"))?.length ?? 0;
+  if (mentions > asUnit) return title;
+  const without = tidy(title.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escape(brand)}(?![\\p{L}\\p{N}])(?:\\s+için)?`, "iu"), " "));
+  return names(without) ? without : title;
+}
+
+/** K19: kişinin yazmadığı sözcük. Kesin marka, model ve yer bunun dışındadır. */
+function inventedWords(title: string, ctx: TitleRuleContext): Set<string> {
+  const said = `${ctx.rawText} ${(ctx.answered ?? []).join(" ")}`;
+  const written = new Set(namingWords(said).map((word) => word.slice(0, 4)));
+  const free = new Set(
+    namingWords(`${ctx.place ?? ""} ${ctx.brandEvidence === "VERIFIED_CATALOG" ? `${ctx.brand ?? ""} ${ctx.model ?? ""}` : ""}`).map((word) => word.slice(0, 4)),
+  );
+  /* Yazım düzeltmesi eklenmiş sözcük değildir: yazılana bir harf uzaklıktaki sözcük sayılmaz. */
+  const writtenWords = namingWords(said);
+  return new Set(
+    namingWords(title).filter(
+      (word) =>
+        !ALLOWED.has(word) && !written.has(word.slice(0, 4)) && !free.has(word.slice(0, 4)) &&
+        !writtenWords.some((other) => Math.abs(other.length - word.length) <= 1 && editDistance(other, word) <= 1) &&
+        /* Aynı sözcüğün çekimi de eklenmiş değildir ("kışlık" yazıldı, başlıkta "kış"). */
+        !writtenWords.some((other) => other.startsWith(word) || word.startsWith(other)),
+    ),
+  );
+}
+
+function dropInventedWords(title: string, ctx: TitleRuleContext): string {
+  const invented = inventedWords(title, ctx);
+  if (!invented.size) return title;
+  const tokens = title.split(/\s+/u);
+  const isInvented = (token: string) => namingWords(token).some((word) => invented.has(word));
+  const isGlue = (token: string) => /^(?:\/|için|ve|ile)$/iu.test(token);
+  /* Sondaki ek ("hizmeti", "cep telefonu", "/ antrepo") atılır. Ortadaki
+     sözcük bir yer değiştirmedir ("su pompası" yerine "devirdaim pompası",
+     "inç" yerine "ekran"): orada kişinin kendi sözü geri gelir. */
+  let end = tokens.length;
+  while (end > 0 && (isInvented(tokens[end - 1]!) || isGlue(tokens[end - 1]!))) end -= 1;
+  const onlyTrailing = !tokens.slice(0, end).some(isInvented);
+  /* Kişinin öbeği verilmediyse cümlenin kendisinden kurulur: fiil ve yer düşer
+     ("Ev arıyorum" → "Ev", "öğrenci evi 2+1 konya selçuklu" → "öğrenci evi 2+1"). */
+  const placeWords = new Set(namingWords(ctx.place ?? ""));
+  const spoken = tidy(
+    ctx.rawText.replace(BUDGET, " ").replace(TALK, " ").split(/\s+/u).filter((word) => !namingWords(word).some((part) => [...placeWords].some((place) => part.startsWith(place)))).join(" "),
+  );
+
+  /* Kişinin öbeği de çevrilmiş olabilir ("wheelchair" → "tekerlekli sandalye"); o zaman cümlenin kendisi kullanılır. */
+  const withoutPlace = (value: string) =>
+    tidy(value.split(/\s+/u).filter((word) => !namingWords(word).some((part) => [...placeWords].some((place) => part.startsWith(place)))).join(" "));
+  const own = [withoutPlace((ctx.ownWords ?? "").replace(BUDGET, " ").trim()), spoken].find((candidate) => candidate && inventedWords(candidate, ctx).size === 0) ?? "";
+  const trimmed = tidy(tokens.filter((token) => !isInvented(token)).join(" "));
+  /* Ad sayılmayanlar: durum, özellik, birim ve niteleme ("eşyasız", "bahçeli", "uygun"). */
+  const bare = (value: string) =>
+    value.replace(STATE, " ").replace(SPEC, " ")
+      .replace(/(?<![\p{L}])(?:adet|tane|metrekare|litre|kadar|uygun|temiz|olsun|olmasın)(?![\p{L}])/giu, " ")
+      .replace(/(?<![\p{L}])[\p{L}]+(?:l[ıiuü]|s[ıiuü]z)(?![\p{L}])/giu, " ");
+  const hasNoun = (value: string) => names(bare(value));
+  /* Ek atılınca kişinin baş ismi de gidiyorsa ("Akülü wheelchair" için "Akülü
+     tekerlekli sandalye": geriye "Akülü" kalır) ek değil çeviridir; kişinin
+     sözü geri gelir. */
+  const ownHead = namingWords(bare(own)).pop()?.slice(0, 4) ?? "";
+  const keepsHead = !ownHead || namingWords(trimmed).some((word) => word.slice(0, 4) === ownHead);
+  if (onlyTrailing && hasNoun(trimmed) && keepsHead) return trimmed;
+  if (own && hasNoun(own)) return own;
+  /*
+    Kişi hiç ad yazmadıysa ("kiralık 3+1, eşyasız") başlık motorun koyduğu
+    genel adı taşır: "Kiralık 3+1 konut". Kurucunun emlak başlığı kararı budur
+    (2026-09, video) ve "eklenmesin" kararı yazılmış bir adın yanına tür
+    eklenmesini yasaklar; adı olmayan talebi adsız bırakmaz.
+  */
+  return title;
+}
+
+/** K20: "A ve B" yazıldıysa ve başlık birini taşımıyorsa kişinin öbeği başlık olur. */
+function keepBothProducts(title: string, ctx: TitleRuleContext): string {
+  const own = (ctx.ownWords ?? "").trim();
+  const sides = own.split(/\s+ve\s+/iu);
+  /* "2022 ve üzeri" iki ürün değildir: rakam taşıyan ya da ölçü sözüyle başlayan yan ürün sayılmaz. */
+  if (/\d/u.test(own) || sides.some((side) => /^(?:üzeri|üstü|altı|sonrası|öncesi|daha|benzeri)(?![\p{L}])/iu.test(side.trim()))) return title;
+  if (sides.length !== 2 || !sides.every(names)) return title;
+  const inTitle = new Set(namingWords(title).map((word) => word.slice(0, 4)));
+  const carried = (side: string) => namingWords(side).some((word) => inTitle.has(word.slice(0, 4)));
+  return carried(sides[0]!) && carried(sides[1]!) ? title : own;
+}
+
+/** K5: fiil ve yakınma başlıkta kalmaz. */
+function dropTalk(title: string): string {
+  const without = tidy(title.replace(/(?<![\p{L}\p{N}])kiralamak(?![\p{L}\p{N}])/giu, "kiralama").replace(TALK, " "));
+  return names(without) ? without : title;
+}
+
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    let previous = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const current = row[j]!;
+      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+      previous = current;
+    }
+  }
+  return row[b.length]!;
+}
+
+/**
+ * K14: tanınan sözcüğün yazımı düzeltilir. Hangi sözcüğün neye düzeleceğini
+ * katalog söyler (`spellings`); burada yalnız yerine konur.
+ */
+function fixSpelling(title: string, ctx: TitleRuleContext): string {
+  const fixes = new Map((ctx.spellings ?? []).map(([typed, correct]) => [lower(typed), lower(correct)] as const));
+  if (!fixes.size) return title;
+  return title
+    .split(/(\s+)/u)
+    .map((token) => {
+      const fixed = fixes.get(lower(token));
+      return fixed && fixed !== lower(token) ? fixed : token;
+    })
+    .join("");
+}
+
+function formatSpec(token: string): string {
+  return token
+    .replace(/\s+/gu, " ")
+    .replace(/(\d)\s*(tb|gb|hp)$/iu, (_match, digit: string, unit: string) => `${digit} ${unit.toLocaleUpperCase("en-US")}`)
+    .replace(/(\d)\s*(cc|btu|kw|inç|inc|litre|lt|kg|m2|metrekare)$/iu, (_match, digit: string, unit: string) => `${digit} ${lower(unit)}`)
+    .replace(/\s*\+\s*/gu, "+")
+    .replace(/\s*x\s*/giu, "x");
+}
+
+const capitalize = (value: string) => (value ? value.charAt(0).toLocaleUpperCase("tr-TR") + value.slice(1) : value);
+
+/** Başına durum ya da adet gelen ürün adı küçük harfle sürer; özel ad dokunulmaz kalır. */
+function lowerLead(core: string, ctx: TitleRuleContext): string {
+  const first = core.split(/\s+/u)[0] ?? "";
+  const proper = [ctx.brand, ctx.model].some((value) => value && lower(value).split(/\s+/u)[0] === lower(first));
+  if (proper || /\d/u.test(first) || /[\p{Lu}]/u.test(first.slice(1))) return core;
+  return core.charAt(0).toLocaleLowerCase("tr-TR") + core.slice(1);
+}
+
+export function applyFounderTitleRules(base: string, ctx: TitleRuleContext): string {
+  const start = base.trim();
+  if (!start) return start;
+  let core = dropUnwrittenGeneration(start, ctx);
+  core = dropUnconfirmedBrand(core, ctx);
+  core = dropInventedWords(core, ctx);
+  core = keepBothProducts(core, ctx);
+  core = dropTalk(core);
+  core = fixSpelling(core, ctx);
+  if (!names(core)) core = start;
+
+  const raw = lower(ctx.rawText);
+  const lead: string[] = [];
+  const state = lower(raw.match(STATE)?.[1] ?? "").replace(/^2\.? ?el$/u, "ikinci el");
+  if (state && !lower(core).includes(state)) lead.push(state);
+  const quantity = (ctx.quantity ?? "").trim();
+  const amount = (quantity.match(/^\d[\d.]*/u)?.[0] ?? "").replace(/\./gu, "");
+  if (amount && !squash(core).includes(amount)) lead.push(quantity);
+
+  const specs = [...new Set((raw.match(SPEC) ?? []).map(formatSpec))].filter((spec) => !squash(core).includes(squash(spec)) && !squash(quantity).includes(squash(spec)));
+  /* Yer "İl / İlçe" biçimindedir ve başlığa en dar ad girer. Emlakta ilçe birden çok
+     ("Kadıköy, Üsküdar") ya da il geneli ("Tümü") olabilir (kurucu, 2026-12-02): iki ilçe
+     yazılır; "Tümü" ve ikiden çok ilçe ilin adıyla söylenir ("Kiralık 3+1 daire, İstanbul"). */
+  const placeParts = (ctx.place ?? "").split("/").map((part) => part.trim()).filter(Boolean);
+  const narrowest = placeParts.pop() ?? "";
+  const placeName =
+    placeParts.length > 0 && (narrowest === "Tümü" || narrowest.split(",").filter((part) => part.trim()).length > 2)
+      ? placeParts[placeParts.length - 1]!
+      : narrowest;
+  const place = placeName && !/^(?:uzaktan|türkiye geneli)/iu.test(placeName) && !lower(core).endsWith(`, ${lower(placeName)}`) ? placeName : "";
+
+  const headOf = (name: string) => capitalize([...lead, lead.length ? lowerLead(name, ctx) : name].join(" "));
+  /* Özellik adın içinde de yazılmış olabilir ("tezgahı 200x80x90"); o da atılabilir. */
+  const plain = tidy(core.replace(SPEC, " "));
+  const short = names(plain.replace(STATE, " ")) ? plain : core;
+  const build = (name: string, withSpecs: boolean, withPlace: boolean) =>
+    `${[headOf(name), ...(withSpecs ? specs : [])].join(" ")}${withPlace && place ? `, ${place}` : ""}`;
+  /* K15: önce özellik, sonra yer atılır; ürün adı, adet ve durum hep kalır. */
+  const candidates = [build(core, true, true), build(core, false, true), build(short, false, true), build(short, false, false)];
+  return candidates.find((title) => title.length <= REQUEST_TITLE_MAX_LENGTH) ?? candidates[candidates.length - 1]!;
+}

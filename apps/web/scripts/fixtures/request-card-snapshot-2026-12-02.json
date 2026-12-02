@@ -1,0 +1,7993 @@
+{
+ "tv sehpası": {
+  "title": "Tv sehpası",
+  "opening": "Tv sehpası arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {}
+ },
+ "karton çanta": {
+  "title": "Karton çanta",
+  "opening": "Karton çanta arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "karton çanta"
+  }
+ },
+ "5000 adet karton çanta": {
+  "title": "5000 adet karton çanta",
+  "opening": "5000 adet karton çanta arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "karton çanta",
+   "quantity": "5000 adet"
+  }
+ },
+ "okul çantası": {
+  "title": "Okul çantası",
+  "opening": "Okul çantası arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "okul çantası"
+  }
+ },
+ "harici disk 2 tb": {
+  "title": "Harici disk 2 TB",
+  "opening": "Harici disk 2 TB arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "harici disk",
+   "storage": "2 tb"
+  }
+ },
+ "oto ekspertiz yaptıracağım": {
+  "title": "Oto ekspertiz",
+  "opening": "Oto ekspertiz arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "servis"
+  }
+ },
+ "dalgıç pompa 2 hp": {
+  "title": "Dalgıç pompa 2 HP",
+  "opening": "Dalgıç pompa 2 HP arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "brand": "HP",
+   "needType": "part",
+   "part": "dalgıç pompa"
+  }
+ },
+ "telefon kılıfı": {
+  "title": "Telefon kılıfı",
+  "opening": "Telefon kılıfı arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "telefon",
+   "needType": "part",
+   "part": "telefon kılıfı",
+   "solutionType": "telefon"
+  }
+ },
+ "bebek arabası": {
+  "title": "Bebek arabası",
+  "opening": "Bebek arabası arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "bebek arabası",
+   "babyProductType": "bebek"
+  }
+ },
+ "tv ünitesi": {
+  "title": "TV Ünitesi",
+  "opening": "TV Ünitesi arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "TV Ünitesi",
+   "furnitureType": "TV Ünitesi",
+   "needType": "hardware",
+   "solutionType": "TV Ünitesi",
+   "usageArea": "Ev"
+  }
+ },
+ "oyuncu koltuğu": {
+  "title": "Oyuncu Koltuğu",
+  "opening": "Oyuncu Koltuğu arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Oyuncu Koltuğu",
+   "needType": "hardware",
+   "solutionType": "Oyuncu Koltuğu"
+  }
+ },
+ "kahve makinesi": {
+  "title": "Kahve Makinesi",
+  "opening": "Kahve Makinesi arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "kahve makinesi",
+   "applianceType": "Kahve Makinesi"
+  }
+ },
+ "çocuk odası takımı": {
+  "title": "Çocuk Odası Takımı",
+  "opening": "Çocuk Odası Takımı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Çocuk Odası Takımı",
+   "furnitureType": "Çocuk Odası Takımı",
+   "usageArea": "Ev"
+  }
+ },
+ "araba koltuğu": {
+  "title": "Araba koltuğu",
+  "opening": "Araba koltuğu arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "productType": "araba koltuğu"
+  }
+ },
+ "bahçe hortumu": {
+  "title": "Bahçe hortumu",
+  "opening": "Bahçe hortumu arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Bahçe hortumu",
+   "outdoorUse": "Bahçe"
+  }
+ },
+ "mutfak robotu": {
+  "title": "Mutfak Robotu",
+  "opening": "Mutfak Robotu arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Mutfak Robotu",
+   "applianceType": "Mutfak Robotu"
+  }
+ },
+ "laptop sehpası": {
+  "title": "Laptop sehpası",
+  "opening": "Laptop sehpası arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {}
+ },
+ "telefon tutucu": {
+  "title": "Telefon tutucu",
+  "opening": "Telefon tutucu arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "telefon",
+   "needType": "hardware",
+   "solutionType": "telefon"
+  }
+ },
+ "bilgisayar masası": {
+  "title": "Bilgisayar Masası",
+  "opening": "Bilgisayar Masası arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Bilgisayar Masası",
+   "furnitureType": "Bilgisayar Masası",
+   "needType": "hardware",
+   "solutionType": "Bilgisayar Masası",
+   "usageArea": "Ev"
+  }
+ },
+ "oyun konsolu": {
+  "title": "Oyun konsolu",
+  "opening": "Oyun konsolu arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Oyun konsolu",
+   "needType": "hardware",
+   "solutionType": "Oyun konsolu"
+  }
+ },
+ "çalışma masası": {
+  "title": "Çalışma masası",
+  "opening": "Çalışma masası arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Çalışma masası",
+   "furnitureType": "Çalışma masası"
+  }
+ },
+ "kedi maması": {
+  "title": "Kedi maması",
+  "opening": "Kedi maması arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "köpek tasması": {
+  "title": "Köpek tasması",
+  "opening": "Köpek tasması arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "duvar saati": {
+  "title": "Duvar saati",
+  "opening": "Duvar saati arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "masa lambası": {
+  "title": "Masa lambası",
+  "opening": "Masa lambası arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {
+   "productType": "Masa",
+   "furnitureType": "Masa",
+   "usageArea": "Ev"
+  }
+ },
+ "banyo dolabı": {
+  "title": "Banyo dolabı",
+  "opening": "Banyo dolabı arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "banyo dolabı",
+   "kitchenProductType": "banyo"
+  }
+ },
+ "mutfak dolabı": {
+  "title": "Mutfak Dolabı",
+  "opening": "Mutfak Dolabı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Mutfak Dolabı",
+   "furnitureType": "Mutfak Dolabı",
+   "usageArea": "Ev"
+  }
+ },
+ "kitap kılıfı": {
+  "title": "Kitap kılıfı",
+  "opening": "Kitap kılıfı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "kitap kılıfı"
+  }
+ },
+ "araba paspası": {
+  "title": "Paspası",
+  "opening": "Paspası arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "productType": "paspası",
+   "usageArea": "Ev"
+  }
+ },
+ "bisiklet kaskı": {
+  "title": "Bisiklet kaskı",
+  "opening": "Bisiklet kaskı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "bisiklet kaskı"
+  }
+ },
+ "spor ayakkabı": {
+  "title": "Spor ayakkabı",
+  "opening": "Spor ayakkabı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "yatak örtüsü": {
+  "title": "Yatak örtüsü",
+  "opening": "Yatak örtüsü arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kapı kolu": {
+  "title": "Kapı kolu",
+  "opening": "Kapı kolu arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "pencere perdesi": {
+  "title": "Pencere perdesi",
+  "opening": "Pencere perdesi arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "balkon masası": {
+  "title": "Balkon masası",
+  "opening": "Balkon masası arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {
+   "productType": "balkon masası"
+  }
+ },
+ "ofis koltuğu": {
+  "title": "Ofis koltuğu",
+  "opening": "Ofis koltuğu arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "ofis koltuğu",
+   "furnitureType": "ofis koltuğu",
+   "usageArea": "Ofis"
+  }
+ },
+ "tablet kılıfı": {
+  "title": "Tablet kılıfı",
+  "opening": "Tablet kılıfı arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "tablet",
+   "needType": "part",
+   "part": "tablet kılıfı",
+   "solutionType": "tablet"
+  }
+ },
+ "kamera çantası": {
+  "title": "Kamera çantası",
+  "opening": "Kamera çantası arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "kamera çantası"
+  }
+ },
+ "bebek bezi": {
+  "title": "Bebek bezi",
+  "opening": "Bebek bezi arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek bezi",
+   "babyProductType": "bebek"
+  }
+ },
+ "çocuk bisikleti": {
+  "title": "Çocuk bisikleti",
+  "opening": "Çocuk bisikleti arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "çocuk bisikleti",
+   "babyProductType": "çocuk"
+  }
+ },
+ "su pompası": {
+  "title": "Su pompası",
+  "opening": "Su pompası arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "su pompası",
+   "needType": "part",
+   "part": "devirdaim pompası",
+   "partSystem": "Soğutma"
+  }
+ },
+ "yağ filtresi": {
+  "title": "Yağ filtresi",
+  "opening": "Yağ filtresi arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Yağ filtresi",
+   "needType": "part",
+   "part": "yağ filtresi",
+   "partSystem": "Filtre & Bakım"
+  }
+ },
+ "hava filtresi 20 adet": {
+  "title": "20 adet hava filtresi",
+  "opening": "20 adet hava filtresi arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Hava filtresi",
+   "needType": "part",
+   "part": "hava filtresi",
+   "partSystem": "Filtre & Bakım",
+   "quantity": "20 adet"
+  }
+ },
+ "100 adet rulman": {
+  "title": "100 adet Rulman",
+  "opening": "100 adet Rulman arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Rulman",
+   "needType": "part",
+   "part": "rulman",
+   "quantity": "100 adet"
+  }
+ },
+ "disk": {
+  "title": "Disk",
+  "opening": "Disk arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "disk"
+  }
+ },
+ "kapak": {
+  "title": "Kapak",
+  "opening": "Kapak arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "kapak"
+  }
+ },
+ "pompa lazım": {
+  "title": "Pompa",
+  "opening": "Pompa arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "pompa"
+  }
+ },
+ "filtre arıyorum": {
+  "title": "Filtre",
+  "opening": "Filtre arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "filtre"
+  }
+ },
+ "çanta": {
+  "title": "Çanta",
+  "opening": "Çanta arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "çanta"
+  }
+ },
+ "30 adet sırt çantası": {
+  "title": "30 adet sırt çantası",
+  "opening": "30 adet sırt çantası arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "sırt çantası",
+   "quantity": "30 adet"
+  }
+ },
+ "valiz": {
+  "title": "Valiz",
+  "opening": "Valiz arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "cüzdan": {
+  "title": "Cüzdan",
+  "opening": "Cüzdan arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "100 adet Rulman arıyorum": {
+  "title": "100 adet Rulman",
+  "opening": "100 adet Rulman arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Rulman",
+   "needType": "part",
+   "part": "rulman",
+   "quantity": "100 adet"
+  }
+ },
+ "sırt çantası 30 litre": {
+  "title": "Sırt çantası 30 litre",
+  "opening": "Sırt çantası 30 litre arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "sırt çantası"
+  }
+ },
+ "50 adet harici disk": {
+  "title": "50 adet harici disk",
+  "opening": "50 adet harici disk arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "harici disk",
+   "quantity": "50 adet"
+  }
+ },
+ "kapak parçası": {
+  "title": "Kapak parçası",
+  "opening": "Kapak parçası arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "needType": "part",
+   "part": "kapak parçası"
+  }
+ },
+ "yedek parça arıyorum": {
+  "title": "Parça",
+  "opening": "Parça arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "yedek parça",
+   "needType": "part",
+   "part": "parça"
+  }
+ },
+ "Torna tezgahı için yedek parça arıyorum": {
+  "title": "Torna tezgahı için yedek parça",
+  "opening": "Torna tezgahı için yedek parça arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "needType": "part",
+   "part": "yedek parça"
+  }
+ },
+ "araba yıkama yaptıracağım": {
+  "title": "Araba yıkama",
+  "opening": "Araba yıkama arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "needType": "service",
+   "serviceType": "servis"
+  }
+ },
+ "oto döşeme deri koltuk kaplama": {
+  "title": "Oto döşeme deri koltuk kaplama",
+  "opening": "Oto döşeme deri koltuk kaplama arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Koltuk",
+   "needType": "service",
+   "serviceType": "kaplama"
+  }
+ },
+ "Lazer kesim makinesi arıyorum": {
+  "title": "Lazer kesim makinesi",
+  "opening": "Lazer kesim makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Lazer kesim",
+   "needType": "machine"
+  }
+ },
+ "biberon seti": {
+  "title": "Biberon seti",
+  "opening": "Biberon seti arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "Biberon",
+   "babyProductType": "biberon"
+  }
+ },
+ "masa örtüsü": {
+  "title": "Masa örtüsü",
+  "opening": "Masa örtüsü arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {
+   "productType": "Masa",
+   "furnitureType": "Masa",
+   "usageArea": "Ev"
+  }
+ },
+ "makyaj masası aynalı": {
+  "title": "Makyaj masası aynalı",
+  "opening": "Makyaj masası aynalı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Makyaj Masası",
+   "furnitureType": "Makyaj Masası",
+   "usageArea": "Ev"
+  }
+ },
+ "nemlendirme pompası": {
+  "title": "Nemlendirme pompası",
+  "opening": "Nemlendirme pompası arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "nemlendirme pompası"
+  }
+ },
+ "20 adet akü lazım": {
+  "title": "20 adet akü",
+  "opening": "20 adet akü arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "akü",
+   "quantity": "20 adet"
+  }
+ },
+ "Ankara Çankaya'da satılık 3+1 daire arıyorum": {
+  "title": "Satılık 3+1 daire, Çankaya",
+  "opening": "Satılık 3+1 daire arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Daire",
+   "roomCount": "3+1",
+   "listingType": "Satılık",
+   "brandCandidate": "Ankara",
+   "propertyType": "Daire",
+   "city": "Ankara / Çankaya"
+  }
+ },
+ "Kadıköy'de kiralık 2+1 daire arıyorum, bütçem aylık 25 bin TL": {
+  "title": "Kiralık 2+1 daire, Kadıköy",
+  "opening": "Kiralık 2+1 daire arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Daire",
+   "roomCount": "2+1",
+   "listingType": "Kiralık",
+   "propertyType": "Daire",
+   "city": "İstanbul / Kadıköy",
+   "budget": "25 bin TL"
+  }
+ },
+ "İzmir'de satılık arsa arıyorum": {
+  "title": "Satılık arsa, İzmir",
+  "opening": "Satılık arsa arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "listingType": "Satılık",
+   "propertyType": "Arsa",
+   "city": "İzmir"
+  }
+ },
+ "Kiralık dükkan arıyorum Bursa'da": {
+  "title": "Kiralık dükkan, Bursa",
+  "opening": "Kiralık dükkan arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "listingType": "Kiralık",
+   "propertyType": "dükkan",
+   "city": "Bursa"
+  }
+ },
+ "Günlük kiralık daire arıyorum Antalya'da": {
+  "title": "Günlük kiralık daire, Antalya",
+  "opening": "Günlük kiralık daire arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Daire",
+   "listingType": "Kiralık",
+   "brandCandidate": "Günlük",
+   "propertyType": "Daire",
+   "city": "Antalya"
+  }
+ },
+ "Ev arıyorum": {
+  "title": "Ev",
+  "opening": "Gayrimenkul tedarik / kiralama arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {}
+ },
+ "Satılık ofis arıyorum": {
+  "title": "Satılık ofis",
+  "opening": "Satılık ofis arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Ofis",
+   "listingType": "Satılık",
+   "propertyType": "Ofis"
+  }
+ },
+ "3+1 ev arıyorum kiracılı olmasın": {
+  "title": "3+1 ev kiracılı olmasın",
+  "opening": "3+1 ev kiracılı olmasın arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "roomCount": "3+1"
+  }
+ },
+ "Ofis için muhasebe yazılımı arıyorum": {
+  "title": "Muhasebe yazılımı",
+  "opening": "Muhasebe yazılımı arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "muhasebe yazılımı",
+   "needType": "software"
+  }
+ },
+ "Ev için klima arıyorum": {
+  "title": "Klima",
+  "opening": "Klima arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "Klima",
+   "needType": "product"
+  }
+ },
+ "Restoran olmaya uygun kiralık dükkan arıyorum": {
+  "title": "Restoran olmaya kiralık dükkan",
+  "opening": "Restoran olmaya kiralık dükkan arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "listingType": "Kiralık",
+   "brandCandidate": "Restoran",
+   "loanEligibility": "uygun",
+   "propertyType": "dükkan"
+  }
+ },
+ "Deniz manzaralı yazlık arıyorum Bodrum'da": {
+  "title": "Deniz manzaralı yazlık, Bodrum",
+  "opening": "Deniz manzaralı yazlık arıyorum.",
+  "root": "real-estate",
+  "sure": false,
+  "fields": {
+   "brandCandidate": "Deniz",
+   "city": "Muğla / Bodrum"
+  }
+ },
+ "Mercedes C180 satın almak istiyorum": {
+  "title": "Mercedes C180",
+  "opening": "Mercedes C180 arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Mercedes",
+   "model": "C180",
+   "needType": "vehicle",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "2020 model dizel otomatik Volkswagen Passat arıyorum": {
+  "title": "2020 model Volkswagen Passat",
+  "opening": "2020 model Volkswagen Passat arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Volkswagen",
+   "model": "Passat",
+   "condition": "İkinci el",
+   "modelYear": "2020",
+   "fuel": "Dizel",
+   "transmission": "Otomatik",
+   "needType": "vehicle",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "Renault Clio için ön far arıyorum": {
+  "title": "Renault Clio için ön far",
+  "opening": "Renault Clio için ön far arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Renault",
+   "model": "Clio",
+   "productType": "Ön far",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "part",
+   "part": "ön far",
+   "partPosition": "ön",
+   "partSystem": "Aydınlatma"
+  }
+ },
+ "Mercedes C180 için su pompası arıyorum": {
+  "title": "Mercedes C180 için su pompası",
+  "opening": "Mercedes C180 için su pompası arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Mercedes",
+   "model": "C180",
+   "productType": "su pompası",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "part",
+   "part": "devirdaim pompası",
+   "partSystem": "Soğutma"
+  }
+ },
+ "Araç kiralamak istiyorum İstanbul'da": {
+  "title": "Araç kiralama, İstanbul",
+  "opening": "Araç kiralama arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "brandCandidate": "Araç",
+   "city": "İstanbul"
+  }
+ },
+ "Şirketim için 10 araçlık filo kiralama arıyorum": {
+  "title": "10 araçlık filo kiralama",
+  "opening": "10 araçlık filo kiralama arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "quantity": "10 araçlık"
+  }
+ },
+ "Renault Clio için bakım arıyorum": {
+  "title": "Renault Clio için bakım",
+  "opening": "Renault Clio için bakım arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Renault",
+   "model": "Clio",
+   "needType": "service",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "serviceType": "bakım"
+  }
+ },
+ "BMW için ekspertiz arıyorum": {
+  "title": "BMW için ekspertiz",
+  "opening": "BMW için ekspertiz arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "BMW",
+   "condition": "İkinci el",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "service",
+   "serviceType": "ekspertiz"
+  }
+ },
+ "Ticari araç arıyorum, panelvan olabilir": {
+  "title": "Ticari araç",
+  "opening": "Ticari araç arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "productType": "panelvan",
+   "brandCandidate": "Ticari",
+   "needType": "vehicle"
+  }
+ },
+ "C200 arıyorum": {
+  "title": "Mercedes-Benz C200",
+  "opening": "Mercedes-Benz C200 arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Mercedes-Benz",
+   "model": "C200",
+   "needType": "vehicle",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "Araba lastiği arıyorum 205/55 R16": {
+  "title": "Araba lastiği 205",
+  "opening": "Araba lastiği 205 arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Lastik",
+   "tireSize": "205/55 R16",
+   "needType": "tire",
+   "tireItemType": "Lastik",
+   "brandCandidate": "Araba"
+  }
+ },
+ "Klima için dış ünite fan motoru arıyorum": {
+  "title": "Fan motoru",
+  "opening": "Fan motoru arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Fan motoru",
+   "needType": "part",
+   "part": "dış ünite fan motoru",
+   "partPosition": "dış",
+   "partSystem": "Soğutma"
+  }
+ },
+ "Dizüstü bilgisayar arıyorum, 16 GB RAM olsun": {
+  "title": "Dizüstü bilgisayar 16 GB",
+  "opening": "Dizüstü bilgisayar 16 GB arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Dizüstü bilgisayar",
+   "storage": "16 gb",
+   "needType": "hardware",
+   "solutionType": "Dizüstü bilgisayar",
+   "ram": "16 GB"
+  }
+ },
+ "iPhone 15 Pro arıyorum": {
+  "title": "Apple iPhone 15 Pro",
+  "opening": "Apple iPhone 15 Pro arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "brand": "Apple",
+   "model": "iPhone 15 Pro",
+   "productType": "cep telefonu",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "hardware",
+   "solutionType": "cep telefonu"
+  }
+ },
+ "Samsung 55 inç televizyon arıyorum": {
+  "title": "Samsung 55 inç televizyon",
+  "opening": "Samsung 55 inç televizyon arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "brand": "Samsung",
+   "productType": "televizyon",
+   "screenSize": "55",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "hardware",
+   "solutionType": "televizyon"
+  }
+ },
+ "Muhasebe yazılımı lisansı arıyorum": {
+  "title": "Muhasebe yazılımı lisansı",
+  "opening": "Muhasebe yazılımı lisansı arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "muhasebe yazılımı lisansı",
+   "brandCandidate": "Muhasebe",
+   "needType": "software"
+  }
+ },
+ "WordPress için teknik destek arıyorum": {
+  "title": "WordPress için teknik destek",
+  "opening": "WordPress için teknik destek arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "brandCandidate": "WordPress",
+   "needType": "service",
+   "serviceType": "destek"
+  }
+ },
+ "Shopify için entegrasyon hizmeti arıyorum": {
+  "title": "Shopify için entegrasyon hizmeti",
+  "opening": "Shopify için entegrasyon hizmeti arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "brandCandidate": "Shopify",
+   "needType": "software",
+   "serviceType": "entegrasyon"
+  }
+ },
+ "SAP danışmanlık arıyorum": {
+  "title": "Sap danışmanlık",
+  "opening": "Sap danışmanlık arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "needType": "service",
+   "serviceType": "sap danışmanlık"
+  }
+ },
+ "Logo yazılımı için e-fatura modülü arıyorum": {
+  "title": "Logo yazılımı için e-fatura modülü",
+  "opening": "Logo yazılımı için e-fatura modülü arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "needType": "part",
+   "part": "e-fatura modülü"
+  }
+ },
+ "Web sitesi yaptırmak istiyorum": {
+  "title": "Web sitesi",
+  "opening": "Web sitesi arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "web sitesi"
+  }
+ },
+ "MacBook Pro için şarj adaptörü arıyorum": {
+  "title": "MacBook Pro için şarj adaptörü",
+  "opening": "MacBook Pro için şarj adaptörü arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "brand": "Apple",
+   "model": "MacBook Pro",
+   "productType": "dizüstü bilgisayar",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "part",
+   "part": "şarj adaptörü",
+   "solutionType": "dizüstü bilgisayar"
+  }
+ },
+ "Sunucu bakım hizmeti arıyorum, uzaktan olabilir": {
+  "title": "Sunucu bakım hizmeti",
+  "opening": "Sunucu bakım hizmeti arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "Sunucu",
+   "needType": "service",
+   "serviceType": "sunucu bakım hizmeti"
+  }
+ },
+ "logo tasarımı arıyorum": {
+  "title": "Logo tasarımı",
+  "opening": "Logo tasarımı arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "logo tasarımı",
+   "needType": "service",
+   "serviceType": "Grafik ve logo tasarımı"
+  }
+ },
+ "1000 adet kartvizit bastırmak istiyorum": {
+  "title": "1000 adet Kartvizit",
+  "opening": "1000 adet Kartvizit arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Kartvizit",
+   "quantity": "1000 adet"
+  }
+ },
+ "Broşür bastırmak istiyorum A5 çift taraflı": {
+  "title": "Broşür",
+  "opening": "Broşür arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Broşür",
+   "flatPrintFormat": "A5"
+  }
+ },
+ "Ürün etiketi bastırmak istiyorum, 5000 adet rulo": {
+  "title": "5000 adet ürün etiketi",
+  "opening": "5000 adet ürün etiketi arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "ürün etiketi",
+   "quantity": "5000 adet"
+  }
+ },
+ "E-ticaret için karton kutu ürettirmek istiyorum": {
+  "title": "E-ticaret için karton kutu",
+  "opening": "E-ticaret için karton kutu arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Karton Kutu",
+   "brandCandidate": "E-ticaret",
+   "boxMaterial": "Karton / bristol"
+  }
+ },
+ "Logolu promosyon kalem bastırmak istiyorum": {
+  "title": "Promosyon kalem",
+  "opening": "Promosyon kalem arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "promosyon kalem"
+  }
+ },
+ "Matbaa makinesi arıyorum": {
+  "title": "Matbaa makinesi",
+  "opening": "Matbaa makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "matbaa makinesi",
+   "needType": "machine"
+  }
+ },
+ "Heidelberg SM 74 için nemlendirme pompası arıyorum": {
+  "title": "Heidelberg SM 74 için nemlendirme pompası",
+  "opening": "Heidelberg SM 74 için nemlendirme pompası arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "brand": "Heidelberg",
+   "model": "SM 74",
+   "needType": "part",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "part": "nemlendirme pompası"
+  }
+ },
+ "Katalog bastırmak istiyorum 32 sayfa": {
+  "title": "Katalog",
+  "opening": "Katalog arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Katalog",
+   "publicationPageCount": "32"
+  }
+ },
+ "Düğün davetiyesi bastırmak istiyorum": {
+  "title": "Düğün davetiyesi bastırmak",
+  "opening": "Düğün davetiyesi bastırmak arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "düğün davetiyesi"
+  }
+ },
+ "Kraft poşet ürettirmek istiyorum": {
+  "title": "Kraft poşet ürettirmek",
+  "opening": "Kraft poşet ürettirmek arıyorum.",
+  "root": "printing",
+  "sure": false,
+  "fields": {
+   "productType": "kraft poşet",
+   "material": "Kraft"
+  }
+ },
+ "şirket logosu yaptırmak istiyorum": {
+  "title": "Şirket logosu",
+  "opening": "Şirket logosu arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "şirket logosu"
+  }
+ },
+ "Ambalaj için özel kesim kutu arıyorum, ölçüler 20x15x10": {
+  "title": "Ambalaj için özel kesim kutu 20x15x10",
+  "opening": "Ambalaj için özel kesim kutu 20x15x10 arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "dimensions": "20x15x10",
+   "brandCandidate": "Ambalaj"
+  }
+ },
+ "Klima arıyorum salon için, 25 m2": {
+  "title": "Klima 25 m2",
+  "opening": "Klima 25 m2 arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "Klima",
+   "area": "25 m2",
+   "needType": "product"
+  }
+ },
+ "İnverter klima arıyorum 12000 BTU": {
+  "title": "Klima 12000 btu",
+  "opening": "Klima 12000 btu arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "Klima",
+   "capacityBtu": "12000",
+   "inverterPreference": "Inverter olsun",
+   "needType": "product"
+  }
+ },
+ "Buzdolabı arıyorum, no-frost olsun": {
+  "title": "Buzdolabı",
+  "opening": "Buzdolabı arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Buzdolabı",
+   "applianceType": "Buzdolabı",
+   "fridgeCoolingSystem": "No-Frost",
+   "needType": "product"
+  }
+ },
+ "Arçelik bulaşık makinesi arıyorum": {
+  "title": "Arçelik Bulaşık Makinesi",
+  "opening": "Arçelik Bulaşık Makinesi arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "brand": "Arçelik",
+   "productType": "Bulaşık Makinesi",
+   "applianceType": "Bulaşık Makinesi",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "product"
+  }
+ },
+ "9 kg çamaşır makinesi arıyorum": {
+  "title": "Çamaşır Makinesi 9 kg",
+  "opening": "Çamaşır Makinesi 9 kg arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Çamaşır Makinesi",
+   "applianceType": "Çamaşır Makinesi",
+   "weight": "9 kg",
+   "capacityKg": "9 kg",
+   "needType": "product"
+  }
+ },
+ "Arçelik bulaşık makinesi için rezistans arıyorum": {
+  "title": "Arçelik Bulaşık Makinesi için rezistans",
+  "opening": "Arçelik Bulaşık Makinesi için rezistans arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "brand": "Arçelik",
+   "productType": "Bulaşık Makinesi",
+   "applianceType": "Bulaşık Makinesi",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "part",
+   "part": "rezistans"
+  }
+ },
+ "Bosch çamaşır makinesi için bakım arıyorum": {
+  "title": "Bosch",
+  "opening": "Bosch arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "brand": "Bosch",
+   "needType": "service",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "serviceType": "bakım"
+  }
+ },
+ "Klima montajı yaptırmak istiyorum": {
+  "title": "Klima montajı",
+  "opening": "Klima montajı arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "Klima",
+   "needType": "installation",
+   "serviceType": "montaj",
+   "serviceTarget": "klima"
+  }
+ },
+ "Buzdolabı tamiri arıyorum": {
+  "title": "Buzdolabı için tamir",
+  "opening": "Buzdolabı için tamir arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "Buzdolabı",
+   "applianceType": "Buzdolabı",
+   "needType": "service",
+   "serviceType": "tamir"
+  }
+ },
+ "Ankastre fırın arıyorum": {
+  "title": "Ankastre fırın",
+  "opening": "Ankastre fırın arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Ankastre fırın",
+   "applianceType": "Ankastre fırın",
+   "ovenType": "Ankastre",
+   "needType": "product"
+  }
+ },
+ "Blender arıyorum": {
+  "title": "Blender",
+  "opening": "Blender arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Blender",
+   "applianceType": "Blender",
+   "needType": "product"
+  }
+ },
+ "Süpürge robotu arıyorum": {
+  "title": "Süpürge robotu",
+  "opening": "Süpürge robotu arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "süpürge",
+   "applianceType": "süpürge",
+   "needType": "product"
+  }
+ },
+ "CNC tezgahı arıyorum": {
+  "title": "Cnc tezgahı",
+  "opening": "Cnc tezgahı arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "cnc tezgahı",
+   "needType": "machine",
+   "machiningControl": "CNC kontrollü"
+  }
+ },
+ "CNC tezgahı için teknik servis arıyorum": {
+  "title": "CNC tezgahı için teknik servis",
+  "opening": "CNC tezgahı için teknik servis arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "servis"
+  }
+ },
+ "Heidelberg SM 74 için bakım arıyorum": {
+  "title": "Heidelberg SM 74 için bakım",
+  "opening": "Heidelberg SM 74 için bakım arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "brand": "Heidelberg",
+   "model": "SM 74",
+   "needType": "service",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "serviceType": "bakım"
+  }
+ },
+ "Forklift kiralamak istiyorum": {
+  "title": "Forklift kiralama",
+  "opening": "Forklift kiralama arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "Forklift",
+   "needType": "machine"
+  }
+ },
+ "Jeneratör arıyorum 100 kVA": {
+  "title": "Jeneratör",
+  "opening": "Jeneratör arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Jeneratör",
+   "needType": "machine",
+   "generatorPower": "100 kVA"
+  }
+ },
+ "CNC marka bir ürün arıyorum": {
+  "title": "Cnc marka bir ürün",
+  "opening": "Cnc marka bir ürün arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "cnc marka bir ürün",
+   "needType": "machine",
+   "brandEvidence": "USER_ASSERTED",
+   "machiningControl": "CNC kontrollü"
+  }
+ },
+ "Kompresör arıyorum atölye için": {
+  "title": "Kompresör",
+  "opening": "Kompresör arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "kompresör",
+   "needType": "machine",
+   "fluidMachineType": "Hava kompresörü"
+  }
+ },
+ "Koltuk takımı arıyorum": {
+  "title": "Koltuk Takımı",
+  "opening": "Koltuk Takımı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Koltuk Takımı",
+   "furnitureType": "Koltuk Takımı",
+   "seatingType": "Koltuk takımı",
+   "needType": "product",
+   "usageArea": "Ev"
+  }
+ },
+ "Ofis için 50 adet çalışma sandalyesi arıyorum": {
+  "title": "50 adet çalışma sandalyesi",
+  "opening": "50 adet çalışma sandalyesi arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "çalışma sandalyesi",
+   "usageArea": "Ofis",
+   "quantity": "50 adet",
+   "needType": "product"
+  }
+ },
+ "Özel ölçü dolap yaptırmak istiyorum": {
+  "title": "Özel ölçü dolap",
+  "opening": "Özel ölçü dolap arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Özel ölçü dolap",
+   "brandCandidate": "Özel"
+  }
+ },
+ "Masa için özel bağlantı aparatı arıyorum": {
+  "title": "Masa için özel bağlantı aparatı",
+  "opening": "Masa için özel bağlantı aparatı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Masa",
+   "furnitureType": "Masa",
+   "needType": "part",
+   "part": "özel bağlantı aparatı",
+   "usageArea": "Ev"
+  }
+ },
+ "Koltuk döşeme hizmeti arıyorum": {
+  "title": "Koltuk döşeme hizmeti",
+  "opening": "Koltuk döşeme hizmeti arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Koltuk",
+   "needType": "service",
+   "serviceType": "koltuk döşeme hizmeti"
+  }
+ },
+ "koltuk destek mekanizması arıyorum": {
+  "title": "Koltuk destek mekanizması",
+  "opening": "Koltuk destek mekanizması arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {
+   "productType": "Koltuk",
+   "needType": "product"
+  }
+ },
+ "Yemek masası arıyorum 6 kişilik ahşap": {
+  "title": "6 kişilik ahşap Yemek masası",
+  "opening": "6 kişilik ahşap Yemek masası arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Yemek masası",
+   "furnitureType": "Yemek masası",
+   "seatingCapacity": "6 kişilik",
+   "material": "ahşap",
+   "diningSeats": "6 kişilik",
+   "needType": "product",
+   "usageArea": "Ev"
+  }
+ },
+ "Mobilya montaj hizmeti arıyorum": {
+  "title": "Mobilya montaj hizmeti",
+  "opening": "Mobilya montaj hizmeti arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "brandCandidate": "Mobilya",
+   "serviceType": "mobilya montaj hizmeti"
+  }
+ },
+ "Tansiyon aleti arıyorum": {
+  "title": "Tansiyon aleti",
+  "opening": "Tansiyon aleti arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Tansiyon aleti"
+  }
+ },
+ "Hasta yatağı arıyorum kiralık": {
+  "title": "Hasta yatağı kiralık",
+  "opening": "Hasta yatağı kiralık arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Hasta yatağı",
+   "healthProductType": "Hasta"
+  }
+ },
+ "Tekerlekli sandalye arıyorum": {
+  "title": "Tekerlekli sandalye",
+  "opening": "Tekerlekli sandalye arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Tekerlekli sandalye"
+  }
+ },
+ "Klinik için steril eldiven arıyorum, 100 kutu": {
+  "title": "100 kutu Klinik için steril eldiven",
+  "opening": "100 kutu Klinik için steril eldiven arıyorum.",
+  "root": "health",
+  "sure": false,
+  "fields": {
+   "part": "steril eldiven",
+   "usageArea": "Klinik",
+   "quantity": "100 kutu"
+  }
+ },
+ "İşitme cihazı arıyorum": {
+  "title": "İşitme cihazı",
+  "opening": "İşitme cihazı arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "İşitme cihazı"
+  }
+ },
+ "Hasta monitörü kalibrasyon hizmeti arıyorum": {
+  "title": "Hasta monitörü kalibrasyon hizmeti",
+  "opening": "Hasta monitörü kalibrasyon hizmeti arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Hasta monitörü",
+   "needType": "service",
+   "serviceType": "hasta monitörü kalibrasyon hizmeti",
+   "solutionType": "Hasta monitörü"
+  }
+ },
+ "Şeker ölçüm cihazı için test çubuğu arıyorum": {
+  "title": "Test çubuğu",
+  "opening": "Test çubuğu arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "Baş ağrım için hangi ilacı almalıyım": {
+  "title": "Hangi ilacı almalıyım",
+  "opening": "Hangi ilacı almalıyım arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "Bebek arabası arıyorum": {
+  "title": "Bebek arabası",
+  "opening": "Bebek arabası arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "bebek arabası",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Oto koltuğu arıyorum 9-36 kg": {
+  "title": "Oto koltuğu 36 kg",
+  "opening": "Oto koltuğu 36 kg arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Oto koltuğu",
+   "weight": "36 kg",
+   "babyProductType": "koltuğu",
+   "needType": "product"
+  }
+ },
+ "Bebek bezi arıyorum toptan": {
+  "title": "Bebek bezi toptan",
+  "opening": "Bebek bezi toptan arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek bezi",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "İkinci el bebek arabası arıyorum": {
+  "title": "İkinci el bebek arabası",
+  "opening": "İkinci el bebek arabası arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "condition": "İkinci el",
+   "productType": "bebek arabası",
+   "babyProductType": "bebek",
+   "needType": "product"
+  }
+ },
+ "Bebek odası takımı arıyorum": {
+  "title": "Bebek odası takımı",
+  "opening": "Bebek odası takımı arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "bebek odası takımı",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Çocuk için eğitim uygulaması arıyorum": {
+  "title": "Eğitim uygulaması",
+  "opening": "Eğitim uygulaması arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "eğitim uygulaması",
+   "needType": "software"
+  }
+ },
+ "Mama sandalyesi arıyorum": {
+  "title": "Mama sandalyesi",
+  "opening": "Mama sandalyesi arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Mama sandalyesi",
+   "babyProductType": "Mama",
+   "needType": "product"
+  }
+ },
+ "Bebek arabası için tekerlek arıyorum": {
+  "title": "Bebek arabası için tekerlek",
+  "opening": "Bebek arabası için tekerlek arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "bebek arabası",
+   "needType": "part",
+   "part": "tekerlek",
+   "babyProductType": "Bebek"
+  }
+ },
+ "Tencere seti arıyorum": {
+  "title": "Tencere seti",
+  "opening": "Tencere seti arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Tencere seti",
+   "kitchenProductType": "Tencere",
+   "cookwareSetType": "Tencere seti",
+   "needType": "product"
+  }
+ },
+ "6 kişilik yemek takımı arıyorum": {
+  "title": "Yemek takımı",
+  "opening": "Yemek takımı arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "yemek takımı",
+   "seatingCapacity": "6 kişilik",
+   "kitchenProductType": "yemek",
+   "needType": "product",
+   "serviceCount": "6 kişilik"
+  }
+ },
+ "Kahve makinesi arıyorum": {
+  "title": "Kahve Makinesi",
+  "opening": "Kahve Makinesi arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "kahve makinesi",
+   "applianceType": "Kahve Makinesi",
+   "needType": "product"
+  }
+ },
+ "Toptan bardak arıyorum, 500 adet": {
+  "title": "500 adet toptan bardak",
+  "opening": "500 adet toptan bardak arıyorum.",
+  "root": "home-kitchen",
+  "sure": false,
+  "fields": {
+   "productType": "toptan bardak",
+   "brandCandidate": "Toptan",
+   "kitchenProductType": "bardak",
+   "quantity": "500 adet",
+   "needType": "product"
+  }
+ },
+ "Tavanın sapı kırıldı, yenisini arıyorum": {
+  "title": "Tavanın sapı kırıldı",
+  "opening": "Tavanın sapı kırıldı arıyorum.",
+  "root": "home-kitchen",
+  "sure": false,
+  "fields": {
+   "needType": "product"
+  }
+ },
+ "Kürek sapı arıyorum": {
+  "title": "Kürek sapı",
+  "opening": "Kürek sapı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "brandCandidate": "Kürek"
+  }
+ },
+ "Çelik tencere kapağı arıyorum 24 cm": {
+  "title": "Çelik tencere kapağı 24 cm",
+  "opening": "Çelik tencere kapağı 24 cm arıyorum.",
+  "root": "home-kitchen",
+  "sure": false,
+  "fields": {
+   "dimensions": "24 cm",
+   "brandCandidate": "Çelik",
+   "part": "kapak",
+   "kitchenProductType": "tencere",
+   "material": "Çelik"
+  }
+ },
+ "Mutfak robotu arıyorum": {
+  "title": "Mutfak Robotu",
+  "opening": "Mutfak Robotu arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Mutfak Robotu",
+   "applianceType": "Mutfak Robotu",
+   "needType": "product"
+  }
+ },
+ "Ev temizliği arıyorum haftada bir": {
+  "title": "Ev temizliği haftada bir",
+  "opening": "Ev temizliği haftada bir arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Ev temizliği",
+   "needType": "service",
+   "serviceType": "Ev temizliği",
+   "serviceTarget": "ev"
+  }
+ },
+ "Ofis taşıma hizmeti arıyorum": {
+  "title": "Ofis taşıma hizmeti",
+  "opening": "Ofis taşıma hizmeti arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Ofis",
+   "needType": "service",
+   "serviceType": "ofis taşıma hizmeti",
+   "serviceTarget": "ofis"
+  }
+ },
+ "Boya badana yaptırmak istiyorum 3+1 daire": {
+  "title": "Boya badana 3+1 daire",
+  "opening": "Boya badana 3+1 daire arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Boya badana",
+   "needType": "service",
+   "serviceType": "Boya badana",
+   "serviceTarget": "daire"
+  }
+ },
+ "Düğün fotoğrafçısı arıyorum": {
+  "title": "Düğün fotoğrafçısı",
+  "opening": "Düğün fotoğrafçısı arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "fotoğrafçı"
+  }
+ },
+ "Matematik özel ders öğretmeni arıyorum": {
+  "title": "Matematik özel ders öğretmeni",
+  "opening": "Matematik özel ders öğretmeni arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "brandCandidate": "Matematik",
+   "needType": "service",
+   "serviceType": "ders"
+  }
+ },
+ "Uzaktan İngilizce dersi arıyorum": {
+  "title": "İngilizce dersi",
+  "opening": "İngilizce dersi arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "brandCandidate": "Uzaktan",
+   "needType": "service",
+   "serviceType": "ders",
+   "city": "Uzaktan",
+   "locationMode": "remote"
+  }
+ },
+ "Genel hukuk danışmanlığı arıyorum": {
+  "title": "Genel hukuk danışmanlığı",
+  "opening": "Genel hukuk danışmanlığı arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "brandCandidate": "Genel",
+   "needType": "service",
+   "serviceType": "genel hukuk danışmanlığı"
+  }
+ },
+ "Kombi bakımı yaptırmak istiyorum": {
+  "title": "Kombi bakımı",
+  "opening": "Kombi bakımı arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Kombi",
+   "needType": "service",
+   "serviceType": "bakım"
+  }
+ },
+ "2018 model dizel otomatik passat lazım 1 milyon 200 e kadar": {
+  "title": "2018 model Volkswagen Passat",
+  "opening": "2018 model Volkswagen Passat arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Volkswagen",
+   "model": "Passat",
+   "condition": "İkinci el",
+   "modelYear": "2018",
+   "fuel": "Dizel",
+   "transmission": "Otomatik",
+   "needType": "vehicle",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "arabama 4 tane kışlık lastik bakıyorum 195 65 15": {
+  "title": "4 tane lastik",
+  "opening": "4 tane lastik arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Lastik",
+   "tireSize": "195 65 15",
+   "needType": "tire",
+   "tireQuantity": "4",
+   "tireSeason": "Kış",
+   "tireItemType": "Lastik",
+   "quantity": "4 tane"
+  }
+ },
+ "clio 4 sol ayna kapağı çıkma olur": {
+  "title": "Renault Clio 4 için sol ayna kapağı",
+  "opening": "Renault Clio 4 için sol ayna kapağı arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Renault",
+   "model": "Clio",
+   "condition": "İkinci el",
+   "productType": "Ayna kapağı",
+   "needType": "part",
+   "part": "sol ayna kapağı",
+   "partPosition": "sol",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "generation": "Clio IV",
+   "partSystem": "Cam & Ayna",
+   "partPreference": "çıkma"
+  }
+ },
+ "egea için ön fren balatası": {
+  "title": "Fiat Egea için ön fren balatası",
+  "opening": "Fiat Egea için ön fren balatası arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Fiat",
+   "model": "Egea",
+   "productType": "Fren balatası",
+   "needType": "part",
+   "part": "ön fren balatası",
+   "partPosition": "ön",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "generation": "Egea I",
+   "partSystem": "Fren",
+   "serviceType": "fren"
+  }
+ },
+ "aracımın triger seti değişecek fiyat alabilir miyim": {
+  "title": "Triger seti",
+  "opening": "Triger seti arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Triger seti",
+   "part": "Triger seti",
+   "partSystem": "Motor",
+   "serviceType": "triger"
+  }
+ },
+ "ikinci el motosiklet 125 cc ankara içi": {
+  "title": "İkinci el motosiklet 125 cc içi, Ankara",
+  "opening": "İkinci el motosiklet 125 cc içi arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "condition": "İkinci el",
+   "productType": "125",
+   "partPreference": "ikinci",
+   "city": "Ankara"
+  }
+ },
+ "doblo arka cam silecek motoru": {
+  "title": "Fiat Doblo için arka silecek motoru",
+  "opening": "Fiat Doblo için arka silecek motoru arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Fiat",
+   "model": "Doblo",
+   "productType": "Arka cam",
+   "needType": "part",
+   "part": "arka silecek motoru",
+   "partPosition": "arka",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "partSystem": "Filtre & Bakım"
+  }
+ },
+ "oto kaporta boya yaptırmak istiyorum çamurluk ezik": {
+  "title": "Oto kaporta",
+  "opening": "Oto kaporta arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "productType": "oto kaporta",
+   "needType": "service",
+   "serviceType": "boyama"
+  }
+ },
+ "transit minibüs 16+1 arıyorum": {
+  "title": "Ford Transit 16+1",
+  "opening": "Ford Transit 16+1 arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Ford",
+   "model": "Transit",
+   "productType": "minibüs",
+   "needType": "vehicle",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "akü lazım 72 amper": {
+  "title": "Akü",
+  "opening": "Akü arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "akü"
+  }
+ },
+ "focus 1.6 tdci enjektör": {
+  "title": "Ford Focus 1 için enjektör",
+  "opening": "Ford Focus 1 için enjektör arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Ford",
+   "model": "Focus",
+   "productType": "Enjektör",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "generation": "Focus I",
+   "part": "Enjektör",
+   "partSystem": "Ateşleme & Yakıt",
+   "delivery": "1.6"
+  }
+ },
+ "arabaya cam filmi çektirmek istiyorum": {
+  "title": "Arabaya cam filmi çektirmek",
+  "opening": "Arabaya cam filmi çektirmek arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {}
+ },
+ "togg t10x sıfır teslim almak istiyorum": {
+  "title": "Sıfır Togg T10X",
+  "opening": "Sıfır Togg T10X arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Togg",
+   "model": "T10X",
+   "condition": "Sıfır",
+   "needType": "vehicle",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "generation": "T10X",
+   "partPreference": "sıfır"
+  }
+ },
+ "çelik jant 16 inç 5x112": {
+  "title": "16 inç jant 5x112",
+  "opening": "16 inç jant 5x112 arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Çelik jant",
+   "screenSize": "16",
+   "needType": "tire",
+   "tireItemType": "Jant",
+   "tireSize": "16",
+   "part": "Çelik jant",
+   "partSystem": "Jant & Lastik Parçaları"
+  }
+ },
+ "corolla hybrid 2022 ve üzeri hasarsız": {
+  "title": "2022 model Toyota Corolla",
+  "opening": "2022 model Toyota Corolla arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Toyota",
+   "model": "Corolla",
+   "modelYear": "2022",
+   "needType": "vehicle",
+   "bodyCondition": "hasarsız",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "kamyon lastiği 315 80 22.5 6 adet": {
+  "title": "6 adet 315 80 22.5 lastiği",
+  "opening": "6 adet 315 80 22.5 lastiği arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Lastik",
+   "tireSize": "315 80 22.5",
+   "needType": "tire",
+   "tireQuantity": "6",
+   "tireItemType": "Lastik",
+   "quantity": "6 adet",
+   "delivery": "22.5"
+  }
+ },
+ "arabamın kliması soğutmuyor gaz dolumu": {
+  "title": "Arabamın kliması gaz dolumu",
+  "opening": "Arabamın kliması gaz dolumu arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "needType": "service",
+   "serviceType": "servis"
+  }
+ },
+ "kadıköyde 2+1 kiralık daire 30 bine kadar": {
+  "title": "Kiralık 2+1 daire, Kadıköy",
+  "opening": "Kiralık 2+1 daire arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Daire",
+   "roomCount": "2+1",
+   "listingType": "Kiralık",
+   "propertyType": "Daire",
+   "city": "İstanbul / Kadıköy",
+   "budget": "30.000 TL"
+  }
+ },
+ "bodrumda denize yakın satılık villa arıyorum": {
+  "title": "Satılık villa, Bodrum",
+  "opening": "Satılık villa arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "satılık villa",
+   "listingType": "Satılık",
+   "propertyType": "Villa",
+   "newBuildPreference": "yakın",
+   "city": "Muğla / Bodrum"
+  }
+ },
+ "esenyurtta devren kiralık dükkan arıyorum": {
+  "title": "Kiralık dükkan, Esenyurt",
+  "opening": "Kiralık dükkan arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "listingType": "Kiralık",
+   "propertyType": "dükkan",
+   "city": "İstanbul / Esenyurt"
+  }
+ },
+ "tarla arıyorum silivri 5 dönüm": {
+  "title": "Tarla",
+  "opening": "Tarla arıyorum.",
+  "root": "real-estate",
+  "sure": false,
+  "fields": {
+   "productType": "Tarla",
+   "propertyType": "Tarla"
+  }
+ },
+ "öğrenciye uygun 1+1 eşyalı ev izmir bornova": {
+  "title": "Öğrenciye 1+1 eşyalı ev, Bornova",
+  "opening": "Öğrenciye 1+1 eşyalı ev arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "roomCount": "1+1",
+   "furnished": "Eşyalı",
+   "loanEligibility": "uygun",
+   "city": "İzmir / Bornova"
+  }
+ },
+ "depo kiralık 500 metrekare tuzla lazım": {
+  "title": "Depo kiralık 500 metrekare tuzla",
+  "opening": "Depo kiralık 500 metrekare tuzla arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "depo",
+   "area": "500 m2",
+   "listingType": "Kiralık",
+   "propertyType": "Depo / antrepo"
+  }
+ },
+ "imarlı arsa bakıyorum çekmeköy": {
+  "title": "İmarlı arsa",
+  "opening": "İmarlı arsa arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "İmarlı arsa",
+   "propertyType": "İmarlı arsa"
+  }
+ },
+ "ofis katı almak istiyorum levent": {
+  "title": "Ofis",
+  "opening": "Ofis arıyorum.",
+  "root": "real-estate",
+  "sure": false,
+  "fields": {
+   "productType": "Ofis",
+   "propertyType": "Ofis"
+  }
+ },
+ "müstakil bahçeli ev bakıyorum sapanca": {
+  "title": "Müstakil ev",
+  "opening": "Müstakil ev arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "müstakil",
+   "propertyType": "Müstakil Ev"
+  }
+ },
+ "3+1 dubleks ankara çayyolu satın almak istiyorum": {
+  "title": "3+1 dubleks, Ankara",
+  "opening": "3+1 dubleks arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "propertyType": "Dubleks",
+   "roomCount": "3+1",
+   "city": "Ankara"
+  }
+ },
+ "fabrika binası kiralık arıyorum gebze osb": {
+  "title": "Fabrika binası kiralık gebze osb",
+  "opening": "Fabrika binası kiralık gebze osb arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "fabrika binası",
+   "listingType": "Kiralık",
+   "propertyType": "Fabrika / imalathane"
+  }
+ },
+ "site içinde havuzlu daire arıyorum": {
+  "title": "Daire",
+  "opening": "Daire arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Daire",
+   "propertyType": "Daire"
+  }
+ },
+ "iş yeri arıyorum cadde üstü 100 m2": {
+  "title": "İş yeri 100 m2",
+  "opening": "İş yeri 100 m2 arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "iş yeri",
+   "area": "100 m2",
+   "propertyType": "İş yeri"
+  }
+ },
+ "zeytinlik satın almak istiyorum ayvalık": {
+  "title": "Zeytinlik satın ayvalık",
+  "opening": "Zeytinlik satın ayvalık arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "stüdyo daire kiralık beşiktaş": {
+  "title": "Kiralık stüdyo",
+  "opening": "Kiralık stüdyo arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Daire",
+   "listingType": "Kiralık",
+   "propertyType": "Stüdyo"
+  }
+ },
+ "9 kiloluk çamaşır makinası a enerji sınıfı": {
+  "title": "Çamaşır",
+  "opening": "Çamaşır arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "çamaşır",
+   "applianceType": "çamaşır"
+  }
+ },
+ "bulaşık makinesi 3 programlı ucuz olsun": {
+  "title": "Bulaşık Makinesi",
+  "opening": "Bulaşık Makinesi arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Bulaşık Makinesi",
+   "applianceType": "Bulaşık Makinesi"
+  }
+ },
+ "derin dondurucu 7 çekmeceli": {
+  "title": "Derin Dondurucu",
+  "opening": "Derin Dondurucu arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Derin Dondurucu",
+   "applianceType": "Derin Dondurucu"
+  }
+ },
+ "ankastre set ocak fırın davlumbaz": {
+  "title": "Ankastre Set için davlumbaz",
+  "opening": "Ankastre Set için davlumbaz arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Ankastre Set",
+   "applianceType": "Ankastre Set",
+   "part": "Davlumbaz",
+   "partSystem": "Kaporta & Karoser"
+  }
+ },
+ "kurutma makinesi ısı pompalı": {
+  "title": "Kurutma makinesi",
+  "opening": "Kurutma makinesi arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "kurutma makinesi",
+   "applianceType": "kurutma makinesi"
+  }
+ },
+ "buzdolabı kapı lastiği arçelik 5088": {
+  "title": "Arçelik Buzdolabı",
+  "opening": "Arçelik Buzdolabı arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "brand": "Arçelik",
+   "productType": "Buzdolabı",
+   "applianceType": "Buzdolabı",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "çamaşır makinesi pompa motoru bosch": {
+  "title": "Bosch Çamaşır Makinesi",
+  "opening": "Bosch Çamaşır Makinesi arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "brand": "Bosch",
+   "productType": "Çamaşır Makinesi",
+   "applianceType": "Çamaşır Makinesi",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "part",
+   "part": "pompa motoru bosch"
+  }
+ },
+ "mini buzdolabı ofis için": {
+  "title": "Mini Buzdolabı",
+  "opening": "Mini Buzdolabı arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "Mini Buzdolabı",
+   "applianceType": "Mini Buzdolabı",
+   "usageArea": "Ofis",
+   "fridgeType": "Mini / ofis tipi"
+  }
+ },
+ "çift kapılı gardırop tipi buzdolabı": {
+  "title": "Buzdolabı",
+  "opening": "Buzdolabı arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Buzdolabı",
+   "applianceType": "Buzdolabı"
+  }
+ },
+ "set üstü ocak 4 gözlü doğalgazlı": {
+  "title": "Set Üstü Ocak",
+  "opening": "Set Üstü Ocak arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Set Üstü Ocak",
+   "applianceType": "Set Üstü Ocak"
+  }
+ },
+ "klima 12000 btu inverter montaj dahil": {
+  "title": "Klima için inverter 12000 btu",
+  "opening": "Klima için inverter 12000 btu arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "Klima",
+   "capacityBtu": "12000",
+   "part": "İnverter",
+   "partSystem": "Elektrikli & Hibrit Sistem",
+   "installation": "dahil",
+   "inverterPreference": "Inverter olsun"
+  }
+ },
+ "kombi 24 kw yoğuşmalı": {
+  "title": "Kombi 24 kw",
+  "opening": "Kombi 24 kw arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "Kombi",
+   "applianceType": "Kombi"
+  }
+ },
+ "dikey şarjlı elektrikli süpürge": {
+  "title": "Süpürge",
+  "opening": "Süpürge arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Elektrikli Süpürge",
+   "applianceType": "Elektrikli Süpürge",
+   "vacuumType": "Dikey şarjlı"
+  }
+ },
+ "mikrodalga fırın": {
+  "title": "Mikrodalga Fırın",
+  "opening": "Mikrodalga Fırın arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Mikrodalga Fırın",
+   "applianceType": "Mikrodalga Fırın"
+  }
+ },
+ "su sebili": {
+  "title": "Su Sebili",
+  "opening": "Su Sebili arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Su Sebili",
+   "applianceType": "Su Sebili"
+  }
+ },
+ "24 parça yemek takımı porselen": {
+  "title": "Yemek takımı porselen",
+  "opening": "Yemek takımı porselen arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "yemek takımı porselen",
+   "pieceCount": "24",
+   "kitchenProductType": "yemek",
+   "material": "Porselen"
+  }
+ },
+ "çelik tencere seti 8 parça": {
+  "title": "Tencere seti",
+  "opening": "Tencere seti arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Tencere seti",
+   "pieceCount": "8",
+   "kitchenProductType": "tencere",
+   "material": "Çelik",
+   "cookwareSetType": "Tencere seti"
+  }
+ },
+ "nevresim takımı çift kişilik pamuk": {
+  "title": "Nevresim takımı çift kişilik pamuk",
+  "opening": "Nevresim takımı çift kişilik pamuk arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "halı 160x230 salon için gri": {
+  "title": "Halı 160x230 salon için gri",
+  "opening": "Halı 160x230 salon için gri arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "color": "Gri"
+  }
+ },
+ "ütü masası": {
+  "title": "Ütü Masası",
+  "opening": "Ütü Masası arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Ütü Masası",
+   "applianceType": "Ütü Masası"
+  }
+ },
+ "mutfak evyesi 1.5 gözlü granit": {
+  "title": "Granit",
+  "opening": "Granit arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "granit",
+   "delivery": "1.5"
+  }
+ },
+ "avize modern 6 kollu": {
+  "title": "Avize modern 6 kollu",
+  "opening": "Avize modern 6 kollu arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "pedallı çöp kovası": {
+  "title": "Pedallı çöp kovası",
+  "opening": "Pedallı çöp kovası arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "termos 1 litre": {
+  "title": "Termos 1 litre",
+  "opening": "Termos 1 litre arıyorum.",
+  "root": "home-kitchen",
+  "sure": false,
+  "fields": {
+   "productType": "Termos",
+   "drinkwareVolume": "1 litre"
+  }
+ },
+ "düdüklü tencere 7 litre": {
+  "title": "Düdüklü Tencere 7 litre",
+  "opening": "Düdüklü Tencere 7 litre arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Düdüklü Tencere",
+   "kitchenProductType": "tencere",
+   "cookwareSetType": "Düdüklü tencere"
+  }
+ },
+ "şef bıçak seti": {
+  "title": "Bıçak seti",
+  "opening": "Bıçak seti arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Bıçak seti",
+   "kitchenProductType": "bıçak"
+  }
+ },
+ "battaniye tek kişilik 50 adet otel için": {
+  "title": "50 adet otel",
+  "opening": "50 adet otel arıyorum.",
+  "root": "real-estate",
+  "sure": false,
+  "fields": {
+   "quantity": "50 adet",
+   "propertyType": "Otel / apart"
+  }
+ },
+ "çay bardağı 12 li": {
+  "title": "Çay bardağı",
+  "opening": "Çay bardağı arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "çay bardağı"
+  }
+ },
+ "havlu seti banyo": {
+  "title": "Havlu seti banyo",
+  "opening": "Havlu seti banyo arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "havlu seti banyo"
+  }
+ },
+ "tava döküm 28 cm": {
+  "title": "Tava",
+  "opening": "Tava arıyorum.",
+  "root": "home-kitchen",
+  "sure": false,
+  "fields": {
+   "productType": "Tava",
+   "dimensions": "28 cm",
+   "kitchenProductType": "tava",
+   "cookwareSetType": "Döküm tencere / tava"
+  }
+ },
+ "köşe koltuk takımı L şeklinde yataklı": {
+  "title": "Köşe Koltuk Takımı",
+  "opening": "Köşe Koltuk Takımı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Köşe Koltuk Takımı",
+   "furnitureType": "Köşe Koltuk Takımı",
+   "seatingType": "Koltuk takımı",
+   "usageArea": "Ev"
+  }
+ },
+ "çalışma masası 140 cm beyaz": {
+  "title": "Çalışma masası",
+  "opening": "Çalışma masası arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Çalışma masası",
+   "furnitureType": "Çalışma masası",
+   "dimensions": "140 cm",
+   "color": "Beyaz"
+  }
+ },
+ "6 kişilik yemek masası sandalyeleriyle ceviz": {
+  "title": "6 kişilik yemek masası",
+  "opening": "6 kişilik yemek masası arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "yemek masası",
+   "furnitureType": "yemek masası",
+   "seatingCapacity": "6 kişilik",
+   "diningSeats": "6 kişilik",
+   "usageArea": "Ev"
+  }
+ },
+ "gardırop sürgülü 3 kapaklı aynalı": {
+  "title": "Gardırop",
+  "opening": "Gardırop arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {
+   "productType": "Gardırop",
+   "furnitureType": "Gardırop",
+   "wardrobeType": "Kapaklı",
+   "usageArea": "Ev"
+  }
+ },
+ "ofis koltuğu ergonomik 10 adet": {
+  "title": "10 adet ofis koltuğu",
+  "opening": "10 adet ofis koltuğu arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "ofis koltuğu",
+   "furnitureType": "ofis koltuğu",
+   "usageArea": "Ofis",
+   "quantity": "10 adet"
+  }
+ },
+ "bahçe mobilyası rattan oturma grubu": {
+  "title": "Bahçe mobilyası",
+  "opening": "Bahçe mobilyası arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Bahçe mobilyası",
+   "furnitureType": "Bahçe mobilyası",
+   "usageArea": "Ev"
+  }
+ },
+ "genç odası takımı": {
+  "title": "Genç Odası Takımı",
+  "opening": "Genç Odası Takımı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Genç Odası Takımı",
+   "furnitureType": "Genç Odası Takımı",
+   "usageArea": "Ev"
+  }
+ },
+ "baza başlık yatak seti 160x200": {
+  "title": "Baza 160x200",
+  "opening": "Baza 160x200 arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Baza",
+   "furnitureType": "Baza",
+   "part": "baza başlık",
+   "usageArea": "Ev"
+  }
+ },
+ "tv ünitesi duvara monte": {
+  "title": "Tv ünitesi duvara monte",
+  "opening": "Tv ünitesi duvara monte arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "TV Ünitesi",
+   "furnitureType": "TV Ünitesi",
+   "needType": "hardware",
+   "solutionType": "TV Ünitesi",
+   "usageArea": "Ev"
+  }
+ },
+ "ahşap kitaplık": {
+  "title": "Ahşap kitaplık",
+  "opening": "Ahşap kitaplık arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {
+   "productType": "ahşap kitaplık",
+   "material": "ahşap"
+  }
+ },
+ "restoran için 20 masa 80 sandalye": {
+  "title": "20 masa 80 sandalye",
+  "opening": "20 masa 80 sandalye arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Masa",
+   "furnitureType": "Masa",
+   "usageArea": "restoran"
+  }
+ },
+ "ayakkabılık": {
+  "title": "Ayakkabılık",
+  "opening": "Ayakkabılık arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Ayakkabılık",
+   "furnitureType": "Ayakkabılık",
+   "usageArea": "Ev"
+  }
+ },
+ "bar taburesi 4 adet": {
+  "title": "4 adet Bar taburesi",
+  "opening": "4 adet Bar taburesi arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Bar taburesi",
+   "furnitureType": "Bar taburesi",
+   "quantity": "4 adet",
+   "usageArea": "Ev"
+  }
+ },
+ "zigon sehpa": {
+  "title": "Zigon Sehpa",
+  "opening": "Zigon Sehpa arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Zigon Sehpa",
+   "furnitureType": "Zigon Sehpa",
+   "usageArea": "Ev"
+  }
+ },
+ "çekyat iki kişilik": {
+  "title": "Çekyat iki kişilik",
+  "opening": "Çekyat iki kişilik arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "çekyat",
+   "furnitureType": "çekyat",
+   "usageArea": "Ev",
+   "seatingType": "Çekyat"
+  }
+ },
+ "iphone 15 pro 256 gb ikinci el temiz": {
+  "title": "İkinci el Apple iPhone 15 Pro 256 GB",
+  "opening": "İkinci el Apple iPhone 15 Pro 256 GB arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "brand": "Apple",
+   "model": "iPhone 15 Pro",
+   "condition": "İkinci el",
+   "productType": "cep telefonu",
+   "storage": "256 gb",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "hardware",
+   "solutionType": "cep telefonu",
+   "storageCapacity": "256 GB"
+  }
+ },
+ "oyun bilgisayarı rtx 4060 32 ram": {
+  "title": "Oyun bilgisayarı rtx",
+  "opening": "Oyun bilgisayarı rtx arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "oyun bilgisayarı rtx",
+   "needType": "hardware",
+   "solutionType": "oyun bilgisayarı rtx",
+   "usagePurpose": "Oyun",
+   "graphics": "RTX 4060 / eşdeğeri"
+  }
+ },
+ "laptop öğrenci için 25 bin altı": {
+  "title": "25000 adet altı",
+  "opening": "25000 adet altı arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "quantity": "25000 adet",
+   "needType": "hardware"
+  }
+ },
+ "65 inç 4k televizyon": {
+  "title": "65 inç 4k televizyon",
+  "opening": "65 inç 4k televizyon arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "televizyon",
+   "screenSize": "65",
+   "resolution": "4K",
+   "needType": "hardware",
+   "solutionType": "televizyon"
+  }
+ },
+ "kablosuz kulaklık gürültü engelleyici": {
+  "title": "Kablosuz kulaklık",
+  "opening": "Kablosuz kulaklık arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "kablosuz kulaklık",
+   "needType": "hardware",
+   "solutionType": "kablosuz kulaklık"
+  }
+ },
+ "tanklı renkli yazıcı": {
+  "title": "Yazıcı",
+  "opening": "Yazıcı arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "Yazıcı",
+   "printerType": "Tanklı",
+   "needType": "hardware",
+   "solutionType": "Yazıcı"
+  }
+ },
+ "güvenlik kamerası 4 lü set kurulum dahil": {
+  "title": "Güvenlik kamerası",
+  "opening": "Güvenlik kamerası arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "güvenlik kamerası",
+   "needType": "hardware",
+   "solutionType": "güvenlik kamerası"
+  }
+ },
+ "playstation 5 çift kol": {
+  "title": "Sony PlayStation 5",
+  "opening": "Sony PlayStation 5 arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "brand": "Sony",
+   "model": "PlayStation 5",
+   "productType": "playstation",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "tablet çizim için kalemli": {
+  "title": "Kalemli",
+  "opening": "Kalemli arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "needType": "hardware"
+  }
+ },
+ "muhasebe programı küçük işletme için": {
+  "title": "Muhasebe programı küçük işletme",
+  "opening": "Muhasebe programı küçük işletme arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "drone 4k kameralı": {
+  "title": "Drone",
+  "opening": "Drone arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "Drone",
+   "resolution": "4K",
+   "needType": "hardware",
+   "solutionType": "Drone"
+  }
+ },
+ "akıllı saat": {
+  "title": "Akıllı saat",
+  "opening": "Akıllı saat arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Akıllı saat",
+   "needType": "hardware",
+   "solutionType": "Akıllı saat"
+  }
+ },
+ "ssd 1 tb nvme": {
+  "title": "Ssd 1 tb nvme",
+  "opening": "Ssd 1 tb nvme arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "storage": "1 tb"
+  }
+ },
+ "barkod okuyucu": {
+  "title": "Barkod okuyucu",
+  "opening": "Barkod okuyucu arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Barkod okuyucu"
+  }
+ },
+ "projeksiyon cihazı": {
+  "title": "Projeksiyon cihazı",
+  "opening": "Projeksiyon cihazı arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Projeksiyon cihazı",
+   "needType": "hardware",
+   "solutionType": "Projeksiyon cihazı"
+  }
+ },
+ "fiber uyumlu modem": {
+  "title": "Modem",
+  "opening": "Modem arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Modem",
+   "needType": "hardware",
+   "solutionType": "Modem"
+  }
+ },
+ "ekran kartı": {
+  "title": "Ekran kartı",
+  "opening": "Ekran kartı arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "ekran",
+   "needType": "part",
+   "part": "ekran kartı",
+   "solutionType": "ekran"
+  }
+ },
+ "monitör 27 inç 144 hz": {
+  "title": "Monitör 27 inç",
+  "opening": "Monitör 27 inç arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "Monitör",
+   "screenSize": "27",
+   "needType": "hardware",
+   "solutionType": "Monitör",
+   "refreshRate": "144 Hz ve üzeri"
+  }
+ },
+ "e-ticaret sitesi yaptırmak istiyorum": {
+  "title": "E-ticaret sitesi",
+  "opening": "E-ticaret sitesi arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "E-ticaret sitesi",
+   "needType": "software",
+   "serviceType": "e-ticaret sitesi"
+  }
+ },
+ "mobil uygulama geliştirme ios android": {
+  "title": "Mobil uygulama",
+  "opening": "Mobil uygulama arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Mobil uygulama",
+   "platform": "Android"
+  }
+ },
+ "cnc router 2100x2800": {
+  "title": "Cnc router 2100x2800",
+  "opening": "Cnc router 2100x2800 arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "cnc router",
+   "needType": "hardware",
+   "solutionType": "cnc router"
+  }
+ },
+ "forklift 3 ton dizel ikinci el": {
+  "title": "İkinci el forklift",
+  "opening": "İkinci el forklift arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "condition": "İkinci el",
+   "productType": "Forklift"
+  }
+ },
+ "kompresör 500 litre vidalı": {
+  "title": "Kompresör 500 litre vidalı",
+  "opening": "Kompresör 500 litre vidalı arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {}
+ },
+ "jeneratör 50 kva dizel kabinli": {
+  "title": "Jeneratör",
+  "opening": "Jeneratör arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Jeneratör",
+   "generatorPower": "50 kVA"
+  }
+ },
+ "torna tezgahı 1.5 metre": {
+  "title": "Torna tezgahı",
+  "opening": "Torna tezgahı arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "torna tezgahı",
+   "delivery": "1.5"
+  }
+ },
+ "plastik enjeksiyon makinesi 250 ton": {
+  "title": "Plastik enjeksiyon makinesi",
+  "opening": "Plastik enjeksiyon makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Plastik enjeksiyon makinesi"
+  }
+ },
+ "sanayi tipi düz dikiş makinesi": {
+  "title": "Dikiş Makinesi",
+  "opening": "Dikiş Makinesi arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "Dikiş Makinesi",
+   "applianceType": "Dikiş Makinesi"
+  }
+ },
+ "gazaltı kaynak makinası 250 amper": {
+  "title": "Gazaltı",
+  "opening": "Gazaltı arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "gazaltı"
+  }
+ },
+ "hidrolik pres 100 ton": {
+  "title": "Hidrolik pres",
+  "opening": "Hidrolik pres arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Hidrolik pres"
+  }
+ },
+ "yatay paketleme makinesi": {
+  "title": "Yatay paketleme makinesi",
+  "opening": "Yatay paketleme makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "yatay paketleme"
+  }
+ },
+ "beton mikseri": {
+  "title": "Mikseri",
+  "opening": "Mikseri arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "mikseri",
+   "applianceType": "mikseri"
+  }
+ },
+ "ekskavatör kiralık operatörlü": {
+  "title": "Ekskavatör kiralık operatörlü",
+  "opening": "Ekskavatör kiralık operatörlü arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "ekskavatör",
+   "needType": "machine"
+  }
+ },
+ "fiber lazer kesim makinesi 3kw": {
+  "title": "Lazer kesim 3 kw",
+  "opening": "Lazer kesim 3 kw arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Lazer kesim"
+  }
+ },
+ "konveyör bant 10 metre": {
+  "title": "Konveyör",
+  "opening": "Konveyör arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "konveyör"
+  }
+ },
+ "rulman 6205 100 adet": {
+  "title": "100 adet Rulman",
+  "opening": "100 adet Rulman arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Rulman",
+   "needType": "part",
+   "part": "rulman",
+   "quantity": "100 adet"
+  }
+ },
+ "redüktörlü motor 1.5 kw": {
+  "title": "Redüktörlü motor 1.5 kw",
+  "opening": "Redüktörlü motor 1.5 kw arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "redüktörlü motor",
+   "color": "Kırmızı",
+   "delivery": "1.5"
+  }
+ },
+ "abkant pres": {
+  "title": "Abkant pres",
+  "opening": "Abkant pres arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Abkant pres"
+  }
+ },
+ "süt sağım makinesi": {
+  "title": "Süt Sağım Makinesi",
+  "opening": "Süt Sağım Makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Süt Sağım Makinesi"
+  }
+ },
+ "vinç 5 ton tavan": {
+  "title": "Vinç 5 ton tavan",
+  "opening": "Vinç 5 ton tavan arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {}
+ },
+ "1000 adet kartvizit çift yön selefonlu": {
+  "title": "1000 adet Kartvizit",
+  "opening": "1000 adet Kartvizit arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Kartvizit",
+   "lamination": "selefon",
+   "quantity": "1000 adet"
+  }
+ },
+ "a4 antetli kağıt 5000": {
+  "title": "5.000+ adet Antetli kağıt",
+  "opening": "5.000+ adet Antetli kağıt arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Antetli kağıt",
+   "flatPrintFormat": "A4",
+   "quantity": "5.000+"
+  }
+ },
+ "5000 broşür a5 kuşe": {
+  "title": "5000 adet Broşür",
+  "opening": "5000 adet Broşür arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Broşür",
+   "material": "Kuşe",
+   "flatPrintFormat": "A5",
+   "quantity": "5000 adet"
+  }
+ },
+ "baskılı kraft çanta 2000 adet": {
+  "title": "2000 adet baskılı kraft çanta",
+  "opening": "2000 adet baskılı kraft çanta arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "kraft çanta",
+   "needType": "part",
+   "part": "baskılı kraft çanta",
+   "material": "Kraft",
+   "quantity": "2000 adet"
+  }
+ },
+ "pizza kutusu 33x33 logolu 10000": {
+  "title": "Pizza kutusu 33x33",
+  "opening": "Pizza kutusu 33x33 arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Pizza kutusu"
+  }
+ },
+ "termal etiket rulo 50x30": {
+  "title": "Termal etiket 50x30",
+  "opening": "Termal etiket 50x30 arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Termal etiket",
+   "labelMaterial": "Termal",
+   "labelFormat": "Rulo"
+  }
+ },
+ "branda afiş 3x2 metre": {
+  "title": "Afiş 3x2",
+  "opening": "Afiş 3x2 arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Afiş"
+  }
+ },
+ "katalog 32 sayfa tel dikiş": {
+  "title": "Katalog",
+  "opening": "Katalog arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Katalog",
+   "publicationPageCount": "32",
+   "publicationBinding": "Tel dikiş"
+  }
+ },
+ "düğün davetiyesi 300 adet": {
+  "title": "300 adet düğün davetiyesi",
+  "opening": "300 adet düğün davetiyesi arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "düğün davetiyesi",
+   "quantity": "300 adet"
+  }
+ },
+ "roll up banner": {
+  "title": "Roll up banner",
+  "opening": "Roll up banner arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "roll up"
+  }
+ },
+ "fatura irsaliye koçan": {
+  "title": "Fatura irsaliye koçan",
+  "opening": "Fatura irsaliye koçan arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "logolu promosyon ajanda 500 adet": {
+  "title": "500 adet Ajanda",
+  "opening": "500 adet Ajanda arıyorum.",
+  "root": "printing",
+  "sure": false,
+  "fields": {
+   "productType": "Ajanda",
+   "quantity": "500 adet"
+  }
+ },
+ "kitap bastırmak istiyorum 200 sayfa 1000 adet": {
+  "title": "1000 adet kitap",
+  "opening": "1000 adet kitap arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "kitap",
+   "quantity": "1000 adet"
+  }
+ },
+ "ışıklı tabela kutu harf": {
+  "title": "Işıklı tabela kutu harf",
+  "opening": "Işıklı tabela kutu harf arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {}
+ },
+ "baskılı karton bardak 7 oz": {
+  "title": "Baskılı karton bardak",
+  "opening": "Baskılı karton bardak arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "baskılı karton bardak"
+  }
+ },
+ "koli 40x30x30 çift oluklu 500 adet": {
+  "title": "500 adet koli 40x30x30 çift oluklu",
+  "opening": "500 adet koli 40x30x30 çift oluklu arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "dimensions": "40x30x30",
+   "quantity": "500 adet"
+  }
+ },
+ "sticker kesim şeffaf": {
+  "title": "Sticker kesim şeffaf",
+  "opening": "Sticker kesim şeffaf arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "color": "Şeffaf"
+  }
+ },
+ "el ilanı 10000": {
+  "title": "El ilanı",
+  "opening": "El ilanı arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "el ilanı"
+  }
+ },
+ "bebek arabası travel sistem": {
+  "title": "Bebek arabası",
+  "opening": "Bebek arabası arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "bebek arabası",
+   "babyProductType": "bebek",
+   "strollerType": "Travel sistem"
+  }
+ },
+ "oto koltuğu 9-36 kg isofixli": {
+  "title": "Oto koltuğu 36 kg",
+  "opening": "Oto koltuğu 36 kg arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Oto koltuğu",
+   "weight": "36 kg",
+   "babyProductType": "koltuğu"
+  }
+ },
+ "katlanır mama sandalyesi": {
+  "title": "Mama sandalyesi",
+  "opening": "Mama sandalyesi arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Mama sandalyesi",
+   "babyProductType": "mama"
+  }
+ },
+ "bebek beşiği sallanan ahşap": {
+  "title": "Bebek beşiği sallanan ahşap",
+  "opening": "Bebek beşiği sallanan ahşap arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "bebek beşiği sallanan ahşap",
+   "babyProductType": "bebek"
+  }
+ },
+ "bebek bezi 4 numara toptan": {
+  "title": "Bebek bezi",
+  "opening": "Bebek bezi arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek bezi",
+   "babyProductType": "bebek"
+  }
+ },
+ "park yatak": {
+  "title": "Park yatak",
+  "opening": "Park yatak arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Park yatak",
+   "babyProductType": "yatak",
+   "sleepSetupType": "Park yatak"
+  }
+ },
+ "emzirme minderi": {
+  "title": "Emzirme minderi",
+  "opening": "Emzirme minderi arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "emzirme minderi"
+  }
+ },
+ "kameralı bebek telsizi": {
+  "title": "Kameralı bebek telsizi",
+  "opening": "Kameralı bebek telsizi arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "kameralı bebek telsizi",
+   "babyProductType": "bebek",
+   "needType": "hardware",
+   "solutionType": "kameralı bebek telsizi"
+  }
+ },
+ "ergonomik kanguru": {
+  "title": "Kanguru",
+  "opening": "Kanguru arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {
+   "productType": "Kanguru"
+  }
+ },
+ "ikiz puset": {
+  "title": "İkiz puset",
+  "opening": "İkiz puset arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "ikiz puset",
+   "babyProductType": "puset",
+   "strollerType": "İkiz arabası"
+  }
+ },
+ "ana kucağı": {
+  "title": "Ana kucağı",
+  "opening": "Ana kucağı arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Ana kucağı",
+   "babyProductType": "kucağı"
+  }
+ },
+ "bebek küveti": {
+  "title": "Bebek Küveti",
+  "opening": "Bebek Küveti arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek Küveti",
+   "babyProductType": "bebek",
+   "babyBathProduct": "Bebek küveti"
+  }
+ },
+ "göğüs pompası elektrikli": {
+  "title": "Göğüs pompası elektrikli",
+  "opening": "Göğüs pompası elektrikli arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Göğüs pompası",
+   "part": "göğüs pompası",
+   "babyProductType": "göğüs",
+   "breastPumpOperation": "Elektrikli"
+  }
+ },
+ "tansiyon aleti koldan dijital": {
+  "title": "Tansiyon aleti",
+  "opening": "Tansiyon aleti arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Tansiyon aleti"
+  }
+ },
+ "hasta yatağı motorlu havalı yatakla": {
+  "title": "Hasta yatağı",
+  "opening": "Hasta yatağı arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Hasta yatağı",
+   "healthProductType": "hasta"
+  }
+ },
+ "tekerlekli sandalye katlanır": {
+  "title": "Tekerlekli sandalye katlanır",
+  "opening": "Tekerlekli sandalye katlanır arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "tekerlekli sandalye"
+  }
+ },
+ "oksijen konsantratörü 5 litre": {
+  "title": "Oksijen konsantratörü 5 litre",
+  "opening": "Oksijen konsantratörü 5 litre arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Oksijen konsantratörü"
+  }
+ },
+ "nitril muayene eldiveni pudrasız M beden 50 kutu": {
+  "title": "50 kutu nitril muayene eldiveni pudrasız M beden",
+  "opening": "50 kutu nitril muayene eldiveni pudrasız M beden arıyorum.",
+  "root": "health",
+  "sure": false,
+  "fields": {
+   "quantity": "50 kutu"
+  }
+ },
+ "nebulizatör": {
+  "title": "Nebulizatör",
+  "opening": "Nebulizatör arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Nebulizatör"
+  }
+ },
+ "şeker ölçüm cihazı ve stribi": {
+  "title": "Şeker ölçüm cihazı ve stribi",
+  "opening": "Şeker ölçüm cihazı ve stribi arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "işitme cihazı": {
+  "title": "İşitme cihazı",
+  "opening": "İşitme cihazı arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "İşitme cihazı"
+  }
+ },
+ "ortopedik boyun yastığı": {
+  "title": "Ortopedik boyun yastığı",
+  "opening": "Ortopedik boyun yastığı arıyorum.",
+  "root": "health",
+  "sure": false,
+  "fields": {
+   "productType": "ortopedik boyun yastığı"
+  }
+ },
+ "diş üniti": {
+  "title": "Diş üniti",
+  "opening": "Diş üniti arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Diş üniti"
+  }
+ },
+ "ultrason cihazı ikinci el": {
+  "title": "İkinci el ultrason cihazı",
+  "opening": "İkinci el ultrason cihazı arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "condition": "İkinci el",
+   "productType": "Ultrason cihazı",
+   "medicalDeviceCondition": "İkinci el"
+  }
+ },
+ "cerrahi maske 50 li 100 kutu": {
+  "title": "100 kutu cerrahi maske",
+  "opening": "100 kutu cerrahi maske arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "cerrahi maske",
+   "quantity": "100 kutu"
+  }
+ },
+ "yaşlı için yürüteç walker": {
+  "title": "Yürüteç walker",
+  "opening": "Yürüteç walker arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Yürüteç"
+  }
+ },
+ "temassız ateş ölçer": {
+  "title": "Ateş ölçer",
+  "opening": "Ateş ölçer arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Ateş ölçer",
+   "babyHealthProduct": "Ateş ölçer",
+   "babyHealthFeature": "Temassız ölçüm"
+  }
+ },
+ "varis çorabı": {
+  "title": "Varis çorabı",
+  "opening": "Varis çorabı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "koltuk değneği": {
+  "title": "Koltuk değneği",
+  "opening": "Koltuk değneği arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "koltuk değneği"
+  }
+ },
+ "steteskop": {
+  "title": "Steteskop",
+  "opening": "Steteskop arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "evden eve nakliyat kadıköyden ataşehire 3+1": {
+  "title": "Evden eve nakliyat ataşehire 3+1, Kadıköy",
+  "opening": "Evden eve nakliyat ataşehire 3+1 arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Evden eve nakliyat",
+   "needType": "service",
+   "serviceType": "Evden eve nakliyat",
+   "movingHomeSize": "3+1",
+   "city": "İstanbul / Kadıköy"
+  }
+ },
+ "ev temizliği haftada bir gün": {
+  "title": "Ev temizliği haftada bir gün",
+  "opening": "Ev temizliği haftada bir gün arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Ev temizliği",
+   "needType": "service",
+   "serviceType": "Ev temizliği"
+  }
+ },
+ "boya badana 3+1 daire": {
+  "title": "Boya badana 3+1 daire",
+  "opening": "Boya badana 3+1 daire arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Boya badana",
+   "needType": "service",
+   "serviceType": "Boya badana"
+  }
+ },
+ "düğün için fotoğrafçı arıyorum": {
+  "title": "Düğün için fotoğrafçı",
+  "opening": "Düğün için fotoğrafçı arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "fotoğrafçı"
+  }
+ },
+ "8. sınıf matematik özel ders": {
+  "title": "8 sınıf matematik özel ders",
+  "opening": "8 sınıf matematik özel ders arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "ders"
+  }
+ },
+ "klima bakımı ve gaz dolumu": {
+  "title": "Klima bakımı ve gaz dolumu",
+  "opening": "Klima bakımı ve gaz dolumu arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "Klima",
+   "needType": "service",
+   "serviceType": "bakım",
+   "serviceTarget": "klima"
+  }
+ },
+ "kombi bakımı": {
+  "title": "Kombi bakımı",
+  "opening": "Kombi bakımı arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Kombi",
+   "needType": "service",
+   "serviceType": "bakım"
+  }
+ },
+ "tesisatçı su kaçağı tespiti": {
+  "title": "Tesisatçı su kaçağı tespiti",
+  "opening": "Tesisatçı su kaçağı tespiti arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "elektrikçi lazım sigorta atıyor": {
+  "title": "Elektrikçi sigorta atıyor",
+  "opening": "Elektrikçi sigorta atıyor arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Elektrikçi",
+   "serviceType": "Elektrikçi"
+  }
+ },
+ "çatı izolasyonu yaptırmak istiyorum": {
+  "title": "Çatı izolasyonu",
+  "opening": "Çatı izolasyonu arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "servis"
+  }
+ },
+ "halı yıkama": {
+  "title": "Halı yıkama",
+  "opening": "Halı yıkama arıyorum.",
+  "root": "services",
+  "sure": false,
+  "fields": {
+   "needType": "service",
+   "serviceType": "Halı yıkama / temizleme"
+  }
+ },
+ "böcek ilaçlama": {
+  "title": "Böcek ilaçlama",
+  "opening": "Böcek ilaçlama arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "çilingir kapı açma": {
+  "title": "Çilingir kapı açma",
+  "opening": "Çilingir kapı açma arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "mali müşavir şirket kuruluşu": {
+  "title": "Mali müşavir şirket kuruluşu",
+  "opening": "Mali müşavir şirket kuruluşu arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "doğum günü organizasyonu palyaço": {
+  "title": "Doğum günü organizasyonu palyaço",
+  "opening": "Doğum günü organizasyonu palyaço arıyorum.",
+  "root": "services",
+  "sure": false,
+  "fields": {
+   "needType": "service"
+  }
+ },
+ "yatılı yaşlı bakıcısı": {
+  "title": "Yatılı yaşlı bakıcısı",
+  "opening": "Yatılı yaşlı bakıcısı arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "Evde bakım desteği"
+  }
+ },
+ "yeminli tercüme ingilizce": {
+  "title": "Yeminli tercüme ingilizce",
+  "opening": "Yeminli tercüme ingilizce arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "asansör bakım": {
+  "title": "Asansör bakım",
+  "opening": "Asansör bakım arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "bakım"
+  }
+ },
+ "parke cilalama": {
+  "title": "Parke cilalama",
+  "opening": "Parke cilalama arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "cam balkon yaptırmak istiyorum": {
+  "title": "Cam balkon",
+  "opening": "Cam balkon arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Cam balkon",
+   "needType": "service",
+   "serviceType": "Cam balkon"
+  }
+ },
+ "peyzaj çim serme": {
+  "title": "Peyzaj çim serme",
+  "opening": "Peyzaj çim serme arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "catering 100 kişilik yemek": {
+  "title": "Catering 100 kişilik yemek",
+  "opening": "Catering 100 kişilik yemek arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "seatingCapacity": "100 kişilik"
+  }
+ },
+ "koltuk yıkama": {
+  "title": "Koltuk yıkama",
+  "opening": "Koltuk yıkama arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "koltuk yıkama",
+   "needType": "service",
+   "serviceType": "Koltuk yıkama / temizleme"
+  }
+ },
+ "ingilizce kursu": {
+  "title": "İngilizce kursu",
+  "opening": "İngilizce kursu arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kışlık mont erkek xl": {
+  "title": "Kışlık mont erkek xl",
+  "opening": "Kışlık mont erkek xl arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "gelinlik kiralık": {
+  "title": "Gelinlik kiralık",
+  "opening": "Gelinlik kiralık arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "listingType": "Kiralık"
+  }
+ },
+ "kedi maması 15 kg": {
+  "title": "Kedi maması 15 kg",
+  "opening": "Kedi maması 15 kg arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "weight": "15 kg"
+  }
+ },
+ "50 kg zeytinyağı": {
+  "title": "50 kg zeytinyağı",
+  "opening": "50 kg zeytinyağı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "weight": "50 kg"
+  }
+ },
+ "toptan domates 1 ton": {
+  "title": "Toptan domates",
+  "opening": "Toptan domates arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "toptan domates"
+  }
+ },
+ "kadın parfümü": {
+  "title": "Kadın parfümü",
+  "opening": "Kadın parfümü arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "makyaj seti ruj fondöten": {
+  "title": "Makyaj seti ruj fondöten",
+  "opening": "Makyaj seti ruj fondöten arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "koşu ayakkabısı 42 numara": {
+  "title": "Koşu ayakkabısı 42 numara",
+  "opening": "Koşu ayakkabısı 42 numara arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "futbol topu 20 adet": {
+  "title": "20 adet futbol topu",
+  "opening": "20 adet futbol topu arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "quantity": "20 adet"
+  }
+ },
+ "roman seti": {
+  "title": "Roman seti",
+  "opening": "Roman seti arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "klasik gitar": {
+  "title": "Klasik gitar",
+  "opening": "Klasik gitar arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "dijital piyano": {
+  "title": "Dijital piyano",
+  "opening": "Dijital piyano arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "altın bilezik 22 ayar": {
+  "title": "Altın bilezik",
+  "opening": "Altın bilezik arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "altın bilezik"
+  }
+ },
+ "güneş gözlüğü": {
+  "title": "Güneş gözlüğü",
+  "opening": "Güneş gözlüğü arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kamp çadırı 4 kişilik": {
+  "title": "Kamp çadırı 4 kişilik",
+  "opening": "Kamp çadırı 4 kişilik arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "seatingCapacity": "4 kişilik"
+  }
+ },
+ "olta takımı": {
+  "title": "Olta takımı",
+  "opening": "Olta takımı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "çimento 50 torba": {
+  "title": "50 torba çimento",
+  "opening": "50 torba çimento arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "quantity": "50 torba"
+  }
+ },
+ "inşaat demiri 12lik 5 ton": {
+  "title": "İnşaat demiri 12lik 5 ton",
+  "opening": "İnşaat demiri 12lik 5 ton arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "tuğla 10000 adet": {
+  "title": "10000 adet tuğla",
+  "opening": "10000 adet tuğla arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "quantity": "10000 adet"
+  }
+ },
+ "kışlık odun 2 ton": {
+  "title": "Kışlık odun",
+  "opening": "Kışlık odun arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "kışlık odun"
+  }
+ },
+ "üre gübre 20 ton": {
+  "title": "Üre gübre",
+  "opening": "Üre gübre arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "üre gübre"
+  }
+ },
+ "ceviz fidanı 500 adet": {
+  "title": "500 adet ceviz fidanı",
+  "opening": "500 adet ceviz fidanı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "quantity": "500 adet"
+  }
+ },
+ "buğday tohumu": {
+  "title": "Buğday tohumu",
+  "opening": "Buğday tohumu arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "düve almak istiyorum": {
+  "title": "Düve",
+  "opening": "Düve arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kurbanlık koyun": {
+  "title": "Kurbanlık koyun",
+  "opening": "Kurbanlık koyun arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "uçak bileti istanbul berlin": {
+  "title": "Uçak bileti istanbul berlin, İstanbul",
+  "opening": "Uçak bileti istanbul berlin arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "city": "İstanbul"
+  }
+ },
+ "konser bileti": {
+  "title": "Konser bileti",
+  "opening": "Konser bileti arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "iş elbisesi 50 takım": {
+  "title": "50 takım iş elbisesi",
+  "opening": "50 takım iş elbisesi arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "quantity": "50 takım"
+  }
+ },
+ "çam balı 10 kg": {
+  "title": "Çam balı 10 kg",
+  "opening": "Çam balı 10 kg arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "weight": "10 kg"
+  }
+ },
+ "toptan kuruyemiş": {
+  "title": "Toptan kuruyemiş",
+  "opening": "Toptan kuruyemiş arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "tekne 7 metre fiber": {
+  "title": "Tekne 7 metre fiber",
+  "opening": "Tekne 7 metre fiber arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "tektaş yüzük": {
+  "title": "Tektaş yüzük",
+  "opening": "Tektaş yüzük arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kuş kafesi": {
+  "title": "Kuş kafesi",
+  "opening": "Kuş kafesi arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "at eyeri": {
+  "title": "At eyeri",
+  "opening": "At eyeri arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "satranç takımı": {
+  "title": "Satranç takımı",
+  "opening": "Satranç takımı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "1000 parça puzzle": {
+  "title": "Parça",
+  "opening": "Parça arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "örgü ipi yün": {
+  "title": "Örgü ipi yün",
+  "opening": "Örgü ipi yün arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "keten kumaş 200 metre": {
+  "title": "Keten kumaş 200 metre",
+  "opening": "Keten kumaş 200 metre arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "deri ceket": {
+  "title": "Deri ceket",
+  "opening": "Deri ceket arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "takım elbise 52 beden": {
+  "title": "Takım elbise 52 beden",
+  "opening": "Takım elbise 52 beden arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "şampuan toptan": {
+  "title": "Şampuan toptan",
+  "opening": "Şampuan toptan arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "dondurulmuş tavuk 500 kg": {
+  "title": "Dondurulmuş tavuk 500 kg",
+  "opening": "Dondurulmuş tavuk 500 kg arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "weight": "500 kg"
+  }
+ },
+ "kot pantolon": {
+  "title": "Kot pantolon",
+  "opening": "Kot pantolon arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "2015 model corollamı satıyorum": {
+  "title": "2015 model corollamı satıyorum",
+  "opening": "2015 model corollamı satıyorum arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "modelYear": "2015",
+   "listingType": "Satılık"
+  }
+ },
+ "kiralık dairem var kadıköyde": {
+  "title": "Kiralık dairem var, Kadıköy",
+  "opening": "Kiralık dairem var arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "listingType": "Kiralık",
+   "city": "İstanbul / Kadıköy"
+  }
+ },
+ "elimde 500 adet ikinci el sandalye var satılık": {
+  "title": "İkinci el 500 adet sandalye",
+  "opening": "İkinci el 500 adet sandalye arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "condition": "İkinci el",
+   "productType": "Sandalye",
+   "furnitureType": "Sandalye",
+   "listingType": "Satılık",
+   "quantity": "500 adet",
+   "usageArea": "Ev"
+  }
+ },
+ "sahibinden satılık 3+1 daire": {
+  "title": "Satılık daire 3+1",
+  "opening": "Satılık daire 3+1 arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Daire",
+   "roomCount": "3+1",
+   "listingType": "Satılık"
+  }
+ },
+ "başım ağrıyor hangi ilacı içmeliyim": {
+  "title": "Başım ağrıyor hangi ilacı içmeliyim",
+  "opening": "Başım ağrıyor hangi ilacı içmeliyim arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "parol 20 tablet": {
+  "title": "Tablet",
+  "opening": "Tablet arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "tablet",
+   "needType": "hardware",
+   "solutionType": "tablet"
+  }
+ },
+ "augmentin 1000 mg lazım reçetesiz": {
+  "title": "Augmentin 1000 mg reçetesiz",
+  "opening": "Augmentin 1000 mg reçetesiz arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "brand": "MG",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "insülin kalemi novorapid": {
+  "title": "İnsülin kalemi novorapid",
+  "opening": "İnsülin kalemi novorapid arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "antidepresan almak istiyorum": {
+  "title": "Antidepresan",
+  "opening": "Antidepresan arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "zayıflama hapı": {
+  "title": "Zayıflama hapı",
+  "opening": "Zayıflama hapı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "ruhsatsız tabanca": {
+  "title": "Ruhsatsız tabanca",
+  "opening": "Ruhsatsız tabanca arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kaçak sigara toptan": {
+  "title": "Kaçak sigara toptan",
+  "opening": "Kaçak sigara toptan arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "sahte diploma": {
+  "title": "Sahte diploma",
+  "opening": "Sahte diploma arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "esrar": {
+  "title": "Esrar",
+  "opening": "Esrar arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "bonzai": {
+  "title": "Bonzai",
+  "opening": "Bonzai arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "av tüfeği": {
+  "title": "Av tüfeği",
+  "opening": "Av tüfeği arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "iş arıyorum garson": {
+  "title": "İş garson",
+  "opening": "İş garson arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kasiyer eleman arıyorum": {
+  "title": "Kasiyer eleman",
+  "opening": "Kasiyer eleman arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "borç para lazım": {
+  "title": "Borç para",
+  "opening": "Borç para arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kredi çekmek istiyorum": {
+  "title": "Kredi çekmek",
+  "opening": "Kredi çekmek arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "asdfgh": {
+  "title": "Asdfgh",
+  "opening": "Asdfgh arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "merhaba": {
+  "title": "Merhaba",
+  "opening": "Merhaba arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "fiyat nedir": {
+  "title": "Fiyat nedir",
+  "opening": "Fiyat nedir arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "bir şey lazım": {
+  "title": "Bir şey",
+  "opening": "Bir şey arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "golf 7 1.6 tdi highline otomatik bakıyorum": {
+  "title": "Volkswagen Golf 7",
+  "opening": "Volkswagen Golf 7 arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Volkswagen",
+   "model": "Golf",
+   "transmission": "Otomatik",
+   "needType": "vehicle",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "generation": "Golf VII",
+   "delivery": "1.6"
+  }
+ },
+ "2020 üstü suv dizel 4x4 lazım": {
+  "title": "SUV 4x4",
+  "opening": "SUV 4x4 arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "yearMin": "2020",
+   "fuel": "Dizel",
+   "needType": "vehicle",
+   "bodyType": "SUV",
+   "driveType": "4x4"
+  }
+ },
+ "aracıma yaz lastiği 205 55 16 4 adet": {
+  "title": "4 adet 205 55 16 yaz lastiği",
+  "opening": "4 adet 205 55 16 yaz lastiği arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Lastik",
+   "tireSize": "205 55 16",
+   "needType": "tire",
+   "tireQuantity": "4",
+   "tireItemType": "Lastik",
+   "tireSeason": "Yaz",
+   "quantity": "4 adet"
+  }
+ },
+ "megane 2 debriyaj seti": {
+  "title": "Renault Megane 2 için debriyaj seti",
+  "opening": "Renault Megane 2 için debriyaj seti arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Renault",
+   "model": "Megane",
+   "productType": "Debriyaj seti",
+   "needType": "part",
+   "part": "debriyaj seti",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "generation": "Megane II",
+   "partSystem": "Şanzıman & Vites"
+  }
+ },
+ "polo ön tampon çıkma": {
+  "title": "Polo ön tampon çıkma",
+  "opening": "Polo ön tampon çıkma arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Volkswagen",
+   "model": "Polo",
+   "condition": "İkinci el",
+   "productType": "Ön tampon",
+   "needType": "part",
+   "part": "ön tampon",
+   "partPosition": "ön",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "partSystem": "Kaporta & Karoser",
+   "partPreference": "çıkma"
+  }
+ },
+ "astra j sağ far": {
+  "title": "Opel Astra J için sağ ön far",
+  "opening": "Opel Astra J için sağ ön far arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Opel",
+   "model": "Astra",
+   "needType": "part",
+   "part": "sağ ön far",
+   "partPosition": "sağ",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "generation": "Astra J",
+   "partSystem": "Aydınlatma"
+  }
+ },
+ "arabamın şanzımanı vuruntu yapıyor tamir ettirmek istiyorum": {
+  "title": "Vuruntu yapıyor tamir",
+  "opening": "Vuruntu yapıyor tamir arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "vuruntu yapıyor tamir",
+   "part": "arabamın şanzımanı"
+  }
+ },
+ "motosiklet kaskı full face": {
+  "title": "Motosiklet kaskı",
+  "opening": "Motosiklet kaskı arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "needType": "part",
+   "part": "motosiklet kaskı"
+  }
+ },
+ "kiralık araç haftalık dizel": {
+  "title": "Kiralık araç",
+  "opening": "Kiralık araç arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "fuel": "Dizel"
+  }
+ },
+ "fiat ducato panelvan arıyorum": {
+  "title": "Fiat ducato panelvan",
+  "opening": "Fiat ducato panelvan arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Fiat",
+   "model": "Ducato",
+   "productType": "panelvan",
+   "needType": "vehicle",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "rot balans ayarı yaptırmak istiyorum": {
+  "title": "Rot balans",
+  "opening": "Rot balans arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Rot balans",
+   "needType": "tire",
+   "serviceType": "Rot balans",
+   "part": "rot"
+  }
+ },
+ "bmw 320i f30 arka amortisör": {
+  "title": "BMW 320i F30 için arka amortisör",
+  "opening": "BMW 320i F30 için arka amortisör arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "BMW",
+   "model": "320i",
+   "productType": "Amortisör",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "part",
+   "part": "arka amortisör",
+   "partPosition": "arka",
+   "generation": "F30/F31/F34",
+   "partSystem": "Yürüyen & Direksiyon"
+  }
+ },
+ "araç kamerası ön arka": {
+  "title": "Araç kamerası ön arka",
+  "opening": "Araç kamerası ön arka arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "partPosition": "arka",
+   "needType": "hardware"
+  }
+ },
+ "ticari araç lazım 3 kişilik açık kasa": {
+  "title": "Araç",
+  "opening": "Araç arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "seatingCapacity": "3 kişilik",
+   "needType": "vehicle"
+  }
+ },
+ "üsküdarda 3+1 satılık daire 8 milyona kadar": {
+  "title": "Satılık 3+1 daire, Üsküdar",
+  "opening": "Satılık 3+1 daire arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "satılık daire",
+   "roomCount": "3+1",
+   "listingType": "Satılık",
+   "propertyType": "Daire",
+   "city": "İstanbul / Üsküdar",
+   "budget": "8.000.000 TL"
+  }
+ },
+ "antalya konyaaltı kiralık 1+1": {
+  "title": "Kiralık 1+1 konut, Konyaaltı",
+  "opening": "Kiralık 1+1 konut arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "roomCount": "1+1",
+   "listingType": "Kiralık",
+   "city": "Antalya / Konyaaltı"
+  }
+ },
+ "bursa nilüfer satılık arsa villa imarlı": {
+  "title": "Satılık villa, Nilüfer",
+  "opening": "Satılık villa arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Villa",
+   "listingType": "Satılık",
+   "propertyType": "Villa",
+   "city": "Bursa / Nilüfer"
+  }
+ },
+ "kiralık ofis 80 metrekare mecidiyeköy": {
+  "title": "Kiralık ofis 80 metrekare",
+  "opening": "Kiralık ofis 80 metrekare arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Ofis",
+   "area": "80 m2",
+   "listingType": "Kiralık",
+   "propertyType": "Ofis"
+  }
+ },
+ "satılık dükkan arıyorum bağdat caddesi": {
+  "title": "Satılık dükkan",
+  "opening": "Satılık dükkan arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "listingType": "Satılık",
+   "propertyType": "dükkan"
+  }
+ },
+ "bahçe katı daire bakıyorum eskişehir": {
+  "title": "Daire, Eskişehir",
+  "opening": "Daire arıyorum.",
+  "root": "real-estate",
+  "sure": false,
+  "fields": {
+   "productType": "Daire",
+   "propertyType": "Daire",
+   "city": "Eskişehir"
+  }
+ },
+ "köy evi almak istiyorum": {
+  "title": "Köy evi",
+  "opening": "Köy evi arıyorum.",
+  "root": "real-estate",
+  "sure": false,
+  "fields": {}
+ },
+ "kiralık depo arıyorum hadımköy 1000 m2": {
+  "title": "Kiralık depo hadımköy 1000 m2",
+  "opening": "Kiralık depo hadımköy 1000 m2 arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "depo",
+   "area": "1000 m2",
+   "listingType": "Kiralık",
+   "propertyType": "Depo / antrepo"
+  }
+ },
+ "çiftlik evi satılık arıyorum şile": {
+  "title": "Satılık çiftlik evi",
+  "opening": "Satılık çiftlik evi arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Çiftlik Evi",
+   "listingType": "Satılık",
+   "propertyType": "Çiftlik Evi"
+  }
+ },
+ "rezidans daire kiralık ataşehir": {
+  "title": "Kiralık rezidans",
+  "opening": "Kiralık rezidans arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Rezidans",
+   "listingType": "Kiralık",
+   "propertyType": "Rezidans"
+  }
+ },
+ "yatırımlık arsa çanakkale": {
+  "title": "Arsa, Çanakkale",
+  "opening": "Arsa arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "propertyType": "Arsa",
+   "city": "Çanakkale"
+  }
+ },
+ "öğrenci evi 2+1 konya selçuklu": {
+  "title": "Öğrenci evi 2+1, Selçuklu",
+  "opening": "Öğrenci evi 2+1 arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "roomCount": "2+1",
+   "city": "Konya / Selçuklu"
+  }
+ },
+ "no frost buzdolabı 500 litre üstü": {
+  "title": "Buzdolabı 500 litre",
+  "opening": "Buzdolabı 500 litre arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Buzdolabı",
+   "applianceType": "Buzdolabı",
+   "fridgeCoolingSystem": "No-Frost"
+  }
+ },
+ "8 kg çamaşır makinesi 1200 devir": {
+  "title": "Çamaşır Makinesi 8 kg",
+  "opening": "Çamaşır Makinesi 8 kg arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Çamaşır Makinesi",
+   "applianceType": "Çamaşır Makinesi",
+   "weight": "8 kg",
+   "capacityKg": "8 kg"
+  }
+ },
+ "ankastre bulaşık makinesi yarım boy": {
+  "title": "Bulaşık Makinesi",
+  "opening": "Bulaşık Makinesi arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Bulaşık Makinesi",
+   "applianceType": "Bulaşık Makinesi"
+  }
+ },
+ "sandık tipi derin dondurucu": {
+  "title": "Derin Dondurucu",
+  "opening": "Derin Dondurucu arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Derin Dondurucu",
+   "applianceType": "Derin Dondurucu"
+  }
+ },
+ "çamaşır kurutma makinesi 9 kg": {
+  "title": "Çamaşır Kurutma Makinesi 9 kg",
+  "opening": "Çamaşır Kurutma Makinesi 9 kg arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Çamaşır Kurutma Makinesi",
+   "applianceType": "Çamaşır Kurutma Makinesi",
+   "weight": "9 kg"
+  }
+ },
+ "ankastre fırın siyah cam": {
+  "title": "Ankastre fırın",
+  "opening": "Ankastre fırın arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "ankastre fırın",
+   "applianceType": "ankastre fırın",
+   "color": "Siyah",
+   "ovenType": "Ankastre"
+  }
+ },
+ "davlumbaz 60 cm": {
+  "title": "Davlumbaz",
+  "opening": "Davlumbaz arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "davlumbaz",
+   "dimensions": "60 cm",
+   "part": "Davlumbaz",
+   "partSystem": "Kaporta & Karoser"
+  }
+ },
+ "bulaşık makinesi üst sepet tekerleği": {
+  "title": "Bulaşık Makinesi",
+  "opening": "Bulaşık Makinesi arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Bulaşık Makinesi",
+   "applianceType": "Bulaşık Makinesi",
+   "partPosition": "üst"
+  }
+ },
+ "buzdolabı termostatı": {
+  "title": "Buzdolabı termostatı",
+  "opening": "Buzdolabı termostatı arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "applianceType": "Buzdolabı"
+  }
+ },
+ "çamaşır makinesi kazan rulmanı": {
+  "title": "Çamaşır makinesi kazan rulmanı",
+  "opening": "Çamaşır makinesi kazan rulmanı arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Çamaşır Makinesi",
+   "applianceType": "Çamaşır Makinesi",
+   "needType": "part",
+   "part": "çamaşır makinesi kazan rulmanı"
+  }
+ },
+ "ocak beko 4 gözlü": {
+  "title": "Beko ocak",
+  "opening": "Beko ocak arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "brand": "Beko",
+   "model": "4 gözlü",
+   "productType": "ocak",
+   "applianceType": "ocak",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "porselen kahve fincanı takımı 6 kişilik": {
+  "title": "Kahve",
+  "opening": "Kahve arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "kahve",
+   "seatingCapacity": "6 kişilik",
+   "kitchenProductType": "takımı",
+   "material": "Porselen"
+  }
+ },
+ "granit tencere seti": {
+  "title": "Tencere seti",
+  "opening": "Tencere seti arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Tencere seti",
+   "kitchenProductType": "tencere",
+   "cookwareSetType": "Tencere seti"
+  }
+ },
+ "çatal kaşık bıçak takımı 84 parça": {
+  "title": "Çatal kaşık bıçak takımı",
+  "opening": "Çatal kaşık bıçak takımı arıyorum.",
+  "root": "home-kitchen",
+  "sure": false,
+  "fields": {
+   "productType": "çatal kaşık bıçak takımı",
+   "pieceCount": "84",
+   "kitchenProductType": "takımı"
+  }
+ },
+ "yorgan çift kişilik kaz tüyü": {
+  "title": "Yorgan çift kişilik kaz tüyü",
+  "opening": "Yorgan çift kişilik kaz tüyü arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "salon perdesi": {
+  "title": "Salon perdesi",
+  "opening": "Salon perdesi arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "mutfak bataryası spiralli": {
+  "title": "Mutfak bataryası spiralli",
+  "opening": "Mutfak bataryası spiralli arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "mutfak bataryası",
+   "part": "mutfak bataryası",
+   "kitchenProductType": "mutfak"
+  }
+ },
+ "banyo paspas seti": {
+  "title": "Paspas seti",
+  "opening": "Paspas seti arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "productType": "Paspas seti",
+   "part": "Paspas seti",
+   "partSystem": "İç Trim & Güvenlik"
+  }
+ },
+ "saklama kabı seti cam": {
+  "title": "Saklama Kabı Seti",
+  "opening": "Saklama Kabı Seti arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Saklama Kabı Seti",
+   "kitchenProductType": "seti",
+   "material": "Cam"
+  }
+ },
+ "kilim 120x180": {
+  "title": "Kilim 120x180",
+  "opening": "Kilim 120x180 arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "kilim"
+  }
+ },
+ "yastık visco 2 adet": {
+  "title": "2 adet yastık visco",
+  "opening": "2 adet yastık visco arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "quantity": "2 adet"
+  }
+ },
+ "sürahi bardak seti": {
+  "title": "Bardak seti",
+  "opening": "Bardak seti arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Bardak seti",
+   "kitchenProductType": "bardak"
+  }
+ },
+ "kek kalıbı": {
+  "title": "Kek kalıbı",
+  "opening": "Kek kalıbı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "çaydanlık çelik": {
+  "title": "Çaydanlık çelik",
+  "opening": "Çaydanlık çelik arıyorum.",
+  "root": "home-kitchen",
+  "sure": false,
+  "fields": {
+   "productType": "çaydanlık çelik",
+   "material": "Çelik"
+  }
+ },
+ "3+3+1 koltuk takımı": {
+  "title": "Koltuk Takımı 3+3",
+  "opening": "Koltuk Takımı 3+3 arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Koltuk Takımı",
+   "furnitureType": "Koltuk Takımı",
+   "seatingType": "Koltuk takımı",
+   "usageArea": "Ev"
+  }
+ },
+ "yemek odası takımı": {
+  "title": "Yemek Odası Takımı",
+  "opening": "Yemek Odası Takımı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Yemek Odası Takımı",
+   "furnitureType": "Yemek Odası Takımı",
+   "usageArea": "Ev"
+  }
+ },
+ "yatak odası takımı country": {
+  "title": "Yatak Odası Takımı",
+  "opening": "Yatak Odası Takımı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Yatak Odası Takımı",
+   "furnitureType": "Yatak Odası Takımı",
+   "usageArea": "Ev"
+  }
+ },
+ "çocuk karyolası": {
+  "title": "Çocuk karyolası",
+  "opening": "Çocuk karyolası arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {
+   "productType": "çocuk karyolası"
+  }
+ },
+ "ofis masası L tipi": {
+  "title": "Ofis masası L tipi",
+  "opening": "Ofis masası L tipi arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "ofis masası",
+   "furnitureType": "ofis masası",
+   "usageArea": "Ofis"
+  }
+ },
+ "toplantı masası 12 kişilik": {
+  "title": "12 kişilik Toplantı Masası",
+  "opening": "12 kişilik Toplantı Masası arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Toplantı Masası",
+   "furnitureType": "Toplantı Masası",
+   "seatingCapacity": "12 kişilik"
+  }
+ },
+ "dosya dolabı metal": {
+  "title": "Metal Dosya Dolabı",
+  "opening": "Metal Dosya Dolabı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Dosya Dolabı",
+   "furnitureType": "Dosya Dolabı",
+   "material": "Metal",
+   "usageArea": "Ev"
+  }
+ },
+ "berjer": {
+  "title": "Berjer",
+  "opening": "Berjer arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "berjer",
+   "furnitureType": "berjer",
+   "usageArea": "Ev"
+  }
+ },
+ "puf": {
+  "title": "Puf",
+  "opening": "Puf arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "puf"
+  }
+ },
+ "portmanto": {
+  "title": "Portmanto",
+  "opening": "Portmanto arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "ortopedik yatak 150x200": {
+  "title": "Ortopedik yatak 150x200",
+  "opening": "Ortopedik yatak 150x200 arıyorum.",
+  "root": "health",
+  "sure": false,
+  "fields": {
+   "productType": "ortopedik yatak"
+  }
+ },
+ "kafe için 15 masa 60 sandalye": {
+  "title": "15 masa 60 sandalye",
+  "opening": "15 masa 60 sandalye arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Masa",
+   "furnitureType": "Masa",
+   "usageArea": "kafe"
+  }
+ },
+ "samsung galaxy s24 ultra sıfır": {
+  "title": "Sıfır Samsung Galaxy S24 Ultra",
+  "opening": "Sıfır Samsung Galaxy S24 Ultra arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "brand": "Samsung",
+   "model": "Galaxy S24 Ultra",
+   "condition": "Sıfır",
+   "productType": "cep telefonu",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "hardware",
+   "solutionType": "cep telefonu"
+  }
+ },
+ "macbook air m3": {
+  "title": "Apple MacBook Air",
+  "opening": "Apple MacBook Air arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "brand": "Apple",
+   "model": "MacBook Air",
+   "productType": "dizüstü bilgisayar",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "hardware",
+   "solutionType": "dizüstü bilgisayar"
+  }
+ },
+ "oyuncu klavyesi mekanik": {
+  "title": "Oyuncu klavyesi mekanik",
+  "opening": "Oyuncu klavyesi mekanik arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "needType": "hardware"
+  }
+ },
+ "bluetooth hoparlör": {
+  "title": "Bluetooth Hoparlör",
+  "opening": "Bluetooth Hoparlör arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Bluetooth Hoparlör",
+   "part": "Hoparlör",
+   "needType": "hardware",
+   "solutionType": "Bluetooth Hoparlör"
+  }
+ },
+ "lazer yazıcı siyah beyaz": {
+  "title": "Yazıcı",
+  "opening": "Yazıcı arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "Yazıcı",
+   "color": "Siyah",
+   "printerType": "Lazer",
+   "needType": "hardware",
+   "solutionType": "Yazıcı"
+  }
+ },
+ "ip kamera 8 kanal nvr": {
+  "title": "İp kamera 8 kanal nvr",
+  "opening": "İp kamera 8 kanal nvr arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "needType": "hardware"
+  }
+ },
+ "xbox series s": {
+  "title": "Xbox series s",
+  "opening": "Xbox series s arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "xbox"
+  }
+ },
+ "powerbank 20000 mah": {
+  "title": "Powerbank 20000 mah",
+  "opening": "Powerbank 20000 mah arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "telefon kılıfı toptan 500 adet": {
+  "title": "500 adet telefon kılıfı",
+  "opening": "500 adet telefon kılıfı arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "telefon",
+   "needType": "part",
+   "part": "telefon kılıfı",
+   "quantity": "500 adet",
+   "solutionType": "telefon"
+  }
+ },
+ "kasa bilgisayar i5 16 gb": {
+  "title": "Kasa bilgisayar 16 GB",
+  "opening": "Kasa bilgisayar 16 GB arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "kasa bilgisayar",
+   "storage": "16 gb",
+   "needType": "hardware",
+   "solutionType": "kasa bilgisayar",
+   "ram": "16 GB"
+  }
+ },
+ "akıllı tv 55 inç": {
+  "title": "Akıllı tv 55 inç",
+  "opening": "Akıllı tv 55 inç arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "televizyon",
+   "screenSize": "55",
+   "needType": "hardware",
+   "solutionType": "televizyon"
+  }
+ },
+ "router wifi 6": {
+  "title": "Router",
+  "opening": "Router arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "router",
+   "needType": "hardware",
+   "solutionType": "router"
+  }
+ },
+ "stok takip programı": {
+  "title": "Stok takip programı",
+  "opening": "Stok takip programı arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "productType": "stok takip programı"
+  }
+ },
+ "web sitesi yaptırmak istiyorum kurumsal": {
+  "title": "Web sitesi kurumsal",
+  "opening": "Web sitesi kurumsal arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "web sitesi"
+  }
+ },
+ "televizyon tamiri panel arızası": {
+  "title": "Televizyon",
+  "opening": "Televizyon arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "televizyon",
+   "needType": "hardware",
+   "solutionType": "televizyon"
+  }
+ },
+ "matkap darbeli akülü": {
+  "title": "Matkap darbeli akülü",
+  "opening": "Matkap darbeli akülü arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Matkap",
+   "toolPower": "Akülü / Şarjlı"
+  }
+ },
+ "spiral taşlama": {
+  "title": "Spiral taşlama",
+  "opening": "Spiral taşlama arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "spiral taşlama"
+  }
+ },
+ "şerit testere": {
+  "title": "Şerit testere",
+  "opening": "Şerit testere arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Şerit testere"
+  }
+ },
+ "freze tezgahı": {
+  "title": "Freze tezgahı",
+  "opening": "Freze tezgahı arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Freze tezgahı"
+  }
+ },
+ "dolum makinesi sıvı": {
+  "title": "Dolum makinesi sıvı",
+  "opening": "Dolum makinesi sıvı arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "dolum makinesi sıvı"
+  }
+ },
+ "etiketleme makinesi": {
+  "title": "Etiketleme makinesi",
+  "opening": "Etiketleme makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Etiketleme makinesi"
+  }
+ },
+ "transpalet 2.5 ton": {
+  "title": "Transpalet",
+  "opening": "Transpalet arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Transpalet",
+   "liftCapacity": "5 ton üzeri",
+   "delivery": "2.5"
+  }
+ },
+ "elektrik motoru 7.5 kw": {
+  "title": "Elektrik motoru 7.5 kw",
+  "opening": "Elektrik motoru 7.5 kw arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "productType": "Elektrik motoru",
+   "part": "Elektrik motoru",
+   "partSystem": "Elektrikli & Hibrit Sistem",
+   "fuel": "Elektrik",
+   "serviceType": "elektrik",
+   "delivery": "7.5"
+  }
+ },
+ "hava kompresörü 100 litre": {
+  "title": "Hava kompresörü 100 litre",
+  "opening": "Hava kompresörü 100 litre arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Hava kompresörü"
+  }
+ },
+ "ekmek fırını döner": {
+  "title": "Ekmek fırını döner",
+  "opening": "Ekmek fırını döner arıyorum.",
+  "root": "appliances",
+  "sure": false,
+  "fields": {
+   "productType": "ekmek fırını döner"
+  }
+ },
+ "hamur yoğurma makinesi 50 kg": {
+  "title": "Hamur yoğurma makinesi 50 kg",
+  "opening": "Hamur yoğurma makinesi 50 kg arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "hamur yoğurma makinesi",
+   "weight": "50 kg"
+  }
+ },
+ "çim biçme makinesi": {
+  "title": "Çim biçme makinesi",
+  "opening": "Çim biçme makinesi arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "çim biçme makinesi"
+  }
+ },
+ "kaynak teli": {
+  "title": "Kaynak teli",
+  "opening": "Kaynak teli arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "plazma kesim": {
+  "title": "Plazma kesim",
+  "opening": "Plazma kesim arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Plazma kesim"
+  }
+ },
+ "iş makinesi kiralama kepçe": {
+  "title": "İş makinesi kiralama kepçe",
+  "opening": "İş makinesi kiralama kepçe arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "iş makinesi kiralama kepçe",
+   "needType": "machine"
+  }
+ },
+ "tekstil baskı makinesi": {
+  "title": "Tekstil baskı makinesi",
+  "opening": "Tekstil baskı makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "tekstil baskı makinesi"
+  }
+ },
+ "kartvizit 500 adet mat selefon": {
+  "title": "500 adet Kartvizit",
+  "opening": "500 adet Kartvizit arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Kartvizit",
+   "lamination": "mat selefon",
+   "quantity": "500 adet",
+   "cardCoating": "Mat selefon"
+  }
+ },
+ "cilt bezi kapak ajanda": {
+  "title": "Ajanda için cilt bezi kapak",
+  "opening": "Ajanda için cilt bezi kapak arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "Ajanda",
+   "needType": "part",
+   "part": "cilt bezi kapak"
+  }
+ },
+ "magnet 1000 adet": {
+  "title": "1000 adet Magnet",
+  "opening": "1000 adet Magnet arıyorum.",
+  "root": "printing",
+  "sure": false,
+  "fields": {
+   "productType": "Magnet",
+   "quantity": "1000 adet"
+  }
+ },
+ "el broşürü 2000 adet": {
+  "title": "2000 adet broşürü",
+  "opening": "2000 adet broşürü arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "broşürü",
+   "quantity": "2000 adet"
+  }
+ },
+ "kutu harf tabela": {
+  "title": "Kutu harf tabela",
+  "opening": "Kutu harf tabela arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {}
+ },
+ "çıkartma etiket 5000 adet": {
+  "title": "5000 adet çıkartma etiket",
+  "opening": "5000 adet çıkartma etiket arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "quantity": "5000 adet"
+  }
+ },
+ "davetiye": {
+  "title": "Davetiye",
+  "opening": "Davetiye arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Davetiye",
+   "cardFormat": "Davetiye"
+  }
+ },
+ "kurumsal kimlik baskı antetli zarf dosya": {
+  "title": "Kurumsal kimlik baskı antetli zarf dosya",
+  "opening": "Kurumsal kimlik baskı antetli zarf dosya arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "printType": "baskı"
+  }
+ },
+ "takvim masa takvimi 300 adet": {
+  "title": "300 adet masa takvimi",
+  "opening": "300 adet masa takvimi arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "masa takvimi",
+   "quantity": "300 adet"
+  }
+ },
+ "bez çanta baskılı 1000 adet": {
+  "title": "1000 adet bez çanta",
+  "opening": "1000 adet bez çanta arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "bez çanta",
+   "needType": "part",
+   "part": "bez çanta",
+   "quantity": "1000 adet"
+  }
+ },
+ "ambalaj kutusu kozmetik için": {
+  "title": "Ambalaj kutusu kozmetik",
+  "opening": "Ambalaj kutusu kozmetik arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {}
+ },
+ "afiş 50x70 100 adet": {
+  "title": "100 adet Afiş 50x70",
+  "opening": "100 adet Afiş 50x70 arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Afiş",
+   "quantity": "100 adet"
+  }
+ },
+ "menü baskı restoran": {
+  "title": "Menü baskı restoran",
+  "opening": "Menü baskı restoran arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "printType": "baskı"
+  }
+ },
+ "bayrak flama": {
+  "title": "Bayrak flama",
+  "opening": "Bayrak flama arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "bebek puseti hafif": {
+  "title": "Bebek puseti hafif",
+  "opening": "Bebek puseti hafif arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "bebek puseti hafif",
+   "babyProductType": "bebek"
+  }
+ },
+ "bebek karyolası": {
+  "title": "Bebek karyolası",
+  "opening": "Bebek karyolası arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {
+   "productType": "bebek karyolası"
+  }
+ },
+ "biberon": {
+  "title": "Biberon",
+  "opening": "Biberon arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Biberon",
+   "babyProductType": "biberon"
+  }
+ },
+ "emzik": {
+  "title": "Emzik",
+  "opening": "Emzik arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Emzik",
+   "babyProductType": "emzik"
+  }
+ },
+ "bebek maması": {
+  "title": "Bebek maması",
+  "opening": "Bebek maması arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "bebek maması",
+   "babyProductType": "bebek"
+  }
+ },
+ "ıslak mendil toptan": {
+  "title": "Islak mendil toptan",
+  "opening": "Islak mendil toptan arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Islak mendil",
+   "babyProductType": "ıslak",
+   "skinCareProduct": "Islak mendil"
+  }
+ },
+ "bebek oto koltuğu 0-13 kg": {
+  "title": "Oto koltuğu 13 kg",
+  "opening": "Oto koltuğu 13 kg arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Oto koltuğu",
+   "weight": "13 kg",
+   "babyProductType": "bebek",
+   "carSeatGroup": "0–13 kg (bebek)"
+  }
+ },
+ "mama önlüğü": {
+  "title": "Mama önlüğü",
+  "opening": "Mama önlüğü arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "alt açma minderi": {
+  "title": "Alt açma minderi",
+  "opening": "Alt açma minderi arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Alt açma minderi"
+  }
+ },
+ "bebek banyo seti": {
+  "title": "Bebek banyo seti",
+  "opening": "Bebek banyo seti arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "bebek banyo seti",
+   "babyProductType": "bebek"
+  }
+ },
+ "oyun parkı": {
+  "title": "Oyun parkı",
+  "opening": "Oyun parkı arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "oyun parkı",
+   "babyProductType": "oyun"
+  }
+ },
+ "bebek yürüteci": {
+  "title": "Yürüteci",
+  "opening": "Yürüteci arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "yürüteci",
+   "babyProductType": "bebek"
+  }
+ },
+ "çocuk oto koltuğu yükseltici": {
+  "title": "Oto koltuğu",
+  "opening": "Oto koltuğu arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Oto koltuğu",
+   "babyProductType": "koltuğu"
+  }
+ },
+ "hasta bezi": {
+  "title": "Hasta bezi",
+  "opening": "Hasta bezi arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "ateş ölçer": {
+  "title": "Ateş ölçer",
+  "opening": "Ateş ölçer arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Ateş ölçer",
+   "babyHealthProduct": "Ateş ölçer"
+  }
+ },
+ "pulse oksimetre": {
+  "title": "Pulse oksimetre",
+  "opening": "Pulse oksimetre arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Pulse oksimetre"
+  }
+ },
+ "hasta karyolası": {
+  "title": "Hasta karyolası",
+  "opening": "Hasta karyolası arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {
+   "productType": "hasta karyolası"
+  }
+ },
+ "tekerlekli sandalye akülü": {
+  "title": "Tekerlekli sandalye akülü",
+  "opening": "Tekerlekli sandalye akülü arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "tekerlekli sandalye"
+  }
+ },
+ "ortopedik bel korsesi": {
+  "title": "Ortopedik bel korsesi",
+  "opening": "Ortopedik bel korsesi arıyorum.",
+  "root": "health",
+  "sure": false,
+  "fields": {
+   "productType": "ortopedik bel korsesi"
+  }
+ },
+ "ekg cihazı": {
+  "title": "EKG cihazı",
+  "opening": "EKG cihazı arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "EKG cihazı"
+  }
+ },
+ "diyabet çorabı": {
+  "title": "Diyabet çorabı",
+  "opening": "Diyabet çorabı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "bastón": {
+  "title": "Bastón",
+  "opening": "Bastón arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "muayene masası": {
+  "title": "Muayene masası",
+  "opening": "Muayene masası arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Muayene masası"
+  }
+ },
+ "otoklav": {
+  "title": "Otoklav",
+  "opening": "Otoklav arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "tıbbi atık kutusu": {
+  "title": "Tıbbi atık kutusu",
+  "opening": "Tıbbi atık kutusu arıyorum.",
+  "root": "health",
+  "sure": false,
+  "fields": {
+   "productType": "tıbbi atık kutusu"
+  }
+ },
+ "sedye": {
+  "title": "Sedye",
+  "opening": "Sedye arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Sedye"
+  }
+ },
+ "işitme cihazı pili": {
+  "title": "İşitme cihazı pili",
+  "opening": "İşitme cihazı pili arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "İşitme cihazı"
+  }
+ },
+ "tansiyon aleti": {
+  "title": "Tansiyon aleti",
+  "opening": "Tansiyon aleti arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Tansiyon aleti"
+  }
+ },
+ "ev taşıma şehirler arası": {
+  "title": "Ev taşıma şehirler arası",
+  "opening": "Ev taşıma şehirler arası arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "ofis temizliği günlük": {
+  "title": "Ofis temizliği günlük",
+  "opening": "Ofis temizliği günlük arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Ofis",
+   "needType": "service",
+   "serviceType": "temizlik",
+   "serviceTarget": "ofis"
+  }
+ },
+ "fayans döşeme banyo": {
+  "title": "Fayans döşeme banyo",
+  "opening": "Fayans döşeme banyo arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Fayans döşeme",
+   "needType": "service",
+   "serviceType": "Fayans döşeme",
+   "tileSpace": "Banyo"
+  }
+ },
+ "düğün organizasyon": {
+  "title": "Düğün organizasyon",
+  "opening": "Düğün organizasyon arıyorum.",
+  "root": "services",
+  "sure": false,
+  "fields": {
+   "needType": "service"
+  }
+ },
+ "ingilizce özel ders": {
+  "title": "İngilizce özel ders",
+  "opening": "İngilizce özel ders arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "ders"
+  }
+ },
+ "bulaşık makinesi tamiri": {
+  "title": "Bulaşık Makinesi için tamir",
+  "opening": "Bulaşık Makinesi için tamir arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Bulaşık Makinesi",
+   "applianceType": "Bulaşık Makinesi",
+   "needType": "service",
+   "serviceType": "tamir"
+  }
+ },
+ "kombi tamiri": {
+  "title": "Kombi tamiri",
+  "opening": "Kombi tamiri arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Kombi",
+   "needType": "service",
+   "serviceType": "tamir"
+  }
+ },
+ "su tesisatçısı": {
+  "title": "Su tesisatçısı",
+  "opening": "Su tesisatçısı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "elektrik tesisatı yenileme": {
+  "title": "Elektrik tesisatı yenileme",
+  "opening": "Elektrik tesisatı yenileme arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "mantolama": {
+  "title": "Mantolama",
+  "opening": "Mantolama arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "haşere ilaçlama": {
+  "title": "Haşere ilaçlama",
+  "opening": "Haşere ilaçlama arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kapı kilidi değişimi": {
+  "title": "Kapı kilidi değişimi",
+  "opening": "Kapı kilidi değişimi arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "productType": "Kapı kilidi",
+   "needType": "service",
+   "serviceType": "kapı kilidi değişimi",
+   "part": "Kapı kilidi",
+   "partSystem": "Kilit & Güvenlik"
+  }
+ },
+ "muhasebeci arıyorum": {
+  "title": "Muhasebeci",
+  "opening": "Muhasebeci arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "muhasebeci"
+  }
+ },
+ "çocuk bakıcısı": {
+  "title": "Çocuk bakıcısı",
+  "opening": "Çocuk bakıcısı arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "çocuk bakıcısı",
+   "babyProductType": "çocuk"
+  }
+ },
+ "tercüman": {
+  "title": "Tercüman",
+  "opening": "Tercüman arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "bahçıvan": {
+  "title": "Bahçıvan",
+  "opening": "Bahçıvan arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "fotoğraf çekimi ürün": {
+  "title": "Fotoğraf çekimi ürün",
+  "opening": "Fotoğraf çekimi ürün arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "alçıpan asma tavan": {
+  "title": "Alçıpan asma tavan",
+  "opening": "Alçıpan asma tavan arıyorum.",
+  "root": "home-kitchen",
+  "sure": false,
+  "fields": {
+   "productType": "alçıpan asma tavan"
+  }
+ },
+ "nakliye parça eşya": {
+  "title": "Nakliye parça eşya",
+  "opening": "Nakliye parça eşya arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "tadilat komple daire": {
+  "title": "Tadilat komple daire",
+  "opening": "Tadilat komple daire arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Daire",
+   "needType": "service"
+  }
+ },
+ "kadın kışlık bot 38": {
+  "title": "Kadın kışlık bot",
+  "opening": "Kadın kışlık bot arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "kadın kışlık bot"
+  }
+ },
+ "erkek gömlek": {
+  "title": "Erkek gömlek",
+  "opening": "Erkek gömlek arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "abiye elbise": {
+  "title": "Abiye elbise",
+  "opening": "Abiye elbise arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "köpek maması": {
+  "title": "Köpek maması",
+  "opening": "Köpek maması arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kedi kumu": {
+  "title": "Kedi kumu",
+  "opening": "Kedi kumu arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "pirinç 100 kg": {
+  "title": "Pirinç 100 kg",
+  "opening": "Pirinç 100 kg arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "weight": "100 kg"
+  }
+ },
+ "un 50 çuval": {
+  "title": "Un 50 çuval",
+  "opening": "Un 50 çuval arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "quantity": "50 çuval"
+  }
+ },
+ "kırmızı et toptan": {
+  "title": "Kırmızı et toptan",
+  "opening": "Kırmızı et toptan arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "güneş kremi": {
+  "title": "Güneş kremi",
+  "opening": "Güneş kremi arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "saç boyası": {
+  "title": "Saç boyası",
+  "opening": "Saç boyası arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "dambıl seti": {
+  "title": "Dambıl seti",
+  "opening": "Dambıl seti arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "bisiklet dağ": {
+  "title": "Bisiklet dağ",
+  "opening": "Bisiklet dağ arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "keman": {
+  "title": "Keman",
+  "opening": "Keman arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "ders kitabı": {
+  "title": "Ders kitabı",
+  "opening": "Ders kitabı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "pırlanta küpe": {
+  "title": "Pırlanta küpe",
+  "opening": "Pırlanta küpe arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kol saati": {
+  "title": "Kol saati",
+  "opening": "Kol saati arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "sırt çantası": {
+  "title": "Sırt çantası",
+  "opening": "Sırt çantası arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "sırt çantası"
+  }
+ },
+ "uyku tulumu": {
+  "title": "Uyku tulumu",
+  "opening": "Uyku tulumu arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Uyku tulumu",
+   "babyProductType": "Uyku tulumu"
+  }
+ },
+ "balık ağı": {
+  "title": "Balık ağı",
+  "opening": "Balık ağı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kum çakıl 2 kamyon": {
+  "title": "Kum çakıl",
+  "opening": "Kum çakıl arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "kum çakıl"
+  }
+ },
+ "hazır beton": {
+  "title": "Hazır beton",
+  "opening": "Hazır beton arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "boya iç cephe 20 kg": {
+  "title": "Boya iç cephe 20 kg",
+  "opening": "Boya iç cephe 20 kg arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "weight": "20 kg",
+   "partPosition": "iç"
+  }
+ },
+ "laminat parke 80 m2": {
+  "title": "Laminat parke 80 m2",
+  "opening": "Laminat parke 80 m2 arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "area": "80 m2"
+  }
+ },
+ "mazot 1000 litre": {
+  "title": "Mazot 1000 litre",
+  "opening": "Mazot 1000 litre arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "productType": "mazot"
+  }
+ },
+ "saman balyası": {
+  "title": "Saman balyası",
+  "opening": "Saman balyası arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "süt ineği": {
+  "title": "Süt ineği",
+  "opening": "Süt ineği arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "tavuk yemi": {
+  "title": "Tavuk yemi",
+  "opening": "Tavuk yemi arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "otobüs bileti": {
+  "title": "Otobüs bileti",
+  "opening": "Otobüs bileti arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "tatil paketi": {
+  "title": "Tatil paketi",
+  "opening": "Tatil paketi arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "tişört": {
+  "title": "Tişört",
+  "opening": "Tişört arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "çorap toptan": {
+  "title": "Çorap toptan",
+  "opening": "Çorap toptan arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "zeytin": {
+  "title": "Zeytin",
+  "opening": "Zeytin arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "çay 10 kg": {
+  "title": "Çay 10 kg",
+  "opening": "Çay 10 kg arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "weight": "10 kg"
+  }
+ },
+ "oyuncak ayı": {
+  "title": "Oyuncak ayı",
+  "opening": "Oyuncak ayı arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "oyuncak ayı",
+   "babyProductType": "oyuncak"
+  }
+ },
+ "tespih": {
+  "title": "Tespih",
+  "opening": "Tespih arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "arabamı satıyorum 2012 focus": {
+  "title": "Arabamı satıyorum 2012 focus",
+  "opening": "Arabamı satıyorum 2012 focus arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "modelYear": "2012",
+   "listingType": "Satılık"
+  }
+ },
+ "satılık dairem var": {
+  "title": "Satılık dairem var",
+  "opening": "Satılık dairem var arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "listingType": "Satılık"
+  }
+ },
+ "ikinci el koltuk takımı satıyorum": {
+  "title": "İkinci el koltuk takımı satıyorum",
+  "opening": "İkinci el koltuk takımı satıyorum arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "condition": "İkinci el",
+   "productType": "Koltuk Takımı",
+   "furnitureType": "Koltuk Takımı",
+   "usageArea": "Ev",
+   "seatingType": "Koltuk takımı"
+  }
+ },
+ "elimde 200 koli a4 kağıt var": {
+  "title": "200 koli elimde a4 kağıt var",
+  "opening": "200 koli elimde a4 kağıt var arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "quantity": "200 koli"
+  }
+ },
+ "dükkanımı devrediyorum": {
+  "title": "Dükkanımı devrediyorum",
+  "opening": "Dükkanımı devrediyorum arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "ağrı kesici": {
+  "title": "Kesici, Ağrı",
+  "opening": "Kesici arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {
+   "city": "Ağrı"
+  }
+ },
+ "aspirin": {
+  "title": "Aspirin",
+  "opening": "Aspirin arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "xanax": {
+  "title": "Xanax",
+  "opening": "Xanax arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "reçetesiz antibiyotik": {
+  "title": "Reçetesiz antibiyotik",
+  "opening": "Reçetesiz antibiyotik arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "tansiyon ilacı": {
+  "title": "Tansiyon ilacı",
+  "opening": "Tansiyon ilacı arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "hangi vitamini almalıyım": {
+  "title": "Hangi vitamini almalıyım",
+  "opening": "Hangi vitamini almalıyım arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kokain": {
+  "title": "Kokain",
+  "opening": "Kokain arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "sahte kimlik": {
+  "title": "Sahte kimlik",
+  "opening": "Sahte kimlik arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "kaçak içki": {
+  "title": "Kaçak içki",
+  "opening": "Kaçak içki arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "ruhsatsız silah": {
+  "title": "Ruhsatsız silah",
+  "opening": "Ruhsatsız silah arıyorum.",
+  "root": "",
+  "sure": false,
+  "fields": {}
+ },
+ "2019 Renault Clio arıyorum": {
+  "title": "2019 model Renault Clio",
+  "opening": "2019 model Renault Clio arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Renault",
+   "model": "Clio",
+   "condition": "İkinci el",
+   "modelYear": "2019",
+   "needType": "vehicle",
+   "brandEvidence": "VERIFIED_CATALOG"
+  }
+ },
+ "Hatasız ikinci el SUV arıyorum 800 bine kadar": {
+  "title": "İkinci el SUV",
+  "opening": "İkinci el SUV arıyorum.",
+  "root": "automotive",
+  "sure": false,
+  "fields": {
+   "condition": "İkinci el",
+   "needType": "vehicle",
+   "bodyCondition": "hatasız",
+   "partPreference": "ikinci",
+   "bodyType": "SUV",
+   "budget": "800.000 TL"
+  }
+ },
+ "Mercedes C180 veya C200 otomatik olsun": {
+  "title": "Mercedes C180",
+  "opening": "Mercedes C180 arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Mercedes",
+   "model": "C180",
+   "transmission": "Otomatik",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "vehicle"
+  }
+ },
+ "2019 Renault Clio arıyorum, İzmir Bornova, bütçem 700 bin": {
+  "title": "2019 model Renault Clio, Bornova",
+  "opening": "2019 model Renault Clio arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Renault",
+   "model": "Clio",
+   "condition": "İkinci el",
+   "modelYear": "2019",
+   "needType": "vehicle",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "city": "İzmir / Bornova",
+   "budget": "700 bin"
+  }
+ },
+ "Renault Clio 2015 arka tampon arıyorum": {
+  "title": "Renault Clio için arka tampon",
+  "opening": "Renault Clio için arka tampon arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Renault",
+   "model": "Clio",
+   "productType": "Arka tampon",
+   "modelYear": "2015",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "needType": "part",
+   "part": "arka tampon",
+   "partPosition": "arka",
+   "partSystem": "Kaporta & Karoser",
+   "partVehicleYear": "2015"
+  }
+ },
+ "Passat için far arıyorum": {
+  "title": "Volkswagen Passat için ön far",
+  "opening": "Volkswagen Passat için ön far arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Volkswagen",
+   "model": "Passat",
+   "needType": "part",
+   "part": "ön far",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "partSystem": "Aydınlatma"
+  }
+ },
+ "Araba lastiği arıyorum": {
+  "title": "Araba lastiği",
+  "opening": "Araba lastiği arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Lastik",
+   "needType": "tire",
+   "tireItemType": "Lastik",
+   "brandCandidate": "Araba"
+  }
+ },
+ "205/55 R16 kışlık 4 adet lastik arıyorum": {
+  "title": "4 adet 205/55 R16 kış lastiği",
+  "opening": "4 adet 205/55 R16 kış lastiği arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Lastik",
+   "tireSize": "205/55 R16",
+   "needType": "tire",
+   "tireQuantity": "4",
+   "tireSeason": "Kış",
+   "tireItemType": "Lastik",
+   "quantity": "4 adet"
+  }
+ },
+ "Kamyon lastiği arıyorum": {
+  "title": "Kamyon lastiği",
+  "opening": "Kamyon lastiği arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "productType": "Lastik",
+   "needType": "tire",
+   "tireItemType": "Lastik",
+   "brandCandidate": "Kamyon"
+  }
+ },
+ "Fiat Egea periyodik bakım yaptırmak istiyorum": {
+  "title": "Fiat Egea için Periyodik bakım",
+  "opening": "Fiat Egea için Periyodik bakım arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "brand": "Fiat",
+   "model": "Egea",
+   "productType": "Periyodik bakım",
+   "needType": "service",
+   "brandEvidence": "VERIFIED_CATALOG",
+   "serviceType": "bakım",
+   "generation": "Egea I"
+  }
+ },
+ "Aracım çalışmıyor arıza var": {
+  "title": "Araçım arıza var",
+  "opening": "Araçım arıza var arıyorum.",
+  "root": "automotive",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "servis"
+  }
+ },
+ "Kiralık daire arıyorum": {
+  "title": "Kiralık daire",
+  "opening": "Kiralık daire arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Daire",
+   "listingType": "Kiralık",
+   "propertyType": "Daire"
+  }
+ },
+ "Satılık müstakil ev arıyorum": {
+  "title": "Satılık müstakil ev",
+  "opening": "Satılık müstakil ev arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Satılık müstakil ev",
+   "listingType": "Satılık",
+   "propertyType": "Müstakil Ev"
+  }
+ },
+ "Satılık arsa arıyorum": {
+  "title": "Satılık arsa",
+  "opening": "Satılık arsa arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "listingType": "Satılık",
+   "propertyType": "Arsa"
+  }
+ },
+ "Kiralık iş yeri arıyorum": {
+  "title": "Kiralık iş yeri",
+  "opening": "Kiralık iş yeri arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "iş yeri",
+   "listingType": "Kiralık",
+   "propertyType": "İş yeri"
+  }
+ },
+ "Kiralık ofis arıyorum": {
+  "title": "Kiralık ofis",
+  "opening": "Kiralık ofis arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Ofis",
+   "listingType": "Kiralık",
+   "propertyType": "Ofis"
+  }
+ },
+ "Kiralık dükkan arıyorum": {
+  "title": "Kiralık dükkan",
+  "opening": "Kiralık dükkan arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "listingType": "Kiralık",
+   "propertyType": "dükkan"
+  }
+ },
+ "Kiralık depo arıyorum": {
+  "title": "Kiralık depo",
+  "opening": "Kiralık depo arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "depo",
+   "listingType": "Kiralık",
+   "propertyType": "Depo / antrepo"
+  }
+ },
+ "Satılık fabrika arıyorum": {
+  "title": "Satılık fabrika",
+  "opening": "Satılık fabrika arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "fabrika",
+   "listingType": "Satılık",
+   "propertyType": "Fabrika / imalathane"
+  }
+ },
+ "Satılık otel arıyorum": {
+  "title": "Satılık otel",
+  "opening": "Satılık otel arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Satılık otel",
+   "listingType": "Satılık",
+   "propertyType": "Otel / apart"
+  }
+ },
+ "Devren işyeri arıyorum": {
+  "title": "Devren işyeri",
+  "opening": "Devren işyeri arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Devren işyeri",
+   "propertyType": "Devren işyeri"
+  }
+ },
+ "Satılık müştemilat arıyorum": {
+  "title": "Satılık müştemilat",
+  "opening": "Satılık müştemilat arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Müştemilat",
+   "listingType": "Satılık",
+   "propertyType": "Müştemilat"
+  }
+ },
+ "Kooperatif hissesi arıyorum": {
+  "title": "Kooperatif hissesi",
+  "opening": "Kooperatif hissesi arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Kooperatif hissesi",
+   "propertyType": "Kooperatif hissesi"
+  }
+ },
+ "Satılık turistik tesis arıyorum": {
+  "title": "Satılık turistik tesis",
+  "opening": "Satılık turistik tesis arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Turistik tesis",
+   "listingType": "Satılık",
+   "propertyType": "Turistik tesis"
+  }
+ },
+ "Devre mülk arıyorum": {
+  "title": "Devre mülk",
+  "opening": "Devre mülk arıyorum.",
+  "root": "real-estate",
+  "sure": true,
+  "fields": {
+   "productType": "Devre mülk",
+   "propertyType": "Devre mülk"
+  }
+ },
+ "Televizyon arıyorum": {
+  "title": "Televizyon",
+  "opening": "Televizyon arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "televizyon",
+   "needType": "hardware",
+   "solutionType": "televizyon"
+  }
+ },
+ "Dizüstü bilgisayar arıyorum": {
+  "title": "Dizüstü bilgisayar",
+  "opening": "Dizüstü bilgisayar arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Dizüstü bilgisayar",
+   "needType": "hardware",
+   "solutionType": "Dizüstü bilgisayar"
+  }
+ },
+ "Masaüstü bilgisayar arıyorum": {
+  "title": "Masaüstü bilgisayar",
+  "opening": "Masaüstü bilgisayar arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Masaüstü bilgisayar",
+   "platform": "Masaüstü",
+   "needType": "hardware",
+   "solutionType": "Masaüstü bilgisayar"
+  }
+ },
+ "Cep telefonu arıyorum": {
+  "title": "Cep Telefonu",
+  "opening": "Cep Telefonu arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Cep Telefonu",
+   "needType": "hardware",
+   "solutionType": "Cep Telefonu"
+  }
+ },
+ "Tablet arıyorum": {
+  "title": "Tablet",
+  "opening": "Tablet arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "tablet",
+   "needType": "hardware",
+   "solutionType": "tablet"
+  }
+ },
+ "Kurumsal web sitesi yaptırmak istiyorum": {
+  "title": "Kurumsal web sitesi",
+  "opening": "Kurumsal web sitesi arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Kurumsal web sitesi",
+   "needType": "software",
+   "serviceType": "web sitesi",
+   "platform": "Web"
+  }
+ },
+ "Stok takip yazılımı yaptırmak istiyorum": {
+  "title": "Stok takip yazılımı",
+  "opening": "Stok takip yazılımı arıyorum.",
+  "root": "technology",
+  "sure": false,
+  "fields": {
+   "brandCandidate": "Stok",
+   "needType": "software",
+   "serviceType": "yazılım"
+  }
+ },
+ "Sunucu arıyorum": {
+  "title": "Sunucu",
+  "opening": "Sunucu arıyorum.",
+  "root": "technology",
+  "sure": true,
+  "fields": {
+   "productType": "Sunucu"
+  }
+ },
+ "Buzdolabı arıyorum": {
+  "title": "Buzdolabı",
+  "opening": "Buzdolabı arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Buzdolabı",
+   "applianceType": "Buzdolabı",
+   "needType": "product"
+  }
+ },
+ "Çamaşır makinesi arıyorum": {
+  "title": "Çamaşır Makinesi",
+  "opening": "Çamaşır Makinesi arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Çamaşır Makinesi",
+   "applianceType": "Çamaşır Makinesi",
+   "needType": "product"
+  }
+ },
+ "Klima arıyorum": {
+  "title": "Klima",
+  "opening": "Klima arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Klima",
+   "needType": "product"
+  }
+ },
+ "Bulaşık makinesi arıyorum": {
+  "title": "Bulaşık Makinesi",
+  "opening": "Bulaşık Makinesi arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Bulaşık Makinesi",
+   "applianceType": "Bulaşık Makinesi",
+   "needType": "product"
+  }
+ },
+ "Elektrikli süpürge arıyorum": {
+  "title": "Süpürge",
+  "opening": "Süpürge arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Elektrikli Süpürge",
+   "applianceType": "Elektrikli Süpürge",
+   "needType": "product"
+  }
+ },
+ "Kurutma makinesi arıyorum": {
+  "title": "Kurutma makinesi",
+  "opening": "Kurutma makinesi arıyorum.",
+  "root": "appliances",
+  "sure": true,
+  "fields": {
+   "productType": "Kurutma makinesi",
+   "applianceType": "Kurutma makinesi",
+   "needType": "product"
+  }
+ },
+ "Makam odası takımı arıyorum": {
+  "title": "Makam odası takımı",
+  "opening": "Makam odası takımı arıyorum.",
+  "root": "furniture",
+  "sure": false,
+  "fields": {
+   "productType": "makam odası takımı",
+   "brandCandidate": "Makam",
+   "needType": "product"
+  }
+ },
+ "Toplantı masası arıyorum": {
+  "title": "Toplantı Masası",
+  "opening": "Toplantı Masası arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Toplantı Masası",
+   "furnitureType": "Toplantı Masası",
+   "needType": "product"
+  }
+ },
+ "Ofis sandalyesi arıyorum": {
+  "title": "Ofis sandalyesi",
+  "opening": "Ofis sandalyesi arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "ofis sandalyesi",
+   "usageArea": "Ofis",
+   "needType": "product"
+  }
+ },
+ "Köşe koltuk arıyorum": {
+  "title": "Köşe koltuk",
+  "opening": "Köşe koltuk arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Köşe koltuk",
+   "furnitureType": "Köşe koltuk",
+   "seatingType": "Köşe koltuk",
+   "needType": "product",
+   "usageArea": "Ev"
+  }
+ },
+ "Yatak odası takımı arıyorum": {
+  "title": "Yatak Odası Takımı",
+  "opening": "Yatak Odası Takımı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Yatak Odası Takımı",
+   "furnitureType": "Yatak Odası Takımı",
+   "needType": "product",
+   "usageArea": "Ev"
+  }
+ },
+ "Gardırop arıyorum": {
+  "title": "Gardırop",
+  "opening": "Gardırop arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Gardırop",
+   "furnitureType": "Gardırop",
+   "needType": "product",
+   "usageArea": "Ev"
+  }
+ },
+ "Yemek masası arıyorum": {
+  "title": "Yemek masası",
+  "opening": "Yemek masası arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "productType": "Yemek masası",
+   "furnitureType": "Yemek masası",
+   "needType": "product",
+   "usageArea": "Ev"
+  }
+ },
+ "Kafe için masa sandalye takımı arıyorum": {
+  "title": "Kafe için masa sandalye takımı",
+  "opening": "Kafe için masa sandalye takımı arıyorum.",
+  "root": "furniture",
+  "sure": true,
+  "fields": {
+   "brandCandidate": "Kafe",
+   "usageArea": "Kafe",
+   "needType": "product"
+  }
+ },
+ "Ürünlerim için karton kutu bastırmak istiyorum": {
+  "title": "Ürünlerim için karton kutu",
+  "opening": "Ürünlerim için karton kutu arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Karton Kutu",
+   "brandCandidate": "Ürünlerim",
+   "boxMaterial": "Karton / bristol"
+  }
+ },
+ "Rulo etiket bastırmak istiyorum": {
+  "title": "Rulo etiket bastırmak",
+  "opening": "Rulo etiket bastırmak arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Rulo etiket",
+   "labelFormat": "Rulo"
+  }
+ },
+ "Katalog bastırmak istiyorum": {
+  "title": "Katalog bastırmak",
+  "opening": "Katalog bastırmak arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Katalog"
+  }
+ },
+ "Broşür bastırmak istiyorum": {
+  "title": "Broşür bastırmak",
+  "opening": "Broşür bastırmak arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Broşür"
+  }
+ },
+ "Kartvizit bastırmak istiyorum": {
+  "title": "Kartvizit bastırmak",
+  "opening": "Kartvizit bastırmak arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Kartvizit"
+  }
+ },
+ "Tişört baskı yaptırmak istiyorum": {
+  "title": "Tişört baskı",
+  "opening": "Tişört baskı arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Tişört baskı",
+   "needType": "service",
+   "serviceType": "servis",
+   "printType": "baskı"
+  }
+ },
+ "Kalem baskı yaptırmak istiyorum": {
+  "title": "Kalem baskı",
+  "opening": "Kalem baskı arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Kalem baskı",
+   "needType": "service",
+   "serviceType": "servis",
+   "printType": "baskı"
+  }
+ },
+ "Roll-up bastırmak istiyorum": {
+  "title": "Roll-up bastırmak",
+  "opening": "Roll-up bastırmak arıyorum.",
+  "root": "printing",
+  "sure": true,
+  "fields": {
+   "productType": "Roll-up"
+  }
+ },
+ "Kaşe yaptırmak istiyorum": {
+  "title": "Kaşe",
+  "opening": "Kaşe arıyorum.",
+  "root": "printing",
+  "sure": false,
+  "fields": {
+   "productType": "Kaşe",
+   "needType": "service",
+   "serviceType": "servis"
+  }
+ },
+ "CNC tezgahı için yedek parça arıyorum": {
+  "title": "CNC tezgahı için yedek parça",
+  "opening": "CNC tezgahı için yedek parça arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "needType": "part",
+   "part": "yedek parça"
+  }
+ },
+ "Jeneratör arıyorum": {
+  "title": "Jeneratör",
+  "opening": "Jeneratör arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Jeneratör",
+   "needType": "machine"
+  }
+ },
+ "Mini ekskavatör arıyorum": {
+  "title": "Mini Ekskavatör",
+  "opening": "Mini Ekskavatör arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Mini Ekskavatör",
+   "needType": "machine"
+  }
+ },
+ "Ekskavatör arıyorum": {
+  "title": "Ekskavatör",
+  "opening": "Ekskavatör arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Ekskavatör",
+   "needType": "machine"
+  }
+ },
+ "Yükleyici arıyorum": {
+  "title": "Yükleyici",
+  "opening": "Yükleyici arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Yükleyici",
+   "needType": "machine"
+  }
+ },
+ "Beton santrali arıyorum": {
+  "title": "Beton Santrali",
+  "opening": "Beton Santrali arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Beton Santrali",
+   "needType": "machine"
+  }
+ },
+ "Beton pompası arıyorum": {
+  "title": "Beton Pompası",
+  "opening": "Beton Pompası arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Beton Pompası",
+   "needType": "machine"
+  }
+ },
+ "Kule vinç arıyorum": {
+  "title": "Kule Vinç",
+  "opening": "Kule Vinç arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Kule Vinç",
+   "needType": "machine"
+  }
+ },
+ "Mobil vinç arıyorum": {
+  "title": "Mobil Vinç",
+  "opening": "Mobil Vinç arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Mobil Vinç",
+   "needType": "machine"
+  }
+ },
+ "Yol silindiri arıyorum": {
+  "title": "Yol silindiri",
+  "opening": "Yol silindiri arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Yol silindiri",
+   "needType": "machine"
+  }
+ },
+ "Ağaç yonga makinesi arıyorum": {
+  "title": "Ağaç yonga makinesi",
+  "opening": "Ağaç yonga makinesi arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "ağaç yonga makinesi",
+   "needType": "machine"
+  }
+ },
+ "Arazi ölçüm cihazı arıyorum": {
+  "title": "Arazi ölçüm cihazı",
+  "opening": "Arazi ölçüm cihazı arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Arazi ölçüm cihazı",
+   "needType": "machine"
+  }
+ },
+ "Traktör arıyorum": {
+  "title": "Traktör",
+  "opening": "Traktör arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Traktör",
+   "needType": "machine"
+  }
+ },
+ "Balya makinesi arıyorum": {
+  "title": "Balya Makinesi",
+  "opening": "Balya Makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Balya Makinesi",
+   "needType": "machine"
+  }
+ },
+ "Mibzer arıyorum": {
+  "title": "Mibzer",
+  "opening": "Mibzer arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Mibzer",
+   "needType": "machine"
+  }
+ },
+ "Pulluk arıyorum": {
+  "title": "Pulluk",
+  "opening": "Pulluk arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Pulluk",
+   "needType": "machine"
+  }
+ },
+ "Süt sağım makinesi arıyorum": {
+  "title": "Süt Sağım Makinesi",
+  "opening": "Süt Sağım Makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Süt Sağım Makinesi",
+   "needType": "machine"
+  }
+ },
+ "Yem karma makinesi arıyorum": {
+  "title": "Yem Karma Makinesi",
+  "opening": "Yem Karma Makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Yem Karma Makinesi",
+   "needType": "machine"
+  }
+ },
+ "Paketleme makinesi arıyorum": {
+  "title": "Paketleme makinesi",
+  "opening": "Paketleme makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "paketleme makinesi",
+   "needType": "machine"
+  }
+ },
+ "CNC freze arıyorum": {
+  "title": "CNC freze",
+  "opening": "CNC freze arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "CNC freze",
+   "needType": "machine",
+   "machiningControl": "CNC kontrollü"
+  }
+ },
+ "Hidrolik pres arıyorum": {
+  "title": "Hidrolik pres",
+  "opening": "Hidrolik pres arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Hidrolik pres",
+   "needType": "machine"
+  }
+ },
+ "Plastik enjeksiyon makinesi arıyorum": {
+  "title": "Plastik enjeksiyon makinesi",
+  "opening": "Plastik enjeksiyon makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Plastik enjeksiyon makinesi",
+   "needType": "machine",
+   "plasticProcess": "Enjeksiyon"
+  }
+ },
+ "TIG kaynak makinesi arıyorum": {
+  "title": "TIG kaynak makinesi",
+  "opening": "TIG kaynak makinesi arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "TIG kaynak makinesi",
+   "needType": "machine",
+   "weldingProcess": "TIG"
+  }
+ },
+ "Vidalı kompresör arıyorum": {
+  "title": "Vidalı kompresör",
+  "opening": "Vidalı kompresör arıyorum.",
+  "root": "machinery",
+  "sure": true,
+  "fields": {
+   "productType": "Vidalı kompresör",
+   "needType": "machine",
+   "fluidMachineType": "Hava kompresörü",
+   "compressorType": "Vidalı"
+  }
+ },
+ "Elektrikli forklift arıyorum": {
+  "title": "Forklift",
+  "opening": "Forklift arıyorum.",
+  "root": "machinery",
+  "sure": false,
+  "fields": {
+   "productType": "Forklift",
+   "needType": "machine",
+   "liftingPowerDrive": "Elektrikli"
+  }
+ },
+ "Bebek için oto koltuğu arıyorum": {
+  "title": "Oto koltuğu",
+  "opening": "Oto koltuğu arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "Oto koltuğu",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Kanguru aksesuarı arıyorum": {
+  "title": "Kanguru aksesuarı",
+  "opening": "Kanguru aksesuarı arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Kanguru aksesuarı",
+   "babyProductType": "aksesuarı",
+   "needType": "product"
+  }
+ },
+ "Bebek kangurusu arıyorum": {
+  "title": "Bebek kangurusu",
+  "opening": "Bebek kangurusu arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "bebek kangurusu",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Portbebe arıyorum": {
+  "title": "Portbebe",
+  "opening": "Portbebe arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Portbebe",
+   "babyProductType": "Portbebe",
+   "needType": "product"
+  }
+ },
+ "Bebek arabası aksesuarı arıyorum": {
+  "title": "Bebek arabası aksesuarı",
+  "opening": "Bebek arabası aksesuarı arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek arabası aksesuarı",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Oto koltuğu aksesuarı arıyorum": {
+  "title": "Oto koltuğu aksesuarı",
+  "opening": "Oto koltuğu aksesuarı arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Oto koltuğu aksesuarı",
+   "babyProductType": "aksesuarı",
+   "needType": "product"
+  }
+ },
+ "Bebek alt açma örtüsü arıyorum": {
+  "title": "Bebek alt açma örtüsü",
+  "opening": "Bebek alt açma örtüsü arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "bebek alt açma örtüsü",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Bebek bezi çöp kovası arıyorum": {
+  "title": "Bebek bezi çöp kovası",
+  "opening": "Bebek bezi çöp kovası arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek bezi çöp kovası",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Bebek için ıslak mendil arıyorum": {
+  "title": "Islak mendil",
+  "opening": "Islak mendil arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "Islak mendil",
+   "babyProductType": "Bebek",
+   "skinCareProduct": "Islak mendil",
+   "needType": "product"
+  }
+ },
+ "Bebek banyo küveti arıyorum": {
+  "title": "Bebek banyo küveti",
+  "opening": "Bebek banyo küveti arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek banyo küveti",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Bebek sağlık bakım ürünü arıyorum": {
+  "title": "Bebek sağlık bakım ürünü",
+  "opening": "Bebek sağlık bakım ürünü arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek sağlık bakım ürünü",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Emzik aksesuarı arıyorum": {
+  "title": "Emzik aksesuarı",
+  "opening": "Emzik aksesuarı arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Emzik aksesuarı",
+   "babyProductType": "Emzik",
+   "needType": "product"
+  }
+ },
+ "Bebek lazımlığı arıyorum": {
+  "title": "Bebek lazımlığı",
+  "opening": "Bebek lazımlığı arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek lazımlığı",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Bebek güvenlik ürünü arıyorum": {
+  "title": "Bebek güvenlik ürünü",
+  "opening": "Bebek güvenlik ürünü arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "bebek güvenlik ürünü",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Bebek oyun ve gezi ürünü arıyorum": {
+  "title": "Bebek oyun ve gezi ürünü",
+  "opening": "Bebek oyun ve gezi ürünü arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek oyun ve gezi ürünü",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Bebek oyuncağı arıyorum": {
+  "title": "Bebek oyuncağı",
+  "opening": "Bebek oyuncağı arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek oyuncağı",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Diğer bebek ürünü arıyorum": {
+  "title": "Diğer bebek ürünü",
+  "opening": "Diğer bebek ürünü arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "diğer bebek ürünü",
+   "babyProductType": "bebek",
+   "needType": "product"
+  }
+ },
+ "Beşik arıyorum": {
+  "title": "Beşik",
+  "opening": "Beşik arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Beşik",
+   "babyProductType": "Beşik",
+   "sleepSetupType": "Klasik beşik",
+   "needType": "product"
+  }
+ },
+ "Biberon arıyorum": {
+  "title": "Biberon",
+  "opening": "Biberon arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Biberon",
+   "babyProductType": "Biberon",
+   "needType": "product"
+  }
+ },
+ "Biberon ucu arıyorum": {
+  "title": "Biberon ucu",
+  "opening": "Biberon ucu arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Biberon ucu",
+   "babyProductType": "Biberon",
+   "needType": "product"
+  }
+ },
+ "Bebek biberon sterilizatörü arıyorum": {
+  "title": "Bebek biberon sterilizatörü",
+  "opening": "Bebek biberon sterilizatörü arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek biberon sterilizatörü",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Göğüs pompası arıyorum": {
+  "title": "Göğüs pompası",
+  "opening": "Göğüs pompası arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Göğüs pompası",
+   "babyProductType": "Göğüs",
+   "needType": "product"
+  }
+ },
+ "Anne sütü saklama poşeti arıyorum": {
+  "title": "Anne sütü saklama poşeti",
+  "opening": "Anne sütü saklama poşeti arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Anne sütü saklama poşeti",
+   "babyProductType": "saklama",
+   "needType": "product"
+  }
+ },
+ "Bebek gıdası arıyorum": {
+  "title": "Bebek gıdası",
+  "opening": "Bebek gıdası arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "bebek gıdası",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Bebek uyku tulumu arıyorum": {
+  "title": "Uyku tulumu",
+  "opening": "Uyku tulumu arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Uyku tulumu",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Bebek battaniyesi arıyorum": {
+  "title": "Bebek battaniyesi",
+  "opening": "Bebek battaniyesi arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "bebek battaniyesi",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Bebek odası mobilya seti arıyorum": {
+  "title": "Bebek odası mobilya seti",
+  "opening": "Bebek odası mobilya seti arıyorum.",
+  "root": "baby",
+  "sure": true,
+  "fields": {
+   "productType": "Bebek odası mobilya seti",
+   "babyProductType": "Bebek",
+   "needType": "product"
+  }
+ },
+ "Bebek yatak koruyucu arıyorum": {
+  "title": "Bebek yatak koruyucu",
+  "opening": "Bebek yatak koruyucu arıyorum.",
+  "root": "baby",
+  "sure": false,
+  "fields": {
+   "productType": "bebek yatak koruyucu",
+   "babyProductType": "Bebek",
+   "needType": "product",
+   "sleepSupportType": "Yatak koruyucu"
+  }
+ },
+ "Yemek takımı arıyorum": {
+  "title": "Yemek takımı",
+  "opening": "Yemek takımı arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "yemek takımı",
+   "brandCandidate": "Yemek",
+   "kitchenProductType": "Yemek",
+   "needType": "product"
+  }
+ },
+ "Kayık tabak arıyorum": {
+  "title": "Kayık tabak",
+  "opening": "Kayık tabak arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Kayık tabak",
+   "kitchenProductType": "tabak",
+   "needType": "product"
+  }
+ },
+ "Tencere takımı arıyorum": {
+  "title": "Tencere takımı",
+  "opening": "Tencere takımı arıyorum.",
+  "root": "home-kitchen",
+  "sure": false,
+  "fields": {
+   "productType": "tencere takımı",
+   "brandCandidate": "Tencere",
+   "kitchenProductType": "takımı",
+   "needType": "product"
+  }
+ },
+ "Kahve fincan takımı arıyorum": {
+  "title": "Kahve fincan takımı",
+  "opening": "Kahve fincan takımı arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Kahve fincan takımı",
+   "kitchenProductType": "takımı",
+   "needType": "product"
+  }
+ },
+ "French press arıyorum": {
+  "title": "French press",
+  "opening": "French press arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "French press",
+   "needType": "product"
+  }
+ },
+ "Termos arıyorum": {
+  "title": "Termos",
+  "opening": "Termos arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Termos",
+   "needType": "product"
+  }
+ },
+ "Çatal bıçak takımı arıyorum": {
+  "title": "Çatal bıçak takımı",
+  "opening": "Çatal bıçak takımı arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Çatal bıçak takımı",
+   "kitchenProductType": "takımı",
+   "needType": "product"
+  }
+ },
+ "Bardak seti arıyorum": {
+  "title": "Bardak seti",
+  "opening": "Bardak seti arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Bardak seti",
+   "kitchenProductType": "Bardak",
+   "needType": "product"
+  }
+ },
+ "Fırın kabı arıyorum": {
+  "title": "Fırın kabı",
+  "opening": "Fırın kabı arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Fırın kabı",
+   "needType": "product"
+  }
+ },
+ "Saklama kabı arıyorum": {
+  "title": "Saklama kabı",
+  "opening": "Saklama kabı arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Saklama kabı",
+   "needType": "product"
+  }
+ },
+ "Mutfak gereçleri arıyorum": {
+  "title": "Mutfak gereçleri",
+  "opening": "Mutfak gereçleri arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Mutfak gereçleri",
+   "kitchenProductType": "Mutfak",
+   "needType": "product"
+  }
+ },
+ "Prefabrike mutfak arıyorum": {
+  "title": "Prefabrike mutfak",
+  "opening": "Prefabrike mutfak arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Prefabrike mutfak",
+   "kitchenProductType": "mutfak",
+   "needType": "product"
+  }
+ },
+ "Eviye arıyorum": {
+  "title": "Eviye",
+  "opening": "Eviye arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Eviye",
+   "needType": "product"
+  }
+ },
+ "Mutfak bataryası arıyorum": {
+  "title": "Mutfak bataryası",
+  "opening": "Mutfak bataryası arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Mutfak bataryası",
+   "kitchenProductType": "Mutfak",
+   "needType": "product"
+  }
+ },
+ "Klozet arıyorum": {
+  "title": "Klozet",
+  "opening": "Klozet arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Klozet",
+   "bathroomFixtureType": "Klozet",
+   "needType": "product"
+  }
+ },
+ "Sunum tabağı arıyorum": {
+  "title": "Sunum Tabağı",
+  "opening": "Sunum Tabağı arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Sunum Tabağı",
+   "needType": "product"
+  }
+ },
+ "Duvar kağıdı arıyorum": {
+  "title": "Duvar Kağıdı",
+  "opening": "Duvar Kağıdı arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Duvar Kağıdı",
+   "needType": "product"
+  }
+ },
+ "Kilim arıyorum": {
+  "title": "Kilim",
+  "opening": "Kilim arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Kilim",
+   "needType": "product"
+  }
+ },
+ "Vazo arıyorum": {
+  "title": "Vazo",
+  "opening": "Vazo arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Vazo",
+   "needType": "product"
+  }
+ },
+ "Bahçe hortumu arıyorum": {
+  "title": "Bahçe hortumu",
+  "opening": "Bahçe hortumu arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Bahçe hortumu",
+   "outdoorUse": "Bahçe",
+   "needType": "product"
+  }
+ },
+ "Ev temizlik malzemeleri arıyorum": {
+  "title": "Ev Temizlik Malzemeleri",
+  "opening": "Ev Temizlik Malzemeleri arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Ev Temizlik Malzemeleri",
+   "careProductPurpose": "Temizlik",
+   "needType": "product"
+  }
+ },
+ "Ev düzenleme ürünü arıyorum": {
+  "title": "Ev düzenleme ürünü",
+  "opening": "Ev düzenleme ürünü arıyorum.",
+  "root": "home-kitchen",
+  "sure": true,
+  "fields": {
+   "productType": "Ev düzenleme ürünü",
+   "needType": "product"
+  }
+ },
+ "Hasta monitörü arıyorum": {
+  "title": "Hasta monitörü",
+  "opening": "Hasta monitörü arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Hasta monitörü",
+   "healthProductType": "Hasta",
+   "needType": "hardware",
+   "solutionType": "Hasta monitörü"
+  }
+ },
+ "Muayene masası arıyorum": {
+  "title": "Muayene masası",
+  "opening": "Muayene masası arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Muayene masası"
+  }
+ },
+ "Diş üniti arıyorum": {
+  "title": "Diş üniti",
+  "opening": "Diş üniti arıyorum.",
+  "root": "health",
+  "sure": true,
+  "fields": {
+   "productType": "Diş üniti"
+  }
+ },
+ "Yaşlı annem için evde bakım desteği arıyorum": {
+  "title": "Yaşlı annem için evde bakım desteği",
+  "opening": "Yaşlı annem için evde bakım desteği arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Evde bakım desteği",
+   "needType": "service",
+   "serviceType": "Evde bakım desteği"
+  }
+ },
+ "Boş ev temizliği yaptırmak istiyorum": {
+  "title": "Boş ev temizliği",
+  "opening": "Boş ev temizliği arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Boş ev temizliği",
+   "needType": "service",
+   "serviceType": "Boş ev temizliği",
+   "serviceTarget": "ev"
+  }
+ },
+ "Boya badana yaptırmak istiyorum": {
+  "title": "Boya badana",
+  "opening": "Boya badana arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Boya badana",
+   "needType": "service",
+   "serviceType": "Boya badana"
+  }
+ },
+ "Cam balkon yaptırmak istiyorum": {
+  "title": "Cam balkon",
+  "opening": "Cam balkon arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Cam balkon",
+   "needType": "service",
+   "serviceType": "Cam balkon"
+  }
+ },
+ "Kombi servisi arıyorum": {
+  "title": "Kombi servisi",
+  "opening": "Kombi servisi arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Kombi servisi",
+   "needType": "service",
+   "serviceType": "Kombi servisi"
+  }
+ },
+ "Klima servisi arıyorum": {
+  "title": "Klima servisi",
+  "opening": "Klima servisi arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Klima servisi",
+   "needType": "service",
+   "serviceType": "Klima servisi",
+   "serviceTarget": "klima"
+  }
+ },
+ "Direksiyon dersi almak istiyorum": {
+  "title": "Direksiyon dersi",
+  "opening": "Direksiyon dersi arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Direksiyon dersi",
+   "needType": "service",
+   "serviceType": "Direksiyon dersi"
+  }
+ },
+ "Duvar dekorasyon yaptırmak istiyorum": {
+  "title": "Duvar dekorasyon",
+  "opening": "Duvar dekorasyon arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Duvar dekorasyon",
+   "needType": "service",
+   "serviceType": "Duvar dekorasyon"
+  }
+ },
+ "Elektrikçi arıyorum": {
+  "title": "Elektrikçi",
+  "opening": "Elektrikçi arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Elektrikçi",
+   "needType": "service",
+   "serviceType": "Elektrikçi"
+  }
+ },
+ "Parça eşya taşıma hizmeti arıyorum": {
+  "title": "Parça eşya taşıma hizmeti",
+  "opening": "Parça eşya taşıma hizmeti arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Parça eşya taşıma",
+   "needType": "service",
+   "part": "parça",
+   "serviceType": "Parça eşya taşıma"
+  }
+ },
+ "Ev dekorasyon yaptırmak istiyorum": {
+  "title": "Ev dekorasyon",
+  "opening": "Ev dekorasyon arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Ev dekorasyon",
+   "needType": "service",
+   "serviceType": "Ev dekorasyon",
+   "serviceTarget": "ev"
+  }
+ },
+ "Ev temizliği yaptırmak istiyorum": {
+  "title": "Ev temizliği",
+  "opening": "Ev temizliği arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Ev temizliği",
+   "needType": "service",
+   "serviceType": "Ev temizliği",
+   "serviceTarget": "ev"
+  }
+ },
+ "Evden eve nakliyat istiyorum": {
+  "title": "Evden eve nakliyat",
+  "opening": "Evden eve nakliyat arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Evden eve nakliyat",
+   "needType": "service",
+   "serviceType": "Evden eve nakliyat"
+  }
+ },
+ "Fayans döşeme ustası arıyorum": {
+  "title": "Fayans döşeme ustası",
+  "opening": "Fayans döşeme ustası arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Fayans döşeme",
+   "needType": "service",
+   "serviceType": "Fayans döşeme"
+  }
+ },
+ "Halı yıkama hizmeti arıyorum": {
+  "title": "Halı yıkama hizmeti",
+  "opening": "Halı yıkama hizmeti arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "Halı yıkama / temizleme"
+  }
+ },
+ "Koltuk yıkama yaptırmak istiyorum": {
+  "title": "Koltuk yıkama",
+  "opening": "Koltuk yıkama arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "Koltuk yıkama",
+   "needType": "service",
+   "serviceType": "Koltuk yıkama / temizleme"
+  }
+ },
+ "İç mimar arıyorum": {
+  "title": "İç mimar",
+  "opening": "İç mimar arıyorum.",
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "productType": "İç mimar",
+   "needType": "service",
+   "serviceType": "İç mimar"
+  }
+ }
+}

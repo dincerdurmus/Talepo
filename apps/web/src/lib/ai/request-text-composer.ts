@@ -4,6 +4,10 @@ import { normalizeCasualTurkish } from "@/lib/ai/parser/normalize-casual-tr";
 import { withoutRejectedRequestClauses } from "@/lib/ai/parser/negation";
 import { findPlaceEvidenceInText } from "@/lib/geo/turkey-districts";
 import { composeRequestCardTitle } from "@/lib/request-composer/v2/request-card-model";
+import { applyFounderTitleRules } from "@/lib/ai/request-title-rules";
+import { foldLabel } from "@/lib/knowledge/slug";
+import { resolveTaxonomyAlias } from "@/lib/taxonomy/registry";
+import { withinOneEdit } from "@/lib/text/within-one-edit";
 
 type CommonDraft = {
   title?: string;
@@ -292,6 +296,10 @@ export type SuggestedRequestTitleInput = {
     needType?: string | null;
     /** Ürün türüyle aynı değeri taşıyabilen nitelik değerleri (kasa, renk…). */
     attributeValues?: readonly string[];
+    /** Kurucu başlık kurallarının okuduğu alanlar (adet, marka kanıtı, araç kuşağı). */
+    quantity?: string | null;
+    brandEvidence?: string | null;
+    generation?: string | null;
   };
 };
 
@@ -382,9 +390,90 @@ function enforceTitleSubject(
   );
 }
 
+/*
+  İKİ ADIM. Önce özne bulunur (`resolveTitleSubject`: ne isteniyor), sonra
+  kurucunun başlık kuralları uygulanır (`applyFounderTitleRules`: adet, durum,
+  özellik, yer, uydurma sözcük, fiil). Kurallar yalnız kişinin yazdığına ve
+  zaten anlaşılmış alanlara bakar.
+*/
 export function resolveSuggestedRequestTitle(
   input: SuggestedRequestTitleInput,
 ): string {
+  const { title, ownWords } = resolveTitleSubject(input);
+  const subject = input.subject;
+  /*
+    YER ALANI BOŞSA BAŞLIKTAN DÜŞEN YER KAYBOLMAZ (2026-12-02). Başlık süzgeci
+    yeri kişinin cümlesinden bulup atar; anlama katmanı ise yalın ilçe adını
+    kanıt saymayabilir ("Kadıköy kiralık 3+1 daire": alan boş). O durumda yer
+    hem başlıktan hem karttan kayboluyordu. Süzgecin bulduğu yer başlığın
+    sonuna geri konur.
+  */
+  const written = findPlaceEvidenceInText(withoutRejectedRequestClauses(input.rawText));
+  const place = (input.resolvedPlace ?? "").trim() || written?.ilce || written?.il || "";
+  return applyFounderTitleRules(title, {
+    rawText: input.rawText,
+    place,
+    ownWords,
+    spellings: catalogSpellings(`${title} ${ownWords}`),
+    answered: [...(subject?.attributeValues ?? []), ...Object.values(input.yearValues ?? {}).filter((value): value is string => Boolean(value))],
+    quantity: subject?.quantity,
+    brand: subject?.brand,
+    model: subject?.model,
+    brandEvidence: subject?.brandEvidence,
+    generation: subject?.generation,
+  });
+}
+
+/*
+  YAZIM KATALOGDAN GELİR (kurucu, 2026-12-02: "tanıdıysak düzelt"). Başlıktaki
+  öbek katalogda bir ada denk geliyorsa o adın yazımı kullanılır: "camasir
+  makinesi" için "Çamaşır Makinesi", "buzdolbı" için "Buzdolabı". Tek yazım
+  hatası tanımı deponundur (`resolveTaxonomyAlias`, bir harf uzaklık, tek
+  aday). Katalogun tanımadığı sözcüğe dokunulmaz.
+*/
+function catalogSpellings(text: string): [string, string][] {
+  const words = text.split(/\s+/u).filter((word) => /^[\p{L}]+$/u.test(word));
+  const pairs: [string, string][] = [];
+  for (let size = Math.min(4, words.length); size >= 1; size -= 1) {
+    for (let start = 0; start + size <= words.length; start += 1) {
+      const typed = words.slice(start, start + size);
+      const span = typed.join(" ");
+      if (span.length < 4) continue;
+      const hit = resolveTaxonomyAlias(span);
+      if (!hit) continue;
+      /* Katalogdaki adın kendisi: yazılanla aynı harflere katlanan ad ya da takma ad. */
+      /* Katalogda Türkçe harfsiz takma adlar da durur ("buzdolabi"); doğru yazım
+         Türkçe harfi daha çok olandır, tersi düzeltme değildir. */
+      const turkish = (value: string) => (value.match(/[çğıöşüÇĞİÖŞÜ]/gu) ?? []).length;
+      const same = [hit.node.canonicalName, hit.matchedAlias, ...hit.node.aliases].find(
+        (name) => foldLabel(name) === foldLabel(span) && turkish(name) > turkish(span),
+      );
+      const exact = [hit.node.canonicalName, ...hit.node.aliases].some((name) => foldLabel(name) === foldLabel(span));
+      const known = (same ?? "").split(/\s+/u);
+      if (same && known.length === typed.length) {
+        /* Aynı ad, başka harflerle: "camasir makinesi" ile "Çamaşır Makinesi". */
+        typed.forEach((word, index) => pairs.push([word, known[index]!]));
+        continue;
+      }
+      if (size > 1 || exact) continue;
+      /*
+        Bir harfi EKSİK yazılmış ad: "buzdolbı", "çamaşr", "telefn". Yalnız
+        eksik harf düzeltilir. Harf değişimi ve fazla harf düzeltilmez, çünkü
+        ikisi de başka bir sözcük olabilir: ölçümde "elektrikli" "elektrikçi",
+        "gardırop" "gardrop", "konsolu" "konsol" oluyordu.
+      */
+      const near = [hit.node.canonicalName, ...hit.node.aliases]
+        .flatMap((name) => name.split(/\s+/u))
+        .find((word) => word.length === span.length + 1 && withinOneEdit(foldLabel(span), foldLabel(word)));
+      if (near) pairs.push([span, near]);
+    }
+  }
+  return pairs;
+}
+
+function resolveTitleSubject(
+  input: SuggestedRequestTitleInput,
+): { title: string; ownWords: string } {
   const composed = (input.composedText ?? "").replace(/[.!\s]+$/u, "");
   // A generated sentence may only replace the title when it still contains
   // the subject the user actually wrote. This blocks stale/cross-category
@@ -454,7 +543,8 @@ export function resolveSuggestedRequestTitle(
   const ownWords = clean(rawTitleFallback(input.rawText));
   const ownWordsUsable =
     titleHasMeaningfulSubject(ownWords) && titleNamesWhatWasWritten(ownWords, input.rawText, place);
-  if (!titleNamesWhatWasWritten(title, input.rawText, place)) return ownWordsUsable ? ownWords : title;
+  const usableOwnWords = ownWordsUsable ? ownWords : "";
+  if (!titleNamesWhatWasWritten(title, input.rawText, place)) return { title: ownWordsUsable ? ownWords : title, ownWords: usableOwnWords };
 
   /*
     KISA ÖBEĞİN BAŞ İSMİ BAŞLIKTA DURUR. Türkçede baş isim sondadır: "tv
@@ -466,8 +556,8 @@ export function resolveSuggestedRequestTitle(
     orada bu kural susar.
   */
   const head = shortPhraseHead(input.rawText, ownWords);
-  if (head && ownWordsUsable && !title.toLocaleLowerCase("tr-TR").includes(head)) return ownWords;
-  return title;
+  if (head && ownWordsUsable && !title.toLocaleLowerCase("tr-TR").includes(head)) return { title: ownWords, ownWords: usableOwnWords };
+  return { title, ownWords: usableOwnWords };
 }
 
 /**
@@ -644,7 +734,14 @@ function composeOpeningSentence(
   input: ComposeRequestTextInput,
   values: Record<string, string>,
 ): string {
-  const opening = composeCategoryOpening(input, values);
+  /* Başlık yoksa ya da yazılanı adlandırmıyorsa kategorinin kendi cümlesi kalır;
+     o da alıcının ağzına çevrilir. */
+  const opening = composeCategoryOpening(input, values)
+    .replace(/\s+için teklif talep ediyoruz/iu, " arıyorum")
+    .replace(/\s+tedarik talebi oluşturuyoruz/iu, " arıyorum")
+    .replace(/\s+talebi oluşturuyoruz/iu, " arıyorum")
+    .replace(/\s+tedarik etmek istiyoruz/iu, " arıyorum")
+    .replace(/\s+etmek istiyoruz/iu, " etmek istiyorum");
   const title = (input.commonDraft?.title ?? "").trim();
   if (!title) return opening;
   const city = resolveCity(input, values);
@@ -652,14 +749,24 @@ function composeOpeningSentence(
   if (!titleHasMeaningfulSubject(title) || !titleNamesWhatWasWritten(title, input.rawText, place)) {
     return opening;
   }
-  /* Ölçü başlıktır: açılış, başlığın adlandıran sözcüklerinin hepsini taşıyorsa
-     kalır. "Üretim makinesi" ile "Plastik enjeksiyon makinesi" yalnız
-     "makine"de buluşur ve o bir ad değildir; "Seti tedarik etmek istiyoruz"
-     ise "Çay seti"nin çayını taşımaz. */
-  const inOpening = new Set(namingStems(opening, place));
-  const named = namingStems(title, place);
-  if (named.length > 0 && named.every((stem) => inOpening.has(stem))) return opening;
-  return `${capitalizeTurkish(title)} için teklif talep ediyoruz${city ? ` (${city})` : ""}.`;
+  /*
+    AÇILIŞ CÜMLESİ ALICININ AĞZINDANDIR, TEK BİÇİMDİR (kurucu, 2026-12-02).
+    Ölçüm: 784 cümlenin hepsi "teklif talep ediyoruz", "tedarik talebi
+    oluşturuyoruz" ya da "tedarik etmek istiyoruz" diye açılıyordu. Cümle
+    başlıktan kurulur: "5000 adet karton çanta arıyorum." Yer başlığın sonunda
+    durur ve cümleye girmez; kartta kendi satırı vardır.
+  */
+  const placeName = place.split("/").map((part) => part.trim()).filter(Boolean).pop() ?? "";
+  const subjectPhrase = placeName && title.toLocaleLowerCase("tr-TR").endsWith(`, ${placeName.toLocaleLowerCase("tr-TR")}`)
+    ? title.slice(0, title.length - placeName.length - 2).trim()
+    : title;
+  /* Başlık adedi taşımıyorsa (kişi başlığı elle yazdıysa) adet cümlede kaybolmaz. */
+  const quantity = (input.commonDraft?.quantity ?? values.quantity ?? "").trim();
+  const amount = (quantity.match(/^\d[\d.]*/u)?.[0] ?? "").replace(/\./gu, "");
+  const counted = amount && !subjectPhrase.replace(/[\s.]/gu, "").includes(amount)
+    ? `${/\p{L}/u.test(quantity) ? quantity : `${quantity} adet`} ${subjectPhrase.charAt(0).toLocaleLowerCase("tr-TR")}${subjectPhrase.slice(1)}`
+    : subjectPhrase;
+  return `${capitalizeTurkish(counted)} arıyorum.`;
 }
 
 function composeCategoryOpening(
