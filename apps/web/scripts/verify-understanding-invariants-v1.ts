@@ -530,25 +530,53 @@ function scheduledKeys(
   // Drain the whole queue past the ≤3 visibility cap: keep marking visible
   // questions answered until nothing new appears (optionals surface only
   // after criticals are satisfied).
+  /*
+    2026-12-02: kuyruk, sayfanın yaptığı gibi GERÇEK cevaplarla boşaltılır. İki zamanlayıcı
+    değişikliği eski boşaltmayı durdurmuştu (df6597e'den beri I9 kırmızıydı, ürün soruları
+    kaybolmamıştı): konusu olmayan talep önce ürünü sorar (ürün alanı artık durum olarak
+    verilir) ve cevabı olmayan "cevaplandı" kaydı soruyu kapatmaz (bütçe ve şehir geçerli
+    değerle, talep türü kategorinin kendi seçeneğiyle cevaplanır).
+  */
+  return new Set(scheduledQuestions(categoryId, productType).keys());
+}
+
+function scheduledQuestion(categoryId: string, productType: string | null, fieldKey: string) {
+  return scheduledQuestions(categoryId, productType).get(fieldKey) ?? null;
+}
+
+function scheduledQuestions(categoryId: string, productType: string | null) {
+  const seen = new Map<string, { fieldKey: string; quickChoices?: Array<{ label: string; value: unknown }> }>();
   const keys = new Set<string>();
-  for (let round = 0; round < 6; round += 1) {
+  const values: Record<string, string> = {
+    budget: "20.000 TL",
+    city: categoryId === "real-estate" ? "İstanbul / Kadıköy" : "İstanbul",
+  };
+  const needTypeAnswer: Record<string, string> = { machinery: "machine", technology: "hardware" };
+  const fieldStates: Record<string, unknown> = productType
+    ? { productType: { kind: "VALUE", value: productType, provenance: "EXPLICIT_TEXT" } }
+    : {};
+  for (let round = 0; round < 12; round += 1) {
     const result = scheduleNextQuestions({
       categoryId,
       productType,
       hybridCandidates: [],
-      values: {},
+      values,
+      fieldStates,
       answeredKeys: [...keys],
-    });
+    } as never);
     let grew = false;
     for (const q of result.visible) {
       if (!keys.has(q.fieldKey)) {
         keys.add(q.fieldKey);
+        seen.set(q.fieldKey, q as never);
+        values[q.fieldKey] ??= q.fieldKey === "needType" ? needTypeAnswer[categoryId] ?? "product" : "x";
+        fieldStates[q.fieldKey] = { kind: "VALUE", value: values[q.fieldKey], provenance: "EXPLICIT_BROWSE" };
         grew = true;
       }
     }
     if (!grew) break;
   }
-  return keys;
+  return seen;
 }
 
 check("I9: each product family gets its own questions and nobody else's", () => {
@@ -565,7 +593,12 @@ check("I9: each product family gets its own questions and nobody else's", () => 
      * Beklentiyi burada tutmak bataryayı kalıcı kırmızıda bırakıyordu.
      * Alan yazılırsa `must` geri konur; kapsam koruması (`never`) aynen kalır.
      */
-    { cat: "technology", product: "Laptop", must: [], never: ["screenSize", "capacityBtu"] },
+    /*
+     * 2026-12-02: laptopun KENDİ ekran sorusu var (13–14 / 15–16 / 17+ inç, 25ce816'dan beri);
+     * eski boşaltma isteğe bağlı dalgaya hiç inmediği için görünmüyordu. Korunan şey
+     * televizyonun inç seçeneklerinin laptopa sızmamasıdır; o ayrıca aşağıda ölçülür.
+     */
+    { cat: "technology", product: "Laptop", must: ["screenSize"], never: ["capacityBtu", "panelType", "refreshRate"] },
     { cat: "technology", product: "Kulaklık", must: ["headphoneType"], never: ["screenSize"] },
     { cat: "technology", product: "Fotoğraf Makinesi", must: ["cameraType"], never: ["screenSize", "usagePurpose"] },
     { cat: "technology", product: null, must: [], never: ["screenSize", "storageCapacity", "usagePurpose"] },
@@ -639,6 +672,10 @@ check("I9: each product family gets its own questions and nobody else's", () => 
       if (keys.has(k)) bad.push(`${c.cat}/${c.product} alakasız soru: ${k}`);
     }
   }
+  /* Laptopun ekran sorusu televizyon seçeneği taşımaz (55 inç laptop yoktur). */
+  const laptopScreen = scheduledQuestion("technology", "Laptop", "screenSize");
+  const tvChoice = (laptopScreen?.quickChoices ?? []).find((o) => /^(32|43|50|55|65)/u.test(String(o.value)));
+  if (tvChoice) bad.push(`technology/Laptop ekran sorusunda televizyon seçeneği: ${tvChoice.label}`);
   assert.deepEqual(bad, []);
 });
 
@@ -656,7 +693,24 @@ check("I9b: product-scoped questions ship one-tap options", () => {
       brand: { kind: "VALUE", value: "Arçelik", provenance: "EXPLICIT_BROWSE" },
     },
   } as never);
-  const btu = result.visible.find((q) => q.fieldKey === "capacityBtu");
+  /* 2026-12-02: talep türü ve miktar ilk dalgaya girdi; btu bir sonraki dalgadadır.
+     Önceki dalga cevaplanarak ilerlenir (en çok dört dalga). */
+  let wave = result;
+  const answered: Record<string, unknown> = {
+    productType: { kind: "VALUE", value: "Klima", provenance: "EXPLICIT_TEXT" },
+    brand: { kind: "VALUE", value: "Arçelik", provenance: "EXPLICIT_BROWSE" },
+  };
+  for (let step = 0; step < 4 && !wave.visible.some((q) => q.fieldKey === "capacityBtu"); step += 1) {
+    for (const q of wave.visible) answered[q.fieldKey] = { kind: "VALUE", value: q.fieldKey === "needType" ? "product" : "1", provenance: "EXPLICIT_BROWSE" };
+    wave = scheduleNextQuestions({
+      categoryId: "appliances",
+      productType: "Klima",
+      hybridCandidates: [],
+      values: { budget: "20.000 TL", city: "İstanbul" },
+      fieldStates: answered,
+    } as never);
+  }
+  const btu = wave.visible.find((q) => q.fieldKey === "capacityBtu");
   assert.ok(btu, "btu question missing");
   assert.ok(
     (btu.quickChoices?.length ?? 0) >= 3,
@@ -5174,6 +5228,10 @@ check("I47f: hizmet talebi içeren 'satmak için ... arıyorum' ASLA engellenmez
           description: `${raw} — ayrıntıları konuşalım.`,
           rawInput: raw,
           category: { slug: "services", name: "Hizmetler" },
+          /* 2026-11-30: sunucu yayın kapısı bütçe ve konum ister (kurucu kararı); bu kontrol
+             kapsam ve rawInput kuralını ölçer, kapının ardında koşar. */
+          budget: "25000",
+          city: "İstanbul",
         }),
       `${raw}: sunucu kapısı geçerli hizmet talebini reddedemez`,
     );
@@ -5504,6 +5562,10 @@ check("I48g: update — rawInput gönderilmediyse mevcut değer değişmez", () 
     title: "Ekspertiz hizmeti arıyorum",
     description: "Aracım için ekspertiz hizmeti arıyorum, İstanbul içinde.",
     category: { slug: "services", name: "Hizmetler" },
+          /* 2026-11-30: sunucu yayın kapısı bütçe ve konum ister (kurucu kararı); bu kontrol
+             kapsam ve rawInput kuralını ölçer, kapının ardında koşar. */
+          budget: "25000",
+          city: "İstanbul",
   }) as { rawInput?: string };
   assert.equal(
     parsed.rawInput,
@@ -5521,6 +5583,10 @@ check("I48h: geçerli hizmet talebi create ve update yollarında reddedilmez", (
           description: `${c.raw} — ayrıntıları konuşalım, bütçem esnek.`,
           rawInput: c.raw,
           category: { slug: "services", name: "Hizmetler" },
+          /* 2026-11-30: sunucu yayın kapısı bütçe ve konum ister (kurucu kararı); bu kontrol
+             kapsam ve rawInput kuralını ölçer, kapının ardında koşar. */
+          budget: "25000",
+          city: "İstanbul",
         }),
       `${c.raw}: create yolunda reddedilemez`,
     );
@@ -5530,6 +5596,10 @@ check("I48h: geçerli hizmet talebi create ve update yollarında reddedilmez", (
           title: c.raw,
           description: `${c.raw} — güncellenmiş açıklama, ayrıntılar burada.`,
           category: { slug: "services", name: "Hizmetler" },
+          /* 2026-11-30: sunucu yayın kapısı bütçe ve konum ister (kurucu kararı); bu kontrol
+             kapsam ve rawInput kuralını ölçer, kapının ardında koşar. */
+          budget: "25000",
+          city: "İstanbul",
         }),
       `${c.raw}: rawInput taşımayan update yolunda reddedilemez`,
     );
