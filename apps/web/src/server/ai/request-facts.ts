@@ -24,6 +24,18 @@ export type SupplierVisibleRequest = {
   fields: Array<{ label: string; value: string }>;
 };
 
+/** Firmanın görebildiği talep koşulu; yapay zekâ araçlarının hepsi bunu kullanır. */
+export function supplierVisibleRequestWhere() {
+  return {
+    deletedAt: null,
+    isModerationHidden: false,
+    categoryPausedAt: null,
+    category: { isActive: true },
+    AND: [publicRequestExpiryFilter()],
+    status: { in: ["PUBLISHED" as const, "RECEIVING_OFFERS" as const, "OFFER_SELECTED" as const, "IN_PROGRESS" as const] },
+  };
+}
+
 /**
  * PRO YAPAY ZEKÂ ARAÇLARININ TALEBİ OKUDUĞU TEK YER (2026-12-03).
  *
@@ -35,15 +47,7 @@ export type SupplierVisibleRequest = {
  */
 export async function readSupplierVisibleRequest(requestId: string): Promise<SupplierVisibleRequest | null> {
   const found = await prisma.request.findFirst({
-    where: {
-      id: requestId,
-      deletedAt: null,
-      isModerationHidden: false,
-      categoryPausedAt: null,
-      category: { isActive: true },
-      AND: [publicRequestExpiryFilter()],
-      status: { in: ["PUBLISHED", "RECEIVING_OFFERS", "OFFER_SELECTED", "IN_PROGRESS"] },
-    },
+    where: { id: requestId, ...supplierVisibleRequestWhere() },
     select: {
       id: true,
       createdById: true,
