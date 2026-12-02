@@ -245,6 +245,17 @@ function read(typed: string, chosen?: string) {
   check("P9b a bare number and a district name without evidence stay in the sentence", keptWrong.length === 0, keptWrong.join(" | "));
 }
 
+/* ---------- P10: çekişme iddianın dışından gelmelidir (2026-12-02) ---------- */
+{
+  /* Canlı sitede "torna tezgahı cnc" kategorisiz kalıyordu: skorlayıcı "tezgah"ı mobilya sayıyor, o sözcük
+     ise iddianın ("torna tezgahı") kendi içindeydi. Kalan metin rakibi gösteriyorsa çekişme sürer. */
+  const lathe = ["torna tezgahı cnc", "cnc torna tezgahı"].map((text) => [text, read(text)] as const)
+    .filter(([, r]) => r.root !== "machinery" || !r.sure).map(([t, r]) => `${t}: ${r.root} ${r.sure}`);
+  check("P10 a contest that comes only from the claim's own words does not hold the root", lathe.length === 0, lathe.join(" | "));
+  const fan = read("Klima dış ünite fan motoru arıyorum");
+  check("P10b a contest from words outside the claim still holds", !(fan.root === "automotive" && fan.sure), `${fan.root} ${fan.sure}`);
+}
+
 /* ---------- P5: 473 taze cümlede ölçüm ---------- */
 {
   const sureWrong: string[] = [];

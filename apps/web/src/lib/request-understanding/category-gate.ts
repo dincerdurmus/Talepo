@@ -61,6 +61,31 @@ export function lastikWheelOrServiceSignal(text: string): boolean {
  * bu yüzden kaybolamaz.
  */
 
+/**
+ * İddianın dışında kalan sözcükler. Aynı kategoride başka bir kanonik adın
+ * parçası olan sözcük de dışarıda sayılmaz: "cnc torna tezgahı" cümlesinde
+ * iddia "cnc torna"dır ve kalan "tezgahı", yine Makine'nin "torna tezgahı"
+ * adının parçasıdır.
+ */
+function outsideOfClaim(rawInput: string, phrase: string, categoryId: string): string {
+  const all = rawInput.toLocaleLowerCase("tr-TR").split(/\s+/u).filter(Boolean);
+  const claimWords = phrase.toLocaleLowerCase("tr-TR").split(/\s+/u).filter(Boolean);
+  let start = -1;
+  for (let i = 0; i + claimWords.length <= all.length; i += 1) {
+    if (claimWords.every((word, k) => all[i + k] === word)) { start = i; break; }
+  }
+  if (start < 0) return rawInput.toLocaleLowerCase("tr-TR").replace(phrase.toLocaleLowerCase("tr-TR"), " ").trim();
+  const inClaim = (i: number) => i >= start && i < start + claimWords.length;
+  const sameCategoryPair = (a: number, b: number) => {
+    if (a < 0 || b >= all.length) return false;
+    const pair = findCanonicalCategoryClaim(`${all[a]} ${all[b]}`);
+    return pair?.kind === "unique" && pair.categoryId === categoryId && pair.span === 2;
+  };
+  return all
+    .filter((_, i) => !inClaim(i) && !sameCategoryPair(i - 1, i) && !sameCategoryPair(i, i + 1))
+    .join(" ");
+}
+
 export function gateCategory(
   rawInput: string,
   intent: RequestIntent,
@@ -288,7 +313,17 @@ export function gateCategory(
               detected.runnerUpScore > 0
             ? detected.runnerUpId
             : null;
-      if (!claim.coversCore && !detected.confident && contestant) {
+      /* Rakip, iddianın DIŞINDAKİ sözcüklerden gelmelidir (canlı sitede görüldü, 2026-12-02):
+         "torna tezgahı cnc" Makine'ye emin gitmiyordu, çünkü skorlayıcı "tezgah"ı mobilya
+         sayıyordu; o sözcük iddianın kendisinin içindedir. İddia çıkarılınca kalan metin rakibi
+         hâlâ gösteriyorsa çekişme sürer ("klima dış ünite fan motoru": kalan "klima" beyaz eşya). */
+      const outside = contestant ? detectCategoryResult(outsideOfClaim(rawInput, claim.phrase, claim.categoryId)) : null;
+      const contestFromOutside = Boolean(
+        outside &&
+          ((outside.categoryId === contestant && outside.score > 0) ||
+            (outside.runnerUpId === contestant && outside.runnerUpScore > 0)),
+      );
+      if (!claim.coversCore && !detected.confident && contestant && contestFromOutside) {
         return {
           value: claim.categoryId,
           confidence: 0.5,
