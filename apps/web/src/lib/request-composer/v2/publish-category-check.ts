@@ -230,6 +230,19 @@ export const PUBLISH_MISSING_CATEGORY_REVIEW_COPY: PublishMissingCategoryNotice 
   publishLabel: "Alan seçmeden gönder",
 };
 
+/**
+ * KATEGORİ DIŞI İLAN UYARISI (kurucu, 2026-12-02: "kategori olarak
+ * eşleştiremiyorsak, hiç emin değilsek kategori dışı ilan olduğunu belirten
+ * bir uyarı verelim ama bu açmanıza engel değildir"). Talep yazılırken,
+ * motorun hiçbir kök önermediği ve kişinin alan seçmediği anda görünür.
+ * Yayını tutmaz; köksüz talebin yayından önce kısa bir kontrolden geçtiğini
+ * (kurucu, 2026-12-02) önceden söyler.
+ */
+export const OUT_OF_CATEGORY_NOTICE = {
+  eyebrow: "Kategori dışı ilan",
+  text: "Bu talebi kategorilerimizden birine eşleştiremedik. Alan seçmezseniz kategori dışı ilan olarak açılır; bu, açmanıza engel değil. Ekibimiz kısa bir kontrolle uygun firmalara yönlendirir.",
+} as const;
+
 export function buildPublishMissingCategoryNotice(
   input: PublishCategoryCheckInput,
 ): PublishMissingCategoryNotice | null {

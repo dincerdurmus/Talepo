@@ -121,6 +121,7 @@ import {
 import {
   buildPublishCategoryCheck,
   buildPublishMissingCategoryNotice,
+  OUT_OF_CATEGORY_NOTICE,
   categoryUserChoiceAtPublish,
   resolvePublishCategorySlug,
   type PublishCategoryCheckModel,
@@ -4908,6 +4909,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                         >
                           {SUPPLY_REVIEW_NOTE}
                         </p>
+                      ) : null}
+                      {hybrid.state && !hybrid.isSyncing && questionRoutingReady && !activeCategoryId && requestSubject.named ? (
+                        <div
+                          data-testid="composer-out-of-category"
+                          className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-950"
+                        >
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900/70">{OUT_OF_CATEGORY_NOTICE.eyebrow}</p>
+                          <p className="mt-0.5">{OUT_OF_CATEGORY_NOTICE.text}</p>
+                        </div>
                       ) : null}
                       {/*
                         TEK SORU ALANI (kurucu, 2026-09-25 tanıtım videosu).
