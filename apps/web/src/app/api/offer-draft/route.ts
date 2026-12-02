@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { entitlementErrorResponse } from "@/lib/api/entitlement-response";
 import { displayRequestFieldValue } from "@/lib/field-display";
+import { splitEditorialRequestDescription } from "@/lib/panel/editorial-request-description";
 import { requireEntitledFeature } from "@/lib/membership/require-entitled-feature";
 import { DomainError, DomainErrorCode } from "@/lib/observability/errors";
 import { assertRateLimit } from "@/lib/observability/rate-limit";
@@ -93,6 +94,7 @@ export async function POST(request: Request) {
       categoryName: found.category.name,
       place: [found.district, found.city].filter(Boolean).join(", ") || null,
       quantity: quantity ? displayRequestFieldValue(quantity) : null,
+      expectations: splitEditorialRequestDescription(found.description).expectations,
       fields: found.fieldValues
         .filter((value) => !HIDDEN_FIELDS.test(value.field.key))
         .map((value) => ({ label: value.field.label, value: displayRequestFieldValue(value) }))

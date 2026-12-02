@@ -17,6 +17,8 @@ export type OfferDraftFacts = {
   categoryName: string;
   place?: string | null;
   quantity?: string | null;
+  /** Talep açıklamasının sonundaki "teklifte beklenenler" cümlesi (varsa). */
+  expectations?: string | null;
   fields: Array<{ label: string; value: string }>;
 };
 
@@ -32,10 +34,11 @@ const SYSTEM = [
   "Resmi ve kısa yaz; \"siz\" dili kullan; Türkçe yaz.",
   "KURALLAR:",
   "1. Talepteki her isteğe (ne istendiği, adet, yer, durum, özellikler) ayrı bir maddede karşılık ver; firmanın bunu sunabileceğini sade bir cümleyle söyle.",
-  "2. Fiyat, tutar, indirim, para birimi YAZMA. Fiyatı firma teklifin fiyat alanına kendisi girer.",
-  "3. Talepte olmayan bir şeyi uydurma: stok, teslim süresi, garanti, marka, model, sertifika gibi sözler verme.",
-  "4. Talepte eksik olan ve teklifi netleştirecek en fazla iki soruyu kibarca sor. Eksik yoksa soru sorma.",
-  "5. Uzun ve kısa tire işareti kullanma.",
+  "2. Fiyat, tutar, ücret, indirim, para birimi YAZMA; bütçe sorma. Fiyatı firma teklifin fiyat alanına kendisi girer.",
+  "3. Talepte olmayan bir şeyi uydurma: stok, teslim süresi, garanti, marka, model, malzeme, sertifika gibi sözler verme.",
+  "4. teklifte_beklenenler varsa, fiyat dışındaki her beklenen bilgi için ayrı bir madde yaz: bilginin adı, iki nokta ve firmanın dolduracağı üç nokta (örnek: \"Malzeme: …\", \"Teslim süresi: …\"). Bu bilgileri sen doldurma.",
+  "5. Ürün seçimini değiştiren temel bir bilgi (kapasite, ölçü, malzeme, model, kullanım yeri gibi) talepte yoksa onu soran en az bir, en fazla iki kibar soru sor. Talep bu bilgileri veriyorsa soru sorma.",
+  "6. Uzun ve kısa tire işareti kullanma.",
   "ÇIKTI: opening (bir cümle), points (madde cümleleri), questions (en fazla iki soru), closing (bir cümle).",
 ].join("\n");
 
@@ -53,6 +56,8 @@ const SCHEMA = {
 
 /** Tutar içeren cümle taslağa girmez (fiyatı firma girer). */
 const MONEY = /\d[\d.,]*\s*(?:tl|₺|lira|bin\s*tl|usd|dolar|\$|€|euro|eur)(?![\p{L}])/iu;
+/** Fiyat ya da bütçe konuşan madde ve soru da taslağa girmez ("Birim fiyat: …", "Bütçeniz nedir?"). */
+const PRICE_TALK = /(?<![\p{L}])(?:fiyat|tutar|ücret|indirim|bütçe)/iu;
 const tidy = (value: unknown, max: number) =>
   typeof value === "string"
     ? value.replace(/\s*[—–]\s*/gu, ", ").replace(/\s+/gu, " ").trim().slice(0, max)
@@ -62,7 +67,7 @@ export function cleanOfferDraftParts(raw: Record<string, unknown>): OfferDraftPa
   const list = (value: unknown, max: number) =>
     (Array.isArray(value) ? value : [])
       .map((item) => tidy(item, 300))
-      .filter((item) => item && !MONEY.test(item))
+      .filter((item) => item && !MONEY.test(item) && !PRICE_TALK.test(item))
       .slice(0, max);
   const opening = tidy(raw.opening, 300);
   const closing = tidy(raw.closing, 300);
@@ -96,6 +101,7 @@ export async function writeOfferDraftWith(
     kategori: facts.categoryName,
     yer: facts.place ?? null,
     adet: facts.quantity ?? null,
+    teklifte_beklenenler: facts.expectations?.slice(0, 600) ?? null,
     ayrintilar: facts.fields.slice(0, 20).map((field) => ({ alan: field.label, deger: field.value })),
   });
   const raw = await callOpenAiJson(config, { name: "talepo_offer_draft", system: SYSTEM, user, schema: SCHEMA, maxTokens: 1_200 }, fetcher);
