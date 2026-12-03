@@ -3,7 +3,7 @@ import { hasAdminPermission, type AdminPermission, type PlatformRole } from "@/l
 export type AdminNavigationItem = {
   href: string;
   label: string;
-  icon: "overview" | "users" | "companies" | "requests" | "review" | "offers" | "categories" | "operations" | "health" | "notifications" | "curation" | "notes" | "ai";
+  icon: "overview" | "users" | "companies" | "requests" | "review" | "offers" | "categories" | "operations" | "health" | "notifications" | "curation" | "notes" | "ai" | "learning";
   group: "Platform" | "Operasyon";
   permission: AdminPermission;
 };
@@ -17,6 +17,8 @@ const navigation: AdminNavigationItem[] = [
   { href: "/admin/inceleme", label: "İncelemedeki talepler", icon: "review", group: "Platform", permission: "moderation.view" },
   { href: "/admin/offers", label: "Teklifler", icon: "offers", group: "Platform", permission: "offers.view" },
   { href: "/admin#categories", label: "Kategoriler", icon: "categories", group: "Platform", permission: "categories.manage" },
+  /* Kurucu, 2026-12-03: yapay zekânın doğru bildiği ürün adları onayla kural motoruna girer. */
+  { href: "/admin/ogrenme", label: "Yapay zekâdan öğrenilenler", icon: "learning", group: "Platform", permission: "categories.manage" },
   { href: "/admin#operations", label: "Operasyon merkezi", icon: "operations", group: "Operasyon", permission: "admin.view" },
   { href: "/admin/health", label: "Platform sağlığı", icon: "health", group: "Operasyon", permission: "analytics.view" },
   { href: "/admin/notifications", label: "Bildirim akışı", icon: "notifications", group: "Operasyon", permission: "analytics.view" },

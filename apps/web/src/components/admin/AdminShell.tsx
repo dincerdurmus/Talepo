@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Activity, ArrowUpRight, Bell, Building2, ChevronRight, ClipboardCheck, FileText, FolderTree, HandCoins, LayoutDashboard, Menu, PanelsTopLeft, ShieldCheck, StickyNote, Coins, Tags, Users } from "lucide-react";
+import { Activity, ArrowUpRight, Bell, Building2, ChevronRight, ClipboardCheck, FileText, FolderTree, HandCoins, LayoutDashboard, Menu, PanelsTopLeft, ShieldCheck, StickyNote, Coins, GraduationCap, Tags, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { adminRoleLabels, getAdminNavigation } from "@/lib/admin-navigation";
 import type { PlatformRole } from "@/lib/auth/platform-admin";
 
-const icons = { overview: LayoutDashboard, users: Users, companies: Building2, requests: FileText, review: ClipboardCheck, offers: HandCoins, categories: FolderTree, operations: ShieldCheck, health: Activity, notifications: Bell, curation: Tags, notes: StickyNote, ai: Coins };
+const icons = { overview: LayoutDashboard, users: Users, companies: Building2, requests: FileText, review: ClipboardCheck, offers: HandCoins, categories: FolderTree, operations: ShieldCheck, health: Activity, notifications: Bell, curation: Tags, notes: StickyNote, ai: Coins, learning: GraduationCap };
 
 type AdminShellProps = {
   name: string | null;

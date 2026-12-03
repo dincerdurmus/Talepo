@@ -1,3 +1,4 @@
+import { LEARNED_ROUTE_EVIDENCE, matchLearnedRoute } from "./learned-routes";
 import { readExplicitPurchaseQuantity } from "../request-composer/application-fields";
 import {
   decisionStatus,
@@ -2474,6 +2475,31 @@ export function understandRequest(
     );
     intentDecision.status = decisionStatus(intentDecision.confidence);
     subjectDecision.value = "MANUFACTURED_GOOD";
+  }
+
+  /*
+    YAPAY ZEKÂDAN ÖĞRENİLEN KALIP (kurucu, 2026-12-03). Admin onayladığı ürün
+    adı geçen talep, motorun önceki kararı ne olursa olsun o köke EMİN gider;
+    motorun eski kökü aday olarak kalır. Liste boşsa hiçbir şey değişmez.
+    Aşağıdaki "dört adda hep sor" kuralı ve kapsam hükümleri bundan sonra
+    uygulanır; öğrenilen kalıp onları aşamaz.
+  */
+  /* Kişinin kendi seçtiği kategori (STRUCTURED_FIELD) öğrenilen kalıptan üstündür. */
+  const learnedRoute = structuredCategoryId ? null : matchLearnedRoute(rawInput);
+  if (learnedRoute && !(category.value === learnedRoute.categoryId && category.status === "CONFIDENT")) {
+    const previous = category.value && category.value !== learnedRoute.categoryId
+      ? [{ value: category.value, confidence: Math.min(category.confidence, 0.6), evidence: ["engine-before-learned-route"] }]
+      : [];
+    category = {
+      value: learnedRoute.categoryId,
+      confidence: 0.95,
+      status: "CONFIDENT",
+      evidence: [...(category.evidence ?? []), `${LEARNED_ROUTE_EVIDENCE}:${learnedRoute.phrase}`],
+      alternatives: [
+        ...previous,
+        ...(category.alternatives ?? []).filter((alt) => alt.value !== learnedRoute.categoryId && alt.value !== category.value),
+      ],
+    };
   }
 
   /*

@@ -1543,6 +1543,27 @@ model AiCallLog {
   @@index([createdAt])
 }
 
+/// Yapay zekâdan öğrenilen ürün adları (kurucu, 2026-12-03). PENDING aday
+/// hiçbir şeyi değiştirmez; admin onaylayınca (ACTIVE) kural motoru o ad
+/// geçen talebi yapay zekâya sormadan bu köke emin koyar. Kişinin cümlesinden
+/// yalnız ürün adı ve en çok üç örnek (iletişim bilgisi çıkarılmış) tutulur.
+model LearnedRoute {
+  id            String    @id @db.Uuid
+  phrase        String    @db.Text
+  categoryId    String    @db.Text
+  status        String    @default("PENDING") @db.Text
+  confirmations Int       @default(0)
+  examples      Json      @default("[]")
+  source        String    @default("publish") @db.Text
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @db.Timestamptz(3)
+  decidedAt     DateTime? @db.Timestamptz(3)
+  decidedBy     String?   @db.Text
+
+  @@unique([phrase, categoryId])
+  @@index([status])
+}
+
 model IdempotencyRecord {
   id         String   @id @default(cuid())
   userId     String
