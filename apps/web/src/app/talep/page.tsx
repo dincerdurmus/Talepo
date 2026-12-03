@@ -180,6 +180,7 @@ import {
   withCategoryFieldDefaults,
 } from "@/lib/request-category-engine";
 import { aiRouteForPublish, decideCategoryWithAi } from "@/lib/request-composer/v2/ai-category-decision";
+import { productAnswerLines } from "@/lib/request-composer/v2/product-answer-lines";
 import { setLearnedRoutes } from "@/lib/request-understanding/learned-routes";
 import {
   CATALOG_PREVIEW_CHIP_KEYS,
@@ -1210,6 +1211,30 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     [understanding, seededFields, dynamicValues],
   );
 
+  /* Ürün sorularının bağlamı: hangi ürün, ne isteniyor (kurucu, 2026-12-03). */
+  const guideProduct = useMemo(() => {
+    const fields = hybrid.state?.fields;
+    const valueOf = (key: string) => {
+      const field = fields?.[key];
+      return field?.kind === "VALUE" && String(field.value ?? "").trim() ? String(field.value) : null;
+    };
+    return {
+      productType:
+        valueOf("productType") ?? valueOf("solutionType") ?? valueOf("applianceType") ?? valueOf("furnitureType") ??
+        valueOf("babyProductType") ?? valueOf("kitchenProductType") ?? valueOf("machineType"),
+      needType: valueOf("needType"),
+    };
+  }, [hybrid.state?.fields]);
+
+  /* Ürün sorularının cevapları tedarikçinin gördüğü açıklamaya yazılır (kurucu, 2026-12-03). */
+  const answerLines = productAnswerLines({
+    categoryId: activeCategoryId,
+    needType: guideProduct.needType,
+    productType: guideProduct.productType,
+    fields: hybrid.state?.fields,
+    formKeys: visibleDynamicFields.map((field) => field.key),
+  });
+
   const professionalText = composeProfessionalDescription({
     categoryId: activeCategoryId,
     rawText: requestText,
@@ -1225,6 +1250,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     fieldValues: dynamicValues,
     commonDraft: mergedCommonDraft,
     commonFields: visibleCommonFields,
+    answerLines,
   });
 
   const requestDraft = useMemo(

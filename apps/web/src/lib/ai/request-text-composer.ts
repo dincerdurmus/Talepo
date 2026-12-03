@@ -35,6 +35,12 @@ export type ComposeRequestTextInput = {
   fieldValues?: Record<string, string>;
   commonDraft?: CommonDraft;
   commonFields?: CommonField[];
+  /**
+   * Kişinin ürün sorularına verdiği cevaplar (kurucu, 2026-12-03). Hacim,
+   * malzeme gibi ürünün kendi soruları kategori formunda alan değildir; ölçüldü,
+   * cevap kartta görünüyor ama tedarikçinin gördüğü açıklamaya hiç girmiyordu.
+   */
+  answerLines?: Array<{ label: string; value: string }>;
 };
 
 const OFFER_INSTRUCTIONS: Record<string, string> = {
@@ -1338,6 +1344,16 @@ function collectDetailLines(
     if (seen.has(normalizedLabel)) continue;
 
     lines.push(`• ${field.label}: ${value}`);
+    seen.add(normalizedLabel);
+  }
+
+  for (const answer of input.answerLines ?? []) {
+    const label = answer.label.trim();
+    const value = answer.value.trim();
+    if (!label || !value) continue;
+    const normalizedLabel = normalizeKey(label);
+    if (seen.has(normalizedLabel)) continue;
+    lines.push(`• ${label}: ${value}`);
     seen.add(normalizedLabel);
   }
 
