@@ -198,7 +198,9 @@ check(
 );
 check(
   "a guide is written once per product and read back before the model is asked",
-  store.indexOf("SELECT \"guide\"::text") < store.indexOf("writeProductGuideWith(") && store.includes("ON CONFLICT (\"categoryId\", \"productKey\", \"version\") DO NOTHING"),
+  store.indexOf("SELECT \"guide\"::text") < store.indexOf("writeProductGuideWith(") && store.includes("ON CONFLICT (\"categoryId\", \"productKey\", \"version\") DO NOTHING") &&
+    /* Maliyeti günlük yazım tavanı sınırlar; okuma tavana sayılmaz. */
+    store.indexOf("spendWrite();\n    const guide = await writeProductGuideWith(") > store.indexOf("SELECT \"guide\"::text") && store.includes("PRODUCT_GUIDE_DAILY_WRITE_CAP = 5_000"),
 );
 check(
   "the talep page loads the guide, recomputes questions when it arrives and sends the answers",

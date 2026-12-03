@@ -21,6 +21,26 @@ const memory = new Map<string, ProductGuide>();
 const MEMORY_LIMIT = 2_000;
 
 /**
+ * GÜNLÜK YAZIM TAVANI. Maliyeti sınırlayan budur: bir rehber yazımı yaklaşık
+ * 0,0002 dolardır, tavan günde en çok 1 dolar eder. Saklanan rehberi okumak
+ * tavana sayılmaz. Tavan dolunca yeni ürün rehbersiz kalır ve sayfa küratörlü
+ * listeyle devam eder. Süreç içidir; yeniden başlatmada sıfırlanır.
+ */
+export const PRODUCT_GUIDE_DAILY_WRITE_CAP = 5_000;
+let writeDay = "";
+let writesToday = 0;
+
+function spendWrite(): void {
+  const today = new Date().toISOString().slice(0, 10);
+  if (today !== writeDay) {
+    writeDay = today;
+    writesToday = 0;
+  }
+  if (writesToday >= PRODUCT_GUIDE_DAILY_WRITE_CAP) throw new Error("guide_budget");
+  writesToday += 1;
+}
+
+/**
  * ÜRÜN BAŞINA BİR KEZ (kurucu, 2026-12-03). Saklanan rehber varsa o döner ve
  * yapay zekâya gidilmez; yoksa yazılır ve saklanır. Kural sürümü değişince
  * (PRODUCT_GUIDE_VERSION) yeniden yazılır. Tablo `ProductGuide` ham SQL ile
@@ -45,6 +65,7 @@ export async function ensureProductGuide(input: { categoryId: string; categoryNa
   const running = inFlight.get(key);
   if (running) return running;
   const job = (async () => {
+    spendWrite();
     const guide = await writeProductGuideWith(resolveEngineConfig(), { categoryName: input.categoryName, product: input.product });
     await prisma.$executeRaw`
       INSERT INTO "ProductGuide" ("id", "categoryId", "productKey", "version", "guide", "createdAt")

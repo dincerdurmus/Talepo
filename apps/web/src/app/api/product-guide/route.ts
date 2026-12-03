@@ -29,7 +29,9 @@ export async function POST(request: Request) {
       return reply({ ok: false, code: "origin" }, 403);
     }
     assertRateLimit({ key: clientKeyFromRequest(request, "product.guide.min"), limit: 30, windowMs: 60_000 });
-    assertRateLimit({ key: clientKeyFromRequest(request, "product.guide.day"), limit: 400, windowMs: 86_400_000 });
+    /* Kaynak başına günlük sınır kötüye kullanım içindir; maliyeti sunucudaki günlük yazım tavanı sınırlar
+       (product-guide.ts). 400 iken ağaçtaki 1.080 ürünün taraması tek günde bitmiyordu (2026-12-03). */
+    assertRateLimit({ key: clientKeyFromRequest(request, "product.guide.day"), limit: 2_000, windowMs: 86_400_000 });
     const raw = await request.text();
     if (raw.length > 1_000) return reply({ ok: false, code: "invalid" }, 400);
     const body = JSON.parse(raw) as { categoryId?: unknown; product?: unknown };
