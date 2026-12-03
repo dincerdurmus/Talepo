@@ -117,7 +117,12 @@ for (const raw of [
         const answered = answer(state, fieldKey, option.value);
         assert.ok(!schedule(answered).visible.some((q) => q.fieldKey === fieldKey), `${fieldKey}/${option.value} reopens`);
       }
-      state = answer(state, fieldKey, escapes.find((option) => option.value !== "skip")!.value);
+      /* 2026-12-03: geçilebilen soruda genel "Henüz bilmiyorum" çıkışı kalktı (kurucu:
+         çıkışlar ikiye insin); bazı sorularda tek çıkış "Şimdilik geç"tir ve o bir cevap
+         yazmaz. Kalıcılık ölçümü için alan, varsa cevap yazan çıkışla, yoksa kontrolün
+         ilk gerçek seçeneğiyle (o da yoksa yazılan bir değerle) cevaplanır. */
+      const advance = escapes.find((option) => option.value !== "skip")?.value ?? control.options.find((option) => !option.soft)?.value ?? "Deneme";
+      state = answer(state, fieldKey, advance);
     }
     const edited = syncFromText(state, `${raw}. Ayrıca fotoğraf paylaşılmasını istiyorum.`).state;
     for (const key of ["brand", "model"]) {

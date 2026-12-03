@@ -1213,7 +1213,10 @@ const gate = {
       pageSrc,
     ),
   /**
-   * (c) Yayın butonu isteğe bağlı bölümün ÜSTÜNDE durur. Bölüm kapalı doğar;
+   * (c) Yayın butonu kaynakta isteğe bağlı bölümden ÖNCE kurulur. Görünümde
+   * yeri 2026-12-03'te değişti (kurucu): telefonda ekranın altına sabittir,
+   * masaüstünde talep kartının altındadır (verify-talep-optional-layout-v1).
+   * Buradaki kapı kaynak sırasını ve bölümün açılma kuralını ölçer. Bölüm kapalı doğar;
    * yalnız öne çıkarılan soru varken açık gelir (kurucu, 2026-12-02: "orası
    * gözden kaçıyor"; önceki beklenti "her zaman kapalı doğar" idi).
    */
@@ -1242,8 +1245,11 @@ const gate = {
     const block = pageSrc.slice(dock, dock + 1200);
     return (
       /data-docked=\{\s*categoryStepActive\s*\?\s*"inline"/.test(block) &&
-      /categoryStepActive\s*\?\s*""\s*:\s*`max-lg:fixed/.test(block) &&
-      /categoryStepActive \? null : \(\s*<div aria-hidden className="max-lg:h-\[86px\] lg:hidden" \/>/.test(
+      /* 2026-12-03: masaüstünde yayın düğmesi kartın altına taşındı; bu blok
+         masaüstünde gizlidir ("lg:hidden"). Telefondaki kenetleme koşulu ve
+         alt pay aynı kaldı; pay, düğmenin altındaki bilgi satırı varken büyür. */
+      /categoryStepActive\s*\?\s*"lg:hidden"\s*:\s*`lg:hidden max-lg:fixed/.test(block) &&
+      /categoryStepActive \? null : \(\s*<div aria-hidden className=\{`lg:hidden \$\{hasOptionalQuestions \? "max-lg:h-\[114px\]" : "max-lg:h-\[86px\]"\}`\} \/>/.test(
         pageSrc,
       ) &&
       /* Soru kaynakta da butondan ÖNCE kurulur. */
