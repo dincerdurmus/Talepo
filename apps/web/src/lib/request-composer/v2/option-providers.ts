@@ -268,15 +268,23 @@ export function popularBrandOptions(ctx: ControlResolveContext): ControlOption[]
    */
   const pt = ctx.productType ?? "";
   const productScoped: string[] | null = (() => {
-    /* 1) Gerçek pazar dağılımı (MediaMarkt hasadı, 35 tip). */
-    const market = brandsForProductName(pt, ctx.categoryId);
-    if (market && market.length >= 3) return market;
-    if (!pt) return null;
     /* 1b) Yapay zekânın ürün rehberindeki markalar (kurucu, 2026-12-03:
            "yapay zekâ söylediği her markayı göstersin"). Ürüne özeldir;
            aşağıdaki aile listeleri ürün ailesine göredir, rehber onlardan önce
            gelir. Rehber sayfada yüklenir; sunucuda yoktur. */
-    const guided = getProductGuide(ctx.categoryId, pt)?.brands ?? [];
+    const guided = pt ? getProductGuide(ctx.categoryId, pt)?.brands ?? [] : [];
+    /* 1) Gerçek pazar dağılımı (MediaMarkt hasadı, 35 tip). Rehber varsa iki
+          liste birleşir: canlı ölçümde (159 ürün) MediaMarkt listesinde
+          buzdolabına ve çamaşır makinesine Arçelik ile Beko yoktu; kurucu
+          "çıkması gereken yerde çıkmıyorsa o da sıkıntı" dedi. Rehberin
+          sırası (Türkiye'de bilinirlik) önce, pazarın kalan markaları sonra. */
+    const market = brandsForProductName(pt, ctx.categoryId);
+    if (market && market.length >= 3) {
+      if (guided.length < 2) return market;
+      const seen = new Set(guided.map((name) => name.toLocaleLowerCase("tr-TR")));
+      return [...guided, ...market.filter((name) => !seen.has(name.toLocaleLowerCase("tr-TR")))].slice(0, 12);
+    }
+    if (!pt) return null;
     if (guided.length >= 2) return guided;
     /* 2) Makine: Makinecim hasadının aile seçimi (metal/inşaat/enerji/
           el aleti/matbaa) — torna Caterpillar göstermez. */

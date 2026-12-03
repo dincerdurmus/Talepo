@@ -29,8 +29,9 @@ import { foldLabel } from "@/lib/knowledge/slug";
  * sözcük ortasında kesiliyordu (canlı ölçüm, 2026-12-03, 159 ürün).
  * 3: rehber ürünü satan markaları da söyler (kurucu, 2026-12-03: "yapay
  * zekâ söylediği her markayı göstersin").
+ * 4: ürünün kendi adı marka listesinden atılır (canlı ölçüm, 159 ürün).
  */
-export const PRODUCT_GUIDE_VERSION = 3;
+export const PRODUCT_GUIDE_VERSION = 4;
 
 /**
  * Sayfanın rehberi yüklemesi. Önce kapalı yayınlandı; canlıda 159 ürünle
@@ -236,13 +237,16 @@ export function featureKeyFor(label: string): string {
  */
 const NOT_A_BRAND = /^(diger|muadil|yerli|yerli uretim|ithal|markasiz|fark etmez|trendyol|hepsiburada|n11|amazon|mediamarkt|media markt|teknosa|vatan|vatan bilgisayar|ciceksepeti|e-bebek|ebebek|koctas|bauhaus|a101|bim|sok|migros|carrefour|carrefoursa)$/u;
 
-export function cleanBrandList(raw: unknown, spell?: (name: string) => string | null): string[] {
+export function cleanBrandList(raw: unknown, spell?: (name: string) => string | null, product?: string | null): string[] {
+  /* Ürünün kendi adı marka değildir: canlıda "süt sağım makinesi" markası olarak "Süt sağım makinesi" geldi. */
+  const productKey = productGuideKey(product);
   const seen = new Set<string>();
   const out: string[] = [];
   for (const item of Array.isArray(raw) ? raw : []) {
     const name = tidy(item, 30).replace(/[.,;:!?]+$/u, "");
     const folded = foldLabel(name);
     if (name.length < 2 || !/\p{L}/u.test(name) || NOT_A_BRAND.test(folded) || seen.has(folded)) continue;
+    if (productKey && productGuideKey(name) === productKey) continue;
     seen.add(folded);
     out.push(spell?.(name) ?? name);
     if (out.length >= 8) break;
@@ -250,7 +254,7 @@ export function cleanBrandList(raw: unknown, spell?: (name: string) => string | 
   return out;
 }
 
-export function cleanProductGuide(raw: unknown, spell?: (name: string) => string | null): ProductGuide | null {
+export function cleanProductGuide(raw: unknown, spell?: (name: string) => string | null, product?: string | null): ProductGuide | null {
   if (!raw || typeof raw !== "object") return null;
   const value = raw as { intents?: unknown; features?: unknown; brands?: unknown };
   const intents = (Array.isArray(value.intents) ? value.intents : []).filter(
@@ -283,7 +287,7 @@ export function cleanProductGuide(raw: unknown, spell?: (name: string) => string
     features.push({ key, label, prompt, choices });
     if (features.length >= 3) break;
   }
-  return { intents: [...new Set(intents)], features, brands: cleanBrandList(value.brands, spell) };
+  return { intents: [...new Set(intents)], features, brands: cleanBrandList(value.brands, spell, product) };
 }
 
 export function serializeProductGuide(guide: ProductGuide): string {

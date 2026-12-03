@@ -90,10 +90,12 @@ check(
 );
 setProductGuide("health", "Tansiyon aleti", cleanProductGuide({ intents: [], features: [], brands: ["Omron", "Braun", "Beurer"] }));
 setProductGuide("home-kitchen", "Tencere seti", cleanProductGuide({ intents: [], features: [], brands: ["Emsan", "Schafer"] }));
-setProductGuide("appliances", "Buzdolabı", cleanProductGuide({ intents: [], features: [], brands: ["Uydurma"] }));
+setProductGuide("appliances", "Buzdolabı", cleanProductGuide({ intents: [], features: [], brands: ["Arçelik", "Beko"] }));
 check("a product the catalog never covered now gets the guide's brands", brands("health", "Tansiyon aleti").join(",") === "Omron,Braun,Beurer", brands("health", "Tansiyon aleti").join(","));
 check("the guide's list comes before the family list", brands("home-kitchen", "Tencere seti").join(",") === "Emsan,Schafer", brands("home-kitchen", "Tencere seti").join(","));
-check("real market data still comes first", brands("appliances", "Buzdolabı").includes("Bosch") && !brands("appliances", "Buzdolabı").includes("Uydurma"));
+const fridge = brands("appliances", "Buzdolabı");
+check("the guide adds the brands market data misses and keeps the market's own", fridge[0] === "Arçelik" && fridge.includes("Beko") && fridge.includes("Bosch") && fridge.length <= 12, fridge.join(","));
+check("the product's own name is not a brand", cleanBrandList(["Süt sağım makinesi", "Kurtsan", "Aydın"], undefined, "Süt Sağım Makinesi").join(",") === "Kurtsan,Aydın");
 clearProductGuides();
 
 if (fail > 0) {

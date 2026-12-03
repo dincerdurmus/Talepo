@@ -58,12 +58,12 @@ export function productGuideRequest(categoryName: string, product: string): stri
   return JSON.stringify({ urun: product.trim().slice(0, 60), kategori: categoryName.slice(0, 60) });
 }
 
-export function readProductGuideResponse(raw: Record<string, unknown>): ProductGuide | null {
+export function readProductGuideResponse(raw: Record<string, unknown>, product?: string): ProductGuide | null {
   const features = (Array.isArray(raw.ozellikler) ? raw.ozellikler : []).map((item) => {
     const feature = (item ?? {}) as Record<string, unknown>;
     return { label: feature.ad, prompt: feature.soru, choices: feature.secenekler };
   });
-  return cleanProductGuide({ intents: raw.diger_isler, features, brands: raw.markalar }, catalogBrandSpelling);
+  return cleanProductGuide({ intents: raw.diger_isler, features, brands: raw.markalar }, catalogBrandSpelling, product);
 }
 
 /** Ürün adı rehbere uygun mu: harf taşımalı, en çok beş sözcük ve altmış harf. */
@@ -82,7 +82,7 @@ export async function writeProductGuideWith(
     { name: "talepo_product_guide", system: SYSTEM, user: productGuideRequest(input.categoryName, input.product), schema: SCHEMA, maxTokens: 700 },
     fetcher,
   );
-  const guide = readProductGuideResponse(raw);
+  const guide = readProductGuideResponse(raw, input.product);
   if (!guide) throw new Error("empty_guide");
   return guide;
 }
