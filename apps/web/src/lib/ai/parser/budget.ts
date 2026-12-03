@@ -35,17 +35,36 @@ function applyMoneyMultiplier(
   return base;
 }
 
+/**
+ * YIL GİBİ GÖRÜNEN TUTAR (2026-12-04). 1900 ile 2100 arasındaki yalın sayı
+ * takvim yılı sayılır ve bütçe olmaz ("2015 model", "2020 yılı"). Kural her
+ * bağlamda uygulanıyordu ve para olduğu açıkça yazılan tutarı da siliyordu:
+ * canlıda "tansiyon aleti istanbul 2000 tl" yazan kişiye bütçe yeniden
+ * soruldu; ölçümde "2000 tl", "2010 tl", "2024 tl", "bütçem 2000 tl" ve
+ * "2.000 TL" hiçbir kategoride okunmuyordu, "1500 tl" ve "2500 tl" okunuyordu.
+ *
+ * Sayının para olduğu açıksa yıl sayılmaz: yanında para birimi yazıyorsa
+ * ("2000 tl", "tl 2000", "1500-2000 tl"), bir para sözünden sonra geliyorsa
+ * ("bütçem 2000", "fiyat 2000") ya da binlik ayraçla yazıldıysa ("2.000").
+ * Tavan sözleri ("max", "en fazla") ve "kadar" para olduğunu söylemez ("en
+ * fazla 2015 model", "2020'ye kadar"); orada yıl kuralı durur.
+ */
+const THOUSANDS_GROUPED_RE = /^\d{1,3}(?:\.\d{3})+$/;
+const MONEY_NOUN_RE = /^(?:bütçe|butce|fiyat|bedel|ücret|ucret|tutar|maliyet)/;
+
 function parseMoneyToken(
   raw: string,
   multiplier?: string,
+  explicitMoney = false,
 ): number | undefined {
   const base = parseTrNumber(raw);
   if (!Number.isFinite(base) || base <= 0) return undefined;
 
   const amount = applyMoneyMultiplier(base, multiplier);
   if (!Number.isFinite(amount) || amount <= 0) return undefined;
-  // Calendar years are not budgets.
-  if (!multiplier && amount >= 1900 && amount <= 2100) return undefined;
+  // Calendar years are not budgets, unless the text says the number is money.
+  const statedAsMoney = explicitMoney || THOUSANDS_GROUPED_RE.test(raw.trim());
+  if (!multiplier && !statedAsMoney && amount >= 1900 && amount <= 2100) return undefined;
   return Math.round(amount);
 }
 
@@ -133,15 +152,17 @@ export function extractBudgetFromText(text: string): DetectedBudget | undefined 
 
   // Per-side / plain ranges: "10.000 – 50.000 TL", "20 bin - 40 bin"
   for (const match of source.matchAll(
-    /(\d[\d.,]*)\s*(bin|milyon)?(?:e|a)?\s*(?:tl|₺|try|lira)?\s*(?:[-–—]|ile)\s*(\d[\d.,]*)\s*(bin|milyon)?(?:e|a)?\s*(?:tl|₺|try|lira)?\b/gi,
+    /(\d[\d.,]*)\s*(bin|milyon)?(?:e|a)?\s*(tl|₺|try|lira)?\s*(?:[-–—]|ile)\s*(\d[\d.,]*)\s*(bin|milyon)?(?:e|a)?\s*(tl|₺|try|lira)?\b/gi,
   )) {
     const leftMult = match[2];
-    const rightMult = match[4];
+    const rightMult = match[5];
     // Already covered by shared-multiplier pattern above.
     if (!leftMult && rightMult) continue;
+    /* Aralığın bir ucunda para birimi yazıyorsa iki uç da paradır ("1500-2000 tl"). */
+    const stated = Boolean(match[3] || match[6]);
     pushRange(
-      parseMoneyToken(match[1], leftMult),
-      parseMoneyToken(match[3], rightMult),
+      parseMoneyToken(match[1], leftMult, stated),
+      parseMoneyToken(match[4], rightMult, stated),
       105,
       afterOf(match),
     );
@@ -151,21 +172,24 @@ export function extractBudgetFromText(text: string): DetectedBudget | undefined 
   for (const match of source.matchAll(
     /(\d[\d.,]*)\s*(bin|milyon)?(?:e|a)?\s*(tl|₺|try|lira)\b/gi,
   )) {
-    pushSingle(parseMoneyToken(match[1], match[2]), 100, afterOf(match));
+    pushSingle(parseMoneyToken(match[1], match[2], true), 100, afterOf(match));
   }
 
   // Currency first: "₺50.000", "TL 40 bin"
   for (const match of source.matchAll(
     /(?:tl|₺|try|lira)\s*(\d[\d.,]*)\s*(bin|milyon)?(?:e|a)?\b/gi,
   )) {
-    pushSingle(parseMoneyToken(match[1], match[2]), 95, afterOf(match));
+    pushSingle(parseMoneyToken(match[1], match[2], true), 95, afterOf(match));
   }
 
   // Budget / ceiling keywords
   for (const match of source.matchAll(
     /(?:bütçe(?:m|si)?|butce(?:m|si)?|fiyat(?:ı|i)?|bedel(?:i)?|ücret(?:i)?|ucret(?:i)?|tutar(?:ı|i)?|maliyet(?:i)?|max|maks|maksimum|en\s+fazla|en\s+çok|en\s+cok)\s*(?:olarak|yaklaşık|yaklasik|:)?\s*(\d[\d.,]*)\s*(bin|milyon)?(?:e|a)?\b/gi,
   )) {
-    pushSingle(parseMoneyToken(match[1], match[2]), 90, afterOf(match));
+    /* Para sözü ("bütçem", "fiyat") sayının para olduğunu söyler; tavan sözü ("max", "en fazla") söylemez. */
+    const after = afterOf(match);
+    const stated = MONEY_NOUN_RE.test(match[0]) && !looksLikeQuantityContext(after);
+    pushSingle(parseMoneyToken(match[1], match[2], stated), 90, after);
   }
 
   // "40 bine kadar", "25.000'e kadar"
