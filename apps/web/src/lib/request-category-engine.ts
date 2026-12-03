@@ -7724,6 +7724,19 @@ function foldProductContext(value: string): string {
 }
 
 /**
+ * KISA ÜRÜN İŞARETİ SÖZCÜK İÇİNDE EŞLEŞMEZ (2026-12-03). Ölçüldü: "güvenlik
+ * kamerası" taksonomide "CCTV" adını taşıyor, "cctv" içinde "tv" geçtiği için
+ * televizyonun ekran boyutu, panel ve yenileme hızı soruları kameraya
+ * soruluyordu. Üç harf ve daha kısa işaret yalnız bütün sözcük olarak
+ * eşleşir; uzun işaretlerde bugünkü alt dize eşleşmesi korunur.
+ */
+function containsProductToken(form: string, token: string): boolean {
+  if (!token) return false;
+  if (token.length > 3) return form.includes(token);
+  return form.split(/\s+/u).includes(token);
+}
+
+/**
  * Bina/konut soruları yalnız üzerinde yapı olan emlak tiplerinde anlamlıdır —
  * arsa/tarla akışına ısıtma, kat, banyo sorusu asla gitmez (kurucu, 2026-08-23).
  */
@@ -10008,7 +10021,7 @@ export function resolveCategoryQuestionContract(input: {
     if (!matchesNeed) continue;
 
     const matchingProductTokens = (contract.whenProductTypes ?? []).filter(
-      (value) => productForms.some((form) => form.includes(foldProductContext(value))),
+      (value) => productForms.some((form) => containsProductToken(form, foldProductContext(value))),
     );
     const matchesProduct =
       !contract.whenProductTypes?.length ||
