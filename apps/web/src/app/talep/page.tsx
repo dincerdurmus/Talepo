@@ -5235,9 +5235,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                               </p>
                             ) : null}
                           </div>
-                          {/* Sabit butonun altında kalan içerik için pay. */}
+                          {/*
+                            Sabit butonun altında kalan içerik için pay. Pay
+                            bloğun SONUNDA durur (order-last): kaynakta kutudan
+                            önce geldiği için telefonda adımlarla soru kutusu
+                            arasında boşluk açıyor, sayfanın sonunu ise düğmenin
+                            altında bırakıyordu (canlıda görüldü, 2026-12-04).
+                          */}
                           {categoryStepActive ? null : (
-                            <div aria-hidden className={`lg:hidden ${hasOptionalQuestions ? "max-lg:h-[114px]" : "max-lg:h-[86px]"}`} />
+                            <div aria-hidden className={`order-last lg:hidden ${hasOptionalQuestions ? "max-lg:h-[114px]" : "max-lg:h-[86px]"}`} />
                           )}
 
                           {/*
@@ -5269,15 +5275,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                                   recommendedQuestions.length > 0 ? "text-[16px] font-semibold text-[#0f1f1d]" : "text-[15px] font-medium text-[#0f1f1d]"
                                 }`}
                               >
-                                <span className="flex items-center justify-between gap-3">
-                                  <span>{optionalBoxTitle(recommendedQuestions.length)}</span>
-                                  <span
-                                    data-testid="composer-optional-pill"
-                                    className="shrink-0 rounded-full bg-[#e8f3f0] px-2.5 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.09em] text-[#0b5a54]"
-                                  >
-                                    Zorunlu değil
-                                  </span>
-                                </span>
+                                {/* Başlıkta ayrı rozet yok: başlık "isteğe bağlı" der, sorunun kendi "Zorunlu değil" rozeti hemen altındadır (canlıda ikisi üst üste yineleniyordu, 2026-12-04). */}
+                                {optionalBoxTitle(recommendedQuestions.length)}
                               </summary>
                               <div className="grid gap-3 border-t border-[#0b1917]/[0.06] px-4 pb-4 pt-3">
                                 {/*

@@ -1249,7 +1249,7 @@ const gate = {
          masaüstünde gizlidir ("lg:hidden"). Telefondaki kenetleme koşulu ve
          alt pay aynı kaldı; pay, düğmenin altındaki bilgi satırı varken büyür. */
       /categoryStepActive\s*\?\s*"lg:hidden"\s*:\s*`lg:hidden max-lg:fixed/.test(block) &&
-      /categoryStepActive \? null : \(\s*<div aria-hidden className=\{`lg:hidden \$\{hasOptionalQuestions \? "max-lg:h-\[114px\]" : "max-lg:h-\[86px\]"\}`\} \/>/.test(
+      /categoryStepActive \? null : \(\s*<div aria-hidden className=\{`order-last lg:hidden \$\{hasOptionalQuestions \? "max-lg:h-\[114px\]" : "max-lg:h-\[86px\]"\}`\} \/>/.test(
         pageSrc,
       ) &&
       /* Soru kaynakta da butondan ÖNCE kurulur. */

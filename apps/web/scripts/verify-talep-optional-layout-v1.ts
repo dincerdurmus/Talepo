@@ -117,13 +117,14 @@ check(
     /\{hasOptionalQuestions \? \(\s*<p\s*data-testid="composer-publish-optional-note"[\s\S]{0,220}\{PUBLISH_WITHOUT_ANSWERS_NOTE\}/u.test(dockBlock) &&
     /\{hasOptionalQuestions \? \(\s*<p data-testid="composer-publish-optional-note-desktop"[\s\S]{0,160}\{PUBLISH_WITHOUT_ANSWERS_NOTE\}/u.test(deskBlock) &&
     page.includes("const hasOptionalQuestions = requestCard.extras.length > 0 || Boolean(questionPanel);") &&
-    page.includes('hasOptionalQuestions ? "max-lg:h-[114px]" : "max-lg:h-[86px]"'),
+    page.includes('className={`order-last lg:hidden ${hasOptionalQuestions ? "max-lg:h-[114px]" : "max-lg:h-[86px]"}`}'),
 );
 check(
   "the box says first that the request is ready and can be published, then that answering is not required",
   OPTIONAL_DETAILS_NOTE.startsWith("Talebiniz yayına hazır, isterseniz hemen yayınlayabilirsiniz.") && OPTIONAL_DETAILS_NOTE.endsWith("Cevaplamak zorunda değilsiniz.") &&
     OPTIONAL_DETAILS_NOTE.length < 160 && page.includes("{OPTIONAL_DETAILS_NOTE}") &&
-    /data-testid="composer-optional-pill"[\s\S]{0,260}Zorunlu değil/u.test(page),
+    /* "Zorunlu değil" ekranda bir kez yazar: sorunun kendi rozetinde (kutunun başlığında ikinci bir rozet yok). */
+    !page.includes("composer-optional-pill"),
   String(OPTIONAL_DETAILS_NOTE.length),
 );
 
