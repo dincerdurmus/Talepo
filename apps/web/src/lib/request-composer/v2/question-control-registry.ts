@@ -3,6 +3,7 @@
  * text_fallback is NOT the default for critical fields.
  */
 
+import { allowedNeedTypeValues } from "./product-guide";
 import type {
   ControlResolveContext,
   QuestionControlDef,
@@ -263,7 +264,11 @@ export function resolveQuestionControl(
                 value: String(o.value ?? o.label ?? ""),
               }))
               .filter((o) => o.value);
-            if (schema.length) return schema;
+            /* Yalnız ürüne uyan talep türleri (kurucu, 2026-12-03): biberonda
+               montaj, telefonda yazılım seçeneği çıkmaz (product-guide.ts). */
+            const allowed = allowedNeedTypeValues(ctx.categoryId, ctx.productType);
+            const fitting = allowed ? schema.filter((o) => allowed.includes(o.value)) : schema;
+            if (fitting.length) return fitting;
             if (ctx.profileChoices?.length) {
               return ctx.profileChoices.map((o) => ({
                 label: o.label,

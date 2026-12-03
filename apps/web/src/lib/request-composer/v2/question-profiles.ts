@@ -10,6 +10,7 @@ import {
 } from "@/lib/request-category-engine";
 
 import type { QuestionProfileDef } from "./question-profile-types";
+import { getProductGuide, intentQuestionApplies, type ProductGuide } from "./product-guide";
 
 /** Shared Talepo Standard keys — evaluated for every active category when relevant. */
 /**
@@ -1237,6 +1238,13 @@ function matchesProfileContext(
   // Rechecking the raw spelling here can hide every question of that contract.
   if (def.contractScope) return def.contractScope === activeContract;
   if (!matchesNeedType(def, input.needType)) return false;
+  /* TALEP TÜRÜ YALNIZ ANLAMLIYSA SORULUR (kurucu, 2026-12-03): "biberon arayan
+     kişiye montaj/kurulum gibi abuk subuk seçenekler mi göstereceğiz?" Ürünle
+     satın almadan başka bir şey (kurulum, servis, kiralama) yapılamıyorsa
+     soru yoktur; karar product-guide.ts'dedir. */
+  if (def.fieldKey === "needType" && def.importance === "quote_critical" && !intentQuestionApplies(input.categoryId, input.productType)) {
+    return false;
+  }
   if (!matchesProductType(def, input.productType)) return false;
   if (activeContract?.omitDeliveryQuestion && def.fieldKey === "delivery") return false;
   if (
@@ -1268,6 +1276,48 @@ function profileSpecificity(def: QuestionProfileDef): number {
   );
 }
 
+/**
+ * YAPAY ZEKÂNIN ÜRÜN REHBERİNDEN GELEN SORULAR (kurucu, 2026-12-03).
+ *
+ * Yalnız ürünün hazır (küratörlü) soru listesi yokken ve kişi ürünün kendisini
+ * isterken (parça, servis, kurulum değil) eklenir. Hazır liste her zaman
+ * önce gelir; rehber onu ezmez. Rehberi sayfa yükler (product-guide.ts).
+ */
+const guideProfileCache = new WeakMap<ProductGuide, Map<string, QuestionProfileDef[]>>();
+const PURCHASE_NEEDS = new Set(["", "product", "hardware", "rental", "machine", "vehicle"]);
+
+function productGuideProfiles(
+  input: { categoryId: string; needType?: string | null; productType?: string | null },
+  activeContract: ProductQuestionContract | null,
+): QuestionProfileDef[] {
+  if (activeContract) return [];
+  if (!PURCHASE_NEEDS.has((input.needType ?? "").trim())) return [];
+  const guide = getProductGuide(input.categoryId, input.productType);
+  if (!guide?.features.length) return [];
+  let byCategory = guideProfileCache.get(guide);
+  if (!byCategory) {
+    byCategory = new Map();
+    guideProfileCache.set(guide, byCategory);
+  }
+  const cached = byCategory.get(input.categoryId);
+  if (cached) return cached;
+  const profiles: QuestionProfileDef[] = guide.features.map((feature, index) => ({
+    fieldKey: feature.key,
+    prompt: feature.prompt,
+    summaryLabel: feature.label,
+    importance: "quote_critical",
+    categories: [input.categoryId],
+    rank: 66 - index * 2,
+    inputHint: "select",
+    allowUnknown: true,
+    allowDontCare: true,
+    quickChoices: feature.choices.map((choice) => ({ label: choice, value: choice })),
+    productGuide: true,
+  }));
+  byCategory.set(input.categoryId, profiles);
+  return profiles;
+}
+
 export function resolveProfileForField(input: {
   fieldKey: string;
   categoryId: string;
@@ -1275,7 +1325,7 @@ export function resolveProfileForField(input: {
   productType?: string | null;
 }): QuestionProfileDef | null {
   const activeContract = resolveCategoryQuestionContract(input);
-  const matches = ALL_PROFILES.filter(
+  const matches = [...ALL_PROFILES, ...productGuideProfiles(input, activeContract)].filter(
     (d) =>
       d.fieldKey === input.fieldKey &&
       matchesProfileContext(d, input, activeContract),
@@ -1297,7 +1347,7 @@ export function listProfilesForCategory(input: {
 }): QuestionProfileDef[] {
   const activeContract = resolveCategoryQuestionContract(input);
   const byKey = new Map<string, QuestionProfileDef>();
-  for (const def of ALL_PROFILES) {
+  for (const def of [...ALL_PROFILES, ...productGuideProfiles(input, activeContract)]) {
     if (!matchesProfileContext(def, input, activeContract)) continue;
     const existing = byKey.get(def.fieldKey);
     if (!existing) {

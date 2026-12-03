@@ -5,7 +5,7 @@
  * every category question askable.
  */
 
-import { isRecommendedQuestion, withoutRepeatedWhen } from "@/lib/request-composer/v2/recommended-questions";
+import { isProductRootCategory, isRecommendedQuestion, MAX_RECOMMENDED_FEATURES, withoutRepeatedWhen } from "@/lib/request-composer/v2/recommended-questions";
 import type { QuestionCandidate } from "@/lib/request-brain/types";
 import { fieldDisplayLabel } from "@/lib/request-composer/ui-helpers";
 import {
@@ -72,6 +72,9 @@ export const PHASE_HEADINGS: Record<QuestionPhase, string> = {
  * Görünen sorunun aşamasını seçer. Sonradan sorulacak zorunlu alanlar,
  * ürün soruları gösterilirken ekranın aşamasını değiştirmez.
  */
+/* Marka, durum ve talep türü özellik tavanına sayılmaz; onlar kurucunun ayrı saydığı sorulardır. */
+const PRODUCT_FEATURE_EXEMPT: ReadonlySet<string> = new Set(["needType", "brand", "condition"]);
+
 export function resolveQuestionPhase(
   pending: ReadonlyArray<Pick<ScheduledQuestion, "importance">>,
 ): QuestionPhase {
@@ -822,10 +825,32 @@ export function scheduleNextQuestions(input: {
   /* Öne çıkarılan sorular: yalnız talep yayına hazırken, yalnız kurucunun saydıkları, sıralamanın
      kendi sırasıyla. Görünür üçlüden bağımsızdır: "sıfır mı ikinci el mi" dördüncü sırada da olsa gelir. */
   const propertyType = input.fieldStates?.propertyType?.value ?? input.values.propertyType ?? null;
+  /* Ürünün kendi özellik sorusu: hazır ürün listesinden ya da yapay zekânın ürün rehberinden (kurucu, 2026-12-03). */
+  const isProductFeature = (key: string) => {
+    const profile = profileByKey.get(key);
+    return Boolean(profile?.productGuide || profile?.contractScope?.whenProductTypes?.length);
+  };
+  /* Tavan bütün akış içindir: cevaplanan ya da geçilen özellik de bir yer tutar, yoksa
+     her geçişte sıradaki özellik açılır ve kişi beş altı özellik sorusuyla karşılaşır. */
+  /* Kişinin kendi yazdığı özellik yer tutmaz ("12000 btu" yazana klima tipi yine sorulur). */
+  const featuresDone = [...profileByKey.keys()].filter((key) => {
+    if (!isProductFeature(key) || PRODUCT_FEATURE_EXEMPT.has(key)) return false;
+    if (optionalSkipped.has(key)) return true;
+    const provenance = input.fieldStates?.[key]?.provenance;
+    return provenance === "EXPLICIT_BROWSE" || (answered.has(key) && provenance !== "EXPLICIT_TEXT");
+  }).length;
+  let featureSlots = Math.max(0, MAX_RECOMMENDED_FEATURES - featuresDone);
   const recommended = canEnterReview
     ? withoutRepeatedWhen(
         input.categoryId,
-        pending.filter((item) => isRecommendedQuestion({ categoryId: input.categoryId, fieldKey: item.fieldKey, propertyType })),
+        pending.filter((item) => {
+          const productFeature = isProductFeature(item.fieldKey);
+          if (!isRecommendedQuestion({ categoryId: input.categoryId, fieldKey: item.fieldKey, propertyType, productFeature })) return false;
+          if (!productFeature || PRODUCT_FEATURE_EXEMPT.has(item.fieldKey) || !isProductRootCategory(input.categoryId)) return true;
+          if (featureSlots <= 0) return false;
+          featureSlots -= 1;
+          return true;
+        }),
         profileByKey.keys(),
       ).map((item) => {
           const { sortScore: _score, ...q } = item;

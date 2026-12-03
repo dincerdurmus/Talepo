@@ -16,7 +16,14 @@
  *   emlak, konut      oda sayısı
  *   emlak, arsa ve işyeri   metrekare
  *   ürün (beyaz eşya, teknoloji, mobilya, ev ve mutfak, bebek, sağlık, makine)
- *                     ne istendiği (cümle söylemiyorsa), marka, sıfır mı ikinci el mi
+ *                     ne istendiği (cümle söylemiyorsa ve ürünle satın almadan
+ *                     başka bir şey yapılabiliyorsa), ürünün kendi özellikleri
+ *                     (en çok üç), marka, sıfır mı ikinci el mi
+ *
+ * Ürünün kendi özellikleri 2026-12-03'te eklendi. Kurucu: "İnsanlara
+ * aradıkları şeyde hangi özelliklere bakmaları gerektiğini bizim karşılarına
+ * çıkarmamız gerekiyor." Özellik soruları hazır ürün listesinden, yoksa
+ * yapay zekânın ürün rehberinden gelir (product-guide.ts).
  *   hizmet            ne zaman, işin büyüklüğü
  *   araç              yıl, kilometre, yakıt, vites, hasar
  *   matbaa            adet, kağıt ve baskı, tasarım hazır mı
@@ -29,6 +36,10 @@ import { getCategoryById } from "@/lib/request-category-engine";
 const PRODUCT_ROOTS: ReadonlySet<string> = new Set([
   "appliances", "technology", "furniture", "home-kitchen", "baby", "health", "machinery",
 ]);
+/** Ürün özelliği tavanı yalnız ürün köklerinde geçerlidir; matbaa ve araç kendi listesini sorar. */
+export function isProductRootCategory(categoryId: string | null | undefined): boolean {
+  return Boolean(categoryId && PRODUCT_ROOTS.has(categoryId));
+}
 const PRODUCT_KEYS: ReadonlySet<string> = new Set(["needType", "brand", "condition"]);
 const SERVICE_WHEN = /^delivery$|date|time|when|urgency|schedule|deadline|timing/iu;
 const SERVICE_SIZE = /jobSize|size|area|m2|seatCount|roomCount|volume|scope/iu;
@@ -49,6 +60,8 @@ export function isRecommendedQuestion(input: {
   categoryId: string | null | undefined;
   fieldKey: string;
   propertyType?: string | null;
+  /** Ürünün kendi özellik sorusu (hazır ürün listesi ya da yapay zekânın ürün rehberi). */
+  productFeature?: boolean;
 }): boolean {
   const { categoryId, fieldKey } = input;
   if (!categoryId) return false;
@@ -61,7 +74,7 @@ export function isRecommendedQuestion(input: {
   if (categoryId === "services") return SERVICE_WHEN.test(fieldKey) || SERVICE_SIZE.test(fieldKey);
   if (categoryId === "automotive") return fieldKey === "needType" || VEHICLE.test(fieldKey);
   if (categoryId === "printing") return PRINT.test(fieldKey);
-  if (PRODUCT_ROOTS.has(categoryId)) return PRODUCT_KEYS.has(fieldKey);
+  if (PRODUCT_ROOTS.has(categoryId)) return PRODUCT_KEYS.has(fieldKey) || input.productFeature === true;
   return false;
 }
 
@@ -79,6 +92,9 @@ export function withoutRepeatedWhen<T extends { fieldKey: string }>(
   const hasOwnDate = [...allFieldKeys].some((key) => key !== "delivery" && /date/iu.test(key));
   return hasOwnDate ? questions.filter((q) => q.fieldKey !== "delivery") : [...questions];
 }
+
+/** Öne çıkarılan ürün özelliği sayısının tavanı: talep 15-30 saniyede bitmeli. */
+export const MAX_RECOMMENDED_FEATURES = 3;
 
 /** Kutunun başlığı: öne çıkarılan soru varsa sayısını söyler. */
 export function optionalBoxTitle(recommendedCount: number): string {

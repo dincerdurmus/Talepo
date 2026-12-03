@@ -66,6 +66,8 @@ export type QuestionProfileDef = {
    * üst aile eşleşmelerinin dar ürün sorularını sızdırmasını engeller.
    */
   contractScope?: ProductQuestionContract;
+  /** Yapay zekânın ürün için yazdığı rehberden gelen özellik sorusu (product-guide.ts). */
+  productGuide?: boolean;
 };
 
 export type ScheduledQuestion = {
