@@ -15,6 +15,7 @@ import {
 } from "@/lib/knowledge/harvest-brands";
 
 import type { ControlOption, ControlResolveContext } from "./question-control-types";
+import { getProductGuide } from "./product-guide";
 import { isRemoteEligibleService } from "./question-profiles";
 
 export function quantityPresets(ctx: ControlResolveContext): ControlOption[] {
@@ -271,6 +272,12 @@ export function popularBrandOptions(ctx: ControlResolveContext): ControlOption[]
     const market = brandsForProductName(pt, ctx.categoryId);
     if (market && market.length >= 3) return market;
     if (!pt) return null;
+    /* 1b) Yapay zekânın ürün rehberindeki markalar (kurucu, 2026-12-03:
+           "yapay zekâ söylediği her markayı göstersin"). Ürüne özeldir;
+           aşağıdaki aile listeleri ürün ailesine göredir, rehber onlardan önce
+           gelir. Rehber sayfada yüklenir; sunucuda yoktur. */
+    const guided = getProductGuide(ctx.categoryId, pt)?.brands ?? [];
+    if (guided.length >= 2) return guided;
     /* 2) Makine: Makinecim hasadının aile seçimi (metal/inşaat/enerji/
           el aleti/matbaa) — torna Caterpillar göstermez. */
     if (ctx.categoryId === "machinery") {
@@ -295,7 +302,7 @@ export function popularBrandOptions(ctx: ControlResolveContext): ControlOption[]
     }
     return null;
   })();
-  if (productScoped && productScoped.length >= 3) {
+  if (productScoped && productScoped.length >= 2) {
     return [
       ...productScoped.map((b) => ({ label: b, value: b })),
       ...soft,

@@ -27,8 +27,10 @@ import { foldLabel } from "@/lib/knowledge/slug";
  * Kural ya da süzgeç değişince artırılır; saklanan rehberler yeniden yazılır.
  * 2: aralık seçenekleri ("1–50") virgüle dönüşüyordu ("1, 50") ve uzun seçenek
  * sözcük ortasında kesiliyordu (canlı ölçüm, 2026-12-03, 159 ürün).
+ * 3: rehber ürünü satan markaları da söyler (kurucu, 2026-12-03: "yapay
+ * zekâ söylediği her markayı göstersin").
  */
-export const PRODUCT_GUIDE_VERSION = 2;
+export const PRODUCT_GUIDE_VERSION = 3;
 
 /**
  * Sayfanın rehberi yüklemesi. Önce kapalı yayınlandı; canlıda 159 ürünle
@@ -48,6 +50,8 @@ export type ProductGuideFeature = {
 export type ProductGuide = {
   intents: PurchaseIntent[];
   features: ProductGuideFeature[];
+  /** Ürünü Türkiye'de satan markalar, bilinirlik sırasıyla (en çok sekiz). */
+  brands: string[];
 };
 
 /** Rehberin ve talep türü süzgecinin geçerli olduğu ürün kökleri. */
@@ -223,9 +227,32 @@ export function featureKeyFor(label: string): string {
  * ortak sorulardır, rehbere girmez. Fiyat taşıyan seçenek atılır. Soru başına
  * iki ile beş seçenek, rehber başına en çok üç özellik.
  */
-export function cleanProductGuide(raw: unknown): ProductGuide | null {
+/**
+ * MARKA SÜZGECİ (kurucu, 2026-12-03: "yapay zekâ söylediği her markayı
+ * göstersin"). Kurucu katalog dışı markanın onaysız gösterilmesini seçti;
+ * süzgeç yalnız biçimi denetler: mağaza ve pazar yeri adı, "diğer" ya da
+ * "yerli üretim" gibi marka olmayan sözler ve sayı atılır, yazım katalogda
+ * varsa kataloğunki kullanılır, en çok sekiz marka kalır.
+ */
+const NOT_A_BRAND = /^(diger|muadil|yerli|yerli uretim|ithal|markasiz|fark etmez|trendyol|hepsiburada|n11|amazon|mediamarkt|media markt|teknosa|vatan|vatan bilgisayar|ciceksepeti|e-bebek|ebebek|koctas|bauhaus|a101|bim|sok|migros|carrefour|carrefoursa)$/u;
+
+export function cleanBrandList(raw: unknown, spell?: (name: string) => string | null): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of Array.isArray(raw) ? raw : []) {
+    const name = tidy(item, 30).replace(/[.,;:!?]+$/u, "");
+    const folded = foldLabel(name);
+    if (name.length < 2 || !/\p{L}/u.test(name) || NOT_A_BRAND.test(folded) || seen.has(folded)) continue;
+    seen.add(folded);
+    out.push(spell?.(name) ?? name);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+export function cleanProductGuide(raw: unknown, spell?: (name: string) => string | null): ProductGuide | null {
   if (!raw || typeof raw !== "object") return null;
-  const value = raw as { intents?: unknown; features?: unknown };
+  const value = raw as { intents?: unknown; features?: unknown; brands?: unknown };
   const intents = (Array.isArray(value.intents) ? value.intents : []).filter(
     (item): item is PurchaseIntent => item === "installation" || item === "service" || item === "rental",
   );
@@ -256,7 +283,7 @@ export function cleanProductGuide(raw: unknown): ProductGuide | null {
     features.push({ key, label, prompt, choices });
     if (features.length >= 3) break;
   }
-  return { intents: [...new Set(intents)], features };
+  return { intents: [...new Set(intents)], features, brands: cleanBrandList(value.brands, spell) };
 }
 
 export function serializeProductGuide(guide: ProductGuide): string {

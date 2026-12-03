@@ -9,9 +9,11 @@
  * yazılır ve herkes için saklanır. Model iki şey söyler: ürünle satın almadan
  * başka ne yapılabilir (kurulum, servis, kiralama) ve teklif verecek firmanın
  * bilmesi gereken en fazla üç özellik, her biri için iki ile beş seçenek.
- * Süzgeç (product-guide.ts) marka, durum, adet, bütçe, yer ve fiyatı rehbere
- * sokmaz; ortak sorular zaten onları sorar.
+ * Süzgeç (product-guide.ts) marka, durum, adet, bütçe, yer ve fiyatı özellik
+ * sorusu olarak rehbere sokmaz; ortak sorular zaten onları sorar. Markalar
+ * ayrı listede gelir ve marka sorusunun seçenekleri olur (2026-12-03).
  */
+import { catalogBrandSpelling } from "@/lib/knowledge/product-brands";
 import { cleanProductGuide, productGuideKey, type ProductGuide } from "@/lib/request-composer/v2/product-guide";
 
 import { callOpenAiJson, type OpenAiJsonConfig } from "./openai-json-core";
@@ -24,15 +26,17 @@ const SYSTEM = [
   "2. Her özellik için kısa bir ad (bir iki sözcük), alıcıya sorulacak kısa bir soru ve o üründe gerçekten satılan iki ile beş seçenek yaz. Seçenekler kısa olsun.",
   "3. Marka, model, sıfır mı ikinci el mi, adet, bütçe, fiyat, konum, teslimat ve garanti sorma; onları sistem ayrıca soruyor.",
   "4. diger_isler: bu ürünle satın almadan başka ne yaygın olarak istenir? Yalnız gerçekten yaygınsa yaz: installation (kurulum, montaj), service (bakım, servis, tamir, döşeme), rental (kiralama). Biberon, tencere, bardak, kıyafet, mama gibi ürünlerde boş bırak.",
-  "5. Ürün adı anlamsızsa ya da bir ürün değilse iki listeyi de boş bırak.",
-  "6. Türkçe yaz. Uzun ve kısa tire işareti kullanma.",
+  "5. markalar: bu ürünü Türkiye'de gerçekten üreten ya da satan bilinen markalar, en bilinenden başlayarak, en fazla sekiz. Yalnız bu ürünü yapan markaları yaz; aynı kategoride olup bu ürünü yapmayanları yazma (biberon için mama markası, bıçak için kahve makinesi markası yazma). Mağaza ve pazar yeri adı yazma. Emin olmadığın markayı yazma; emin değilsen az yaz ya da boş bırak.",
+  "6. Ürün adı anlamsızsa ya da bir ürün değilse bütün listeleri boş bırak. Ürün bir hizmetse markaları boş bırak.",
+  "7. Türkçe yaz. Uzun ve kısa tire işareti kullanma.",
 ].join("\n");
 
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["diger_isler", "ozellikler"],
+  required: ["diger_isler", "ozellikler", "markalar"],
   properties: {
+    markalar: { type: "array", items: { type: "string" } },
     diger_isler: { type: "array", items: { type: "string", enum: ["installation", "service", "rental"] } },
     ozellikler: {
       type: "array",
@@ -59,7 +63,7 @@ export function readProductGuideResponse(raw: Record<string, unknown>): ProductG
     const feature = (item ?? {}) as Record<string, unknown>;
     return { label: feature.ad, prompt: feature.soru, choices: feature.secenekler };
   });
-  return cleanProductGuide({ intents: raw.diger_isler, features });
+  return cleanProductGuide({ intents: raw.diger_isler, features, brands: raw.markalar }, catalogBrandSpelling);
 }
 
 /** Ürün adı rehbere uygun mu: harf taşımalı, en çok beş sözcük ve altmış harf. */

@@ -13,7 +13,9 @@ import brandProductLines from "../../../../../data/taxonomy-sources/brand-produc
 
 import {
   APPLIANCE_BRANDS,
+  AUTOMOTIVE_BRANDS,
   BABY_BRANDS,
+  FURNITURE_BRANDS,
   HOME_KITCHEN_BRANDS,
   MACHINERY_BRANDS,
   TECHNOLOGY_BRANDS,
@@ -213,6 +215,21 @@ function catalogSpellings(): Map<string, string> {
   }
   catalogSpelling = canonical;
   return canonical;
+}
+
+/** Bir marka adının katalogdaki yazımı; katalogda yoksa null (ürün rehberi yazımı buradan düzeltir). */
+let allSpellings: Map<string, string> | null = null;
+export function catalogBrandSpelling(name: string): string | null {
+  if (!allSpellings) {
+    allSpellings = new Map(catalogSpellings());
+    for (const list of [FURNITURE_BRANDS, AUTOMOTIVE_BRANDS]) {
+      for (const entry of list) {
+        const key = foldBrand(entry.canonical);
+        if (!allSpellings.has(key)) allSpellings.set(key, entry.canonical);
+      }
+    }
+  }
+  return allSpellings.get(foldBrand(name)) ?? null;
 }
 
 /**
