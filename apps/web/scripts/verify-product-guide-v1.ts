@@ -100,6 +100,12 @@ check(
     cleaned?.features[1]?.choices.join(",") === "İki,Üç" && cleaned?.features[0]?.key === "pg_olcu",
   JSON.stringify(cleaned),
 );
+const ranges = cleanProductGuide({ intents: [], features: [{ label: "Ürün sayısı", prompt: "Kaç ürün?", choices: ["1–50", "51 — 500", "Yatak, gardırop, çalışma masası ve komodin takımı", "500 üzeri"] }] });
+check(
+  "a range keeps its short dash and a too long choice is dropped, not cut",
+  ranges?.features[0]?.choices.join("|") === "1-50|51-500|500 üzeri",
+  ranges?.features[0]?.choices.join("|"),
+);
 check(
   "the model reply is read from its own field names",
   readProductGuideResponse({ diger_isler: ["installation"], ozellikler: [{ ad: "Kapak sayısı", soru: "Kaç kapaklı?", secenekler: ["2", "3", "4"] }] })?.features[0]?.key === "pg_kapak_sayisi",
@@ -123,8 +129,13 @@ setProductGuide("baby", "biberon", null);
 setProductGuide("baby", "emzik", cleanProductGuide({ intents: ["rental"], features: [] }));
 check("the guide's own answer decides the request type question", asksIntent("baby", "emzik") && needOptions("baby", "emzik") === "product,rental");
 setProductGuide("appliances", "klima", cleanProductGuide({ intents: [], features: [] }));
-check("a guide that says nothing else is done removes the question even from a listed product", !asksIntent("appliances", "klima"));
+setProductGuide("technology", "e-ticaret sitesi", cleanProductGuide({ intents: ["installation", "service"], features: [] }));
+check(
+  "a guide can add a request type but cannot remove a listed one, and is not read in technology",
+  asksIntent("appliances", "klima") && needOptions("appliances", "klima") === "product,installation,service,part" && !asksIntent("technology", "e-ticaret sitesi"),
+);
 setProductGuide("appliances", "klima", null);
+setProductGuide("technology", "e-ticaret sitesi", null);
 setProductGuide("baby", "emzik", null);
 
 /* 5. Öne çıkarılan sorular: ürünün kendi özellikleri, en çok üç. */

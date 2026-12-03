@@ -23,7 +23,12 @@
  */
 import { foldLabel } from "@/lib/knowledge/slug";
 
-export const PRODUCT_GUIDE_VERSION = 1;
+/**
+ * Kural ya da süzgeç değişince artırılır; saklanan rehberler yeniden yazılır.
+ * 2: aralık seçenekleri ("1–50") virgüle dönüşüyordu ("1, 50") ve uzun seçenek
+ * sözcük ortasında kesiliyordu (canlı ölçüm, 2026-12-03, 159 ürün).
+ */
+export const PRODUCT_GUIDE_VERSION = 2;
 
 /**
  * Sayfanın rehberi yüklemesi. Önce kapalı yayınlanır: uç ve tablo canlıda
@@ -147,13 +152,24 @@ export function clearProductGuides(): void {
 
 /* ------------------------------ kararlar ------------------------------ */
 
-/** Ürünle satın almadan başka ne yapılabilir: önce yapay zekânın rehberi, yoksa küratörlü liste. */
+/**
+ * Ürünle satın almadan başka ne yapılabilir. Küratörlü liste ile yapay
+ * zekânın rehberi birleşir: rehber yeni bir iş EKLEYEBİLİR, listedekini
+ * SİLEMEZ. Canlı ölçüm (2026-12-03, 159 ürün): rehber biberon, emzik, mama,
+ * tencere, bardak, kilim, oyuncak ayıda hiçbir iş söylemedi (doğru), ama
+ * buzdolabı ve çamaşır makinesinde de söylemedi; kurucunun bu ürünlerde
+ * sorulsun kararı (K21) rehberle kaybolmasın diye silme yetkisi yoktur.
+ * Teknolojide rehber okunmaz: orada talep türü yazılım, donanım ve destek
+ * ayrımıdır ve rehber "e-ticaret sitesi"ne kurulum ve servis yazıyordu.
+ */
 export function purchaseIntentsFor(categoryId: string, product: string | null | undefined): PurchaseIntent[] {
-  const guide = getProductGuide(categoryId, product);
-  const intents = guide ? guide.intents : curatedPurchaseIntents(categoryId, product);
+  const curated = curatedPurchaseIntents(categoryId, product);
   /* Teknolojide talep türünün kurulum değeri yoktur; kurulum orada bakım ve destek olarak sorulur. */
-  if (categoryId === "technology") return intents.length ? ["service"] : [];
-  return intents;
+  if (categoryId === "technology") return curated.length ? ["service"] : [];
+  const guide = getProductGuide(categoryId, product);
+  const order: PurchaseIntent[] = ["installation", "service", "rental"];
+  const found = new Set<PurchaseIntent>([...curated, ...(guide?.intents ?? [])]);
+  return order.filter((intent) => found.has(intent));
 }
 
 /**
@@ -187,7 +203,15 @@ const BANNED_FEATURE = /marka|model|durum|sifir|ikinci el|adet|miktar|butce|fiya
 const PRICE = /\d[\d.\s]*\s*(?:tl|try|₺|lira|usd|\$|eur|€)/iu;
 
 function tidy(value: unknown, max: number): string {
-  return typeof value === "string" ? value.replace(/\s*[—–]\s*/gu, ", ").replace(/\s+/gu, " ").trim().slice(0, max) : "";
+  if (typeof value !== "string") return "";
+  const text = value
+    /* Aralık işareti kısa çizgi olur ("1–50" → "1-50"); öteki uzun ve kısa tire virgül olur. */
+    .replace(/(\d)\s*[—–]\s*(\d)/gu, "$1-$2")
+    .replace(/\s*[—–]\s*/gu, ", ")
+    .replace(/\s+/gu, " ")
+    .trim();
+  /* Sınırı aşan metin kesilmez, atılır: sözcük ortasında kesilmiş seçenek yanlış bir seçenektir. */
+  return text.length <= max ? text : "";
 }
 
 export function featureKeyFor(label: string): string {
@@ -217,7 +241,7 @@ export function cleanProductGuide(raw: unknown): ProductGuide | null {
     if (!prompt.endsWith("?")) prompt = `${prompt.replace(/[.!]+$/u, "")}?`;
     const seenChoices = new Set<string>();
     const choices = (Array.isArray(feature.choices) ? feature.choices : [])
-      .map((choice) => tidy(choice, 32))
+      .map((choice) => tidy(choice, 48))
       .filter((choice) => {
         const folded = foldLabel(choice);
         if (!choice || PRICE.test(choice) || seenChoices.has(folded) || /^(fark etmez|bilmiyorum|diger)$/u.test(folded)) return false;
