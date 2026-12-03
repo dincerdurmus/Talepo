@@ -7161,9 +7161,16 @@ const PRINTING_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
   ),
 ];
 
+/*
+  Marka sağlık ürünlerinde de sorulur (kurucu, 2026-12-03: "çıkması gereken yerde
+  çıkmıyorsa o da sıkıntı"). Marka sorusunun profili sağlığı zaten kapsıyordu ama
+  bu liste onu süzüyordu; tansiyon aletinde, nebulizatörde, pulse oksimetrede
+  marka hiç sorulmuyordu. Seçenekler yapay zekânın ürün rehberinden gelir
+  (Omron, Beurer, Microlife...).
+*/
 const HEALTH_COMMON_CANDIDATE_KEYS = [
   "healthProductType", "productName", "usageArea", "certification", "features",
-  "condition", "quantity", "city", "delivery", "budget",
+  "brand", "condition", "quantity", "city", "delivery", "budget",
 ];
 
 function healthQuestionContract(

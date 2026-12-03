@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import { brandsForProductName } from "../src/lib/knowledge/product-brands";
 import { matchesHeadNoun } from "../src/lib/knowledge/head-noun";
 import { popularBrandOptions } from "../src/lib/request-composer/v2/option-providers";
+import { listProfilesForCategory } from "../src/lib/request-composer/v2/question-profiles";
 import { cleanBrandList, cleanProductGuide, clearProductGuides, setProductGuide } from "../src/lib/request-composer/v2/product-guide";
 import { readProductGuideResponse } from "../src/server/ai/product-guide-core";
 import { understandRequest } from "../src/lib/request-understanding/understand-request";
@@ -72,6 +73,10 @@ check("a medical bed gets no home furniture brands", brands("furniture", "hasta 
 check("a milking machine gets no tractor brands", !brands("machinery", "Süt Sağım Makinesi").some((b) => ["New Holland", "John Deere"].includes(b)) && brands("machinery", "Traktör").includes("New Holland"));
 const camera = brandsForProductName("güvenlik kamerası", "technology") ?? [];
 check("a security camera does not get photo camera brands", !camera.some((b) => ["Fujifilm", "DJI", "Zhiyun", "Canon"].includes(b)), camera.join(","));
+
+const healthAsksBrand = ["Tansiyon aleti", "Nebulizatör", "Hasta yatağı"].every((product) =>
+  listProfilesForCategory({ categoryId: "health", productType: product }).some((profile) => profile.fieldKey === "brand"));
+check("health products ask for the brand", healthAsksBrand);
 
 /* 3. "tava" "tavan" değildir. */
 check("a ceiling is not a pan, a pan's own forms still match", !matchesHeadNoun("alçıpan asma tavan", ["tava"]) && matchesHeadNoun("döküm tavası", ["tava"]) &&
