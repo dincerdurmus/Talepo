@@ -6,7 +6,7 @@ import { DomainError, DomainErrorCode } from "@/lib/observability/errors";
 import { assertRateLimit } from "@/lib/observability/rate-limit";
 import { assertCompanyMembership, getCompanyWorkspace } from "@/lib/panel/company-workspace";
 import { AiToolUnavailable } from "@/server/ai/openai-json-core";
-import { computeMissingFits } from "@/server/ai/smart-match";
+import { computeMissingFits, type FitOwner } from "@/server/ai/smart-match";
 import { AuthenticationError, requireUser } from "@/server/auth/require-user";
 
 export const runtime = "nodejs";
@@ -33,10 +33,14 @@ export async function POST(request: Request) {
     await requireEntitledFeature(user.id, "smart_matching");
     assertRateLimit({ key: `smart-match:${user.id}`, limit: 10, windowMs: 60_000 });
 
+    /* Firma çalışma alanında firma, firması olmayan hesapta kişi (kurucu, 2026-12-03). */
     const workspace = await getCompanyWorkspace(user.id);
-    if (!workspace) return reply({ ok: false, message: "Firma bağlamı seçili değil." }, 400);
-    const membership = await assertCompanyMembership(user.id, workspace.companyId);
-    if (!membership) return reply({ ok: false, message: "Bu firmanın üyesi değilsiniz." }, 403);
+    let owner: FitOwner = { kind: "user", id: user.id };
+    if (workspace) {
+      const membership = await assertCompanyMembership(user.id, workspace.companyId);
+      if (!membership) return reply({ ok: false, message: "Bu firmanın üyesi değilsiniz." }, 403);
+      owner = { kind: "company", id: workspace.companyId };
+    }
 
     const body = (await request.json().catch(() => ({}))) as { requestIds?: unknown };
     const requestIds = (Array.isArray(body.requestIds) ? body.requestIds : [])
@@ -44,7 +48,7 @@ export async function POST(request: Request) {
       .slice(0, 40);
     if (requestIds.length === 0) return reply({ ok: true, computed: 0 });
 
-    const computed = await computeMissingFits(workspace.companyId, user.id, requestIds);
+    const computed = await computeMissingFits(owner, user.id, requestIds);
     return reply({ ok: true, computed });
   } catch (error) {
     const entitlement = entitlementErrorResponse(error);

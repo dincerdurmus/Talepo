@@ -19,9 +19,12 @@ export type CompanySetupSuggestion = {
 export function CompanySetupAi({
   enabled,
   onSuggestion,
+  source = "company",
 }: {
   enabled: boolean;
   onSuggestion: (suggestion: CompanySetupSuggestion) => void;
+  /** "personal": firması olmayan hesapta öneri profildeki Hakkımda metninden çıkar. */
+  source?: "company" | "personal";
 }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -83,7 +86,9 @@ export function CompanySetupAi({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-medium text-[#0f1f1d]">Tanıtımdan kurulum</p>
-          <p className="text-[11px] text-[#0f1f1d]/55">Kayıtlı tanıtımınızı okur; kategori ve takip kelimesi önerir. Siz kaydedince geçerli olur.</p>
+          <p className="text-[11px] text-[#0f1f1d]/55">
+            {source === "personal" ? "Kayıtlı Hakkımda metninizi okur" : "Kayıtlı tanıtımınızı okur"}; kategori ve takip kelimesi önerir. Siz kaydedince geçerli olur.
+          </p>
         </div>
         <button
           type="button"

@@ -20,9 +20,9 @@ const reply = (body: Record<string, unknown>, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 /**
- * YAPAY ZEKÂ İLE FİRMA KURULUMU (kurucu, 2026-12-03). Firma sahibi "Tanıtımdan
- * öner" düğmesine basınca çağrılır. Yalnız firmanın KAYDEDİLMİŞ adı ve
- * tanıtımı okunur (istemcinin gönderdiği metne güvenilmez; telefon, e-posta,
+ * YAPAY ZEKÂ İLE FİRMA KURULUMU (kurucu, 2026-12-03). Firma sahibi ya da
+ * firması olmayan Pro hesap "Tanıtımdan öner" düğmesine basınca çağrılır.
+ * Yalnız KAYDEDİLMİŞ ad ile firma tanıtımı ya da Hakkımda metni okunur (istemcinin gönderdiği metne güvenilmez; telefon, e-posta,
  * vergi ve adres bilgisi okunmaz). Uç hiçbir şey kaydetmez: öneri döner, firma
  * kaydet'e basınca kategoriler ve takip kelimeleri mevcut uçlarla yazılır.
  * Pro yetkisi, firma sahipliği, aylık 300 hak ve dakikalık sınır uygulanır;
@@ -40,20 +40,35 @@ export async function POST(request: Request) {
     await requireEntitledFeature(user.id, "ai_offer_assistant");
     assertRateLimit({ key: `company-setup:${user.id}`, limit: 10, windowMs: 60_000 });
 
+    /*
+     * Firma çalışma alanında firmanın tanıtımı, firması olmayan hesapta
+     * profildeki "Hakkımda" metni okunur (kurucu, 2026-12-03: "normal Pro
+     * olup firma olmayanlarda da çıksın"). İkisi de kişinin kendi yazdığı metindir.
+     */
+    let ownerName = "";
+    let description = "";
     const workspace = await getCompanyWorkspace(user.id);
-    if (!workspace) return reply({ ok: false, message: "Firma bağlamı seçili değil." }, 400);
-    const membership = await assertCompanyMembership(user.id, workspace.companyId);
-    if (!membership || !canManageCompany(membership.role)) {
-      return reply({ ok: false, message: "Firma kurulumunu yalnız firma sahibi yapabilir." }, 403);
-    }
-
-    const company = await prisma.company.findFirst({
-      where: { id: workspace.companyId, deletedAt: null },
-      select: { name: true, description: true },
-    });
-    const description = company?.description?.trim() ?? "";
-    if (!company || description.length < COMPANY_SETUP_MIN_DESCRIPTION) {
-      return reply({ ok: false, message: "Önce firma tanıtımınızı yazıp kaydedin; öneri o metinden çıkar." }, 400);
+    if (workspace) {
+      const membership = await assertCompanyMembership(user.id, workspace.companyId);
+      if (!membership || !canManageCompany(membership.role)) {
+        return reply({ ok: false, message: "Firma kurulumunu yalnız firma sahibi yapabilir." }, 403);
+      }
+      const company = await prisma.company.findFirst({
+        where: { id: workspace.companyId, deletedAt: null },
+        select: { name: true, description: true },
+      });
+      ownerName = company?.name ?? "";
+      description = company?.description?.trim() ?? "";
+      if (!company || description.length < COMPANY_SETUP_MIN_DESCRIPTION) {
+        return reply({ ok: false, message: "Önce firma tanıtımınızı yazıp kaydedin; öneri o metinden çıkar." }, 400);
+      }
+    } else {
+      const person = await prisma.user.findUnique({ where: { id: user.id }, select: { name: true, biography: true } });
+      ownerName = person?.name ?? "";
+      description = person?.biography?.trim() ?? "";
+      if (description.length < COMPANY_SETUP_MIN_DESCRIPTION) {
+        return reply({ ok: false, message: "Önce profilinizdeki Hakkımda metnini yazıp kaydedin; öneri o metinden çıkar." }, 400);
+      }
     }
 
     const remaining = await aiQuotaRemaining(user.id);
@@ -67,7 +82,7 @@ export async function POST(request: Request) {
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     });
     const suggestion = await writeCompanySetupWith(resolveEngineConfig(), {
-      companyName: company.name,
+      companyName: ownerName,
       description,
       categories,
     });

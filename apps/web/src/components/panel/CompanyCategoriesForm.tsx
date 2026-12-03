@@ -14,7 +14,26 @@ type CompanyCategoriesFormProps = {
   onChange?: (slugs: string[]) => void;
   /** Pro firma: "Tanıtımdan öner" açık; değilse kilitli tanıtım (kurucu, 2026-12-03). */
   aiEnabled?: boolean;
+  /**
+   * "personal": firması olmayan hesap (kurucu, 2026-12-03: "normal Pro olup
+   * firma olmayanlarda da çıksın"). Kategoriler hesaba kaydedilir ve Talepler
+   * sayfasındaki "Size uygun" sekmesi bunlarla açılır; öneri Hakkımda metninden çıkar.
+   */
+  scope?: "company" | "personal";
 };
+
+const SCOPE_TEXT = {
+  company: {
+    lead: "Seçtiğiniz kategorilerdeki talepler firmanıza eşleşir ve bildirim gelir. En az bir kategori seçmeniz önerilir.",
+    saved: "Kategoriler kaydedildi. Yeni talepler bu alanlara göre size iletilir.",
+    savedWithWords: "Kategoriler kaydedildi, takip kelimeleri Uyarılar'a eklendi. Yeni talepler bu alanlara göre size iletilir.",
+  },
+  personal: {
+    lead: "Seçtiğiniz kategoriler Talepler sayfasındaki Size uygun sekmesinde açılır ve liste size göre sıralanır.",
+    saved: "Kategoriler kaydedildi. Size uygun sekmesi bu kategorilerle açılır.",
+    savedWithWords: "Kategoriler kaydedildi, takip kelimeleri Uyarılar'a eklendi. Size uygun sekmesi bu kategorilerle açılır.",
+  },
+} as const;
 
 export function CompanyCategoryPicker({
   value,
@@ -68,7 +87,9 @@ export function CompanyCategoryPicker({
 export function CompanyCategoriesForm({
   initialSlugs = [],
   aiEnabled = false,
+  scope = "company",
 }: CompanyCategoriesFormProps) {
+  const text = SCOPE_TEXT[scope];
   const [slugs, setSlugs] = useState(initialSlugs);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,8 +117,8 @@ export function CompanyCategoriesForm({
     setOk(null);
 
     try {
-      const response = await fetch("/api/company", {
-        method: "PATCH",
+      const response = await fetch(scope === "personal" ? "/api/profile/service-categories" : "/api/company", {
+        method: scope === "personal" ? "PUT" : "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ categorySlugs: slugs }),
       });
@@ -124,11 +145,11 @@ export function CompanyCategoriesForm({
         }
         setKeywords([]);
         setSuggested([]);
-        setOk("Kategoriler kaydedildi, takip kelimeleri Uyarılar'a eklendi. Yeni talepler bu alanlara göre size iletilir.");
+        setOk(text.savedWithWords);
         return;
       }
       setSuggested([]);
-      setOk("Kategoriler kaydedildi. Yeni talepler bu alanlara göre size iletilir.");
+      setOk(text.saved);
     } catch {
       setError("Bağlantı hatası.");
     } finally {
@@ -149,15 +170,12 @@ export function CompanyCategoriesForm({
           <h2 className="text-lg font-semibold tracking-tight">
             Hizmet kategorileri
           </h2>
-          <p className="mt-1 text-sm leading-6 text-black/45">
-            Seçtiğiniz kategorilerdeki talepler firmanıza eşleşir ve bildirim
-            gelir. En az bir kategori seçmeniz önerilir.
-          </p>
+          <p className="mt-1 text-sm leading-6 text-black/45">{text.lead}</p>
         </div>
       </div>
 
       <div className="mt-5">
-        <CompanySetupAi enabled={aiEnabled} onSuggestion={applySuggestion} />
+        <CompanySetupAi enabled={aiEnabled} onSuggestion={applySuggestion} source={scope} />
       </div>
 
       <div className="mt-4">

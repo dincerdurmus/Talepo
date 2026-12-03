@@ -316,6 +316,9 @@ model User {
   /// Personal-owned Premium resources (workspace = USER)
   alertRules    AlertRule[]
   savedSearches SavedSearch[]
+  /// Firması olmayan hesabın hizmet kategorileri ve akıllı eşleştirme uyumları (kurucu, 2026-12-03)
+  serviceCategories UserServiceCategory[]
+  requestFits       UserRequestFit[]
 
   /// Phase 4B — critical write idempotency keys
   idempotencyRecords      IdempotencyRecord[]
@@ -755,6 +758,7 @@ model Category {
   updatedAt DateTime @updatedAt
 
   companyCategories CompanyCategory[]
+  userServiceCategories UserServiceCategory[]
   forms             RequestForm[]
   requests          Request[]
   suggestions       CategorySuggestion[]
@@ -983,6 +987,7 @@ model Request {
   dealReviews        DealReview[]
   brief              RequestBrief?
   companyFits        CompanyRequestFit[]
+  userFits           UserRequestFit[]
 
   @@index([createdById])
   @@index([companyId])
@@ -1486,6 +1491,37 @@ model CompanyRequestFit {
   writtenAt   DateTime @default(now()) @db.Timestamptz(3)
 
   @@id([companyId, requestId])
+  @@index([requestId])
+}
+
+/// Firması olmayan hesabın hizmet kategorileri (kurucu, 2026-12-03: "normal Pro
+/// olup firma olmayanlarda da çıksın"). CompanyCategory'nin hesap karşılığı:
+/// "Size uygun" sekmesi bunlarla açılır, akıllı eşleştirme bunları okur.
+model UserServiceCategory {
+  userId     String
+  categoryId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, categoryId])
+  @@index([categoryId])
+}
+
+/// Akıllı eşleştirme: firması olmayan hesap ile talep arasındaki yapay zekâ
+/// uyumu (kurucu, 2026-12-03). CompanyRequestFit'in hesap karşılığı.
+model UserRequestFit {
+  userId      String
+  requestId   String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  request     Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  score       Int
+  reason      String   @db.Text
+  profileHash String   @db.Text
+  requestHash String   @db.Text
+  writtenAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, requestId])
   @@index([requestId])
 }
 

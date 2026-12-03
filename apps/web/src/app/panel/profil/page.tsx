@@ -23,6 +23,8 @@ import { prisma } from "@/lib/prisma";
 
 import { requireUser } from "@/server/auth/require-user";
 
+import { readServiceCategorySlugs } from "@/server/profile/service-categories";
+
 import {
 
   getBuyerTrustSummary,
@@ -164,6 +166,15 @@ export default async function ProfilePage() {
   const avatarSourceNote = resolveAvatarSourceNote(user.image, authMethod);
   const trustAuthority = buildPersonalProviderTrustAuthority(personalTrust);
 
+  /* Firması olmayan hesapta hizmet kategorileri ve "Tanıtımdan öner" (kurucu, 2026-12-03). */
+  const serviceAreas =
+    entitlements.subject.type === "user"
+      ? {
+          initialSlugs: await readServiceCategorySlugs(sessionUser.id),
+          aiEnabled: entitlements.features.ai_offer_assistant === true,
+        }
+      : null;
+
   return (
     <section className="py-4 sm:py-6">
       <ProfilePageContent
@@ -210,6 +221,8 @@ export default async function ProfilePage() {
         emailVerified={Boolean(user.emailVerified)}
 
         hasPhone={Boolean(user.phone?.trim())}
+
+        serviceAreas={serviceAreas}
 
         account={{
 

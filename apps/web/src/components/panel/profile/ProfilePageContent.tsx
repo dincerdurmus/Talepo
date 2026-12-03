@@ -8,6 +8,7 @@ import type { PublicUserProfileDto } from "@/lib/profile/public-profile";
 import type { TrustSummaryWithComments } from "@/server/offer/trust-summary";
 import type { RatingDistribution } from "@/server/profile/self-profile-trust";
 
+import { CompanyCategoriesForm } from "@/components/panel/CompanyCategoriesForm";
 import { ProfileEditor, type ProfileEditorValues } from "@/components/panel/ProfileEditor";
 import { ProfileAccountPanel } from "./ProfileAccountPanel";
 import { ProfileIdentityHero } from "./ProfileIdentityHero";
@@ -33,6 +34,7 @@ export function ProfilePageContent({
   emailVerified,
   hasPhone,
   account,
+  serviceAreas = null,
 }: {
   trustAuthority: ProfileTrustAuthority;
   hero: {
@@ -66,6 +68,12 @@ export function ProfilePageContent({
     isExpired: boolean;
     quotaLabel: string;
   };
+  /**
+   * Firması olmayan hesabın hizmet kategorileri ve "Tanıtımdan öner" (kurucu,
+   * 2026-12-03: "normal Pro olup firma olmayanlarda da çıksın"). Firma
+   * çalışma alanında gelmez; firma kategorileri Firma ayarlarındadır.
+   */
+  serviceAreas?: { initialSlugs: string[]; aiEnabled: boolean } | null;
 }) {
   const [activeTab, setActiveTab] = useState<SignalTabId>("profil");
   const profileFormRef = useRef<HTMLDivElement>(null);
@@ -105,6 +113,13 @@ export function ProfilePageContent({
           profil: (
             <div ref={profileFormRef} className="space-y-5">
               <ProfileEditor initial={editorInitial} />
+              {serviceAreas ? (
+                <CompanyCategoriesForm
+                  scope="personal"
+                  initialSlugs={serviceAreas.initialSlugs}
+                  aiEnabled={serviceAreas.aiEnabled}
+                />
+              ) : null}
             </div>
           ),
           guven: (

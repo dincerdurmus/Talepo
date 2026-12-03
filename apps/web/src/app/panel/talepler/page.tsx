@@ -38,7 +38,8 @@ import { publicRequestExpiryFilter } from "@/server/request/public-visibility";
 import { requireUser } from "@/server/auth/require-user";
 import { attributedRequestDetailHref } from "@/server/offer/attributed-request-href";
 import { batchMatchCompanyRequests } from "@/server/monetization/batch-matching";
-import { loadCompanyFitProfile, readFreshFits } from "@/server/ai/smart-match";
+import { loadFitProfile, readFreshFits, type FitOwner } from "@/server/ai/smart-match";
+import { readServiceCategorySlugs } from "@/server/profile/service-categories";
 import { orderBySmartFit, SMART_MATCH_REASON_FROM } from "@/server/ai/smart-match-core";
 import { SmartMatchRefresher } from "@/components/panel/SmartMatchRefresher";
 import { excludeSystemCategories } from "@/lib/request/raw-input";
@@ -216,7 +217,17 @@ export default async function ExploreRequestsPage({
   );
 
   // Interests are URL-only (`?interest=...`) — leaving the page clears them.
-  const interestSlugs = parseInterestSlugs(params.interest);
+  /*
+   * Kurucu, 2026-12-03 ("normal Pro olup firma olmayanlarda da çıksın"):
+   * firması olmayan hesap hizmet kategorilerini profilinde kaydettiyse "Size
+   * uygun" sekmesi adresinde seçim yokken onlarla açılır. Seçim yine adresten
+   * değiştirilebilir; kaydedilmiş bir şey yoksa seçici eskisi gibi sorar.
+   */
+  const savedServiceSlugs =
+    tab === "matched" && !companyId && !editingInterests && !params.interest?.trim()
+      ? await readServiceCategorySlugs(user.id)
+      : [];
+  const interestSlugs = savedServiceSlugs.length > 0 ? savedServiceSlugs : parseInterestSlugs(params.interest);
   const interestCategories = categories.filter((c) =>
     interestSlugs.includes(c.slug),
   );
@@ -411,7 +422,9 @@ export default async function ExploreRequestsPage({
   }
 
   /**
-   * AKILLI EŞLEŞTİRME (kurucu, 2026-12-03): "Size uygun" sekmesinde yapay
+   * AKILLI EŞLEŞTİRME (kurucu, 2026-12-03): firma çalışma alanında firmaya,
+   * firması olmayan Pro hesapta kişiye göre (Hakkımda, kayıtlı hizmet
+   * kategorileri, takip kelimeleri). "Size uygun" sekmesinde yapay
    * zekânın hesapladığı uyum sırayı kurar; yalnız SIRALAR, hiçbir talep
    * düşmez (orderBySmartFit). Uyumu olmayanlar kurallı sıralarıyla arkada
    * kalır ve tarayıcı onları bir kez hesaplatır. Neden satırı yalnız güçlü
@@ -419,10 +432,11 @@ export default async function ExploreRequestsPage({
    */
   let smartFitReasons = new Map<string, string>();
   let smartMissingIds: string[] = [];
-  if (hasSmartMatching && companyId && tab === "matched" && requests.length > 0) {
-    const fitProfile = await loadCompanyFitProfile(companyId);
+  const fitOwner: FitOwner = companyId ? { kind: "company", id: companyId } : { kind: "user", id: user.id };
+  if (hasSmartMatching && tab === "matched" && requests.length > 0) {
+    const fitProfile = await loadFitProfile(fitOwner);
     if (fitProfile?.rankable) {
-      const fits = await readFreshFits(companyId, fitProfile.profileHash, requests);
+      const fits = await readFreshFits(fitOwner, fitProfile.profileHash, requests);
       requests = orderBySmartFit(requests, fits);
       smartMissingIds = requests.filter((row) => !fits.has(row.id)).map((row) => row.id);
       smartFitReasons = new Map(
