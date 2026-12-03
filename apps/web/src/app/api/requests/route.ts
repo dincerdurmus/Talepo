@@ -78,6 +78,13 @@ export async function POST(request: Request) {
       } catch {
         /* Liste yüklenemezse motor bugünkü gibi çalışır. */
       }
+      /* Rehber markaları sunucuda da yüklü olsun: yazılan marka sayfadaki gibi tanınır (kurucu, 2026-12-03). */
+      try {
+        const { loadGuideBrands } = await import("@/server/ai/guide-brands-store");
+        await loadGuideBrands();
+      } catch {
+        /* Liste yüklenemezse yalnız katalog markaları tanınır. */
+      }
       const input = await parseAvailableRequestInput(body, { decisionBundle });
       const headerKey = readIdempotencyKeyFromRequest(request);
       const createdRequest = await createRequest(user.id, {

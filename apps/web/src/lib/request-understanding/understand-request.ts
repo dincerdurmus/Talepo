@@ -1,4 +1,5 @@
 import { LEARNED_ROUTE_EVIDENCE, matchLearnedRoute } from "./learned-routes";
+import { GUIDE_BRAND_EVIDENCE, guideBrandKey, matchGuideBrand } from "./guide-brands";
 import { readExplicitPurchaseQuantity } from "../request-composer/application-fields";
 import {
   decisionStatus,
@@ -1780,6 +1781,46 @@ export function understandRequest(
     }
   }
 
+  /*
+    REHBER MARKASI (kurucu, 2026-12-03: "insan oraya yazdığı zaman marka olarak
+    bilelim"). Katalog ve "X marka" beyanı bir marka bulamadıysa, yapay zekânın
+    ürün rehberinde bu kök için saydığı markalar cümlede aranır. Kategori
+    kararına girmez: kök yukarıda verilmiştir ve marka yalnız o kökte tanınır
+    (guide-brands.ts). Liste boşsa hiçbir şey değişmez.
+  */
+  const applyGuideBrand = () => {
+    /* Katalog doğrulamadıysa rehberin adı kişinin yazdığı parçayı tamamlar: "wee baby emzik"te marka
+       "Wee" değil "Wee Baby", "omron marka"da "omron" değil "Omron" olur. Başka bir markayı ezmez. */
+    const unverifiedBrand = identityBlock.brand && brandEvidenceStatus !== "VERIFIED_CATALOG"
+      ? guideBrandKey(String(identityBlock.brand.value ?? ""))
+      : null;
+    if (!identityBlock.brand || unverifiedBrand) {
+      const matched = matchGuideBrand(normalizedInput, category.value);
+      const guideBrand = matched && (!unverifiedBrand || ` ${guideBrandKey(matched)} `.includes(` ${unverifiedBrand} `)) ? matched : null;
+      if (guideBrand && !isConsumedAsParentProduct(normalizedInput, guideBrand)) {
+        brandEvidenceStatus = "USER_ASSERTED";
+        identity.brand = guideBrand;
+        delete attributes.brandCandidate;
+        identityBlock.brand = uv(guideBrand, {
+          provenance: "EXPLICIT",
+          source: "USER_EXPLICIT",
+          confidence: 0.85,
+          evidence: [`${GUIDE_BRAND_EVIDENCE}:${guideBrand}`],
+        });
+        /* Adın parçası model değildir: "wee baby emzik"te "Baby" model sayılıp marka "Wee"ye iniyordu. */
+        const brandWords = ` ${guideBrandKey(guideBrand)} `;
+        for (const key of ["model", "series"] as const) {
+          const part = identityBlock[key]?.value ? guideBrandKey(String(identityBlock[key]!.value)) : "";
+          if (part && brandWords.includes(` ${part} `)) {
+            delete identityBlock[key];
+            if (key === "model") identity.model = null;
+          }
+        }
+      }
+    }
+  };
+  applyGuideBrand();
+
   /**
    * MODEL KANIT KAPISI (I44) — marka kanıt sisteminin model ikizi. Katalog
    * doğrulaması sayısız modelleri ("Clio", "Passat", "MacBook Pro") geçirir;
@@ -1956,6 +1997,7 @@ export function understandRequest(
       });
     }
   }
+
 
   /**
    * KANIT ETİKETİ KALICI OLUR (RC_BRAND): kesinleşen her markanın NEDENİ
@@ -2157,7 +2199,10 @@ export function understandRequest(
       model: identityBlock.model?.value ?? null,
       series: identityBlock.series?.value ?? null,
     },
-    { automotiveModel: automotiveModelForSubject },
+    {
+      automotiveModel: automotiveModelForSubject,
+      wholeBrand: (identityBlock.brand?.evidence ?? []).some((item) => String(item).startsWith(`${GUIDE_BRAND_EVIDENCE}:`)),
+    },
   );
   if (parentTokens.brand && identityBlock.brand) {
     identityBlock.brand = {

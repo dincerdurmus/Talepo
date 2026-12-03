@@ -183,6 +183,7 @@ import {
 import { aiRouteForPublish, decideCategoryWithAi } from "@/lib/request-composer/v2/ai-category-decision";
 import { productAnswerLines } from "@/lib/request-composer/v2/product-answer-lines";
 import { setLearnedRoutes } from "@/lib/request-understanding/learned-routes";
+import { setGuideBrands } from "@/lib/request-understanding/guide-brands";
 import {
   CATALOG_PREVIEW_CHIP_KEYS,
   toCatalogPreviewModel,
@@ -404,6 +405,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       .then((response) => (response.ok ? response.json() : null))
       .then((value: { routes?: Array<{ phrase: string; categoryId: string }> } | null) => {
         if (alive && Array.isArray(value?.routes)) setLearnedRoutes(value.routes);
+      })
+      .catch(() => {});
+    /* Rehber markaları: kişi markayı kendi yazdığında tanınır (kurucu, 2026-12-03). Gelmezse yalnız katalog tanınır. */
+    fetch("/api/guide-brands")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((value: { brands?: Array<[string, string[]]> } | null) => {
+        if (alive && Array.isArray(value?.brands)) setGuideBrands(value.brands.map(([name, roots]) => ({ name, roots })));
       })
       .catch(() => {});
     return () => {

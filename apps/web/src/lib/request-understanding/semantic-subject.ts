@@ -290,7 +290,11 @@ function extractPositions(text: string, beforeIndex: number): string | null {
  */
 export function reconcileParentIdentityTokens(
   identity: IdentityLite,
-  opts?: { automotiveModel?: string | null },
+  opts?: {
+    automotiveModel?: string | null;
+    /** Marka adı bütün olarak doğrulandı (ürün rehberi markası); katalog adı gibi bölünmez. */
+    wholeBrand?: boolean;
+  },
 ): { brand: string | null; model: string | null; series: string | null } {
   let brand = identity.brand?.trim() || null;
   let model = identity.model?.trim() || null;
@@ -337,7 +341,7 @@ export function reconcileParentIdentityTokens(
         Markanın tamamı katalog adıysa ve "model" onun bir sözcüğüyse yanlış
         olan modeldir; marka kalır, model düşer.
       */
-      isExactCatalogBrandName(brand) &&
+      (isExactCatalogBrandName(brand) || opts?.wholeBrand === true) &&
       brandLower.split(/\s+/).includes(modelLower)
     ) {
       model = null;
@@ -356,7 +360,7 @@ export function reconcileParentIdentityTokens(
   // Multi-token brand with no model: split first token as brand, rest as model
   // only when remainder looks like a model-ish token (letter+digit or known short name)
   /* Tamamı katalog markası olan ad bölünmez ("New Holland", "Tepe Home"). */
-  if (brand && !model && !isExactCatalogBrandName(brand)) {
+  if (brand && !model && !isExactCatalogBrandName(brand) && opts?.wholeBrand !== true) {
     const tokens = brand.split(/\s+/);
     if (tokens.length >= 2) {
       const rest = tokens.slice(1).join(" ");
