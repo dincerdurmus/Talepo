@@ -234,8 +234,13 @@ export function featureKeyFor(label: string): string {
  * süzgeç yalnız biçimi denetler: mağaza ve pazar yeri adı, "diğer" ya da
  * "yerli üretim" gibi marka olmayan sözler ve sayı atılır, yazım katalogda
  * varsa kataloğunki kullanılır, en çok sekiz marka kalır.
+ * 2026-12-03 taramasında (951 ürün, 1.595 ad) marka diye gelen "İthalatçı",
+ * "Mobiliya", "Vantilatör", "Kaymaz Halı Altı" ve iki site adı eklendi.
+ * Kayıtlı rehberler okunurken de bu süzgeçten geçer.
  */
-const NOT_A_BRAND = /^(diger|muadil|yerli|yerli uretim|ithal|markasiz|fark etmez|trendyol|hepsiburada|n11|amazon|mediamarkt|media markt|teknosa|vatan|vatan bilgisayar|ciceksepeti|e-bebek|ebebek|koctas|bauhaus|a101|bim|sok|migros|carrefour|carrefoursa)$/u;
+const NOT_A_BRAND = /^(diger|muadil|yerli|yerli uretim|ithal|markasiz|fark etmez|trendyol|hepsiburada|n11|amazon|mediamarkt|media markt|teknosa|vatan|vatan bilgisayar|ciceksepeti|e-bebek|ebebek|koctas|bauhaus|a101|bim|sok|migros|carrefour|carrefoursa|ithalatci|ithalat|uretici|toptanci|mobilya|mobiliya|vantilator|kaymaz hali alti)$/u;
+/* İnternet adresi mağazadır, marka değildir: taramada "Masajkoltuklari.com" ve "Supplementler.com" geldi (2026-12-03). */
+const LOOKS_LIKE_SITE = /\.(com|net|org|com\.tr)$/iu;
 
 export function cleanBrandList(raw: unknown, spell?: (name: string) => string | null, product?: string | null): string[] {
   /* Ürünün kendi adı marka değildir: canlıda "süt sağım makinesi" markası olarak "Süt sağım makinesi" geldi. */
@@ -245,7 +250,7 @@ export function cleanBrandList(raw: unknown, spell?: (name: string) => string | 
   for (const item of Array.isArray(raw) ? raw : []) {
     const name = tidy(item, 30).replace(/[.,;:!?]+$/u, "");
     const folded = foldLabel(name);
-    if (name.length < 2 || !/\p{L}/u.test(name) || NOT_A_BRAND.test(folded) || seen.has(folded)) continue;
+    if (name.length < 2 || !/\p{L}/u.test(name) || NOT_A_BRAND.test(folded) || LOOKS_LIKE_SITE.test(name) || seen.has(folded)) continue;
     if (productKey && productGuideKey(name) === productKey) continue;
     seen.add(folded);
     out.push(spell?.(name) ?? name);
