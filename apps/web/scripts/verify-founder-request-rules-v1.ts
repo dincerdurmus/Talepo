@@ -43,8 +43,10 @@
  *       Kesin marka, yer ve yazım düzeltmesi bunun dışındadır.
  *   K20 Tek cümlede birden çok ürün: aynı kategorideyse tek talep, değilse
  *       ayrı talep önerilir.
- *   K21 Yalnız ürün adı yazıldıysa hep sorulur: satın alma mı, montaj mı,
- *       servis mi, kiralama mı.
+ *   K21 Yalnız ürün adı yazıldıysa ve ürünle satın almadan başka bir şey
+ *       yapılabiliyorsa sorulur: satın alma mı, montaj mı, servis mi, kiralama
+ *       mı. Biberon, emzik, tencere seti gibi ürünlerde sorulmaz (kurucu,
+ *       2026-12-03: "abuk subuk seçenekler mi göstereceğiz?").
  *   K22 Otomobil alımında yıl, kilometre, yakıt, vites ve hasar soruları
  *       gösterilir.
  *   K23 Matbaada adet, kağıt ve baskı, tasarım hazır mı soruları gösterilir.
@@ -335,7 +337,11 @@ const view = (text: string) => produceRequestView(text);
   /* Sayfanın kendi sıralayıcısından okunur (`scheduleComposerQuestions`; ekran en çok üç soru gösterir).
      Yayını tutanlar (bütçe, yer) her zaman önce sorulur: kurucunun "önce zorunlular, sonra detay" kararı
      (2026-09-12). Ölçülen, onlar cevaplandıktan sonraki ilk ekrandır. */
-  const bare = ["klima", "buzdolabı", "kombi", "televizyon", "koltuk takımı", "laptop", "bebek arabası", "tencere seti", "çamaşır makinesi", "yemek masası"];
+  /* Kurucu, 2026-12-03: "Biberon arayan kişiye montaj/kurulum gibi abuk subuk seçenekler mi göstereceğiz?"
+     2026-12-02'deki "hep sor" kararı daraldı: soru yalnız ürünün kurulumu, servisi ya da kiralaması
+     gerçekten varsa sorulur ve yalnız ürüne uyan seçenekler gösterilir (product-guide.ts). */
+  const bare = ["klima", "buzdolabı", "kombi", "televizyon", "koltuk takımı", "laptop", "çamaşır makinesi", "yemek masası"];
+  const neverAsked = ["biberon", "emzik", "tencere seti", "bebek arabası", "çay bardağı", "bebek maması"];
   const firstScreen = (text: string) => {
     const row = view(text);
     const inputs = productionInputs(row.state, row.rawText);
@@ -350,7 +356,11 @@ const view = (text: string) => produceRequestView(text);
   for (const text of ["klima montajı", "çamaşır makinesi tamiri"]) {
     if (firstScreen(text).includes("needType")) broken.push(`${text}: ne istediği yazılı ama yine soruluyor`);
   }
-  rule("K21", "yalnız ürün adı yazıldıysa satın alma mı, montaj mı, servis mi, kiralama mı sorulur", bare.length + 2, broken);
+  for (const text of neverAsked) {
+    if (firstScreen(text).includes("needType")) broken.push(`${text}: satın almadan başka bir şey yapılmayan üründe yine soruluyor`);
+  }
+  rule("K21", "yalnız ürün adı yazıldıysa ve ürünle başka bir şey yapılabiliyorsa satın alma mı, montaj mı, servis mi, kiralama mı sorulur",
+    bare.length + 2 + neverAsked.length, broken);
 }
 
 /* ---------- K28: öne çıkarılan sorular kurucunun saydıklarıdır, başkası değil ---------- */
@@ -380,8 +390,15 @@ const view = (text: string) => produceRequestView(text);
     ["kiralık daire", ["roomCount"]], ["satılık arsa", ["area"]], ["kiralık dükkan", ["area"]],
     ["kiralık ev istanbul", ["roomCount"], { key: "propertyType", value: "Konut" }],
     ["kiralık ev istanbul", ["propertyType"]],
-    ["buzdolabı", ["needType", "brand", "condition"]], ["klima arıyorum", ["brand", "condition"]],
-    ["televizyon", ["needType", "brand", "condition"]], ["koltuk takımı arıyorum", ["brand", "condition"]],
+    /* Kurucu, 2026-12-03: "İnsanlara aradıkları şeyde hangi özelliklere bakmaları gerektiğini karşılarına
+       çıkarmamız gerekiyor." Ürün köklerinde ürünün kendi özellik soruları da öne çıkar, en çok üç tane;
+       talep türü yalnız ürünle başka bir şey yapılabiliyorsa sorulur (K21). Hazır listesi olmayan ürünün
+       (koltuk takımı) özellikleri yapay zekânın ürün rehberinden gelir; rehber burada yüklü değildir. */
+    ["buzdolabı", ["needType", "brand", "fridgeType", "fridgeCapacity", "condition", "energyClass"]],
+    ["klima arıyorum", ["brand", "airConditionerType", "capacityBtu", "climateRoomSize", "condition"]],
+    ["televizyon", ["needType", "brand", "screenSize", "resolution", "condition", "panelType"]],
+    ["koltuk takımı arıyorum", ["brand", "condition"]],
+    ["biberon", ["brand", "feedingBottleCapacity", "feedingBottleMaterial", "feedingBottleFeature"]],
   ];
   const broken = exact.map(([text, wanted, browse]) => [text, wanted, sequence(text, browse)] as const)
     .filter(([, wanted, got]) => got.join(",") !== wanted.join(","))
