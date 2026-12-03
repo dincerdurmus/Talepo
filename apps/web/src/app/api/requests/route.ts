@@ -71,6 +71,13 @@ export async function POST(request: Request) {
               ((body as Record<string, unknown>).description as string | undefined)
           : null,
       );
+      /* Admin onaylı öğrenilen kalıplar sunucudaki kural motoruna yüklü olsun (kurucu, 2026-12-03). */
+      try {
+        const { loadLearnedRoutes } = await import("@/server/request-understanding/learned-routes-store");
+        await loadLearnedRoutes();
+      } catch {
+        /* Liste yüklenemezse motor bugünkü gibi çalışır. */
+      }
       const input = await parseAvailableRequestInput(body, { decisionBundle });
       const headerKey = readIdempotencyKeyFromRequest(request);
       const createdRequest = await createRequest(user.id, {

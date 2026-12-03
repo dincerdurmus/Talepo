@@ -98,6 +98,7 @@ import {
   projectUserAnswers,
 } from "@/lib/request-composer/v2/answer-apply-plan";
 import { mergeAnswersIntoUnderstoodFacts } from "./ui-helpers";
+import { useAiRouteReading } from "@/hooks/useAiRouteReading";
 import { useHybridRequestComposer } from "@/hooks/useHybridRequestComposer";
 import { useRequestAssistant } from "@/hooks/useRequestAssistant";
 import { RequestAssistantStatus } from "@/components/request/RequestAssistantStatus";
@@ -174,9 +175,12 @@ import {
   isFieldRequired,
   isPublishBlockingField,
   resolveCommonField,
+  getCategoryById,
   resolveRequestCategory,
   withCategoryFieldDefaults,
 } from "@/lib/request-category-engine";
+import { aiRouteForPublish, decideCategoryWithAi } from "@/lib/request-composer/v2/ai-category-decision";
+import { setLearnedRoutes } from "@/lib/request-understanding/learned-routes";
 import {
   CATALOG_PREVIEW_CHIP_KEYS,
   toCatalogPreviewModel,
@@ -386,6 +390,23 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     read();
     vv.addEventListener("resize", read);
     return () => vv.removeEventListener("resize", read);
+  }, []);
+  /*
+    ÖĞRENİLEN KALIPLAR (kurucu, 2026-12-03). Admin onayladığı ürün adları kural
+    motoruna yüklenir; aynı ad geçen talep yapay zekâya sorulmadan emin
+    okunur. Liste gelmezse motor bugünkü gibi çalışır.
+  */
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/learned-routes")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((value: { routes?: Array<{ phrase: string; categoryId: string }> } | null) => {
+        if (alive && Array.isArray(value?.routes)) setLearnedRoutes(value.routes);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
   const [enrichmentFieldKey, setEnrichmentFieldKey] = useState<string | null>(
     null,
@@ -2105,6 +2126,29 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const productIdentityPending = focusedQuestionSchedule.blockingFieldKeys.includes(
     PRODUCT_IDENTITY_KEY,
   );
+  /*
+    KURAL MOTORU + YAPAY ZEKÂ (kurucu, 2026-12-03). Kural motoru emin değilse
+    cümle yapay zekâya da sorulur; karar `decideCategoryWithAi` içinde verilir:
+    ikisi aynı kökü söylerse emin sayılır, yapay zekâ çok eminse onun kökü
+    "doğru mu?" diye ilk seçenek olur, daha az eminse adaylara eklenir. Kişi
+    kendi seçtiyse yapay zekâya hiç sorulmaz.
+  */
+  const aiRouteReading = useAiRouteReading(
+    requestText,
+    !hybrid.isSyncing && !schemaCategory.confident && !categoryLockedByUser && !categoryUserChoice,
+  );
+  const aiCategoryDecision = useMemo(
+    () =>
+      decideCategoryWithAi({
+        ruleCategoryId: activeCategoryId,
+        ruleConfident: schemaCategory.confident,
+        reading: aiRouteReading,
+        currentText: requestText,
+      }),
+    [activeCategoryId, aiRouteReading, requestText, schemaCategory.confident],
+  );
+  const aiCategoryLeads = aiCategoryDecision.kind === "agree" || aiCategoryDecision.kind === "propose";
+
   const categoryConfirmation = useMemo(() => {
     if (productIdentityPending) return null;
     const live = understandingMatchesComposerText({
@@ -2122,15 +2166,18 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     return buildCategoryConfirmation({
       rawText: requestText,
       isSyncing: hybrid.isSyncing,
-      categoryConfident: schemaCategory.confident,
+      categoryConfident: schemaCategory.confident || aiCategoryLeads,
       categoryLockedByUser,
       categoryUserChoice,
-      categoryId: activeCategoryId,
-      displayLabelSafe: schemaCategory.displayLabelSafe,
-      subcategoryLabel: subLabel,
+      /* Yapay zekâ önerdiyse "doğru mu?" onun kökünü sorar; onay o kökü seçer. */
+      categoryId: aiCategoryDecision.kind === "propose" ? aiCategoryDecision.categoryId : activeCategoryId,
+      displayLabelSafe: aiCategoryLeads ? true : schemaCategory.displayLabelSafe,
+      subcategoryLabel: aiCategoryDecision.kind === "propose" ? null : subLabel,
     });
   }, [
     productIdentityPending,
+    aiCategoryDecision,
+    aiCategoryLeads,
     activeCategoryId,
     categoryLockedByUser,
     categoryUserChoice,
@@ -2153,13 +2200,25 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     if (categoryConfirmation) return null;
     if (categoryUserChoice) return null;
     if (assistantProductQuestions) return null;
-    if (!categoryGuidance) return null;
+    /* Yapay zekânın daha az emin önerisi de aday olur; kural motorunun adayları kalır. */
+    const aiCandidate =
+      aiCategoryDecision.kind === "candidate" ? getCategoryById(aiCategoryDecision.categoryId) : null;
+    const guidance = aiCandidate
+      ? {
+          candidates: [
+            { slug: aiCandidate.id, label: aiCandidate.label, description: aiCandidate.description },
+            ...(categoryGuidance?.candidates ?? []),
+          ],
+        }
+      : categoryGuidance;
+    if (!guidance) return null;
     return buildCategoryChoice({
-      guidance: categoryGuidance,
+      guidance,
       categoryId: activeCategoryId,
     });
   }, [
     productIdentityPending,
+    aiCategoryDecision,
     activeCategoryId,
     assistantProductQuestions,
     categoryConfirmation,
@@ -3139,6 +3198,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       categoryUserChoice,
       categoryLockedByUser,
       selectedCategoryId: selectedCategory.id,
+      /* İkisi aynı kökü söylediyse kök dayanaklıdır; sunucu imzayı doğrular. */
+      categoryAgreedByAi:
+        aiCategoryDecision.kind === "agree" && aiCategoryDecision.categoryId === selectedCategory.id,
     };
     setPublishCategoryCheck(buildPublishCategoryCheck(categoryCheckInput));
     setPublishMissingCategory(buildPublishMissingCategoryNotice(categoryCheckInput));
@@ -3407,6 +3469,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           contactChoice: contactChoice ?? "REMOVED",
           /* Satıcı gibi görünen cümlede "arıyorum" cevabı: sunucu talebi engellemez, incelemeye alır. */
           supplyRole: supplyAnswer === "BUYER" ? "BUYER" : undefined,
+          /* Yapay zekânın imzalı okuması (kurucu, 2026-12-03): sunucu doğrular, kök
+             kural motoruyla aynıysa dayanaklı sayar, kişi seçtiyse öğrenme listesine yazar. */
+          aiRoute: aiRouteForPublish(aiRouteReading, rawInputForPublish),
           // Phase 3A + Phase 1 understanding snapshot
           discoveryProjection: discoveryProjection ?? undefined,
           fields: [

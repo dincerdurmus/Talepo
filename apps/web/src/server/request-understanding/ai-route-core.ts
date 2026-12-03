@@ -99,6 +99,8 @@ function routePrompt(): { prompt: string; ids: string[] } {
     "- Bir aracın parçası, lastiği, aküsü, bakımı ve araç kiralama otomotivdir. Ev ve iş yeri satış ve kiralaması emlaktır.",
     "- Ustalık, tamir, temizlik, nakliye, organizasyon, tasarım ve web sitesi yaptırmak hizmettir; bir cihazın kendi servisi ise o cihazın kategorisinde kalabilir.",
     "- Yer adı, bütçe, adet, ölçü, renk ve durum (sıfır, ikinci el) kategoriyi değiştirmez.",
+    /* Kurucunun açık küme kararı (2026-12-03 ölçümünde model bunları bir köke koymaya çalıştı). */
+    "- Şu ÜRÜNLER bu kategorilerin hiçbirine girmez, category_id \"none\" olsun: ev tekstili (nevresim, halı, kilim, havlu, battaniye, yorgan, perde), yapı malzemesi (çimento, inşaat demiri, tuğla, kum, çakıl, hazır beton, boya, laminat parke), giyim ve ayakkabı, gıda, yakıt, hayvan ve evcil hayvan ürünleri, kozmetik, spor ve hobi ürünleri, bilet ve tatil. Bunların hizmeti (halı yıkama, boya badana, parke döşeme) hizmettir.",
     "- Emin değilsen düşük güven ver; tahminini güçlü gösterme.",
     "",
     "ÇIKTI: category_id, request_kind (product, part, service, property, vehicle, none), product (istenen şeyin kişinin kendi sözcükleriyle kısa adı ya da null), confidence (high, medium, low), reason (en çok bir cümle).",
@@ -221,6 +223,24 @@ export async function readRequestRouteWith(
 export function signRouteVerdict(text: string, categoryId: string): string {
   const secret = process.env.NEXTAUTH_SECRET ?? "";
   return createHmac("sha256", `talepo-route:${secret}`).update(`${normalize(text)}\n${categoryId}`).digest("hex").slice(0, 32);
+}
+
+/**
+ * ÜRÜN ADININ İMZASI (kurucu, 2026-12-03: yapay zekânın doğru bildiğini bizim
+ * motor öğrensin). Öğrenme listesine yalnız modelin bu cümle ve bu kök için
+ * gerçekten söylediği ürün adı yazılır; istemci başka bir ad uyduramaz.
+ */
+export function signRouteProduct(text: string, categoryId: string, product: string): string {
+  const secret = process.env.NEXTAUTH_SECRET ?? "";
+  return createHmac("sha256", `talepo-route-product:${secret}`)
+    .update(`${normalize(text)}\n${categoryId}\n${product.trim().toLocaleLowerCase("tr-TR")}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+export function verifyRouteProduct(text: string, categoryId: string, product: string, signature: unknown): boolean {
+  if (typeof signature !== "string" || signature.length !== 32 || !process.env.NEXTAUTH_SECRET) return false;
+  return signRouteProduct(text, categoryId, product) === signature;
 }
 
 export function verifyRouteVerdict(text: string, categoryId: string, signature: unknown): boolean {

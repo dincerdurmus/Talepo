@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { DomainError, DomainErrorCode } from "@/lib/observability/errors";
 import { assertRateLimit, clientKeyFromRequest } from "@/lib/observability/rate-limit";
-import { AiRouteUnavailable, aiRouteStatus, readRequestRoute, signRouteVerdict } from "@/server/request-understanding/ai-route";
+import { AiRouteUnavailable, aiRouteStatus, readRequestRoute, signRouteProduct, signRouteVerdict } from "@/server/request-understanding/ai-route";
 
 export const runtime = "nodejs";
 
@@ -37,6 +37,8 @@ export async function POST(request: Request) {
       ok: true,
       verdict,
       signature: verdict.categoryId ? signRouteVerdict(text, verdict.categoryId) : null,
+      /* Öğrenme listesi için ürün adının imzası (kurucu, 2026-12-03). */
+      productSignature: verdict.categoryId && verdict.product ? signRouteProduct(text, verdict.categoryId, verdict.product) : null,
     });
   } catch (error) {
     if (error instanceof AiRouteUnavailable) return reply({ ok: false, code: error.code });

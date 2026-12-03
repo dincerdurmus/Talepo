@@ -371,6 +371,24 @@ export async function createRequest(userId: string, input: CreateRequestInput) {
       userId,
     });
 
+    /*
+      ÖĞRENME ADAYI (kurucu, 2026-12-03). Aday sunucuda, imzalı okumadan
+      türetildi (`parseCreateRequestInput`). Yazma beklenir ama hatası yayını
+      etkilemez; aday admin onaylamadan hiçbir şeyi değiştirmez.
+    */
+    if (input.aiLearning) {
+      try {
+        const { recordLearningCandidate } = await import("@/server/request-understanding/learned-routes-store");
+        await recordLearningCandidate(input.aiLearning);
+      } catch (learningError) {
+        log.warn("request.learning.failed", {
+          outcome: "fallback",
+          requestId: request.id,
+          context: { errorName: learningError instanceof Error ? learningError.name : "unknown" },
+        });
+      }
+    }
+
     /**
      * İNCELEME BEKLEYEN TALEP DAĞITILMAZ (D-0032).
      *

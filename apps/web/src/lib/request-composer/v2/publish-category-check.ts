@@ -107,6 +107,8 @@ export type PublishCategoryCheckInput = {
   categoryUserChoice: CategoryUserChoice;
   categoryLockedByUser: boolean;
   selectedCategoryId: string | null | undefined;
+  /** Kural motoru ile yapay zekâ aynı kökü söyledi; sunucu imzayı doğrular (kurucu, 2026-12-03). */
+  categoryAgreedByAi?: boolean;
 };
 
 /**
@@ -156,6 +158,7 @@ export function buildPublishCategoryCheck(
       categoryDecision: understood.category,
       publishedCategoryId: slug,
       categoryChosenByUser: chosen,
+      categoryAgreedByAi: input.categoryAgreedByAi === true,
     });
   const untouched = verdict(false);
   const heldForCategory =

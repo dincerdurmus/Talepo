@@ -41,6 +41,8 @@ import { parseContactChoice, type ContactChoice } from "@/lib/request/contact-no
 import { isUnsupportedRequestScope } from "@/lib/request-understanding/types";
 import type { JevDecisionBundle } from "@/lib/request-decisions/jev";
 import { understandRequest } from "@/lib/request-understanding/understand-request";
+import { isLearnablePhrase, normalizeLearnedPhrase } from "@/lib/request-understanding/learned-routes";
+import { verifyRouteProduct, verifyRouteVerdict } from "@/server/request-understanding/ai-route-core";
 
 export type RequestFieldInput = {
   key: string;
@@ -121,6 +123,13 @@ export type CreateRequestInput = {
    * kayıt ve ölçüm içindir; dağıtım öneriyi talebin metninden kendisi türetir.
    */
   categoryDowngradedFrom?: string | null;
+  /**
+   * Öğrenme listesine aday (kurucu, 2026-12-03). Yalnız sunucuda, yapay
+   * zekânın imzalı okumasından türetilir: kişi yapay zekânın kökünü seçti ya
+   * da kural motoru aynı kökü emin olmadan söyledi ve talep o kökte yayına
+   * gidiyor. İstemci gönderemez.
+   */
+  aiLearning?: { phrase: string; categoryId: string; example: string } | null;
   /**
    * D-0031: kullanıcının iletişim bilgisi seçimi. Metin bu seçime göre
    * sunucuda ZATEN uygulanmıştır; alan analitik ve denetim içindir.
@@ -207,6 +216,26 @@ export function resolvePersistCategorySlug(input: {
  * bozuksa ya da tanınmayan bir değer taşıyorsa cevap HAYIR'dır: eksik
  * metadata hiçbir koşulda "kullanıcı seçti" sayılmaz.
  */
+/** İstemcinin gönderdiği yapay zekâ okuması; biçimi bozuksa yok sayılır. İmza ayrıca doğrulanır. */
+function readAiRoute(value: unknown): {
+  categoryId: string;
+  signature: string;
+  product: string | null;
+  productSignature: string | null;
+} | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const categoryId = typeof record.categoryId === "string" ? record.categoryId.trim().slice(0, 80) : "";
+  const signature = typeof record.signature === "string" ? record.signature.slice(0, 64) : "";
+  if (!categoryId || !signature) return null;
+  return {
+    categoryId,
+    signature,
+    product: typeof record.product === "string" ? record.product.slice(0, 120) : null,
+    productSignature: typeof record.productSignature === "string" ? record.productSignature.slice(0, 64) : null,
+  };
+}
+
 export function readCategoryChosenByUser(rawProjection: unknown): boolean {
   if (!rawProjection || typeof rawProjection !== "object") return false;
   const understanding = (rawProjection as Record<string, unknown>).understanding;
@@ -306,6 +335,16 @@ export function parseCreateRequestInput(
 
   let publishHold: { evidence: string[] } | null = null;
   let categoryDowngradedFrom: string | null = null;
+  let aiLearning: { phrase: string; categoryId: string; example: string } | null = null;
+  /*
+    YAPAY ZEKÂNIN İMZALI OKUMASI (kurucu, 2026-12-03). İstemci "yapay zekâ
+    böyle dedi" diyebilir ama söz geçmez: okuma, kişinin gönderdiği metne ve
+    köke bağlı imzasıyla doğrulanır. İmza tutmazsa okuma hiç yokmuş sayılır.
+  */
+  const aiRoute = readAiRoute(raw.aiRoute);
+  const aiRouteText = rawInputExplicit ?? "";
+  const aiCategoryVerified =
+    aiRoute !== null && aiRouteText.length > 0 && verifyRouteVerdict(aiRouteText, aiRoute.categoryId, aiRoute.signature);
   // Kapsam kararı da TEMİZLENMİŞ metin üstünde verilir: yayınlanacak metin
   // hangisiyse kapının okuduğu da o olmalıdır, yoksa iki farklı cümle üstünde
   // iki farklı karar verilir.
@@ -371,6 +410,16 @@ export function parseCreateRequestInput(
       categoryDecision: understood.category,
       publishedCategoryId: isSystemCategorySlug(categorySlug) ? null : categorySlug,
       categoryChosenByUser: readCategoryChosenByUser(raw.discoveryProjection),
+      /*
+        Kural motoru ile yapay zekâ aynı kökü söyledi (kurucu, 2026-12-03):
+        motorun kararı burada da metinden yeniden türetilir, yapay zekânın kökü
+        imzasıyla doğrulanır; ikisi ve yayınlanan kök aynıysa kök dayanaklıdır.
+      */
+      categoryAgreedByAi:
+        aiCategoryVerified &&
+        aiRoute !== null &&
+        aiRoute.categoryId === understood.category.value &&
+        aiRoute.categoryId === categorySlug,
       /**
        * KONU DA KULLANICININ KENDİ METNİNDEN OKUNUR (2026-12-01). Ekrandaki
        * kapıyla aynı kural, aynı metin: sayfayı atlayan bir istemci "emlak"
@@ -428,6 +477,32 @@ export function parseCreateRequestInput(
       }
     } else if (disposition.decision === "REVIEW") {
       publishHold = { evidence: disposition.evidence };
+    }
+
+    /*
+      ÖĞRENME ADAYI (kurucu, 2026-12-03). Talep yapay zekânın kökünde yayına
+      gidiyorsa ve kural motoru o kökte emin değildiyse, modelin bu cümle için
+      söylediği ürün adı (imzalı) öğrenme listesine aday olur. Admin onaylamadan
+      hiçbir şeyi değiştirmez. Engellenen talepten aday çıkmaz.
+    */
+    const productVerified =
+      aiCategoryVerified &&
+      aiRoute !== null &&
+      typeof aiRoute.product === "string" &&
+      verifyRouteProduct(aiRouteText, aiRoute.categoryId, aiRoute.product, aiRoute.productSignature);
+    if (
+      productVerified &&
+      aiRoute?.product &&
+      disposition.decision !== "BLOCK" &&
+      categorySlug === aiRoute.categoryId &&
+      !(understood.category.status === "CONFIDENT" && understood.category.value === aiRoute.categoryId) &&
+      isLearnablePhrase(aiRoute.product)
+    ) {
+      aiLearning = {
+        phrase: normalizeLearnedPhrase(aiRoute.product),
+        categoryId: aiRoute.categoryId,
+        example: stripContactInfo(scopeText).slice(0, 160),
+      };
     }
   }
 
@@ -580,6 +655,7 @@ export function parseCreateRequestInput(
       typeof raw.idempotencyKey === "string" ? raw.idempotencyKey : null,
     publishHold,
     categoryDowngradedFrom,
+    aiLearning,
     contactChoice,
     contactKinds,
   };

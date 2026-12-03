@@ -128,15 +128,23 @@ export function isPublishedCategoryBacked(input: {
   categoryDecision?: { value?: string | null; status?: string | null } | null;
   publishedCategoryId?: string | null;
   categoryChosenByUser?: boolean | null;
+  /**
+   * Kural motoru ile yapay zekâ AYNI kökü söyledi (kurucu, 2026-12-03; 438
+   * cümlede 266/266 doğru). Sunucuda imzası doğrulanmadan true olamaz.
+   */
+  categoryAgreedByAi?: boolean | null;
 }): boolean {
   const published = input.publishedCategoryId ?? null;
   if (!published) return true;
   if (input.categoryChosenByUser === true) return true;
+  if (input.categoryAgreedByAi === true && input.categoryDecision?.value === published) return true;
   const decision = input.categoryDecision ?? null;
   return decision?.status === "CONFIDENT" && decision.value === published;
 }
 
 export type PublishDispositionInput = {
+  /** Kural motoru ile yapay zekâ aynı kökü söyledi; imza sunucuda doğrulandı. */
+  categoryAgreedByAi?: boolean | null;
   /**
    * Satıcı gibi görünen cümlede kişinin cevabı ("arıyorum"). Yalnız
    * `UNSUPPORTED_SUPPLY` hükmünü engelden incelemeye çevirir.
@@ -274,6 +282,7 @@ export function requestPublishDisposition(
       categoryDecision: decision,
       publishedCategoryId: published,
       categoryChosenByUser: input.categoryChosenByUser,
+      categoryAgreedByAi: input.categoryAgreedByAi,
     })
   ) {
     return {
