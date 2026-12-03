@@ -21,7 +21,7 @@
  */
 
 import type { ReactNode } from "react";
-import { PencilLine } from "lucide-react";
+import { Check, PencilLine } from "lucide-react";
 
 import { EASE_REVEAL, FOLD_MS } from "@/lib/motion/talep-motion";
 import type {
@@ -82,14 +82,18 @@ export function StepTrail({
       data-trail-visible={model.visible.length}
       data-trail-folded={model.foldedCount}
       data-trail-open={openKey ?? ""}
-      className="relative m-0 grid list-none gap-0.5 p-0 pl-[14px]"
+      className="relative m-0 flex list-none flex-wrap items-start gap-2 p-0"
     >
       <style>{FOLD_CSS}</style>
-      {/* Maira'nın teal renginde ince dikey çizgi — sessiz bir zaman çizgisi. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute bottom-2 left-[3px] top-2 w-px bg-[#0d9488]/25"
-      />
+      {/*
+        ADIMLAR KUTUCUK OLARAK DURUR (kurucu, 2026-12-03: "o satırlar çok silik
+        kalıyor", onaylanan tasarım). Soluk dikey zaman çizgisi ve nokta yerine
+        her tamamlanan adım tikli, koyu yazılı bir kutucuktur; yan yana dizilir.
+        Davranış aynı: kutucuğa dokununca adım yerinde, tam genişlikte açılır.
+      */}
+      <li aria-hidden className="basis-full font-mono text-[11px] font-medium uppercase tracking-[0.09em] text-[#0f1f1d]/65">
+        Adımlar
+      </li>
 
       {/*
         FAZLASI TEK SATIRA TOPLANIR. En eski izler "+N adım"ın arkasındadır;
@@ -97,19 +101,15 @@ export function StepTrail({
         yüzeyi değil.
       */}
       {model.foldedCount > 0 ? (
-        <li className="relative">
+        <li className="relative order-last">
           <button
             type="button"
             data-testid="talep-trail-more"
             data-trail-folded-count={model.foldedCount}
             aria-expanded={expanded}
             onClick={onToggleFolded}
-            className="flex min-h-9 w-full items-center gap-2 rounded-lg px-1 text-left text-[12.5px] text-[#0f1f1d]/40 transition-colors duration-150 active:bg-[#f0fdfa] lg:hover:text-[#0f1f1d]/60"
+            className="inline-flex min-h-10 items-center rounded-xl border border-[#0b1917]/[0.10] bg-white px-3.5 text-[14px] font-medium text-[#3a4c49] transition-colors duration-150 hover:bg-[#f5f8f7] active:bg-[#f0fdfa]"
           >
-            <span
-              aria-hidden
-              className="absolute left-[-15px] top-[15px] h-[5px] w-[5px] rounded-full bg-[#0d9488]/35"
-            />
             +{model.foldedCount} adım
           </button>
         </li>
@@ -124,6 +124,12 @@ export function StepTrail({
         */
         const dimmed = openIndex >= 0 && index > openIndex;
         /*
+          ADIM İZLERİ OKUNUR (kurucu, 2026-12-03: "o satırlar çok silik
+          kalıyor"). Kategori ve bütçe izleri 12,5 punto ve yüzde 40-55
+          koyulukta yazılıyordu; 14 punto, yüzde 65-85 koyuluk ve tikli
+          kutucuk oldu. Davranış aynı.
+        */
+        /*
           CÜMLE İZİ DÜZENLEME ALANIDIR VE ÖYLE GÖRÜNÜR (kurucu, 2026-11-30).
           Soluk 12,5 punto tek satır, dokunulabilir olduğunu söylemiyordu;
           kullanıcı yazdığı cümleyi nereden değiştireceğini bulamıyordu.
@@ -133,7 +139,7 @@ export function StepTrail({
         */
         if (entry.kind === "sentence") {
           return (
-            <li key={entry.key} className="relative">
+            <li key={entry.key} className="relative order-first basis-full">
               <button
                 type="button"
                 data-testid="talep-trail-entry"
@@ -147,10 +153,6 @@ export function StepTrail({
                   dimmed ? "opacity-40" : "opacity-100"
                 }`}
               >
-                <span
-                  aria-hidden
-                  className="absolute left-[-15px] top-[19px] h-[5px] w-[5px] rounded-full bg-[#0d9488]/45"
-                />
                 <span className="min-w-0 flex-1 truncate text-[#0f1f1d]/80">
                   {entry.value}
                 </span>
@@ -166,7 +168,7 @@ export function StepTrail({
           );
         }
         return (
-          <li key={entry.key} className="relative">
+          <li key={entry.key} className={`relative max-w-full ${open ? "basis-full" : ""}`}>
             <button
               type="button"
               data-testid="talep-trail-entry"
@@ -176,38 +178,32 @@ export function StepTrail({
               aria-expanded={open}
               aria-label={entry.accessibleLabel}
               onClick={() => onOpen(entry)}
-              className={`block min-h-9 w-full rounded-lg px-1 text-left text-[12.5px] transition-opacity duration-200 active:bg-[#f0fdfa] ${
-                dimmed ? "opacity-40" : "opacity-100"
-              }`}
+              className={`inline-flex min-h-10 max-w-full items-center rounded-xl border bg-white pl-2.5 pr-3.5 text-left text-[14px] transition-opacity duration-200 hover:bg-[#f5f8f7] active:bg-[#f0fdfa] ${
+                open ? "border-[#0f766e]" : "border-[#0b1917]/[0.10]"
+              } ${dimmed ? "opacity-40" : "opacity-100"}`}
             >
-              <span
-                aria-hidden
-                className={`absolute left-[-15px] top-[15px] h-[5px] w-[5px] rounded-full ${
-                  open ? "bg-[#0d9488]" : "bg-[#0d9488]/45"
-                }`}
-              />
               <span
                 data-trail-fold=""
                 style={{
                   animation: `talep-trail-fold ${FOLD_MS}ms ${EASE_REVEAL} both`,
                   transformOrigin: "top center",
                 }}
-                className="flex min-h-9 items-center gap-1.5"
+                className="flex min-h-9 min-w-0 items-center gap-2"
               >
+                <span aria-hidden className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full bg-[#0f766e]">
+                  <Check className="h-3 w-3 text-white" strokeWidth={3} />
+                </span>
                 {entry.label ? (
                   <>
-                    <span className="shrink-0 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#0f1f1d]/40">
+                    <span data-trail-label="" className="shrink-0 text-[#0f1f1d]/65">
                       {entry.label}
-                    </span>
-                    <span aria-hidden className="shrink-0 text-[#0f1f1d]/25">
-                      ·
                     </span>
                   </>
                 ) : null}
                 {entry.value ? (
                   <span
                     className={`truncate ${
-                      open ? "font-medium text-[#0f766e]" : "text-[#0f1f1d]/55"
+                      open ? "font-medium text-[#0f766e]" : "font-medium text-[#0f1f1d]/85"
                     }`}
                   >
                     {entry.value}

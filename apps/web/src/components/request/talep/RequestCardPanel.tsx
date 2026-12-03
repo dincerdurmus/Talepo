@@ -17,7 +17,7 @@
  */
 
 import { useState } from "react";
-import { Check, ChevronRight, Eye } from "lucide-react";
+import { Check, ChevronRight, Eye, PencilLine } from "lucide-react";
 
 import { getCategoryVisual } from "@/lib/visuals/category-visuals";
 import {
@@ -57,6 +57,17 @@ type Props = {
   categoryStepOpen?: boolean;
   onChangeCategory: () => void;
   onAskField: (fieldKey: string) => void;
+  /**
+   * YANLIŞ YAZAN KİŞİ TALEBİNİ DEĞİŞTİREBİLİR (kurucu, 2026-12-03): "Adam
+   * yanlışlıkla tansiyon aleti yazdı, yok ben başka bir şey istiyorum
+   * diyebilir; onu değiştirmeye imkân verecek bir sistem kur." Cümleyi
+   * düzeltme yolu zaten vardı (adım izindeki "Düzenle"), ama ilk kez gelen
+   * kişi onu bulamıyordu. Kart açık bir "Talebi değiştir" düğmesi gösterir;
+   * yazılan cümle zaten kartın üstünde okunur, burada yinelenmez. Kart yine
+   * karar vermez: düğme sayfanın mevcut `editSentence` yolunu çağırır, ikinci
+   * bir yol açılmaz.
+   */
+  onChangeRequest?: () => void;
 };
 
 /**
@@ -152,6 +163,7 @@ export function RequestCardPanel({
   categoryStepOpen = false,
   onChangeCategory,
   onAskField,
+  onChangeRequest,
 }: Props) {
   /**
    * Hareket kararı BİR KEZ okunur. Azaltılmış hareket isteniyorsa yay girişi
@@ -339,6 +351,26 @@ export function RequestCardPanel({
 
         </>
       )}
+
+      {!locked && onChangeRequest ? (
+        <div
+          data-testid="talep-card-change"
+          className="border-t border-[#0b1917]/[0.08] px-[22px] py-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="text-[14px] font-medium text-[#0f1f1d]">Aradığınız bu değil mi?</span>
+            <button
+              type="button"
+              data-testid="talep-card-change-request"
+              onClick={onChangeRequest}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#0f766e] bg-white px-4 text-[14px] font-semibold text-[#0f766e] transition hover:bg-[#f0fdfa] active:bg-[#e0f5ef]"
+            >
+              <PencilLine className="h-[15px] w-[15px]" aria-hidden />
+              Talebi değiştir
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="flex items-center gap-2 border-t border-[#0b1917]/[0.08] bg-[#f5f8f7] px-[22px] py-3 text-[12.5px] text-[#0f1f1d]/50">
         {locked ? (

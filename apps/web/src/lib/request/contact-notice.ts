@@ -54,7 +54,14 @@ export const MANUAL_TITLE_KEEP_LABEL = "Böyle kalsın";
 /**
  * İSTEĞE BAĞLI SORULARIN NOTU (kurucu, 2026-12-02): "Hepsi geçilebilir olsun
  * ama bunları da doldurmanızı öneririz." Her kategoride aynı cümle.
+ *
+ * 2026-12-03 (kurucu): "soruları doldurmadan talebin yayınlanabileceği bilgisi
+ * çok zor görünüyor"; "ilk giren kişi hâlâ doldurmak zorundaymış gibi
+ * düşünebilir, yardımcı olmamız lazım." Not artık önce talebin hazır olduğunu
+ * ve hemen yayınlanabileceğini, sonra soruların zorunlu olmadığını söyler.
  */
 export const OPTIONAL_DETAILS_NOTE =
-  "Bunları da doldurmanızı öneririz: ne kadar çok bilgi verirseniz o kadar iyi teklif alırsınız. " +
-  "İsterseniz geçebilirsiniz; talebiniz yine yayınlanır.";
+  "Talebiniz yayına hazır, isterseniz hemen yayınlayabilirsiniz. Daha iyi teklif almanız için birkaç kısa sorum var. Cevaplamak zorunda değilsiniz.";
+
+/** Yayın düğmesinin altındaki satır; yalnız isteğe bağlı soru varken görünür. */
+export const PUBLISH_WITHOUT_ANSWERS_NOTE = "Sorular zorunlu değil. İstediğiniz an yayınlayabilirsiniz.";

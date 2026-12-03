@@ -29,6 +29,7 @@ import {
   MANUAL_TITLE_NOTICE,
   MANUAL_TITLE_USE_SUGGESTED_LABEL,
   OPTIONAL_DETAILS_NOTE,
+  PUBLISH_WITHOUT_ANSWERS_NOTE,
   CONTACT_REMOVE_ACTION_LABEL,
   contactChoiceTelemetry,
   type ContactChoice,
@@ -52,6 +53,7 @@ import {
   readingDurationMs,
   type MairaStatus,
 } from "@/components/request/talep/MairaVoice";
+import { JourneySteps } from "@/components/request/talep/JourneySteps";
 import { RequestCardPanel } from "@/components/request/talep/RequestCardPanel";
 import { SoftExit } from "@/components/request/talep/SoftExit";
 import { StepTrail } from "@/components/request/talep/StepTrail";
@@ -4373,6 +4375,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const subjectStepShown = Boolean(
     subjectMissing && !categoryStepShown && !tileFollowUpShown && !askingFieldKey && !hybrid.isSyncing,
   );
+  /** Yayına hazır talepte isteğe bağlı soru ya da ek alan var mı (kutu ve yayın düğmesinin altındaki satır buna bakar). */
+  const hasOptionalQuestions = requestCard.extras.length > 0 || Boolean(questionPanel);
+  /** Masaüstünde kartın altındaki yayın düğmesi: soldaki düğmeyle aynı kapı (senkron bitti, yayın açık). */
+  const publishReadyOnCard =
+    readingPhase === "quote" && !hybrid.isSyncing && composerReadiness.canReview && !composerReadiness.outOfScopeNotice;
   const showQuestionAboveCta = Boolean(
     questionPanel &&
       !categoryStepShown &&
@@ -4389,6 +4396,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
       (askedOptional || !askingFieldKey) &&
       optionalOpenEffective,
+  );
+  /** "Sıradaki sorular": açık duran soru listede yinelenmez; soru açık değilken bütün ek alanlar görünür. */
+  const nextExtras = requestCard.extras.filter(
+    (extra) => !(showQuestionInDetails && activeQuestion?.fieldKey === extra.key),
   );
 
   /**
@@ -4719,6 +4730,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           */
           <div className="grid items-start gap-[22px] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-[26px]">
             <div className="grid min-w-0 gap-[22px] lg:col-start-1 lg:row-start-1">
+              {readingPhase === "quote" ? <JourneySteps /> : null}
               <MairaStatusLine
                 status={mairaStatus}
                 thinking={mairaThinking}
@@ -4810,7 +4822,43 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     if (edit) askCardField(edit.fieldKey === PRODUCT_IDENTITY_KEY ? PRODUCT_IDENTITY_KEY : fieldKey);
                     else editSentence();
                   }}
+                  onChangeRequest={editSentence}
                 />
+              ) : null}
+              {/*
+                MASAÜSTÜNDE YAYIN DÜĞMESİ KARTIN ALTINDA (onaylanan tasarım,
+                2026-12-03). Koşul soldaki düğmeyle aynıdır: senkron bitmiş ve
+                yayın kapısı açık. Aynı işleyiciyi çağırır.
+              */}
+              {publishReadyOnCard ? (
+                <div data-testid="composer-publish-desktop" className="hidden gap-2 lg:sticky lg:bottom-0 lg:z-10 lg:grid lg:bg-white lg:pb-2 lg:pt-4">
+                  {publishError ? (
+                    <p
+                      role="alert"
+                      data-testid="composer-publish-error-desktop"
+                      className="m-0 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-3 text-sm text-orange-950"
+                    >
+                      {publishError}
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    data-testid="composer-review-cta-desktop"
+                    disabled={isPublishing}
+                    className="flex h-[58px] w-full items-center justify-center rounded-[18px] bg-[#0f766e] text-[16.5px] font-semibold text-white shadow-[0_16px_32px_-18px_rgba(15,118,110,0.7)] transition hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-60"
+                    onClick={() => {
+                      trackComposerEvent("publish_summary_opened");
+                      handlePublishAttempt();
+                    }}
+                  >
+                    {isPublishing ? "Yayınlanıyor…" : "Talebi yayınla"}
+                  </button>
+                  {hasOptionalQuestions ? (
+                    <p data-testid="composer-publish-optional-note-desktop" className="m-0 text-center text-[13.5px] text-[#3a4c49]">
+                      {PUBLISH_WITHOUT_ANSWERS_NOTE}
+                    </p>
+                  ) : null}
+                </div>
               ) : null}
             </div>
 
@@ -5102,10 +5150,20 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                       {showQuestionAboveCta ? questionPanel : null}
 
                       {/*
-                        HAZIR → YAYINLA. Yayın butonu kartın hemen altındadır
-                        ve isteğe bağlı bölümün ÜSTÜNDE durur. Yayını
-                        kilitleyen bir alan varken "hazır" zaten oluşmaz, bu
-                        yüzden kapalı bölümde asla zorunlu alan saklanmaz.
+                        HAZIR → YAYINLA. Yayını kilitleyen bir alan varken
+                        "hazır" zaten oluşmaz, bu yüzden isteğe bağlı bölümde
+                        asla zorunlu alan saklanmaz.
+
+                        YAYIN DÜĞMESİNİN YERİ (kurucu, 2026-12-03): "sorular
+                        altta açılıyor ama silik duruyor, talebi yayınla
+                        yukarıda kalıyor ve soruları doldurmadan
+                        yayınlanabileceği bilgisi çok zor görünüyor."
+                        Onaylanan tasarım: masaüstünde düğme sağda, talep
+                        kartının hemen altındadır (yayınlanan şey o karttır) ve
+                        sütun yapışkan olduğu için hep görünür; bu bloktaki
+                        düğme masaüstünde gizlenir. Telefonda düğme ekranın
+                        altına sabittir. İkisinin de altında soruların zorunlu
+                        olmadığı yazar. Yayın kararı ve işleyici tektir.
 
                         SIRA — KATEGORİ ONAYI BEKLERKEN BUTON ÖNE ÇIKMAZ
                         (kurucu, 2026-09-26). Ölçülen kusur: talep hazırken
@@ -5124,7 +5182,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             <p
                               role="alert"
                               data-testid="composer-publish-error"
-                              className="m-0 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-3 text-sm text-orange-950"
+                              className="m-0 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-3 text-sm text-orange-950 lg:hidden"
                             >
                               {publishError}
                             </p>
@@ -5150,8 +5208,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             }}
                             className={
                               categoryStepActive
-                                ? ""
-                                : `max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-[#0b1917]/[0.08] max-lg:bg-white/95 max-lg:px-5 max-lg:py-3 max-lg:backdrop-blur ${
+                                ? "lg:hidden"
+                                : `lg:hidden max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-[#0b1917]/[0.08] max-lg:bg-white/95 max-lg:px-5 max-lg:py-3 max-lg:backdrop-blur ${
                                     keyboardOpen ? "max-lg:hidden" : ""
                                   }`
                             }
@@ -5168,10 +5226,18 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             >
                               {isPublishing ? "Yayınlanıyor…" : "Talebi yayınla"}
                             </button>
+                            {hasOptionalQuestions ? (
+                              <p
+                                data-testid="composer-publish-optional-note"
+                                className="m-0 mt-2 text-center text-[13px] font-medium text-[#0f1f1d]/75"
+                              >
+                                {PUBLISH_WITHOUT_ANSWERS_NOTE}
+                              </p>
+                            ) : null}
                           </div>
                           {/* Sabit butonun altında kalan içerik için pay. */}
                           {categoryStepActive ? null : (
-                            <div aria-hidden className="max-lg:h-[86px] lg:hidden" />
+                            <div aria-hidden className={`lg:hidden ${hasOptionalQuestions ? "max-lg:h-[114px]" : "max-lg:h-[86px]"}`} />
                           )}
 
                           {/*
@@ -5179,7 +5245,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             satır: açılınca ek alan chip'leri ve isteğe bağlı
                             soru görünür.
                           */}
-                          {requestCard.extras.length > 0 || questionPanel ? (
+                          {hasOptionalQuestions ? (
                             <details
                               data-testid="composer-optional-details"
                               open={optionalOpenEffective}
@@ -5193,17 +5259,25 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                               data-recommended={recommendedQuestions.length > 0 ? "true" : "false"}
                               className={
                                 recommendedQuestions.length > 0
-                                  ? "rounded-[18px] border-2 border-[#0f766e]/40 bg-[#f0fdfa]"
-                                  : "rounded-[18px] border border-[#0b1917]/[0.08] bg-white"
+                                  ? "rounded-[22px] border border-[#0b1917]/[0.10] bg-white shadow-[0_18px_40px_-30px_rgba(11,25,23,0.35)]"
+                                  : "rounded-[22px] border border-[#0b1917]/[0.10] bg-white"
                               }
                             >
                               <summary
                                 data-testid="composer-optional-summary"
-                                className={`cursor-pointer list-none px-4 py-3 text-[#0f766e] marker:content-none [&::-webkit-details-marker]:hidden ${
-                                  recommendedQuestions.length > 0 ? "text-[15px] font-semibold" : "text-[14px] font-medium"
+                                className={`cursor-pointer list-none px-4 py-3 marker:content-none [&::-webkit-details-marker]:hidden ${
+                                  recommendedQuestions.length > 0 ? "text-[16px] font-semibold text-[#0f1f1d]" : "text-[15px] font-medium text-[#0f1f1d]"
                                 }`}
                               >
-                                {optionalBoxTitle(recommendedQuestions.length)}
+                                <span className="flex items-center justify-between gap-3">
+                                  <span>{optionalBoxTitle(recommendedQuestions.length)}</span>
+                                  <span
+                                    data-testid="composer-optional-pill"
+                                    className="shrink-0 rounded-full bg-[#e8f3f0] px-2.5 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.09em] text-[#0b5a54]"
+                                  >
+                                    Zorunlu değil
+                                  </span>
+                                </span>
                               </summary>
                               <div className="grid gap-3 border-t border-[#0b1917]/[0.06] px-4 pb-4 pt-3">
                                 {/*
@@ -5214,16 +5288,35 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                                 */}
                                 <p
                                   data-testid="composer-optional-note"
-                                  className="text-[13px] leading-5 text-[#0b1917]/70"
+                                  className="m-0 text-[15px] leading-[1.5] text-[#0f1f1d]"
                                 >
                                   {OPTIONAL_DETAILS_NOTE}
                                 </p>
-                                {requestCard.extras.length > 0 ? (
+                                {showQuestionInDetails ? (
+                                  <div
+                                    data-testid="composer-optional-question"
+                                    className="mt-1"
+                                  >
+                                    {questionPanel}
+                                  </div>
+                                ) : null}
+                                {/*
+                                  ÖNCE SORU, SONRA ÖBÜR SORULAR (kurucu, 2026-12-03, A düzeni).
+                                  Soru seçme düğmeleri sorunun üstünde duruyor ve göz
+                                  önce onlara takılıyordu. Açık soru üstte, kalan sorular
+                                  altında "Sıradaki sorular" başlığıyla durur.
+                                */}
+                                {nextExtras.length > 0 ? (
                                   <div
                                     data-testid="talep-card-extras"
-                                    className="flex flex-wrap gap-2"
+                                    className={`flex flex-wrap items-center gap-2 ${showQuestionInDetails ? "mt-1 border-t border-[#0b1917]/[0.08] pt-4" : ""}`}
                                   >
-                                    {requestCard.extras.map((extra) => {
+                                    {showQuestionInDetails ? (
+                                      <span className="w-full font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#0f1f1d]/65">
+                                        Sıradaki sorular
+                                      </span>
+                                    ) : null}
+                                    {nextExtras.map((extra) => {
                                       /* Açık sorunun düğmesi dolu görünür: hangi alanın sorulduğu belli olsun. */
                                       const extraActive =
                                         showQuestionInDetails &&
@@ -5236,10 +5329,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                                           data-active={extraActive ? "true" : "false"}
                                           aria-pressed={extraActive}
                                           onClick={() => askCardField(extra.key)}
-                                          className={`inline-flex h-[34px] items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] transition ${
+                                          className={`inline-flex h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-medium transition ${
                                             extraActive
                                               ? "border-[#0f766e] bg-[#0f766e] text-white"
-                                              : "border-dashed border-[#0f766e]/30 text-[#0f766e] hover:bg-[#f0fdfa]"
+                                              : "border-[#0f766e]/45 bg-white text-[#0f5f59] hover:bg-[#f0fdfa]"
                                           }`}
                                         >
                                           <Plus className="h-3.5 w-3.5" aria-hidden />
@@ -5247,14 +5340,6 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                                         </button>
                                       );
                                     })}
-                                  </div>
-                                ) : null}
-                                {showQuestionInDetails ? (
-                                  <div
-                                    data-testid="composer-optional-question"
-                                    className="mt-1 border-t border-[#0b1917]/[0.07] pt-4"
-                                  >
-                                    {questionPanel}
                                   </div>
                                 ) : null}
                               </div>

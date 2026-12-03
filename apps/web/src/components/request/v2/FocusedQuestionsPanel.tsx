@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { ArrowUp, ChevronDown } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Info, Plus } from "lucide-react";
 import { isPurchaseQuantityComplete, normalizePurchaseQuantity, purchaseQuantityOptions } from "@/lib/request-composer/application-fields";
 import { formatBudgetDigits } from "@/lib/request-composer/v2/answer-apply-plan";
 
@@ -656,15 +656,26 @@ function MoneyRangeControl(props: {
  * "Kaydet" işaretlenenleri tek kanonik cevaba virgülle birleştirir.
  * Seçenek üretmez, sıralamaz — kontrol kaydı ne verdiyse onu gösterir.
  */
+/** Bu sayıya kadar marka açılır liste olmadan, doğrudan kutucuk olarak görünür. */
+const BRAND_DIRECT_LIMIT = 12;
+
 function BrandMultiControl(props: {
   control: QuestionControlDef;
   onAnswer: (value: string) => void;
 }) {
+  const brands = props.control.options;
+  /*
+    AZ MARKA DOĞRUDAN GÖRÜNÜR (kurucu, 2026-12-03: "doğrudan kutucuk olarak
+    görünsün"). Ürünün kendi marka listesi kısadır (rehber en çok 12 marka
+    verir); onu açılır listenin arkasına saklamak bir dokunuş daha istiyor ve
+    soruyu boş gösteriyordu. 12 markaya kadar liste açık ve düğmesiz gelir;
+    daha kalabalık listede (otomotiv) aç/kapa düğmesi durur.
+  */
+  const direct = brands.length > 0 && brands.length <= BRAND_DIRECT_LIMIT;
   const [open, setOpen] = useState(false);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [customOpen, setCustomOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState("");
-  const brands = props.control.options;
   const toggle = (v: string) =>
     setChecked((prev) => {
       const next = new Set(prev);
@@ -673,52 +684,101 @@ function BrandMultiControl(props: {
       return next;
     });
   return (
-    <div className="mt-3 space-y-3" data-testid="control-brand-multi">
-      <button
-        type="button"
-        data-testid="brand-multi-toggle"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[#0f1f1d]/12 bg-white px-4 text-sm font-medium text-[#0f1f1d]/80 transition hover:border-[#0f766e]/40"
-      >
-        <span>
-          {checked.size > 0
-            ? `${checked.size} marka seçildi`
-            : `Markaları göster (${brands.length})`}
-        </span>
-        <ChevronDown
-          className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
-          aria-hidden
-        />
-      </button>
-      {open ? (
-        <div className="max-h-64 overflow-y-auto rounded-xl border border-[#0f1f1d]/10 bg-white p-2">
-          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-            {brands.map((opt) => {
-              const on = checked.has(opt.value);
-              return (
-                <label
-                  key={opt.value}
-                  className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition ${
-                    on
-                      ? "bg-[#0f766e]/10 text-[#0f5f59]"
-                      : "text-[#0f1f1d]/75 hover:bg-[#0f1f1d]/[0.04]"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={() => toggle(opt.value)}
-                    className="h-4 w-4 flex-none accent-[#0f766e]"
-                  />
-                  <span className="truncate">{opt.label}</span>
-                </label>
-              );
-            })}
-          </div>
+    <div className="mt-3 space-y-3" data-testid="control-brand-multi" data-brand-direct={direct ? "true" : "false"}>
+      {direct ? (
+        /*
+          KISA LİSTE: YUVARLAK KUTUCUKLAR (onaylanan tasarım, 2026-12-03).
+          Her marka bir kutucuktur, birden fazlası seçilebilir; seçilen tik
+          alır. "Başka marka" aynı sırada kesik çizgili kutucuk olarak durur.
+        */
+        <div data-testid="brand-multi-list" className="flex flex-wrap gap-2">
+          {brands.map((opt) => {
+            const on = checked.has(opt.value);
+            return (
+              <label
+                key={opt.value}
+                data-brand-on={on ? "true" : "false"}
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-[15px] transition focus-within:ring-2 focus-within:ring-[#0f766e]/40 ${
+                  on
+                    ? "border-[#0f766e] bg-[#e8f3f0] pl-3 font-medium text-[#0f1f1d]"
+                    : "border-[#0f1f1d]/15 bg-white text-[#0f1f1d] hover:border-[#0f766e]/50"
+                }`}
+              >
+                <input type="checkbox" checked={on} onChange={() => toggle(opt.value)} className="sr-only" />
+                {on ? <Check className="h-4 w-4 shrink-0 text-[#0f766e]" strokeWidth={2.5} aria-hidden /> : null}
+                <span>{opt.label}</span>
+              </label>
+            );
+          })}
+          {props.control.allowCustom ? (
+            <button
+              type="button"
+              data-testid="brand-multi-custom"
+              aria-expanded={customOpen}
+              onClick={() => setCustomOpen((v) => !v)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-[#0f766e]/45 bg-white px-4 text-[15px] font-medium text-[#0f766e] transition hover:bg-[#f0fdfa]"
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              {props.control.customLabel ?? "Başka marka"}
+            </button>
+          ) : null}
         </div>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-2">
+      ) : (
+        <>
+          <button
+            type="button"
+            data-testid="brand-multi-toggle"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[#0f1f1d]/12 bg-white px-4 text-sm font-medium text-[#0f1f1d]/80 transition hover:border-[#0f766e]/30"
+          >
+            <span>
+              {checked.size > 0
+                ? `${checked.size} marka seçildi`
+                : `Markaları göster (${brands.length})`}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
+              aria-hidden
+            />
+          </button>
+          {open ? (
+            <div data-testid="brand-multi-list" className="max-h-64 overflow-y-auto rounded-xl border border-[#0f1f1d]/10 bg-white p-2">
+              <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+                {brands.map((opt) => {
+                  const on = checked.has(opt.value);
+                  return (
+                    <label
+                      key={opt.value}
+                      className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition ${
+                        on
+                          ? "bg-[#0f766e]/10 text-[#0f5f59]"
+                          : "text-[#0f1f1d]/75 hover:bg-[#0f1f1d]/[0.04]"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => toggle(opt.value)}
+                        className="h-4 w-4 flex-none accent-[#0f766e]"
+                      />
+                      <span className="truncate">{opt.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
+      {/*
+        TEK ANA DÜĞME, ALTINDA İKİ ÇIKIŞ (onaylanan tasarım, 2026-12-03).
+        "Kaydet · veya · Henüz bilmiyorum · Fark etmez · Şimdilik geç · Başka
+        marka" tek satırda altı şey gösteriyordu. Ana eylem tam genişlikte
+        "Kaydet"tir; çıkışlar (kontrol kaydının yumuşak seçenekleri) onun
+        altında yazı düğmesi olarak durur. Çağrılan kanonik değerler aynı.
+      */}
+      <div className="grid gap-1">
         <button
           type="button"
           data-testid="brand-multi-save"
@@ -732,30 +792,36 @@ function BrandMultiControl(props: {
                 .join(", "),
             );
           }}
-          className="min-h-11 rounded-xl bg-[#0f766e] px-4 text-sm font-medium text-white transition hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-40"
+          className="min-h-[50px] w-full rounded-[14px] bg-[#0f1f1d] px-4 text-[16px] font-semibold text-white transition hover:bg-[#1c2b29] disabled:cursor-not-allowed disabled:bg-[#0f1f1d]/25"
         >
           {checked.size > 1 ? `${checked.size} markayı kaydet` : "Kaydet"}
         </button>
-        <span className="text-xs text-[#0f1f1d]/40">veya</span>
-        {props.control.softOptions
-          .filter((o) => o.soft)
-          .map((opt) => (
-            <OptionChip
-              key={opt.value}
-              label={opt.label}
-              soft
-              onClick={() => props.onAnswer(opt.value)}
-            />
-          ))}
-        {props.control.allowCustom ? (
-          <button
-            type="button"
-            onClick={() => setCustomOpen((v) => !v)}
-            className="text-xs font-medium text-[#0f766e] transition hover:text-[#115e59]"
-          >
-            {props.control.customLabel ?? "Başka marka"}
-          </button>
-        ) : null}
+        <div data-testid="brand-multi-exits" className="flex flex-wrap items-center justify-center">
+          {props.control.softOptions
+            .filter((o) => o.soft)
+            .map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                data-testid={`question-escape-${opt.value}`}
+                onClick={() => props.onAnswer(opt.value)}
+                className="min-h-11 flex-1 whitespace-nowrap px-3 text-[15px] font-medium text-[#0f766e] transition hover:text-[#115e59]"
+              >
+                {opt.label}
+              </button>
+            ))}
+          {!direct && props.control.allowCustom ? (
+            <button
+              type="button"
+              data-testid="brand-multi-custom"
+              aria-expanded={customOpen}
+              onClick={() => setCustomOpen((v) => !v)}
+              className="min-h-11 flex-1 whitespace-nowrap px-3 text-[15px] font-medium text-[#0f766e] transition hover:text-[#115e59]"
+            >
+              {props.control.customLabel ?? "Başka marka"}
+            </button>
+          ) : null}
+        </div>
       </div>
       {customOpen ? (
         <div className="flex gap-2">
@@ -1079,10 +1145,13 @@ export function FocusedQuestionsPanel({
       </h2>
 
       {healthNotice ? (
+        /* Sarı kutu yerine sessiz bir not (onaylanan tasarım, 2026-12-03): uyarı durur, soruyla yarışmaz. */
         <p
           role="note"
-          className="rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2 text-xs leading-5 text-amber-950/80"
+          data-testid="composer-health-note"
+          className="m-0 flex items-start gap-2 text-[12.5px] leading-5 text-[#0f1f1d]/65"
         >
+          <Info className="mt-0.5 h-[15px] w-[15px] shrink-0" aria-hidden />
           Sağlık taleplerinde kişisel sağlık bilgisi paylaşmayın.
         </p>
       ) : null}
@@ -1102,7 +1171,7 @@ export function FocusedQuestionsPanel({
             data-testid="composer-question-optional"
             className="mb-1.5 inline-flex items-center rounded-full bg-[#f0fdfa] px-2.5 py-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#0f766e]"
           >
-            İsteğe bağlı
+            Zorunlu değil
           </span>
         ) : null}
         <h3
