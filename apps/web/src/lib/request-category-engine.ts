@@ -4712,7 +4712,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
   {
     // Jeneratör için fiyat/eşleşmeyi belirleyen iki teknik eksen kVA ve
     // yakıttır. Faz, ATS ve ses seviyesi gibi detaylar serbest forma kalır.
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: ["jeneratör", "jenerator", "generator"],
     restrictStandardProfiles: true,
     allowedCandidateFieldKeys: [
@@ -4739,7 +4739,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "mini ekskavatör",
       "mini ekskavator",
@@ -4816,7 +4816,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "ekskavatör",
       "ekskavator",
@@ -4897,7 +4897,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "yükleyici",
       "yukleyici",
@@ -4977,7 +4977,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: ["beton santrali", "hazır beton santrali"],
     restrictStandardProfiles: true,
     allowedCandidateFieldKeys: [
@@ -5019,7 +5019,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: ["beton pompası", "beton pompasi"],
     restrictStandardProfiles: true,
     allowedCandidateFieldKeys: [
@@ -5061,7 +5061,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: ["kule vinç", "kule vinc", "tower crane"],
     restrictStandardProfiles: true,
     allowedCandidateFieldKeys: [
@@ -5134,7 +5134,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: ["mobil vinç", "mobil vinc", "mobile crane"],
     restrictStandardProfiles: true,
     allowedCandidateFieldKeys: [
@@ -5192,7 +5192,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "silindir (kompaktör)",
       "silindir (kompaktor)",
@@ -5241,7 +5241,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "ağaç yonga makineleri",
       "ağaç yonga makinesi",
@@ -5292,7 +5292,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "arazi ölçümü",
       "arazi olcumu",
@@ -5375,7 +5375,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: ["traktör", "traktor", "tractor"],
     restrictStandardProfiles: true,
     allowedCandidateFieldKeys: [
@@ -5446,7 +5446,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: ["balya makinesi", "balya", "baler"],
     restrictStandardProfiles: true,
     allowedCandidateFieldKeys: [
@@ -5488,7 +5488,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "mibzer",
       "ekim makinesi",
@@ -5537,7 +5537,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: ["pulluk", "plow"],
     restrictStandardProfiles: true,
     allowedCandidateFieldKeys: [
@@ -5580,7 +5580,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "süt sağım makinesi",
       "sut sagim makinesi",
@@ -5628,7 +5628,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "yem karma makinesi",
       "yem karma",
@@ -5675,7 +5675,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "paketleme makinesi",
       "paketleme hattı",
@@ -5771,7 +5771,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "kesim teknolojisi",
       "lazer kesim",
@@ -5858,7 +5858,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "cnc",
       "torna",
@@ -5926,7 +5926,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "pres",
       "abkant",
@@ -5993,7 +5993,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "plastik enjeksiyon",
       "enjeksiyon makinesi",
@@ -6056,7 +6056,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "mig",
       "mıg",
@@ -6122,7 +6122,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "kompresör",
       "kompresor",
@@ -6181,7 +6181,7 @@ const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   },
   {
-    whenNeedTypes: ["machine"],
+    whenNeedTypes: ["machine", "rental"],
     whenProductTypes: [
       "forklift",
       "reach truck",
@@ -8454,6 +8454,10 @@ const CATEGORY_DEFINITIONS: RequestCategory[] = [
         required: true,
         options: [
           { label: "Makine (satın alma)", value: "machine" },
+          /* MAKİNE KİRALAMA AYRI BİR TALEPTİR (2026-12-03). Seçenek yokken "forklift
+             kiralamak istiyorum" talebi "Makine (satın alma)" diye kapanıyor ve
+             "sıfır mı, ikinci el mi?" soruluyordu. */
+          { label: "Kiralama", value: "rental" },
           { label: "Yedek parça / ekipman", value: "part" },
         ],
       },
@@ -8477,20 +8481,20 @@ const CATEGORY_DEFINITIONS: RequestCategory[] = [
         label: "Kapasite",
         type: "text",
         placeholder: "Örn. 500 adet/saat",
-        when: { field: "needType", in: ["machine"] },
+        when: { field: "needType", in: ["machine", "rental"] },
       },
       {
         key: "power",
         label: "Güç",
         type: "text",
         placeholder: "Örn. 7.5 kW",
-        when: { field: "needType", in: ["machine"] },
+        when: { field: "needType", in: ["machine", "rental"] },
       },
       {
         key: "voltage",
         label: "Voltaj",
         type: "select",
-        when: { field: "needType", in: ["machine"] },
+        when: { field: "needType", in: ["machine", "rental"] },
         options: [
           { label: "220V", value: "220V" },
           { label: "380V", value: "380V" },
@@ -9828,14 +9832,14 @@ const MARKETPLACE_FILTER_PARITY_V1: Partial<
       label: "Marka",
       type: "text",
       placeholder: "Örn. Caterpillar, Atlas Copco",
-      when: { field: "needType", in: ["machine", "part"] },
+      when: { field: "needType", in: ["machine", "part", "rental"] },
     },
     {
       key: "model",
       label: "Model",
       type: "text",
       placeholder: "Örn. XAS 88",
-      when: { field: "needType", in: ["machine", "part"] },
+      when: { field: "needType", in: ["machine", "part", "rental"] },
     },
     {
       key: "modelYear",
