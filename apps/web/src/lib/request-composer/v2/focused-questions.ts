@@ -120,7 +120,7 @@ export function scheduledToFocusedQuestion(
     profileChoices: q.quickChoices,
   });
 
-  const escapeChoices = q.escapeChoices.map((e) =>
+  const allEscapeChoices = q.escapeChoices.map((e) =>
     e.value === "skip_optional" ? { ...e, value: "skip" } : e,
   );
   /*
@@ -131,23 +131,32 @@ export function scheduledToFocusedQuestion(
     geçilemiyordu. Zamanlayıcı geçişe izin veriyorsa kontrolün sonuna
     eklenir; yayını kilitleyen soruda zamanlayıcı bu kaçışı hiç vermez.
   */
-  const skipEscape = escapeChoices.find((e) => e.value === "skip");
-  const control =
-    skipEscape &&
-    !resolvedControl.softOptions.some((o) => o.value === "skip" || o.value === "skip_optional")
-      ? {
-          ...resolvedControl,
-          softOptions: [
-            ...resolvedControl.softOptions,
-            { label: skipEscape.label, value: "skip", soft: true },
-          ],
-        }
-      : resolvedControl;
+  const skipEscape = allEscapeChoices.find((e) => e.value === "skip");
+  /*
+    GEÇİLEBİLEN SORUDA İKİ ÇIKIŞ (kurucu, 2026-12-03). Tek soruda "Henüz
+    bilmiyorum", "Fark etmez" ve "Şimdilik geç" yan yana duruyordu; ilk ile
+    son aynı işi görüyor ve ekranı yoruyordu. Soru geçilebiliyorsa genel
+    "bilmiyorum" çıkışı gösterilmez: "Fark etmez" ve "Şimdilik geç" kalır.
+    Yayını kilitleyen soruda geçiş yoktur ve "Henüz bilmiyorum" durur. Ölçü
+    sorusunun kendi çıkışları ("Standart ölçü önerilsin") ayrı cevaplardır,
+    onlara dokunulmaz.
+  */
+  const dropsGenericUnknown = Boolean(skipEscape) && q.fieldKey !== "dimensions";
+  const keepsExit = (option: { value: string }) => !(dropsGenericUnknown && option.value === "unknown");
+  const escapeChoices = allEscapeChoices.filter(keepsExit);
+  const registrySoft = resolvedControl.softOptions.filter(keepsExit);
+  const control = {
+    ...resolvedControl,
+    softOptions:
+      skipEscape && !registrySoft.some((o) => o.value === "skip" || o.value === "skip_optional")
+        ? [...registrySoft, { label: skipEscape.label, value: "skip", soft: true as const }]
+        : registrySoft,
+  };
 
   // Prefer registry options as quickChoices for option-first UI
   const registryChoices = [
     ...resolvedControl.options,
-    ...resolvedControl.softOptions,
+    ...registrySoft,
   ].map((o) => ({ label: o.label, value: o.value }));
 
   return {
