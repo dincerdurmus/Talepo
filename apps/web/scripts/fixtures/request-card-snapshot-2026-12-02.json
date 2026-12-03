@@ -84,7 +84,7 @@
   "sure": true,
   "fields": {
    "productType": "bebek arabası",
-   "babyProductType": "bebek"
+   "babyProductType": "Bebek arabası / puset"
   }
  },
  "tv ünitesi": {
@@ -251,8 +251,7 @@
   "root": "home-kitchen",
   "sure": true,
   "fields": {
-   "productType": "banyo dolabı",
-   "kitchenProductType": "banyo"
+   "productType": "banyo dolabı"
   }
  },
  "mutfak dolabı": {
@@ -370,7 +369,7 @@
   "sure": true,
   "fields": {
    "productType": "Bebek bezi",
-   "babyProductType": "bebek"
+   "babyProductType": "Bebek bezi / alt değiştirme"
   }
  },
  "çocuk bisikleti": {
@@ -379,8 +378,7 @@
   "root": "baby",
   "sure": false,
   "fields": {
-   "productType": "çocuk bisikleti",
-   "babyProductType": "çocuk"
+   "productType": "çocuk bisikleti"
   }
  },
  "su pompası": {
@@ -601,7 +599,7 @@
   "sure": false,
   "fields": {
    "productType": "Biberon",
-   "babyProductType": "biberon"
+   "babyProductType": "Biberon / suluk"
   }
  },
  "masa örtüsü": {
@@ -1381,7 +1379,7 @@
   "sure": false,
   "fields": {
    "productType": "Forklift",
-   "needType": "machine"
+   "needType": "rental"
   }
  },
  "Jeneratör arıyorum 100 kVA": {
@@ -1528,8 +1526,7 @@
   "root": "health",
   "sure": true,
   "fields": {
-   "productType": "Hasta yatağı",
-   "healthProductType": "Hasta"
+   "productType": "Hasta yatağı"
   }
  },
  "Tekerlekli sandalye arıyorum": {
@@ -1594,7 +1591,7 @@
   "sure": true,
   "fields": {
    "productType": "bebek arabası",
-   "babyProductType": "Bebek",
+   "babyProductType": "Bebek arabası / puset",
    "needType": "product"
   }
  },
@@ -1606,7 +1603,7 @@
   "fields": {
    "productType": "Oto koltuğu",
    "weight": "36 kg",
-   "babyProductType": "koltuğu",
+   "babyProductType": "Oto koltuğu / ana kucağı",
    "needType": "product"
   }
  },
@@ -1617,7 +1614,7 @@
   "sure": true,
   "fields": {
    "productType": "Bebek bezi",
-   "babyProductType": "Bebek",
+   "babyProductType": "Bebek bezi / alt değiştirme",
    "needType": "product"
   }
  },
@@ -1629,7 +1626,7 @@
   "fields": {
    "condition": "İkinci el",
    "productType": "bebek arabası",
-   "babyProductType": "bebek",
+   "babyProductType": "Bebek arabası / puset",
    "needType": "product"
   }
  },
@@ -1640,7 +1637,6 @@
   "sure": false,
   "fields": {
    "productType": "bebek odası takımı",
-   "babyProductType": "Bebek",
    "needType": "product"
   }
  },
@@ -1661,7 +1657,7 @@
   "sure": true,
   "fields": {
    "productType": "Mama sandalyesi",
-   "babyProductType": "Mama",
+   "babyProductType": "Mama sandalyesi",
    "needType": "product"
   }
  },
@@ -1673,8 +1669,7 @@
   "fields": {
    "productType": "bebek arabası",
    "needType": "part",
-   "part": "tekerlek",
-   "babyProductType": "Bebek"
+   "part": "tekerlek"
   }
  },
  "Tencere seti arıyorum": {
@@ -1684,7 +1679,7 @@
   "sure": true,
   "fields": {
    "productType": "Tencere seti",
-   "kitchenProductType": "Tencere",
+   "kitchenProductType": "Tencere / tava",
    "cookwareSetType": "Tencere seti",
    "needType": "product"
   }
@@ -1697,7 +1692,7 @@
   "fields": {
    "productType": "yemek takımı",
    "seatingCapacity": "6 kişilik",
-   "kitchenProductType": "yemek",
+   "kitchenProductType": "Yemek / tabak takımı",
    "needType": "product",
    "serviceCount": "6 kişilik"
   }
@@ -1721,9 +1716,9 @@
   "fields": {
    "productType": "toptan bardak",
    "brandCandidate": "Toptan",
-   "kitchenProductType": "bardak",
    "quantity": "500 adet",
-   "needType": "product"
+   "needType": "product",
+   "kitchenProductType": "Bardak / kadeh"
   }
  },
  "Tavanın sapı kırıldı, yenisini arıyorum": {
@@ -1753,7 +1748,6 @@
    "dimensions": "24 cm",
    "brandCandidate": "Çelik",
    "part": "kapak",
-   "kitchenProductType": "tencere",
    "material": "Çelik"
   }
  },
@@ -2431,7 +2425,7 @@
   "fields": {
    "productType": "yemek takımı porselen",
    "pieceCount": "24",
-   "kitchenProductType": "yemek",
+   "kitchenProductType": "Yemek / tabak takımı",
    "material": "Porselen"
   }
  },
@@ -2443,7 +2437,7 @@
   "fields": {
    "productType": "Tencere seti",
    "pieceCount": "8",
-   "kitchenProductType": "tencere",
+   "kitchenProductType": "Tencere / tava",
    "material": "Çelik",
    "cookwareSetType": "Tencere seti"
   }
@@ -2515,7 +2509,7 @@
   "sure": true,
   "fields": {
    "productType": "Düdüklü Tencere",
-   "kitchenProductType": "tencere",
+   "kitchenProductType": "Tencere / tava",
    "cookwareSetType": "Düdüklü tencere"
   }
  },
@@ -2525,8 +2519,7 @@
   "root": "home-kitchen",
   "sure": true,
   "fields": {
-   "productType": "Bıçak seti",
-   "kitchenProductType": "bıçak"
+   "productType": "Bıçak seti"
   }
  },
  "battaniye tek kişilik 50 adet otel için": {
@@ -2565,7 +2558,7 @@
   "fields": {
    "productType": "Tava",
    "dimensions": "28 cm",
-   "kitchenProductType": "tava",
+   "kitchenProductType": "Tencere / tava",
    "cookwareSetType": "Döküm tencere / tava"
   }
  },
@@ -3079,7 +3072,7 @@
   "sure": false,
   "fields": {
    "productType": "ekskavatör",
-   "needType": "machine"
+   "needType": "rental"
   }
  },
  "fiber lazer kesim makinesi 3kw": {
@@ -3332,7 +3325,7 @@
   "sure": true,
   "fields": {
    "productType": "bebek arabası",
-   "babyProductType": "bebek",
+   "babyProductType": "Bebek arabası / puset",
    "strollerType": "Travel sistem"
   }
  },
@@ -3344,7 +3337,7 @@
   "fields": {
    "productType": "Oto koltuğu",
    "weight": "36 kg",
-   "babyProductType": "koltuğu"
+   "babyProductType": "Oto koltuğu / ana kucağı"
   }
  },
  "katlanır mama sandalyesi": {
@@ -3354,7 +3347,7 @@
   "sure": true,
   "fields": {
    "productType": "Mama sandalyesi",
-   "babyProductType": "mama"
+   "babyProductType": "Mama sandalyesi"
   }
  },
  "bebek beşiği sallanan ahşap": {
@@ -3363,8 +3356,7 @@
   "root": "baby",
   "sure": false,
   "fields": {
-   "productType": "bebek beşiği sallanan ahşap",
-   "babyProductType": "bebek"
+   "productType": "bebek beşiği sallanan ahşap"
   }
  },
  "bebek bezi 4 numara toptan": {
@@ -3374,7 +3366,7 @@
   "sure": true,
   "fields": {
    "productType": "Bebek bezi",
-   "babyProductType": "bebek"
+   "babyProductType": "Bebek bezi / alt değiştirme"
   }
  },
  "park yatak": {
@@ -3384,7 +3376,7 @@
   "sure": true,
   "fields": {
    "productType": "Park yatak",
-   "babyProductType": "yatak",
+   "babyProductType": "Beşik / park yatak",
    "sleepSetupType": "Park yatak"
   }
  },
@@ -3404,7 +3396,6 @@
   "sure": false,
   "fields": {
    "productType": "kameralı bebek telsizi",
-   "babyProductType": "bebek",
    "needType": "hardware",
    "solutionType": "kameralı bebek telsizi"
   }
@@ -3425,7 +3416,7 @@
   "sure": false,
   "fields": {
    "productType": "ikiz puset",
-   "babyProductType": "puset",
+   "babyProductType": "Bebek arabası / puset",
    "strollerType": "İkiz arabası"
   }
  },
@@ -3436,7 +3427,7 @@
   "sure": true,
   "fields": {
    "productType": "Ana kucağı",
-   "babyProductType": "kucağı"
+   "babyProductType": "Oto koltuğu / ana kucağı"
   }
  },
  "bebek küveti": {
@@ -3446,7 +3437,6 @@
   "sure": true,
   "fields": {
    "productType": "Bebek Küveti",
-   "babyProductType": "bebek",
    "babyBathProduct": "Bebek küveti"
   }
  },
@@ -3458,7 +3448,6 @@
   "fields": {
    "productType": "Göğüs pompası",
    "part": "göğüs pompası",
-   "babyProductType": "göğüs",
    "breastPumpOperation": "Elektrikli"
   }
  },
@@ -3477,8 +3466,7 @@
   "root": "health",
   "sure": true,
   "fields": {
-   "productType": "Hasta yatağı",
-   "healthProductType": "hasta"
+   "productType": "Hasta yatağı"
   }
  },
  "tekerlekli sandalye katlanır": {
@@ -4811,7 +4799,6 @@
   "fields": {
    "productType": "kahve",
    "seatingCapacity": "6 kişilik",
-   "kitchenProductType": "takımı",
    "material": "Porselen"
   }
  },
@@ -4822,7 +4809,7 @@
   "sure": true,
   "fields": {
    "productType": "Tencere seti",
-   "kitchenProductType": "tencere",
+   "kitchenProductType": "Tencere / tava",
    "cookwareSetType": "Tencere seti"
   }
  },
@@ -4833,8 +4820,7 @@
   "sure": false,
   "fields": {
    "productType": "çatal kaşık bıçak takımı",
-   "pieceCount": "84",
-   "kitchenProductType": "takımı"
+   "pieceCount": "84"
   }
  },
  "yorgan çift kişilik kaz tüyü": {
@@ -4858,8 +4844,7 @@
   "sure": true,
   "fields": {
    "productType": "mutfak bataryası",
-   "part": "mutfak bataryası",
-   "kitchenProductType": "mutfak"
+   "part": "mutfak bataryası"
   }
  },
  "banyo paspas seti": {
@@ -4880,7 +4865,6 @@
   "sure": true,
   "fields": {
    "productType": "Saklama Kabı Seti",
-   "kitchenProductType": "seti",
    "material": "Cam"
   }
  },
@@ -4909,7 +4893,7 @@
   "sure": true,
   "fields": {
    "productType": "Bardak seti",
-   "kitchenProductType": "bardak"
+   "kitchenProductType": "Bardak / kadeh"
   }
  },
  "kek kalıbı": {
@@ -5360,7 +5344,7 @@
   "sure": false,
   "fields": {
    "productType": "iş makinesi kiralama kepçe",
-   "needType": "machine"
+   "needType": "rental"
   }
  },
  "tekstil baskı makinesi": {
@@ -5511,8 +5495,7 @@
   "root": "baby",
   "sure": true,
   "fields": {
-   "productType": "bebek puseti hafif",
-   "babyProductType": "bebek"
+   "productType": "bebek puseti hafif"
   }
  },
  "bebek karyolası": {
@@ -5531,7 +5514,7 @@
   "sure": true,
   "fields": {
    "productType": "Biberon",
-   "babyProductType": "biberon"
+   "babyProductType": "Biberon / suluk"
   }
  },
  "emzik": {
@@ -5541,7 +5524,7 @@
   "sure": true,
   "fields": {
    "productType": "Emzik",
-   "babyProductType": "emzik"
+   "babyProductType": "Emzik / diş kaşıyıcı"
   }
  },
  "bebek maması": {
@@ -5550,8 +5533,7 @@
   "root": "baby",
   "sure": false,
   "fields": {
-   "productType": "bebek maması",
-   "babyProductType": "bebek"
+   "productType": "bebek maması"
   }
  },
  "ıslak mendil toptan": {
@@ -5561,7 +5543,7 @@
   "sure": true,
   "fields": {
    "productType": "Islak mendil",
-   "babyProductType": "ıslak",
+   "babyProductType": "Islak mendil / pişik bakımı",
    "skinCareProduct": "Islak mendil"
   }
  },
@@ -5573,7 +5555,7 @@
   "fields": {
    "productType": "Oto koltuğu",
    "weight": "13 kg",
-   "babyProductType": "bebek",
+   "babyProductType": "Oto koltuğu / ana kucağı",
    "carSeatGroup": "0–13 kg (bebek)"
   }
  },
@@ -5599,8 +5581,7 @@
   "root": "baby",
   "sure": false,
   "fields": {
-   "productType": "bebek banyo seti",
-   "babyProductType": "bebek"
+   "productType": "bebek banyo seti"
   }
  },
  "oyun parkı": {
@@ -5609,8 +5590,7 @@
   "root": "baby",
   "sure": true,
   "fields": {
-   "productType": "oyun parkı",
-   "babyProductType": "oyun"
+   "productType": "oyun parkı"
   }
  },
  "bebek yürüteci": {
@@ -5619,8 +5599,7 @@
   "root": "baby",
   "sure": false,
   "fields": {
-   "productType": "yürüteci",
-   "babyProductType": "bebek"
+   "productType": "yürüteci"
   }
  },
  "çocuk oto koltuğu yükseltici": {
@@ -5630,7 +5609,7 @@
   "sure": true,
   "fields": {
    "productType": "Oto koltuğu",
-   "babyProductType": "koltuğu"
+   "babyProductType": "Oto koltuğu / ana kucağı"
   }
  },
  "hasta bezi": {
@@ -5891,8 +5870,7 @@
   "root": "baby",
   "sure": false,
   "fields": {
-   "productType": "çocuk bakıcısı",
-   "babyProductType": "çocuk"
+   "productType": "çocuk bakıcısı"
   }
  },
  "tercüman": {
@@ -6202,7 +6180,7 @@
   "sure": false,
   "fields": {
    "productType": "oyuncak ayı",
-   "babyProductType": "oyuncak"
+   "babyProductType": "Oyuncak"
   }
  },
  "tespih": {
@@ -7235,7 +7213,7 @@
   "sure": false,
   "fields": {
    "productType": "Oto koltuğu",
-   "babyProductType": "Bebek",
+   "babyProductType": "Oto koltuğu / ana kucağı",
    "needType": "product"
   }
  },
@@ -7246,7 +7224,7 @@
   "sure": true,
   "fields": {
    "productType": "Kanguru aksesuarı",
-   "babyProductType": "aksesuarı",
+   "babyProductType": "Kanguru aksesuarı",
    "needType": "product"
   }
  },
@@ -7257,7 +7235,6 @@
   "sure": false,
   "fields": {
    "productType": "bebek kangurusu",
-   "babyProductType": "Bebek",
    "needType": "product"
   }
  },
@@ -7279,7 +7256,7 @@
   "sure": true,
   "fields": {
    "productType": "Bebek arabası aksesuarı",
-   "babyProductType": "Bebek",
+   "babyProductType": "Bebek arabası aksesuarı",
    "needType": "product"
   }
  },
@@ -7290,7 +7267,7 @@
   "sure": true,
   "fields": {
    "productType": "Oto koltuğu aksesuarı",
-   "babyProductType": "aksesuarı",
+   "babyProductType": "Oto koltuğu aksesuarı",
    "needType": "product"
   }
  },
@@ -7301,7 +7278,6 @@
   "sure": false,
   "fields": {
    "productType": "bebek alt açma örtüsü",
-   "babyProductType": "Bebek",
    "needType": "product"
   }
  },
@@ -7312,7 +7288,7 @@
   "sure": true,
   "fields": {
    "productType": "Bebek bezi çöp kovası",
-   "babyProductType": "Bebek",
+   "babyProductType": "Bebek bezi / alt değiştirme",
    "needType": "product"
   }
  },
@@ -7323,7 +7299,7 @@
   "sure": false,
   "fields": {
    "productType": "Islak mendil",
-   "babyProductType": "Bebek",
+   "babyProductType": "Islak mendil / pişik bakımı",
    "skinCareProduct": "Islak mendil",
    "needType": "product"
   }
@@ -7335,7 +7311,6 @@
   "sure": true,
   "fields": {
    "productType": "Bebek banyo küveti",
-   "babyProductType": "Bebek",
    "needType": "product"
   }
  },
@@ -7346,7 +7321,7 @@
   "sure": true,
   "fields": {
    "productType": "Bebek sağlık bakım ürünü",
-   "babyProductType": "Bebek",
+   "babyProductType": "Bebek sağlık / bakım ürünü",
    "needType": "product"
   }
  },
@@ -7357,7 +7332,7 @@
   "sure": true,
   "fields": {
    "productType": "Emzik aksesuarı",
-   "babyProductType": "Emzik",
+   "babyProductType": "Emzik aksesuarı / temizliği",
    "needType": "product"
   }
  },
@@ -7368,7 +7343,6 @@
   "sure": true,
   "fields": {
    "productType": "Bebek lazımlığı",
-   "babyProductType": "Bebek",
    "needType": "product"
   }
  },
@@ -7379,7 +7353,7 @@
   "sure": false,
   "fields": {
    "productType": "bebek güvenlik ürünü",
-   "babyProductType": "Bebek",
+   "babyProductType": "Bebek güvenlik ürünü",
    "needType": "product"
   }
  },
@@ -7390,7 +7364,7 @@
   "sure": true,
   "fields": {
    "productType": "Bebek oyun ve gezi ürünü",
-   "babyProductType": "Bebek",
+   "babyProductType": "Oyun / gezi ürünü",
    "needType": "product"
   }
  },
@@ -7401,7 +7375,6 @@
   "sure": true,
   "fields": {
    "productType": "Bebek oyuncağı",
-   "babyProductType": "Bebek",
    "needType": "product"
   }
  },
@@ -7412,7 +7385,6 @@
   "sure": false,
   "fields": {
    "productType": "diğer bebek ürünü",
-   "babyProductType": "bebek",
    "needType": "product"
   }
  },
@@ -7423,7 +7395,7 @@
   "sure": true,
   "fields": {
    "productType": "Beşik",
-   "babyProductType": "Beşik",
+   "babyProductType": "Beşik / park yatak",
    "sleepSetupType": "Klasik beşik",
    "needType": "product"
   }
@@ -7435,7 +7407,7 @@
   "sure": true,
   "fields": {
    "productType": "Biberon",
-   "babyProductType": "Biberon",
+   "babyProductType": "Biberon / suluk",
    "needType": "product"
   }
  },
@@ -7446,7 +7418,6 @@
   "sure": true,
   "fields": {
    "productType": "Biberon ucu",
-   "babyProductType": "Biberon",
    "needType": "product"
   }
  },
@@ -7457,7 +7428,6 @@
   "sure": true,
   "fields": {
    "productType": "Bebek biberon sterilizatörü",
-   "babyProductType": "Bebek",
    "needType": "product"
   }
  },
@@ -7468,7 +7438,7 @@
   "sure": true,
   "fields": {
    "productType": "Göğüs pompası",
-   "babyProductType": "Göğüs",
+   "babyProductType": "Göğüs pompası / süt saklama",
    "needType": "product"
   }
  },
@@ -7479,7 +7449,6 @@
   "sure": true,
   "fields": {
    "productType": "Anne sütü saklama poşeti",
-   "babyProductType": "saklama",
    "needType": "product"
   }
  },
@@ -7490,7 +7459,7 @@
   "sure": false,
   "fields": {
    "productType": "bebek gıdası",
-   "babyProductType": "Bebek",
+   "babyProductType": "Bebek / çocuk gıdası",
    "needType": "product"
   }
  },
@@ -7501,7 +7470,7 @@
   "sure": true,
   "fields": {
    "productType": "Uyku tulumu",
-   "babyProductType": "Bebek",
+   "babyProductType": "Uyku tulumu",
    "needType": "product"
   }
  },
@@ -7512,7 +7481,7 @@
   "sure": false,
   "fields": {
    "productType": "bebek battaniyesi",
-   "babyProductType": "Bebek",
+   "babyProductType": "Bebek battaniyesi / kundak",
    "needType": "product"
   }
  },
@@ -7523,7 +7492,6 @@
   "sure": true,
   "fields": {
    "productType": "Bebek odası mobilya seti",
-   "babyProductType": "Bebek",
    "needType": "product"
   }
  },
@@ -7534,7 +7502,7 @@
   "sure": false,
   "fields": {
    "productType": "bebek yatak koruyucu",
-   "babyProductType": "Bebek",
+   "babyProductType": "Yatak koruyucu / nest",
    "needType": "product",
    "sleepSupportType": "Yatak koruyucu"
   }
@@ -7547,7 +7515,7 @@
   "fields": {
    "productType": "yemek takımı",
    "brandCandidate": "Yemek",
-   "kitchenProductType": "Yemek",
+   "kitchenProductType": "Yemek / tabak takımı",
    "needType": "product"
   }
  },
@@ -7558,7 +7526,6 @@
   "sure": true,
   "fields": {
    "productType": "Kayık tabak",
-   "kitchenProductType": "tabak",
    "needType": "product"
   }
  },
@@ -7570,8 +7537,8 @@
   "fields": {
    "productType": "tencere takımı",
    "brandCandidate": "Tencere",
-   "kitchenProductType": "takımı",
-   "needType": "product"
+   "needType": "product",
+   "kitchenProductType": "Tencere / tava"
   }
  },
  "Kahve fincan takımı arıyorum": {
@@ -7581,7 +7548,6 @@
   "sure": true,
   "fields": {
    "productType": "Kahve fincan takımı",
-   "kitchenProductType": "takımı",
    "needType": "product"
   }
  },
@@ -7612,7 +7578,7 @@
   "sure": true,
   "fields": {
    "productType": "Çatal bıçak takımı",
-   "kitchenProductType": "takımı",
+   "kitchenProductType": "Çatal-bıçak takımı",
    "needType": "product"
   }
  },
@@ -7623,7 +7589,7 @@
   "sure": true,
   "fields": {
    "productType": "Bardak seti",
-   "kitchenProductType": "Bardak",
+   "kitchenProductType": "Bardak / kadeh",
    "needType": "product"
   }
  },
@@ -7654,7 +7620,7 @@
   "sure": true,
   "fields": {
    "productType": "Mutfak gereçleri",
-   "kitchenProductType": "Mutfak",
+   "kitchenProductType": "Mutfak gereçleri",
    "needType": "product"
   }
  },
@@ -7665,7 +7631,6 @@
   "sure": true,
   "fields": {
    "productType": "Prefabrike mutfak",
-   "kitchenProductType": "mutfak",
    "needType": "product"
   }
  },
@@ -7686,7 +7651,6 @@
   "sure": true,
   "fields": {
    "productType": "Mutfak bataryası",
-   "kitchenProductType": "Mutfak",
    "needType": "product"
   }
  },
@@ -7780,7 +7744,6 @@
   "sure": true,
   "fields": {
    "productType": "Hasta monitörü",
-   "healthProductType": "Hasta",
    "needType": "hardware",
    "solutionType": "Hasta monitörü"
   }

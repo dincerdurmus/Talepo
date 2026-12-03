@@ -100,11 +100,32 @@
  * 327 → 326, varsayılan UNKNOWN 974 aynı.
  */
 
+/**
+ * TABAN TAZELENDİ (2026-12-03) — 13 satır, iki bilinçli değişiklik. 108
+ * senaryo HEAD (e476909) ile alan alan karşılaştırıldı; başka satır değişmedi.
+ *
+ * Kiralama (1 satır): mach-04 "Forklift kiralamak istiyorum" needType
+ *   "machine" → "rental". Makinede kiralama ayrı talep türü oldu.
+ *
+ * Ürün ailesi alanı (12 satır): alan ya kayıttaki seçeneğe bağlanır ya da boş
+ *   kalır (`product-family-field.ts`). Kayıttaki seçeneğe dönen 8 satır:
+ *   baby-01 "Bebek" → "Bebek arabası / puset", baby-02 "koltuğu" → "Oto
+ *   koltuğu / ana kucağı", baby-03 "Bebek" → "Bebek bezi / alt değiştirme",
+ *   baby-04 "bebek" → "Bebek arabası / puset", baby-07 "Mama" → "Mama
+ *   sandalyesi", home-01 "Tencere" → "Tencere / tava", home-02 "yemek" →
+ *   "Yemek / tabak takımı", home-04 "bardak" → "Bardak / kadeh". Boşalan 4
+ *   satır: health-02 "Hasta", baby-05 "Bebek" (bebek odası takımı), baby-08
+ *   "Bebek" (parça talebi), home-07 "tencere" (tencere kapağı).
+ *
+ * Kanonik alan 1336 → 1332 (−4), attributes/constraints 326 → 322 (−4),
+ * varsayılan UNKNOWN 974 aynı.
+ */
+
 /** `CATEGORY_COVERAGE_V1` korpusunda kurulan kanonik alan sayısı. */
-export const CANONICAL_FIELD_UNIVERSE = 1336;
+export const CANONICAL_FIELD_UNIVERSE = 1332;
 
 /** Aynı evrende varsayılan olarak UNKNOWN kalan alan sayısı. */
 export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 974;
 
 /** Aynı evrende projeksiyonun attributes ve constraints kayıt sayısı. */
-export const CANONICAL_PROJECTION_ROWS = 326;
+export const CANONICAL_PROJECTION_ROWS = 322;
