@@ -1525,6 +1525,24 @@ model UserRequestFit {
   @@index([requestId])
 }
 
+/// Yapay zekâ çağrı kaydı (kurucu, 2026-12-03: maliyetleri admin panelinde
+/// görmek istiyor). Araç, model, token sayıları, başarı ve süre; kişi, cümle
+/// ya da cevap tutulmaz. Admin panelindeki maliyet ekranı buradan okur.
+model AiCallLog {
+  id              String   @id @db.Uuid
+  feature         String   @db.Text
+  model           String   @db.Text
+  inputTokens     Int
+  cachedTokens    Int
+  outputTokens    Int
+  reasoningTokens Int
+  ok              Boolean
+  durationMs      Int
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+}
+
 model IdempotencyRecord {
   id         String   @id @default(cuid())
   userId     String

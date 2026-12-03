@@ -1,4 +1,6 @@
 /** Direct OpenAI API transport for Talepo request understanding (Luna). */
+import { emitAiUsage, readOpenAiUsage } from "@/server/ai/usage-sink";
+
 import { EngineError, parseModelJson, validateOutput, type Json, type Schema } from "./contracts";
 import schemas from "./contracts.json";
 import prompts from "./prompts.json";
@@ -144,7 +146,16 @@ export function createEngineClient(config: EngineConfig, fetcher: typeof fetch =
       requestBody.reasoning_effort = reasoningEffort;
     }
 
-    const parsed = await apiRequest("/chat/completions", requestBody);
+    /* Maliyet kaydı (kurucu, 2026-12-03): her aşama ayrı bir çağrıdır. */
+    const startedAt = Date.now();
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = await apiRequest("/chat/completions", requestBody);
+    } catch (error) {
+      emitAiUsage({ feature: `luna_${stage}`, model, ...readOpenAiUsage(null), ok: false, durationMs: Date.now() - startedAt });
+      throw error;
+    }
+    emitAiUsage({ feature: `luna_${stage}`, model, ...readOpenAiUsage(parsed), ok: true, durationMs: Date.now() - startedAt });
     const choices = Array.isArray(parsed.choices) ? parsed.choices : null;
     const first = choices && object(choices[0]) ? choices[0] : null;
     const message = first && object(first.message) ? first.message : null;

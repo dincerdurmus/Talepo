@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 
 import { getRootTaxonomyNodes, listAllTaxonomyNodes } from "@/lib/taxonomy";
 import { REQUEST_CATEGORIES } from "@/lib/request-category-engine";
+import { emitAiUsage, readOpenAiUsage } from "@/server/ai/usage-sink";
 
 /**
  * YAPAY ZEKÂ İLE KÖK OKUMA (kurucu, 2026-12-02: "çoğu şeyde emin olmalıyız;
@@ -167,6 +168,9 @@ export async function readRequestRouteWith(
   /* Kök okuma kısa bir karardır; yapılandırma akıl yürütmeyi kapatmadıysa düşük düzeyde istenir. */
   if (config.reasoningEffort !== "none") body.reasoning_effort = "low";
   let parsed: Record<string, unknown>;
+  const startedAt = Date.now();
+  const model = String(body.model);
+  let usage = readOpenAiUsage(null);
   try {
     const base = (config.baseUrl || "https://api.openai.com/v1").replace(/\/+$/u, "");
     const response = await fetcher(`${base}/chat/completions`, {
@@ -179,9 +183,13 @@ export async function readRequestRouteWith(
     });
     if (!response.ok) throw new AiRouteUnavailable("unavailable");
     const json = (await response.json()) as { choices?: Array<{ message?: { content?: unknown } }> };
+    /* Maliyet kaydı (kurucu, 2026-12-03). */
+    usage = readOpenAiUsage(json);
     const content = json.choices?.[0]?.message?.content;
     parsed = typeof content === "string" ? (JSON.parse(content) as Record<string, unknown>) : {};
+    emitAiUsage({ feature: "talepo_route", model, ...usage, ok: true, durationMs: Date.now() - startedAt });
   } catch (error) {
+    emitAiUsage({ feature: "talepo_route", model, ...usage, ok: false, durationMs: Date.now() - startedAt });
     consecutiveFailures += 1;
     if (consecutiveFailures >= BREAKER_FAILURES) {
       breakerOpenUntil = Date.now() + BREAKER_OPEN_MS;

@@ -1,3 +1,5 @@
+/* Görsel denetiminin yapay zekâ maliyeti kayda geçsin (kurucu, 2026-12-03); kayıt modülü sunucuya özeldir. */
+import "@/server/ai/usage-log";
 import { NextResponse } from "next/server";
 
 import { safeErrorResponse } from "@/lib/observability/errors";

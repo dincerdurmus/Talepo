@@ -3,7 +3,7 @@ import { hasAdminPermission, type AdminPermission, type PlatformRole } from "@/l
 export type AdminNavigationItem = {
   href: string;
   label: string;
-  icon: "overview" | "users" | "companies" | "requests" | "review" | "offers" | "categories" | "operations" | "health" | "notifications" | "curation" | "notes";
+  icon: "overview" | "users" | "companies" | "requests" | "review" | "offers" | "categories" | "operations" | "health" | "notifications" | "curation" | "notes" | "ai";
   group: "Platform" | "Operasyon";
   permission: AdminPermission;
 };
@@ -21,6 +21,8 @@ const navigation: AdminNavigationItem[] = [
   { href: "/admin/health", label: "Platform sağlığı", icon: "health", group: "Operasyon", permission: "analytics.view" },
   { href: "/admin/notifications", label: "Bildirim akışı", icon: "notifications", group: "Operasyon", permission: "analytics.view" },
   { href: "/admin/curation", label: "Varlık kürasyonu", icon: "curation", group: "Operasyon", permission: "analytics.view" },
+  /* Kurucu, 2026-12-03: yapay zekâ maliyetleri admin panelinde görünür. */
+  { href: "/admin/yapay-zeka", label: "Yapay zekâ maliyeti", icon: "ai", group: "Operasyon", permission: "analytics.view" },
   { href: "/admin/notlar", label: "İç notlar", icon: "notes", group: "Operasyon", permission: "admin.view" },
 ];
 

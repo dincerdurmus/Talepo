@@ -1,3 +1,4 @@
+import { emitAiUsage, readOpenAiUsage } from "@/server/ai/usage-sink";
 import {
   isAllowedImageMime,
   parseImageDataUrl,
@@ -217,6 +218,7 @@ async function moderateWithOpenAI(
       .filter(Boolean)
       .join("\n");
 
+    const visionStartedAt = Date.now();
     const visionResponse = await fetch(
       "https://api.openai.com/v1/chat/completions",
       {
@@ -264,6 +266,14 @@ async function moderateWithOpenAI(
     } catch {
       return moderationUnavailable("vision_unparsable_body");
     }
+    /* Maliyet kaydı (kurucu, 2026-12-03). Moderasyon ucu ücretsizdir, kaydedilmez. */
+    emitAiUsage({
+      feature: "message_image_check",
+      model: "gpt-4o-mini",
+      ...readOpenAiUsage(visionJson),
+      ok: true,
+      durationMs: Date.now() - visionStartedAt,
+    });
 
     const raw = visionJson.choices?.[0]?.message?.content;
     if (!raw) {

@@ -1,4 +1,6 @@
 import "server-only";
+/* Yapay zekâ kullanım kaydı: bütün araçlar bağlantıyı buradan çözer, kayıt da buradan bağlanır (kurucu, 2026-12-03). */
+import "@/server/ai/usage-log";
 import {
   createEngineClient,
   DEFAULT_LUNA_MODEL,

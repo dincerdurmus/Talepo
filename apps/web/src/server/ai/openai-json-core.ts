@@ -9,6 +9,8 @@
  * sınırı doğrulayıcısı (`@/server/` yasağı) engeller.
  */
 
+import { emitAiUsage, readOpenAiUsage } from "./usage-sink";
+
 export type OpenAiJsonConfig = {
   enabled: boolean;
   apiKey: string;
@@ -61,6 +63,9 @@ export async function callOpenAiJson(
     response_format: { type: "json_schema", json_schema: { name: input.name, strict: true, schema: input.schema } },
   };
   if (config.reasoningEffort !== "none") body.reasoning_effort = "low";
+  const startedAt = Date.now();
+  const model = String(body.model);
+  let usage = readOpenAiUsage(null);
   try {
     const base = (config.baseUrl || "https://api.openai.com/v1").replace(/\/+$/u, "");
     const response = await fetcher(`${base}/chat/completions`, {
@@ -73,12 +78,16 @@ export async function callOpenAiJson(
     });
     if (!response.ok) throw new AiToolUnavailable("unavailable");
     const json = (await response.json()) as { choices?: Array<{ message?: { content?: unknown } }> };
+    /* Maliyet kaydı (kurucu, 2026-12-03): cevap geldiyse token sayıları faturalanmıştır. */
+    usage = readOpenAiUsage(json);
     const content = json.choices?.[0]?.message?.content;
     const parsed = typeof content === "string" ? (JSON.parse(content) as unknown) : null;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new AiToolUnavailable("invalid");
     consecutiveFailures = 0;
+    emitAiUsage({ feature: input.name, model, ...usage, ok: true, durationMs: Date.now() - startedAt });
     return parsed as Record<string, unknown>;
   } catch (error) {
+    emitAiUsage({ feature: input.name, model, ...usage, ok: false, durationMs: Date.now() - startedAt });
     consecutiveFailures += 1;
     if (consecutiveFailures >= BREAKER_FAILURES) {
       breakerOpenUntil = Date.now() + BREAKER_OPEN_MS;
