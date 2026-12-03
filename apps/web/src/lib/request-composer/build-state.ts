@@ -69,6 +69,7 @@ import {
   isDeliberateNonValueAnswer,
   isInferenceOnlyAnswer,
 } from "./answer-authority";
+import { isProductFamilyFieldKey, matchProductFamilyOption } from "./product-family-field";
 import { stripIncompatibleDomainFields } from "./request-transition";
 import { catalogKnowsModel, sanitizeFactRoles } from "./v2/entity-roles";
 import type {
@@ -593,6 +594,31 @@ function bindWrittenOptionValues(
     const fieldText = def.key === "propertyType"
       ? foldPartToken(readUsageContextSplit(raw)?.target ?? raw) : text;
     const fieldTextLoose = fieldText.replace(/[^a-z0-9]+/g, " ");
+
+    /* Ürün ailesi ya kayıttaki bir seçeneğe bağlanır ya da boş kalır; etiketin
+       tek sözcüğü bağlanmaz (product-family-field.ts). Parça ve aksesuar
+       talebinde aile, ana ürünün ailesi değildir; boş kalır. */
+    if (isProductFamilyFieldKey(def.key)) {
+      const needValue = fields.needType?.kind === "VALUE" ? String(fields.needType.value ?? "") : "";
+      const partRequest = needValue === "part" || needValue === "accessory";
+      const family = partRequest
+        ? null
+        : matchProductFamilyOption({
+            options: def.options,
+            foldedText: fieldTextLoose,
+            productType: fields.productType?.kind === "VALUE" ? String(fields.productType.value ?? "") : null,
+            fold: foldPartToken,
+            hasWord: foldedHasWord,
+            isEscape: (folded) => OPTION_ESCAPE_RE.test(folded),
+          });
+      if (family && !qualifierNear(raw, family.evidence)) {
+        fields[def.key] = {
+          ...valueField(family.label, "EXPLICIT_TEXT", 0.85, [family.evidence]),
+          ...(family.value !== family.label ? { canonicalValue: family.value } : {}),
+        };
+      }
+      continue;
+    }
 
     /**
      * "Yalı" ile "Yalı Dairesi" gibi iç içe kanonik seçeneklerde kısa
