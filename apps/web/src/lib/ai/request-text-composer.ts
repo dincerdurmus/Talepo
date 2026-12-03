@@ -402,10 +402,27 @@ function enforceTitleSubject(
   özellik, yer, uydurma sözcük, fiil). Kurallar yalnız kişinin yazdığına ve
   zaten anlaşılmış alanlara bakar.
 */
+/**
+ * İÇİNDE NOKTALAMA OLAN MARKA BAŞLIKTA KENDİ YAZIMIYLA DURUR (2026-12-03).
+ * Başlık süzgeci noktalamayı boşluğa çevirir; "Dr. Brown's biberon" başlığı
+ * "Dr Brown s Biberon" oluyordu. Yalnız markanın harf öbekleri aynı sırayla
+ * geçiyorsa yerine markanın kendi yazımı konur.
+ */
+function restoreBrandSpelling(title: string, brand: string | null | undefined): string {
+  const name = (brand ?? "").trim();
+  if (!name || !/[^\p{L}\p{N}\s]/u.test(name)) return title;
+  const chunks = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((chunk) => chunk.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
+  if (chunks.length < 2) return title;
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${chunks.join("[\\s.'’-]*")}(?![\\p{L}\\p{N}])`, "iu");
+  return title.replace(pattern, name);
+}
+
 export function resolveSuggestedRequestTitle(
   input: SuggestedRequestTitleInput,
 ): string {
-  const { title, ownWords } = resolveTitleSubject(input);
+  const resolved = resolveTitleSubject(input);
+  const ownWords = resolved.ownWords;
+  const title = resolved.title;
   const subject = input.subject;
   /*
     YER ALANI BOŞSA BAŞLIKTAN DÜŞEN YER KAYBOLMAZ (2026-12-02). Başlık süzgeci
@@ -416,7 +433,7 @@ export function resolveSuggestedRequestTitle(
   */
   const written = findPlaceEvidenceInText(withoutRejectedRequestClauses(input.rawText));
   const place = (input.resolvedPlace ?? "").trim() || written?.ilce || written?.il || "";
-  return applyFounderTitleRules(title, {
+  return restoreBrandSpelling(applyFounderTitleRules(title, {
     rawText: input.rawText,
     place,
     ownWords,
@@ -427,7 +444,7 @@ export function resolveSuggestedRequestTitle(
     model: subject?.model,
     brandEvidence: subject?.brandEvidence,
     generation: subject?.generation,
-  });
+  }), subject?.brand);
 }
 
 /*
