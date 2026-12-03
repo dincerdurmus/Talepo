@@ -99,6 +99,7 @@ import {
 } from "@/lib/request-composer/v2/answer-apply-plan";
 import { mergeAnswersIntoUnderstoodFacts } from "./ui-helpers";
 import { useAiRouteReading } from "@/hooks/useAiRouteReading";
+import { useProductGuide } from "@/hooks/useProductGuide";
 import { useHybridRequestComposer } from "@/hooks/useHybridRequestComposer";
 import { useRequestAssistant } from "@/hooks/useRequestAssistant";
 import { RequestAssistantStatus } from "@/components/request/RequestAssistantStatus";
@@ -1211,7 +1212,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     [understanding, seededFields, dynamicValues],
   );
 
-  /* Ürün sorularının bağlamı: hangi ürün, ne isteniyor (kurucu, 2026-12-03). */
+  /*
+    ÜRÜN REHBERİ (kurucu, 2026-12-03): "İnsanlara aradıkları şeyde hangi
+    özelliklere bakmaları gerektiğini karşılarına çıkarmamız gerekiyor." Ürün
+    belli olunca rehber bir kez yüklenir; geldikçe sorular yeniden hesaplanır.
+    Rehber gelmezse soru motoru küratörlü listeyle devam eder.
+  */
   const guideProduct = useMemo(() => {
     const fields = hybrid.state?.fields;
     const valueOf = (key: string) => {
@@ -1225,6 +1231,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       needType: valueOf("needType"),
     };
   }, [hybrid.state?.fields]);
+  const productGuideRevision = useProductGuide(activeCategoryId, guideProduct.productType, !hybrid.isSyncing);
 
   /* Ürün sorularının cevapları tedarikçinin gördüğü açıklamaya yazılır (kurucu, 2026-12-03). */
   const answerLines = productAnswerLines({
@@ -1647,6 +1654,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         phaseHeading: PHASE_HEADINGS.detail,
       };
     }
+    /* Rehber geldikçe sorular yeniden hesaplanır (rehber kayıt defterindedir). */
+    void productGuideRevision;
     const live = understandingMatchesComposerText({
       composerText: requestText,
       understandingRawInput: understanding.rawInput,
@@ -1796,6 +1805,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     skippedQuestionKeys,
     understanding.rawInput,
     understandingCity,
+    productGuideRevision,
   ]);
 
   /**

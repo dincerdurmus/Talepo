@@ -1564,6 +1564,18 @@ model LearnedRoute {
   @@index([status])
 }
 
+/// Yapay zekanin urun basina bir kez yazdigi urun rehberi (kurucu, 2026-12-03).
+model ProductGuide {
+  id         String   @id @db.Uuid
+  categoryId String   @db.Text
+  productKey String   @db.Text
+  version    Int
+  guide      Json
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([categoryId, productKey, version])
+}
+
 model IdempotencyRecord {
   id         String   @id @default(cuid())
   userId     String

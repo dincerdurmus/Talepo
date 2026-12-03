@@ -38,6 +38,7 @@ export const AI_FEATURE_LABELS: Readonly<Record<string, string>> = {
   talepo_request_brief: "Talep özeti",
   talepo_company_setup: "Firma kurulumu",
   talepo_smart_match: "Akıllı eşleştirme",
+  talepo_product_guide: "Ürün rehberi",
   message_image_check: "Mesaj görseli denetimi",
 };
 
