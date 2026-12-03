@@ -121,12 +121,13 @@ async function main() {
   check(
     "a stored fit is used only while the firm profile and the request text are unchanged",
     store.includes("hit.profileHash === profileHash && hit.requestHash === fitRequestHash(row)") &&
-      store.indexOf("readFreshFits(companyId, loaded.profileHash, rows)") < store.indexOf("writeFitsWith("),
+      store.includes("readFreshFits(owner, loaded.profileHash, rows)") &&
+      store.indexOf("readFreshFits(owner, loaded.profileHash, rows)") < store.indexOf("writeFitsWith("),
   );
   check(
     "fits are computed only for requests the firm can see, never its own, and spend no quota",
     store.includes("...supplierVisibleRequestWhere()") && store.includes("createdById: { not: viewerUserId }") &&
-      store.includes("{ companyId: { not: companyId } }") && !store.includes("recordAiUse") && !route.includes("recordAiUse") &&
+      store.includes("{ companyId: { not: owner.id } }") && !store.includes("recordAiUse") && !route.includes("recordAiUse") &&
       !route.includes("aiQuotaRemaining") && route.includes('requireEntitledFeature(user.id, "smart_matching")'),
   );
   check(
@@ -136,7 +137,7 @@ async function main() {
   );
   check(
     "only the Size uygun tab is reordered, by order only, and a reason shows only on strong fits",
-    page.includes('hasSmartMatching && companyId && tab === "matched"') && page.includes("requests = orderBySmartFit(requests, fits)") &&
+    page.includes('hasSmartMatching && tab === "matched"') && page.includes("requests = orderBySmartFit(requests, fits)") &&
       !/requests = requests\.filter\([^)]*fits/u.test(page) && page.includes("fit.score >= SMART_MATCH_REASON_FROM && fit.reason") &&
       page.includes("fitReason={smartFitReasons.get(request.id) ?? null}") && card.includes('data-testid="smart-fit-reason"'),
   );
