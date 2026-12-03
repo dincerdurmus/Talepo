@@ -16,6 +16,17 @@ const QUANTITY_ROOTS = new Set(["appliances", "technology", "health", "furniture
 const NON_PURCHASE_NEEDS = new Set(["service", "repair", "maintenance", "installation", "software", "rental"]);
 const RENTAL_TEXT = /(?<![\p{L}\p{N}])kira(?:l[ıi]k|la\p{L}*|ya)(?![\p{L}\p{N}])/iu;
 
+/**
+ * KİRALAMA TALEBİ Mİ (2026-12-03). Talep türü kiralamaysa ya da cümle kiralama
+ * diyorsa evet. Kiralamada "sıfır mı, ikinci el mi?" sorulmaz: ölçüldü, 56
+ * kiralama cümlesinin 31'inde soruluyordu ("kiralık klima", "forklift
+ * kiralamak istiyorum", "araç kiralama").
+ */
+export function isRentalRequest(context?: { needType?: string | null; rawText?: string | null } | null): boolean {
+  if (String(context?.needType ?? "").trim().toLocaleLowerCase("tr-TR") === "rental") return true;
+  return RENTAL_TEXT.test(String(context?.rawText ?? ""));
+}
+
 export function isNonPurchaseNeed(context?: { needType?: string | null; rawText?: string | null } | null): boolean {
   const needType = String(context?.needType ?? "").trim().toLocaleLowerCase("tr-TR");
   if (NON_PURCHASE_NEEDS.has(needType)) return true;

@@ -40,7 +40,7 @@ import {
   parseLocationStatus,
 } from "./global-core-profile";
 
-import { APPLICATION_FIELD_KEYS, isPurchaseQuantityComplete } from "../application-fields";
+import { APPLICATION_FIELD_KEYS, isPurchaseQuantityComplete, isRentalRequest } from "../application-fields";
 import { marketProductTypesForBrand } from "@/lib/knowledge/product-brands";
 const MAX_VISIBLE = 3;
 
@@ -526,6 +526,8 @@ export function scheduleNextQuestions(input: {
       !(fieldKey === "condition" && needTypeContext === "part") &&
       !["needType", "productType", "applianceType", "solutionType", "furnitureType", "babyProductType", "kitchenProductType", "machineType", "propertyType", "listingType"].includes(fieldKey)) continue;
     if (isGeneratedCommonField(fieldKey)) continue;
+    /* Kiralanan ürünün sıfırı ikinci eli sorulmaz (application-fields.ts isRentalRequest). */
+    if (fieldKey === "condition" && isRentalRequest({ needType: needTypeContext, rawText: input.rawText })) continue;
     if (
       fieldKey === "city" &&
       input.categoryId === "real-estate" &&
