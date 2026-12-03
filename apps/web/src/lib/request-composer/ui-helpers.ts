@@ -49,6 +49,7 @@ import type {
   FieldValueKind,
 } from "./types";
 import { FIELD_SENTINEL, isAnySentinel } from "./types";
+import { isProductFamilyFieldKey } from "./product-family-field";
 import { isFieldCompatibleWithCategory } from "./request-transition";
 import { sanitizeFactRoles } from "./v2/entity-roles";
 
@@ -299,6 +300,8 @@ export function buildUnderstoodFacts(
   for (const key of DISPLAY_PRIORITY) {
     const field = state.fields[key];
     if (!field || seen.has(key)) continue;
+    /* Ürün satırı varken ürün ailesi ikinci bir "Ürün" satırı olmaz (product-family-field.ts). */
+    if (isProductFamilyFieldKey(key) && productValue) continue;
     if (field.kind === "NOT_APPLICABLE") continue;
     if (
       field.kind === "UNKNOWN" &&

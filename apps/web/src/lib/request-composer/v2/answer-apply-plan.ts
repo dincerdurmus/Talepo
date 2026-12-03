@@ -24,6 +24,7 @@ import {
   composerFieldLabel,
 } from "./display-format";
 import { listAllProfiles } from "./question-profiles";
+import { isProductFamilyFieldKey } from "../product-family-field";
 
 /** Ortak alan taslağının kabul ettiği anahtarlar. */
 export type PlanCommonFieldKey =
@@ -444,6 +445,8 @@ export function projectUserAnswers(input: {
   for (const [fieldKey, field] of Object.entries(input.fields ?? {})) {
     if (!field) continue;
     if (fieldKey === "title") continue;
+    /* Ürün satırı varken ürün ailesi ikinci bir "Ürün" satırı olmaz (product-family-field.ts). */
+    if (isProductFamilyFieldKey(fieldKey) && input.fields.productType?.kind === "VALUE") continue;
     const mode = field.kind;
     let displayValue = "";
     if (mode === "VALUE") {
