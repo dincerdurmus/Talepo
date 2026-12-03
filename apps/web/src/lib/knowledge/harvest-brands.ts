@@ -83,7 +83,8 @@ export function inferMachineryBrandFamily(opts: {
   ) {
     return "construction";
   }
-  if (/(traktor|tarim|balya|mibzer|pulluk|sagim|yem-karma)/.test(blob)) {
+  /* Süt sağım ve yem karma makinesi traktör markası almaz (2026-12-03): aile listesi traktör üreticileridir. */
+  if (/(traktor|tarim|balya|mibzer|pulluk)/.test(blob) && !/(sagim|yem-karma|yem karma)/.test(blob)) {
     return "agriculture";
   }
   if (/(jenerator|trafo|kompresor|guc-kaynagi)/.test(blob)) {
@@ -147,6 +148,8 @@ const FURNITURE_HEAD_NOUNS = [
 const FURNITURE_QUALIFIER_REJECTS = [
   "dosya", "posta", "arşiv", "ütü", "şarap", "dikiş", "poker",
   "masaj", "oyun", "armut", "asılı", "banyo", "garaj",
+  /* Hasta karyolası ve hasta yatağı tıbbi üründür; ev mobilyası markası çıkmaz (2026-12-03). */
+  "hasta",
 ];
 
 function hasFurnitureQualifierReject(name: string): boolean {
@@ -333,24 +336,28 @@ const KITCHEN_HEAD_NOUNS = [
 ];
 
 /**
- * Katalog karışık (küçük ev aleti + sofra + aydınlatma); sofra ve pişirme
- * markalarını seçeriz. Kahve makinesi markası porselen takıma çıkmaz.
+ * AİLE BAŞINA SEÇİM (kurucu, 2026-12-03: "markalar abuk subuk yerlerde
+ * çıkmasın"). Eskiden bu baş isimlerin hepsi aynı sekiz markayı alıyordu:
+ * çay bardağına Fissler, Tefal ve KitchenAid, bıçak setine Bialetti ve
+ * Stanley çıkıyordu. Liste artık ürünün ailesine göre seçilir: pişirme,
+ * çatal bıçak, sofra ve cam. Sofra ve cam markaları (Paşabahçe, Kütahya
+ * Porselen, Porland, Güral Porselen) aynı gün kataloğa eklendi. Ailesi
+ * olmayan baş isimde (termos, saklama) küratörlü liste açılmaz; marka gerçek
+ * pazar verisinden ya da yapay zekânın ürün rehberinden gelir.
  */
-const KITCHEN_PICKS = [
-  "Karaca",
-  "Korkmaz",
-  "WMF",
-  "Fissler",
-  "Tefal",
-  "Bialetti",
-  "Stanley",
-  "KitchenAid",
+const KITCHEN_FAMILIES: Array<{ nouns: string[]; picks: string[] }> = [
+  { nouns: ["tencere", "tava", "düdüklü", "wok", "güveç", "cezve", "çaydanlık", "semaver"], picks: ["Karaca", "Korkmaz", "Tefal", "Fissler", "WMF"] },
+  { nouns: ["çatal", "bıçak", "kaşık"], picks: ["Korkmaz", "WMF", "Karaca"] },
+  { nouns: ["takım", "tabak", "fincan", "kase", "kupa", "sofra", "servis", "tepsi"], picks: ["Karaca", "Kütahya Porselen", "Porland", "Güral Porselen"] },
+  { nouns: ["bardak", "kadeh", "sürahi", "çay"], picks: ["Paşabahçe", "Karaca", "Porland"] },
 ];
 
 export function kitchenBrandsForProductName(name: string): string[] | null {
   if (!matchesHeadNoun(name, KITCHEN_HEAD_NOUNS)) return null;
+  const family = KITCHEN_FAMILIES.find((item) => matchesHeadNoun(name, item.nouns));
+  if (!family) return null;
   const canon = new Set(HOME_KITCHEN_BRANDS.map((b) => b.canonical));
-  const labels = KITCHEN_PICKS.filter((pick) => canon.has(pick));
+  const labels = family.picks.filter((pick) => canon.has(pick));
   return labels.length >= 3 ? labels : null;
 }
 
@@ -361,7 +368,7 @@ export function kitchenBrandsForProductName(name: string): string[] | null {
  * burada yalnız SEÇİM yapılır, katalogda olmayan isim kolona çıkamaz.
  */
 const BABY_FAMILY_PICKS: Record<string, string[]> = {
-  // Bebek arabası, oto koltuğu, ana kucağı, taşıma, beşik
+  // Bebek arabası, oto koltuğu, ana kucağı, taşıma, beşik, mama sandalyesi
   gezdirme: [
     "Chicco",
     "Joie",
@@ -374,16 +381,13 @@ const BABY_FAMILY_PICKS: Record<string, string[]> = {
   ],
   // Bez, ıslak mendil, bakım
   bakim: ["Prima", "Molfix", "Sleepy", "Huggies", "Uni Baby", "Babyjem"],
-  // Biberon, emzik, mama, sterilizatör
-  beslenme: [
-    "Philips Avent",
-    "Chicco",
-    "Mamajoo",
-    "Lansinoh",
-    "Mamamil",
-    "Hipp",
-    "Bebelac",
-  ],
+  /* BESLENME İKİYE AYRILDI (kurucu, 2026-12-03: "tabii ki ayır"). Biberon
+     arayana Mamamil, Hipp ve Bebelac (mama markaları), mamaya Philips Avent
+     ve Lansinoh (biberon ve emzirme markaları) çıkıyordu. */
+  // Biberon, emzik, alıştırma bardağı, sterilizatör, göğüs pompası
+  biberon: ["Philips Avent", "Chicco", "Lansinoh", "Mamajoo"],
+  // Bebek maması
+  mama: ["Mamamil", "Hipp", "Aptamil", "Bebelac"],
   // Akülü araba, yürüteç, salıncak — sürüş & aktivite. Genel "oyuncak"
   // BİLEREK dışarıda: Pilsan akülü araba üretir, sanat-çizim oyuncağı değil;
   // oyuncak pazarının ürün tipi bazlı dağılımı elimizde yok.
@@ -394,24 +398,32 @@ const BABY_FAMILY_PICKS: Record<string, string[]> = {
  * Baş isim kalıpları (adın SONU). Alt-dize araması bilerek terk edildi:
  * "yatak" araması "Yatak koruyucu"yu da yakalıyordu ve "Bebek Yatağı" ile
  * "Beşik" kardeş oldukları hâlde zıt davranıyorlardı.
+ *
+ * 2026-12-03: küvet ve alt açma minderi bakım ailesinden çıktı (bebek bezi
+ * markası küvet üretmez); mama sandalyesi gezdirme ailesine geçti (mama
+ * markası sandalye üretmez).
  */
 const BABY_RULES: Array<{ words: string[]; family: keyof typeof BABY_FAMILY_PICKS }> = [
   {
     // "bez" tek başına YOK: "Gaz Çıkarma ve Omuz Bezleri" bir bezdir ama
     // bebek bezi pazarı değildir, Prima omuz bezi üretmez.
-    words: ["bebek bez", "ıslak mendil", "mendil", "küvet", "pişik krem", "bakım set", "alt açma minderi"],
+    words: ["bebek bez", "ıslak mendil", "mendil", "pişik krem", "bakım set"],
     family: "bakim",
   },
   {
-    words: ["biberon", "emzik", "mama", "mama sandalye", "mama ısıtıcı", "sterilizatör", "göğüs pompa", "alıştırma bardak", "suluk", "diş kaşıyıcı"],
-    family: "beslenme",
+    words: ["biberon", "emzik", "mama ısıtıcı", "sterilizatör", "göğüs pompa", "alıştırma bardak", "suluk", "diş kaşıyıcı"],
+    family: "biberon",
+  },
+  {
+    words: ["bebek mama", "mama", "devam sütü", "bebek sütü"],
+    family: "mama",
   },
   {
     words: ["akülü araba", "yürüteç", "salıncak", "hoppala", "bisiklet", "scooter", "oyun park"],
     family: "surus",
   },
   {
-    words: ["bebek araba", "puset", "oto koltuk", "ana kucak", "kanguru", "portbebe", "beşik", "park yatak", "bebek yatak", "karyola"],
+    words: ["bebek araba", "puset", "oto koltuk", "ana kucak", "kanguru", "portbebe", "beşik", "park yatak", "bebek yatak", "karyola", "mama sandalye"],
     family: "gezdirme",
   },
 ];

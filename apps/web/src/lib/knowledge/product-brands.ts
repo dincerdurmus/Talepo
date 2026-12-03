@@ -50,6 +50,8 @@ type BrandRule = {
   type: string;
   /** Yalnız bu kategorilerde geçerli (yoksa: her kategoride). */
   cats?: string[];
+  /** Adda bu niteleyicilerden biri varsa kural uygulanmaz (ürün başka bir pazardır). */
+  rejectQualifiers?: string[];
 };
 
 const TECH = ["technology"];
@@ -95,7 +97,9 @@ const RULES: BrandRule[] = [
     type: "fotograf-makinesi",
     cats: TECH,
   },
-  { words: ["kamera", "aksiyon kamera", "video kamera"], type: "kamera", cats: TECH },
+  /* Güvenlik, IP ve araç kamerası fotoğraf makinesi pazarı değildir: "güvenlik
+     kamerası"na Fujifilm, DJI, Zhiyun ve Canon çıkıyordu (2026-12-03). */
+  { words: ["kamera", "aksiyon kamera", "video kamera"], type: "kamera", cats: TECH, rejectQualifiers: ["guvenlik", "ip", "cctv", "arac", "bebek", "dome", "web"] },
   // —— Giyilebilir / ağ / çevre ——
   { words: ["akilli saat", "smartwatch"], type: "akilli-saat", cats: TECH },
   { words: ["akilli bileklik", "bileklik"], type: "bileklik", cats: TECH },
@@ -149,8 +153,10 @@ export function brandsForProductName(
   const fragments = nameFragments(name);
   if (fragments.length === 0) return null;
   if (isAccessoryLeaf(name)) return null;
+  const folded = fragments.flat();
   for (const rule of RULES) {
     if (rule.cats && categoryId && !rule.cats.includes(categoryId)) continue;
+    if (rule.rejectQualifiers?.some((qualifier) => folded.includes(qualifier))) continue;
     const hit = rule.words.some((word) =>
       fragments.some((words) => matchesHeadPhrase(words, word)),
     );

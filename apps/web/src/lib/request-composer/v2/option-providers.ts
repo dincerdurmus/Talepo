@@ -2,15 +2,7 @@
  * Category/product-aware option providers for composer controls.
  */
 
-import {
-  APPLIANCE_BRANDS,
-  AUTOMOTIVE_BRANDS,
-  BABY_BRANDS,
-  FURNITURE_BRANDS,
-  HOME_KITCHEN_BRANDS,
-  MACHINERY_BRANDS,
-  TECHNOLOGY_BRANDS,
-} from "@/lib/ai/parser/brand-catalog";
+import { AUTOMOTIVE_BRANDS } from "@/lib/ai/parser/brand-catalog";
 import { brandsForProductName } from "@/lib/knowledge/product-brands";
 import { getAutomotiveIndexes } from "@/lib/catalog/automotive/indexes";
 import { TECHNOLOGY_PRODUCT_MODELS } from "@/lib/ai/parser/brand-catalog";
@@ -309,14 +301,18 @@ export function popularBrandOptions(ctx: ControlResolveContext): ControlOption[]
       ...soft,
     ];
   }
+  /*
+    KATEGORİ TORBASI YOK (kurucu, 2026-12-03: "markalar abuk subuk yerlerde
+    çıkmasın"). Ürünün kendi listesi yoksa kategorinin bütün markaları
+    gösteriliyordu: 159 ürünün 49'unda oyuncak ayıya Aptamil, kilime Arçelik,
+    rulmana Caterpillar, playstation'a A4-Tech ve Acer çıkıyordu. Göz atma
+    kolonu bu kuralı 2026-08-23'ten beri uyguluyordu ("bilmediğimizde tahmin
+    etmek yerine kolonu açmıyoruz"); marka sorusu artık aynı kuralı izler ve
+    kişi markasını kendisi yazar. Otomotiv istisnadır: araç markası listesi
+    araç ve parça talebinin kendisidir.
+  */
   const byCategory: Record<string, ReadonlyArray<{ canonical: string }>> = {
     automotive: AUTOMOTIVE_BRANDS,
-    appliances: APPLIANCE_BRANDS,
-    "home-kitchen": [...APPLIANCE_BRANDS, ...HOME_KITCHEN_BRANDS],
-    machinery: MACHINERY_BRANDS,
-    technology: TECHNOLOGY_BRANDS,
-    furniture: FURNITURE_BRANDS,
-    baby: BABY_BRANDS,
   };
   const entries = byCategory[ctx.categoryId] ?? [];
   const seen = new Set<string>();

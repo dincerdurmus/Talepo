@@ -335,6 +335,14 @@ export const HOME_KITCHEN_BRANDS: BrandEntry[] = [
   { canonical: "Weber", aliases: ["weber mangal", "weber barbekü", "weber barbeku"] },
   { canonical: "Brita", aliases: ["brita"] },
   { canonical: "Goldmaster", aliases: ["goldmaster", "gold master"] },
+  // —— Sofra ve cam (kurucu, 2026-12-03: "markalar abuk subuk yerlerde çıkmasın,
+  //    çıkması gereken yerde çıkmıyorsa o da sıkıntı"). Katalogda tek sofra
+  //    markası Karaca'ydı; porselen takıma ve bardağa tencere markası çıkıyordu.
+  //    Takma adlar bilerek uzun: "kütahya" bir il adıdır, tek başına marka sayılmaz.
+  { canonical: "Paşabahçe", aliases: ["paşabahçe", "pasabahce"] },
+  { canonical: "Kütahya Porselen", aliases: ["kütahya porselen", "kutahya porselen"] },
+  { canonical: "Porland", aliases: ["porland"] },
+  { canonical: "Güral Porselen", aliases: ["güral porselen", "gural porselen"] },
   // —— Bauhaus TR envanterinden (2026-08-22): banyo / aydınlatma ——
   { canonical: "Primanova", aliases: ["primanova", "prima nova"] },
   { canonical: "Osram", aliases: ["osram"] },

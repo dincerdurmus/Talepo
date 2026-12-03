@@ -46,7 +46,13 @@ const SOFTENED: Record<string, string> = { k: "g", p: "b", t: "d" };
  * Yönelme (+a/+e) bilerek dışarıda bırakıldı: "bank" ile "banka", "masa" ile
  * "masaj" ayrı ürünlerdir; ek zinciri serbest bırakılırsa sızıntı büyür.
  */
-const SUFFIX_CHAIN = /^(?:lar|ler)?(?:s?[iu])?(?:n(?:in|un)?)?$/;
+/*
+ * Yalın "n" ancak iyelik ünlüsünden sonra gelir ("koltuğun", "masaların");
+ * ünlüyle biten kökün hemen ardından yalnız "nın" gelir ("masanın"). Eski
+ * hâlde "tava" + "n" eşleşiyordu ve "alçıpan asma tavan" bir tava sayılıp
+ * Karaca, Korkmaz, Tefal alıyordu (2026-12-03).
+ */
+const SUFFIX_CHAIN = /^(?:lar|ler)?(?:s?[iu](?:n(?:in|un)?)?|n(?:in|un))?$/;
 
 /** Çekim eki ve ünsüz yumuşamasına dayanıklı tek kelime kök eşleşmesi. */
 export function stemMatches(word: string, stem: string): boolean {
