@@ -31,10 +31,10 @@ import { foldLabel } from "@/lib/knowledge/slug";
 export const PRODUCT_GUIDE_VERSION = 2;
 
 /**
- * Sayfanın rehberi yüklemesi. Önce kapalı yayınlanır: uç ve tablo canlıda
- * ürünlerle ölçülür, kalite görülünce açılır (kurucu onayı, 2026-12-03).
+ * Sayfanın rehberi yüklemesi. Önce kapalı yayınlandı; canlıda 159 ürünle
+ * ölçüldü, kurucu sonucu görüp açtı (2026-12-03).
  */
-export const PRODUCT_GUIDE_PAGE_ENABLED = false;
+export const PRODUCT_GUIDE_PAGE_ENABLED = true;
 
 export type PurchaseIntent = "installation" | "service" | "rental";
 
