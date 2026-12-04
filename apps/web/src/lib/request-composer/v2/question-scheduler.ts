@@ -42,6 +42,7 @@ import {
 
 import { APPLICATION_FIELD_KEYS, isPurchaseQuantityComplete, isRentalRequest } from "../application-fields";
 import { marketProductTypesForBrand } from "@/lib/knowledge/product-brands";
+import { modelOptionsForBrand } from "./option-providers";
 const MAX_VISIBLE = 3;
 
 /** Yalnız marka yazılınca sorulan ürün sorusunun alanı (kanonik alan değildir). */
@@ -579,6 +580,31 @@ export function scheduleNextQuestions(input: {
         allowUnknown: true,
         allowDontCare: true,
       });
+
+    /*
+      MODEL LİSTESİ YOKSA MODEL SORULMAZ (kurucu, 2026-12-04: "model tercihi
+      soruyorsun da model tercihleri listede yok ki"). Model listesi yalnız
+      otomotivde ve teknolojide, o da marka biliniyorsa vardır
+      (`modelOptionsForBrand`). Diğer her yerde soru yalnız "Listede yok",
+      "Fark etmez" ve "Şimdilik geç" ile geliyordu: ölçüldü, "arçelik buzdolabı"
+      akışında yedinci soru buydu. Veri yoksa kolon açılmaz; model yazmak
+      isteyen cümlesine ya da karta yazar. Yayını kilitleyen bir model sorusu
+      (bugün yok) bu kuralın dışındadır.
+
+      OTOMOTİV BU KURALIN DIŞINDADIR. Orada model aracın kendisidir: parça,
+      aksesuar ve servis taleplerinde ("Araba için şanzıman", "PPF kaplama")
+      marka seçilmese de aracın modeli sorulur ve kişi yazar; marka seçilince
+      liste gelir. Tam batarya bunu gösterdi: kural otomotive de uygulanınca
+      iki eski doğrulayıcı (cevap kalıcılığı, PPF akışı) kırmızı verdi.
+    */
+    if (
+      (fieldKey === "model" || fieldKey === "series") &&
+      input.categoryId !== "automotive" &&
+      profile.importance !== "publish_required" &&
+      modelOptionsForBrand({ categoryId: input.categoryId, brand: String(currentValue("brand") ?? ""), productType: productTypeContext }).length === 0
+    ) {
+      continue;
+    }
 
     const state: FieldAnswerState = {
       ...(input.fieldStates?.[fieldKey] ?? {}),

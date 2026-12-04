@@ -194,9 +194,35 @@ export function printSizePresets(): ControlOption[] {
  * kaynaklar: otomotiv indeksi ve TECHNOLOGY_PRODUCT_MODELS — ikinci liste
  * yazılmaz; marka bilinmiyorsa boş döner ve serbest giriş kalır.
  */
+/**
+ * MODEL LİSTESİ ÜRÜNÜN KENDİ MODELLERİDİR (2026-12-04, ölçüldü). Teknoloji
+ * listesi yalnız markaya göre süzülüyordu: "sony televizyon" için model
+ * seçenekleri "PlayStation 5, PlayStation 4", "samsung televizyon" için Galaxy
+ * telefonları, "apple telefon" için iPad, MacBook ve AirPods da geliyordu.
+ * Ürün biliniyorsa yalnız o ürünün modelleri sunulur; hiçbiri kalmıyorsa liste
+ * boştur ve model sorulmaz. Ürün bilinmiyorsa markanın bütün modelleri kalır.
+ * Aile eşlemesi kürasyonludur ve `attribute-hints` içindeki ürün ipucuyla aynı
+ * aileleri kullanır (54 kayıt, altı aile).
+ */
+const TECHNOLOGY_MODEL_FAMILIES: { model: RegExp; product: RegExp }[] = [
+  { model: /macbook/u, product: /dizüstü|dizustu|laptop|notebook/u },
+  { model: /ipad/u, product: /tablet/u },
+  { model: /airpods/u, product: /kulakl[ıi]k/u },
+  { model: /playstation/u, product: /konsol|playstation/u },
+  { model: /iphone|galaxy|pixel|redmi|poco|xiaomi|huawei|honor/u, product: /telefon/u },
+];
+
+function technologyModelFitsProduct(model: string, productType: string): boolean {
+  const product = productType.toLocaleLowerCase("tr-TR").trim();
+  if (!product) return true;
+  const family = TECHNOLOGY_MODEL_FAMILIES.find((entry) => entry.model.test(model.toLocaleLowerCase("tr-TR")));
+  return Boolean(family?.product.test(product));
+}
+
 export function modelOptionsForBrand(ctx: {
   categoryId: string;
   brand?: string | null;
+  productType?: string | null;
 }): ControlOption[] {
   const brand = (ctx.brand ?? "").trim();
   if (!brand) return [];
@@ -227,7 +253,7 @@ export function modelOptionsForBrand(ctx: {
   }
   if (ctx.categoryId === "technology") {
     return TECHNOLOGY_PRODUCT_MODELS.filter(
-      (e) => fold(e.brand ?? "") === fold(brand),
+      (e) => fold(e.brand ?? "") === fold(brand) && technologyModelFitsProduct(e.canonical, ctx.productType ?? ""),
     ).map((e) => {
       /* Model adında marka tekrarı olmaz: "Samsung Galaxy S24" → "Galaxy S24". */
       const stripped = fold(e.canonical).startsWith(fold(brand) + " ")
