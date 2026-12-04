@@ -79,7 +79,11 @@ function parseMoneyToken(
   multiplier?: string,
   explicitMoney = false,
 ): number | undefined {
-  const base = parseTrNumber(raw);
+  /* Çarpanın önündeki kısa noktalı sayı ondalıktır: "1.5 milyon" bir buçuk milyondur.
+     Nokta binlik ayraç sayıldığı için 15 milyon okunuyordu (ölçüldü: "araba 1.5 milyon tl"
+     kartta 15.000.000 TL). Binlik yazım üç hanelidir ("1.500 bin" değişmez). */
+  const decimalBeforeMultiplier = multiplier && /^\d+\.\d{1,2}$/.test(raw.trim());
+  const base = decimalBeforeMultiplier ? Number(raw.trim()) : parseTrNumber(raw);
   if (!Number.isFinite(base) || base <= 0) return undefined;
 
   const amount = applyMoneyMultiplier(base, multiplier);
@@ -157,6 +161,12 @@ export function extractBudgetFromText(text: string): DetectedBudget | undefined 
     if (looksLikeQuantityContext(after) && score < 80) return;
     const lo = Math.min(left, right);
     const hi = Math.max(left, right);
+    /* Sol sayı sağdakinin yüzde biri bile değilse tutarın ucu değildir ("iphone 15 ile
+       60000 tl": 15 model adıdır). Başlık kuralıyla aynı ölçü; yalnız sağdaki tutar okunur. */
+    if (lo * 100 < hi) {
+      candidates.push({ amount: hi, score });
+      return;
+    }
     candidates.push({ amount: hi, min: lo, max: hi, score });
   };
 
