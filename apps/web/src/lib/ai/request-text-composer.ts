@@ -4,7 +4,7 @@ import { normalizeCasualTurkish } from "@/lib/ai/parser/normalize-casual-tr";
 import { withoutRejectedRequestClauses } from "@/lib/ai/parser/negation";
 import { findPlaceEvidenceInText } from "@/lib/geo/turkey-districts";
 import { composeRequestCardTitle } from "@/lib/request-composer/v2/request-card-model";
-import { applyFounderTitleRules } from "@/lib/ai/request-title-rules";
+import { applyFounderTitleRules, withoutBudgetPhrase } from "@/lib/ai/request-title-rules";
 import { foldLabel } from "@/lib/knowledge/slug";
 import { resolveTaxonomyAlias } from "@/lib/taxonomy/registry";
 import { withinOneEdit } from "@/lib/text/within-one-edit";
@@ -1174,7 +1174,8 @@ export function toRequestTitle(
   options?: { placeSource?: string; placeNames?: Array<string | undefined | null> },
 ): string {
   const source = String(text ?? "");
-  const affirmative = withoutRejectedRequestClauses(source);
+  /* Bütçe cümlesi başlığa girmez; kural tek yerde durur (`withoutBudgetPhrase`). */
+  const affirmative = withoutBudgetPhrase(withoutRejectedRequestClauses(source));
   const place = findPlaceEvidenceInText(
     withoutRejectedRequestClauses(String(options?.placeSource ?? source)),
   );

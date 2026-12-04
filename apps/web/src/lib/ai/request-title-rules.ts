@@ -45,6 +45,7 @@ export type TitleRuleContext = {
   spellings?: readonly (readonly [string, string])[];
 };
 
+import { isNotMoneyAhead, MIN_BUDGET_AMOUNT } from "@/lib/ai/parser/budget";
 import { TURKEY_PROVINCES } from "@/lib/geo/turkey-districts";
 
 const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
@@ -66,9 +67,54 @@ const TALK =
   /(?<![\p{L}\p{N}])(?:satın\s+almak|alabilir\s+m[iı]y[iı]m|arıyorum|ariyorum|istiyorum|lazım|bakıyorum|yaptıracağım|yaptırmak|almak|soğutmuyor|çalışmıyor|bozuldu|değişecek|acil)(?![\p{L}\p{N}])/giu;
 /** Eklenmiş sayılmayan sözcükler: biçimin kendi sözcükleri ("2019 model", "5000 adet"). */
 const ALLOWED = new Set(["icin", "adet", "ikinci", "sifir", "kiralik", "satilik", "tane", "model", "uzeri", "arasi", "oncesi", "sonrasi"]);
-/** Bütçe cümlesi ("60 bin TL'ye kadar", "bütçem 700 bin") başlığa girmez. */
-const BUDGET =
-  /(?:bütçe\p{L}*\s+(?:aylık\s+)?)?\d[\d.,]*\s*(?:bin|milyon)?\s*(?:tl|lira|₺)(?:['’\s]?(?:ye|ya|e|a)(?![\p{L}]))?(?:\s+kadar)?|bütçe\p{L}*\s+(?:aylık\s+)?\d[\d.,]*\s*(?:bin|milyon)?/giu;
+/**
+ * Bütçe cümlesi ("60 bin TL'ye kadar", "bütçem 700 bin") başlığa girmez.
+ *
+ * KURAL HER YOLDA UYGULANIR (2026-12-04). Kalıp yalnız başlık kişinin
+ * cümlesinden yeniden kurulurken çalışıyordu; başlık süzgecin kendisinden
+ * geçen öbekten geldiğinde tutar başlıkta kalıyordu. Ölçüldü: "laptop 45000
+ * tl" başlığı "Laptop 45.000 TL", "steril eldiven 100 kutu 5000 tl" başlığı
+ * "100 kutu steril eldiven 5.000 TL". Kalıp aralığın yalnız sağ ucunu da
+ * tanıyordu: "mikrodalga 1500-2000 tl arası" başlığı "Mikrodalga 1500- arası",
+ * "max 10000 tl televizyon" başlığı "Max televizyon" oluyordu. Artık aralığın
+ * iki ucu, öndeki tavan sözü ("max", "en fazla", "yaklaşık") ve arkadaki
+ * "arası", "civarı", "kadar" tutarla birlikte düşer ve süzgeç
+ * (`toRequestTitle`) aynı kalıbı her öbekte uygular.
+ *
+ * Aralık sayılması için sol sayı sağdakinin yüzde biri kadar olmalıdır:
+ * "iphone 15 ile 60000 tl" cümlesinde 15 model adıdır, tutarın ucu değil.
+ */
+const BUDGET_LEAD = String.raw`(?:(?:en\s+fazla|en\s+çok|en\s+cok|en\s+az|maksimum|maks|max|yaklaşık|yaklasik|ortalama)\s+)?`;
+const BUDGET_AMOUNT = String.raw`\d[\d.,]*\s*(?:bin|milyon)?`;
+/* "2 TL'lik etiket" bir tutar değil, ürünün adıdır: ek alan para birimi sayılmaz. */
+const BUDGET_CURRENCY = String.raw`(?:tl|lira|₺|try)(?![\p{L}]|['’]?l[ıiuü]k)`;
+const BUDGET_RANGE_LEFT = String.raw`(?:(\d[\d.,]*)(\s*(?:bin|milyon)?(?:\s*${BUDGET_CURRENCY})?\s*(?:[-–—]|ile|ila)\s*))?`;
+const BUDGET_TAIL = String.raw`(?:['’\s]?(?:ye|ya|e|a)(?![\p{L}]))?(?:\s+(?:kadar|arası|arasi|arasında|arasinda|civarı|civari|civarında|civarinda)(?![\p{L}]))?`;
+const BUDGET = new RegExp(
+  String.raw`(?<![\p{L}\p{N}.,])(?:bütçe\p{L}*\s+(?:aylık\s+)?)?${BUDGET_LEAD}${BUDGET_RANGE_LEFT}(${BUDGET_AMOUNT})\s*${BUDGET_CURRENCY}${BUDGET_TAIL}` +
+    String.raw`|(?<![\p{L}\p{N}])bütçe\p{L}*\s+(?:aylık\s+)?${BUDGET_LEAD}${BUDGET_AMOUNT}(?:\s*(?:[-–—]|ile|ila)\s*${BUDGET_AMOUNT})?` +
+    /* Tavan sözü ve sayı ("en fazla 30 bin", "max 5000"): ardından ölçü gelmiyorsa bütçedir. */
+    String.raw`|(?<![\p{L}\p{N}])(?:en\s+fazla|en\s+çok|en\s+cok|maksimum|maks|max)\s+(\d[\d.,]*(?:\s*(?:bin|milyon))?)(?![\p{L}\p{N}.,])`,
+  "giu",
+);
+const moneyNumber = (value: string) => Number(value.replace(/\./gu, "").replace(",", ".")) || 0;
+const moneyMultiplier = (value: string) => (/milyon/iu.test(value) ? 1_000_000 : /bin/iu.test(value) ? 1_000 : 1);
+
+/** Bütçe cümlesini öbekten düşürür; başka sözcüğe dokunmaz. */
+export function withoutBudgetPhrase(text: string): string {
+  const amountOf = (value: string) => moneyNumber(value.replace(/\s*(?:bin|milyon)/iu, "")) * moneyMultiplier(value);
+  return text.replace(BUDGET, (match: string, left: string | undefined, joint: string | undefined, right: string | undefined, ceiling: string | undefined, offset: number, whole: string) => {
+    if (ceiling) return amountOf(ceiling) >= MIN_BUDGET_AMOUNT && !isNotMoneyAhead(whole.slice(offset + match.length)) ? " " : match;
+    if (!right) return " ";
+    const high = amountOf(right);
+    /* Bütçe okuyucusunun tabanının altı bütçe sayılmaz ("10 TL pul" ürünün adıdır). */
+    if (high < MIN_BUDGET_AMOUNT) return match;
+    if (!left) return " ";
+    const low = moneyNumber(left) * moneyMultiplier(joint ?? "");
+    /* Sol sayı tutarın ucu değilse yerinde kalır; yalnız sağdaki tutar düşer. */
+    return low > 0 && low * 100 >= high ? " " : `${match.slice(0, match.indexOf(left) + left.length)} `;
+  });
+}
 const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
 
 /** K6: kişinin yazmadığı araç kuşağı başlıkta durmaz; yazdıysa yazdığı gibi durur. */
@@ -140,13 +186,13 @@ function dropInventedWords(title: string, ctx: TitleRuleContext): string {
      ("Ev arıyorum" → "Ev", "öğrenci evi 2+1 konya selçuklu" → "öğrenci evi 2+1"). */
   const placeWords = new Set(namingWords(ctx.place ?? ""));
   const spoken = tidy(
-    ctx.rawText.replace(BUDGET, " ").replace(TALK, " ").split(/\s+/u).filter((word) => !namingWords(word).some((part) => [...placeWords].some((place) => part.startsWith(place)))).join(" "),
+    withoutBudgetPhrase(ctx.rawText).replace(TALK, " ").split(/\s+/u).filter((word) => !namingWords(word).some((part) => [...placeWords].some((place) => part.startsWith(place)))).join(" "),
   );
 
   /* Kişinin öbeği de çevrilmiş olabilir ("wheelchair" → "tekerlekli sandalye"); o zaman cümlenin kendisi kullanılır. */
   const withoutPlace = (value: string) =>
     tidy(value.split(/\s+/u).filter((word) => !namingWords(word).some((part) => [...placeWords].some((place) => part.startsWith(place)))).join(" "));
-  const own = [withoutPlace((ctx.ownWords ?? "").replace(BUDGET, " ").trim()), spoken].find((candidate) => candidate && inventedWords(candidate, ctx).size === 0) ?? "";
+  const own = [withoutPlace(withoutBudgetPhrase(ctx.ownWords ?? "").trim()), spoken].find((candidate) => candidate && inventedWords(candidate, ctx).size === 0) ?? "";
   const trimmed = tidy(tokens.filter((token) => !isInvented(token)).join(" "));
   /* Ad sayılmayanlar: durum, özellik, birim ve niteleme ("eşyasız", "bahçeli", "uygun"). */
   const bare = (value: string) =>
