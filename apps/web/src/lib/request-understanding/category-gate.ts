@@ -140,12 +140,15 @@ export function readDwellingRequest(rawInput: string): boolean {
  * makinesi" teknolojiye, "yemek takımı" ev ve mutfağa giderken "arçelik yemek
  * takımı" beyaz eşyaya gidiyordu, çünkü marka adları da kategori oyu verir.
  *
- * Cümle perakende markası çıkarılınca da bir perakende kökü gösteriyorsa
+ * Cümle perakende markası çıkarılınca da bir ürün kökü gösteriyorsa
  * skorlayıcının kararı odur; emin değilse emin olmadan gösterir ("samsung
  * ssd" de "ssd" gibi teknolojiye, onay isteyerek gider). Marka yalnız ürün adı
- * kategori göstermediğinde belirler ("samsung 55", "bosch"). Kapsam iddiadaki
- * kuralla aynıdır: yalnız perakende markaları ve perakende kökleri.
+ * kategori göstermediğinde belirler ("samsung 55", "bosch"). Hizmet kökü
+ * dışarıda tutulur ki hizmet cümlelerinde eski davranış aynen kalsın; denenen
+ * 37 hizmet cümlesinde bu sınır fark üretmedi, yani ölçülmüş bir gereklilik
+ * değil ihtiyat sınırıdır.
  */
+/** Perakende markalarının sattığı kökler; markanın katalog alanı bu köklerdeyse ürün kararını geri alamaz. */
 export const RETAIL_ROOTS = new Set(["appliances", "home-kitchen", "technology", "baby", "furniture"]);
 
 function detectedByNamedProduct(rawInput: string): ReturnType<typeof detectCategoryResult> {
@@ -154,12 +157,47 @@ function detectedByNamedProduct(rawInput: string): ReturnType<typeof detectCateg
   const unbranded = withoutRetailBrands(parts);
   if (unbranded.length === parts.length) return withBrand;
   const byProduct = detectCategoryResult(unbranded.join(" "));
-  return byProduct.score > 0 && RETAIL_ROOTS.has(byProduct.categoryId) && byProduct.categoryId !== withBrand.categoryId
+  return byProduct.score > 0 && byProduct.categoryId !== "services" && byProduct.categoryId !== withBrand.categoryId
     ? byProduct
     : withBrand;
 }
 
+/**
+ * KARAR ÜRÜNÜN ADINDAN MI GELİYOR? Kapı bunu kendisi işaretler (2026-12-04).
+ *
+ * Cümlede perakende markası varsa karar marka çıkarılmış cümleyle bir kez daha
+ * alınır; aynı kök çıkıyorsa karar markadan değil ürünün adından gelmiştir ve
+ * kanıta bu iz eklenir. Beyin bu izi okur: markanın katalog alanı ürünün
+ * adından gelen kararı geri alamaz ("arçelik yemek takımı"), ama ürün adı kök
+ * göstermiyorsa eskisi gibi düzeltir ("corsair kamera" cümlesinde karar marka
+ * ile aynı adı taşıyan araç modelinden gelir). Netleştirme isteyen ad karar
+ * üretmediği için ("davlumbaz") orada skorlayıcının gösterdiği kök sayılır.
+ * Karşılaştırma kapının içinde yapılır ki beyindeki karar çağrısı sayısı
+ * değişmesin (bkz. verify-decision-layer-boundary-v1).
+ */
+export const NAMED_PRODUCT_EVIDENCE = "named-product";
+
 export function gateCategory(
+  rawInput: string,
+  intent: RequestIntent,
+): UnderstandingDecision<string> {
+  const decision = gateCategoryCore(rawInput, intent);
+  if (!decision.value || decision.value === "services") return decision;
+  const parts = rawInput.trim().split(/\s+/u).filter(Boolean);
+  const unbranded = withoutRetailBrands(parts);
+  if (unbranded.length === parts.length) return decision;
+  const brandless = unbranded.join(" ");
+  let byName = gateCategoryCore(brandless, intent).value ?? null;
+  if (!byName) {
+    const scored = detectCategoryResult(brandless);
+    byName = scored.score > 0 && scored.categoryId !== "services" ? scored.categoryId : null;
+  }
+  return byName === decision.value
+    ? { ...decision, evidence: [...(decision.evidence ?? []), NAMED_PRODUCT_EVIDENCE] }
+    : decision;
+}
+
+function gateCategoryCore(
   rawInput: string,
   intent: RequestIntent,
 ): UnderstandingDecision<string> {

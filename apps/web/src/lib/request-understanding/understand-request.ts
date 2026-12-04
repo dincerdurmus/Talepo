@@ -13,7 +13,7 @@ import {
   readPharmacyScope,
 } from "./pharmacy-scope-gate";
 import { readProhibitedScope, readSupplyListingForm } from "./prohibited-scope";
-import { lastikWheelOrServiceSignal, RETAIL_ROOTS } from "./category-gate";
+import { lastikWheelOrServiceSignal, NAMED_PRODUCT_EVIDENCE, RETAIL_ROOTS } from "./category-gate";
 import {
   getRequestDecisionProvider,
   getRequestDecisionProviderForRequest,
@@ -942,7 +942,8 @@ function understandRequestPass(
      * mutfak için EMİN karar almışken beyaz eşyaya, "arçelik laptop"
      * teknolojiden beyaz eşyaya taşınıyordu. Markanın alanı parça ve hizmet
      * taleplerinde uzmanlığı adlandırmak için vardır ("arçelik servisi");
-     * ürünün kendi adının verdiği perakende kararının önüne geçmez. Karar emin
+     * ürünün kendi adının verdiği kararın önüne geçmez. Kural perakende markasının
+     * alanı için geçerlidir; araç markası aracın kendisini adlandırır. Karar emin
      * olmasa da geçmez: "bosch ssd" teknolojiye onay isteyerek gider, markanın
      * kataloğu onu emin biçimde beyaz eşyaya taşıyamaz.
      */
@@ -950,8 +951,12 @@ function understandRequestPass(
       relationDomain.code === "domain:catalog-brand" &&
       category.status !== "UNKNOWN" &&
       category.value != null &&
-      RETAIL_ROOTS.has(category.value) &&
-      RETAIL_ROOTS.has(relationDomain.categoryId)
+      /* İhtiyat: kapı hizmet kararına iz koymaz, ama karar bu noktaya gelene kadar hizmete çevrilmiş olabilir. */
+      category.value !== "services" &&
+      RETAIL_ROOTS.has(relationDomain.categoryId) &&
+      /* Kapı, kararın ürünün adından geldiğini kendisi işaretler; ürün adı kök göstermiyorsa
+         ("corsair kamera") iz yoktur ve markanın alanı eskisi gibi düzeltir. */
+      (category.evidence ?? []).includes(NAMED_PRODUCT_EVIDENCE)
     )
   ) {
     category = {

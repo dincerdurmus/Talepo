@@ -392,11 +392,14 @@ export function withoutMeasures(parts: readonly string[]): string[] {
  * adında taşıyan kanonik ad önce metnin kendisinde bulunur ve aynen kalır.
  *
  * Yalnız perakende markaları (beyaz eşya, ev ve mutfak, teknoloji katalogları)
- * çıkarılır ve iddia yalnız perakende köklerinden birini gösteriyorsa
- * kullanılır; ölçülen sınıf budur. "jbl hoparlör" yalın "hoparlör"ün otomotiv
- * yaprağına sürülmez; araç ve makine markaları bu kuralın dışındadır.
+ * çıkarılır; araç ve makine markaları aracın ya da makinenin kendisini
+ * adlandırır ve bu kuralın dışındadır. İddianın gösterdiği kök sınırlanmaz
+ * (ikinci ölçüm, 2026-12-04): ilk yazımda iddia yalnız perakende köklerinde
+ * kullanılıyordu ve aynı markalar perakende dışı 32 ürün adıyla çaprazlanınca
+ * 4.704 cümlenin 2.268'inde marka kategoriyi yine değiştiriyordu ("bosch akü"
+ * otomotiv yerine beyaz eşyaya, "sony matkap" makine yerine teknolojiye). Sınır
+ * kalkınca 8 cümle kaldı, kötüleşen cümle yok.
  */
-const RETAIL_CLAIM_ROOTS = new Set(["appliances", "home-kitchen", "technology", "baby", "furniture"]);
 const RETAIL_BRAND_ALIASES: readonly string[][] = [
   ...new Set(
     [...APPLIANCE_BRANDS, ...HOME_KITCHEN_BRANDS, ...TECHNOLOGY_BRANDS].flatMap((brand) =>
@@ -436,7 +439,7 @@ export function findCanonicalCategoryClaim(
   if (claim) {
     /* Çok sözcüklü iddia yalnız marka yüzünden "kısmi" kalıyorsa kısmi değildir: "sony kahve
        makinesi" cümlesinde ürünün adı "kahve makinesi"dir ve çekirdeği kaplar. */
-    if (claim.kind === "unique" && !claim.coversCore && RETAIL_CLAIM_ROOTS.has(claim.categoryId)) {
+    if (claim.kind === "unique" && !claim.coversCore) {
       const named = claimWithout(all, withoutRetailBrands(placed));
       if (named?.kind === "unique" && named.coversCore && named.node.id === claim.node.id) return named;
     }
@@ -449,11 +452,11 @@ export function findCanonicalCategoryClaim(
     const bare = claimWithout(all, plain);
     if (bare?.kind === "unique") return bare;
   }
-  /* Marka çıkarılınca bulunan iddia da yalnız tek sahipliyse ve perakende içindeyse kullanılır. */
+  /* Marka çıkarılınca bulunan iddia da yalnız tek sahipliyse kullanılır. */
   const unbranded = withoutRetailBrands(plain);
   if (unbranded.length !== plain.length) {
     const named = claimWithout(all, unbranded);
-    if (named?.kind === "unique" && RETAIL_CLAIM_ROOTS.has(named.categoryId)) return named;
+    if (named?.kind === "unique") return named;
   }
   return claim;
 }
