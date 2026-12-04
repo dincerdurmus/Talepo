@@ -13,7 +13,7 @@ import {
   readPharmacyScope,
 } from "./pharmacy-scope-gate";
 import { readProhibitedScope, readSupplyListingForm } from "./prohibited-scope";
-import { lastikWheelOrServiceSignal } from "./category-gate";
+import { lastikWheelOrServiceSignal, RETAIL_ROOTS } from "./category-gate";
 import {
   getRequestDecisionProvider,
   getRequestDecisionProviderForRequest,
@@ -934,6 +934,24 @@ function understandRequestPass(
       category.status === "CONFIDENT" &&
       !relationDomain.verified &&
       category.value !== "services"
+    ) &&
+    /**
+     * MARKANIN KATALOĞU, ADI YAZILMIŞ ÜRÜNÜN KARARINI GERİ ALAMAZ
+     * (2026-12-04, ölçüldü). Tek katalogda duran marka alan izi sayılır ve
+     * doğrulanmış olduğu için kazanıyordu: "arçelik yemek takımı" ev ve
+     * mutfak için EMİN karar almışken beyaz eşyaya, "arçelik laptop"
+     * teknolojiden beyaz eşyaya taşınıyordu. Markanın alanı parça ve hizmet
+     * taleplerinde uzmanlığı adlandırmak için vardır ("arçelik servisi");
+     * ürünün kendi adının verdiği perakende kararının önüne geçmez. Karar emin
+     * olmasa da geçmez: "bosch ssd" teknolojiye onay isteyerek gider, markanın
+     * kataloğu onu emin biçimde beyaz eşyaya taşıyamaz.
+     */
+    !(
+      relationDomain.code === "domain:catalog-brand" &&
+      category.status !== "UNKNOWN" &&
+      category.value != null &&
+      RETAIL_ROOTS.has(category.value) &&
+      RETAIL_ROOTS.has(relationDomain.categoryId)
     )
   ) {
     category = {

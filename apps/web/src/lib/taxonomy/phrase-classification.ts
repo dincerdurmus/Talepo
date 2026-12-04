@@ -14,6 +14,7 @@
  */
 import { listTaxonomyAliasCandidates, resolveTaxonomyAlias } from "./registry";
 import { findProvinceAndDistrictInText } from "@/lib/geo/turkey-districts";
+import { APPLIANCE_BRANDS, HOME_KITCHEN_BRANDS, TECHNOLOGY_BRANDS } from "@/lib/ai/parser/brand-catalog";
 import type { TaxonomyNode, TaxonomyNodeType } from "./types";
 
 /** Kanonik yetkinlik adları — bkz. KnowledgeCapability ve
@@ -378,6 +379,48 @@ export function withoutMeasures(parts: readonly string[]): string[] {
 }
 
 /**
+ * MARKA DA ÜRÜNÜN ADI DEĞİLDİR (2026-12-04, ölçüldü). Tek sözcüklük iddia ancak
+ * çekirdeğin tamamıysa geçerlidir; "samsung klavye" yazınca çekirdek iki sözcük
+ * olduğu için "klavye" iddiası düşüyor, karar marka oylarına kalıyordu. Ölçüm
+ * (on dört büyük marka, elli iki ürün adı, 616 cümle): 129 cümlede ürünün tek
+ * başına gittiği kategori marka eklenince değişiyordu. "samsung klavye" beyaz
+ * eşyaya, "philips kulaklık" ve "tefal ütü" ev ve mutfağa gidiyor, "lg
+ * kulaklık" hiçbir kategoriye bağlanmıyordu.
+ *
+ * Yer, bütçe, ilan durumu ve ölçü için verilen kararın aynısıdır: markayı
+ * yazmak, ürünü yalın yazmaktan daha az emin bir karar doğurmaz. Markayı kendi
+ * adında taşıyan kanonik ad önce metnin kendisinde bulunur ve aynen kalır.
+ *
+ * Yalnız perakende markaları (beyaz eşya, ev ve mutfak, teknoloji katalogları)
+ * çıkarılır ve iddia yalnız perakende köklerinden birini gösteriyorsa
+ * kullanılır; ölçülen sınıf budur. "jbl hoparlör" yalın "hoparlör"ün otomotiv
+ * yaprağına sürülmez; araç ve makine markaları bu kuralın dışındadır.
+ */
+const RETAIL_CLAIM_ROOTS = new Set(["appliances", "home-kitchen", "technology", "baby", "furniture"]);
+const RETAIL_BRAND_ALIASES: readonly string[][] = [
+  ...new Set(
+    [...APPLIANCE_BRANDS, ...HOME_KITCHEN_BRANDS, ...TECHNOLOGY_BRANDS].flatMap((brand) =>
+      brand.aliases.map((alias) => alias.toLocaleLowerCase("tr-TR").trim()),
+    ),
+  ),
+]
+  .filter(Boolean)
+  .map((alias) => alias.split(/\s+/u))
+  .sort((a, b) => b.length - a.length);
+
+export function withoutRetailBrands(parts: readonly string[]): string[] {
+  const lower = parts.map((part) => part.toLocaleLowerCase("tr-TR").replace(/[.,;:!?]+$/u, "").replace(/['’]\p{L}+$/u, ""));
+  const drop = new Set<number>();
+  for (let i = 0; i < lower.length; i += 1) {
+    if (drop.has(i)) continue;
+    const alias = RETAIL_BRAND_ALIASES.find((words) => words.every((word, offset) => lower[i + offset] === word));
+    if (alias) alias.forEach((_, offset) => drop.add(i + offset));
+  }
+  const kept = parts.filter((_, i) => !drop.has(i));
+  return kept.length ? kept : [...parts];
+}
+
+/**
  * Yer adı bir katalog adının içindeyse yer değildir ("Dilsiz Uşak" bir
  * mobilyadır, Uşak ili değil). Önce metnin kendisi taranır; bulunan iddia
  * düşürülecek bir sözcüğü taşıyorsa o iddia geçerlidir. Taşımıyorsa yer ve
@@ -390,13 +433,29 @@ export function findCanonicalCategoryClaim(
   const all = words(raw);
   const placed = withoutPlaceAndBudget(all, raw);
   const claim = claimWithout(all, placed);
-  if (claim) return claim;
+  if (claim) {
+    /* Çok sözcüklü iddia yalnız marka yüzünden "kısmi" kalıyorsa kısmi değildir: "sony kahve
+       makinesi" cümlesinde ürünün adı "kahve makinesi"dir ve çekirdeği kaplar. */
+    if (claim.kind === "unique" && !claim.coversCore && RETAIL_CLAIM_ROOTS.has(claim.categoryId)) {
+      const named = claimWithout(all, withoutRetailBrands(placed));
+      if (named?.kind === "unique" && named.coversCore && named.node.id === claim.node.id) return named;
+    }
+    return claim;
+  }
   /* Durum, ölçü ve adet çıkarılınca bulunan iddia yalnız TEK SAHİPLİYSE kullanılır;
      netleştirme gerektiren ad ("davlumbaz") eski yoldan, skorlayıcıyla okunur. */
   const plain = withoutMeasures(withoutListingWords(placed));
-  if (plain.length === placed.length) return claim;
-  const bare = claimWithout(all, plain);
-  return bare?.kind === "unique" ? bare : claim;
+  if (plain.length !== placed.length) {
+    const bare = claimWithout(all, plain);
+    if (bare?.kind === "unique") return bare;
+  }
+  /* Marka çıkarılınca bulunan iddia da yalnız tek sahipliyse ve perakende içindeyse kullanılır. */
+  const unbranded = withoutRetailBrands(plain);
+  if (unbranded.length !== plain.length) {
+    const named = claimWithout(all, unbranded);
+    if (named?.kind === "unique" && RETAIL_CLAIM_ROOTS.has(named.categoryId)) return named;
+  }
+  return claim;
 }
 
 function claimWithout(all: readonly string[], kept: readonly string[]): CanonicalCategoryClaim | null {

@@ -22,7 +22,7 @@ import { foldTr } from "./tr-fold";
 import { readTireRequestContext } from "./tire-request-context";
 import { clamp01 } from "@/lib/request-understanding/provenance";
 import { detectCategoryResult } from "@/lib/ai/parser/category";
-import { CLAIM_TAIL, findCanonicalCategoryClaim, withoutListingWords, withoutPlaceAndBudget } from "@/lib/taxonomy/phrase-classification";
+import { CLAIM_TAIL, findCanonicalCategoryClaim, withoutListingWords, withoutPlaceAndBudget, withoutRetailBrands } from "@/lib/taxonomy/phrase-classification";
 import { categoryOwnsServiceLeaves } from "@/lib/taxonomy";
 import {
   SERVICE_LEMMAS,
@@ -131,6 +131,34 @@ export function readDwellingRequest(rawInput: string): boolean {
   return DWELLING.has(phrase) || (listed && DWELLING_WITH_LISTING.has(phrase));
 }
 
+/**
+ * SKORLAYICIDA DA ADI YAZILMIŞ ÜRÜN BELİRLER, MARKA DEĞİL (2026-12-04, ölçüldü).
+ *
+ * Kanonik iddia markayı ürünün adı saymaz (`findCanonicalCategoryClaim`). Ürünün
+ * kategorisi tek sahipli bir yapraktan değil skorlayıcıdan geliyorsa aynı kusur
+ * burada sürüyordu: "kahve makinesi" beyaz eşyaya giderken "sony kahve
+ * makinesi" teknolojiye, "yemek takımı" ev ve mutfağa giderken "arçelik yemek
+ * takımı" beyaz eşyaya gidiyordu, çünkü marka adları da kategori oyu verir.
+ *
+ * Cümle perakende markası çıkarılınca da bir perakende kökü gösteriyorsa
+ * skorlayıcının kararı odur; emin değilse emin olmadan gösterir ("samsung
+ * ssd" de "ssd" gibi teknolojiye, onay isteyerek gider). Marka yalnız ürün adı
+ * kategori göstermediğinde belirler ("samsung 55", "bosch"). Kapsam iddiadaki
+ * kuralla aynıdır: yalnız perakende markaları ve perakende kökleri.
+ */
+export const RETAIL_ROOTS = new Set(["appliances", "home-kitchen", "technology", "baby", "furniture"]);
+
+function detectedByNamedProduct(rawInput: string): ReturnType<typeof detectCategoryResult> {
+  const withBrand = detectCategoryResult(rawInput);
+  const parts = rawInput.trim().split(/\s+/u).filter(Boolean);
+  const unbranded = withoutRetailBrands(parts);
+  if (unbranded.length === parts.length) return withBrand;
+  const byProduct = detectCategoryResult(unbranded.join(" "));
+  return byProduct.score > 0 && RETAIL_ROOTS.has(byProduct.categoryId) && byProduct.categoryId !== withBrand.categoryId
+    ? byProduct
+    : withBrand;
+}
+
 export function gateCategory(
   rawInput: string,
   intent: RequestIntent,
@@ -203,7 +231,7 @@ export function gateCategory(
     };
   }
 
-  const detected = detectCategoryResult(rawInput);
+  const detected = detectedByNamedProduct(rawInput);
   const scoreConf = clamp01(detected.score / 6);
 
   /* Kamyon/araba gibi üst ürün adları lastik/jant tamlamasında alan kanıtını
