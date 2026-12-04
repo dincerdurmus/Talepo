@@ -641,19 +641,36 @@ export function completenessFromUnderstanding(
   });
 }
 
+/**
+ * BÜTÇE KARTTA NOKTALI YAZILIR (kurucu, 2026-12-04: "noktalı biçim olsun").
+ *
+ * Kişinin yazdığı öbek karta olduğu gibi konuyordu ve aynı kartta üç ayrı
+ * yazım görülüyordu: "60000 tl", "20 bin tl", "1500-2.000 TL", "bütçem 50000"
+ * için yalın "50000". Tutar artık anlama katmanının okuduğu sayıdan yazılır:
+ * "60.000 TL", "20.000 TL", "1.500–2.000 TL". Kişinin çekincesi kaybolmaz:
+ * öndeki "yaklaşık", "ortalama", "en az", "en fazla" ve arkadaki "civarı",
+ * "kadar" tutarın yanında kalır ("yaklaşık 50.000 TL", "5.000 TL civarı").
+ * Başka para biriminde yazılan tutar çevrilmez, yazıldığı gibi kalır.
+ */
+const BUDGET_LEAD_WORD = /^(yaklaşık|yaklasik|ortalama|en az|en fazla)\s+/iu;
+const BUDGET_TAIL_WORD = /\s+(kadar|civarı|civari)$/iu;
+const FOREIGN_CURRENCY = /usd|eur|dolar|euro/iu;
+
 export function budgetDisplayFromUnderstanding(
   result: RequestUnderstandingResult,
 ): string {
   if (!result.budget?.value) return "";
-  const stated = statedBudgetText(result.rawInput);
-  if (stated) return stated;
   const { min, max } = result.budget.value;
-  if (min != null && max != null && min !== max) {
-    return `${new Intl.NumberFormat("tr-TR").format(min)}–${new Intl.NumberFormat("tr-TR").format(max)} TL`;
-  }
+  const format = (value: number) => new Intl.NumberFormat("tr-TR").format(value);
   const amount = max ?? min;
-  if (amount == null) return "";
-  return new Intl.NumberFormat("tr-TR").format(amount) + " TL";
+  const numeric =
+    amount == null ? "" : min != null && max != null && min !== max ? `${format(min)}–${format(max)} TL` : `${format(amount)} TL`;
+  const stated = statedBudgetText(result.rawInput);
+  if (!stated) return numeric;
+  if (!numeric || FOREIGN_CURRENCY.test(stated)) return stated;
+  const lead = BUDGET_LEAD_WORD.exec(stated)?.[1] ?? "";
+  const tail = BUDGET_TAIL_WORD.exec(stated)?.[1] ?? "";
+  return [lead, numeric, tail].filter(Boolean).join(" ");
 }
 
 export function locationDisplayFromUnderstanding(result: RequestUnderstandingResult): string {
