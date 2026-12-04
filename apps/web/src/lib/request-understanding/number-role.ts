@@ -120,7 +120,24 @@ export function typicalTelevisionSizeInText(text: string): string | null {
  * Order: unit-backed roles first, then alphanumeric model tokens,
  * then bare-after-alpha model candidates, then OTHER.
  */
-export function classifyNumbers(normalizedText: string): ClassifiedNumber[] {
+/**
+ * YALIN "N BİN" (kurucu kararı, 2026-12-04). Yanında ne para birimi ne sayım
+ * sözü olan "N bin" hep adet okunuyordu: "telefon 20 bin" başlığı "20000 adet
+ * telefon", "araba 800 bin" başlığı "800000 adet araba" oluyordu. Karar:
+ * matbaa talebinde adettir ("5 bin broşür"), diğer kategorilerde bütçedir;
+ * ardından ölçü geliyorsa ikisi de değildir ("800 bin km'de araç").
+ *
+ * Kategori bu dosyada bilinmez. Varsayılan okuma adettir ve sayı
+ * `bareThousand` ile işaretlenir; kararı kategoriyi bilen yer verir
+ * (`understandRequest`) ve gerekiyorsa cümleyi "money" seçeneğiyle yeniden
+ * okutur. Ardından sayım sözü ya da baskı ürünü adı gelen sayı yalın değildir.
+ */
+export type ClassifyNumbersOptions = { bareThousand?: "quantity" | "money" };
+
+const PRINT_NOUN_AHEAD_RE =
+  /^\s*(?:broşür|brosur|kartvizit|etiket|afiş|afis|katalog|poster|flayer|flyer|kutu|ambalaj|davetiye)(?![\p{L}\p{N}])/iu;
+
+export function classifyNumbers(normalizedText: string, options: ClassifyNumbersOptions = {}): ClassifiedNumber[] {
   /** 98+ Faz I (2026-09-01): JS /i Türkçe İ'yi katlamaz — "50 BİN ADET"
    * hiçbir role girmiyordu (ölçüldü). Tek yerde tr-katlanır; Türkçe
    * katlama uzunluk korur, indeksler değişmez. */
@@ -498,12 +515,25 @@ export function classifyNumbers(normalizedText: string): ClassifiedNumber[] {
       claim(bm.index, bm[0].length);
       continue;
     }
+    const counted = isNotMoneyAhead(after) || PRINT_NOUN_AHEAD_RE.test(after);
+    if (!counted && options.bareThousand === "money") {
+      results.push({
+        raw: bm[0],
+        role: "PRICE",
+        value: n * 1000,
+        unit: "TL",
+        evidence: [bm[0], "bin multiplier", "bare-thousand"],
+        index: bm.index,
+      });
+      claim(bm.index, bm[0].length);
+      continue;
+    }
     results.push({
       raw: bm[0],
       role: "QUANTITY",
       value: n * 1000,
       unit: "adet",
-      evidence: [bm[0], "bin multiplier"],
+      evidence: counted ? [bm[0], "bin multiplier"] : [bm[0], "bin multiplier", "bare-thousand"],
       index: bm.index,
     });
     claim(bm.index, bm[0].length);

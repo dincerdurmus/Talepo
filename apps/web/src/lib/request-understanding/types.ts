@@ -237,7 +237,8 @@ export type RequestUnderstandingDiagnostics = {
   categoryScore?: number;
   categoryConfident?: boolean;
   categoryRunnerUp?: string | null;
-  numberRoles?: Array<{ raw: string; role: string; value?: number | string }>;
+  /** `bareThousand`: yanında para birimi ya da sayım sözü olmayan "N bin" (bkz. number-role). */
+  numberRoles?: Array<{ raw: string; role: string; value?: number | string; bareThousand?: boolean }>;
   intentSignals?: string[];
   notes?: string[];
 };

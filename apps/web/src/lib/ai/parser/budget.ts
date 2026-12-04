@@ -31,7 +31,7 @@ export const MIN_BUDGET_AMOUNT = 50;
  * değildir. Para birimi yazıldıysa bu soru sorulmaz ("en fazla 5000 tl").
  */
 const NOT_MONEY_AHEAD_RE =
-  /^\s*(?:\+\s*\d|x\s*\d|["”″]|(?:adet|tane|kutu|koli|paket|parça|parca|çift|cift|kişi|kisi|kişilik|kisilik|metre|metrelik|mt|m2|m²|metrekare|cm|mm|kg|kilo|kiloluk|kilogram|gr|gram|litre|litrelik|lt|gün|gun|günlük|gunluk|hafta|haftalık|haftalik|ay|aylık|aylik|yıl|yil|yıllık|yillik|yaş|yas|yaşında|yasinda|model|km|inç|inc|inch|gb|tb|mb|hp|kw|watt|volt|btu|beygir|oda|odalı|odali|kat|katlı|katli|numara|beden|derece|ton|tonluk|w|v|m)(?![\p{L}\p{N}]))/iu;
+  /^\s*(?:\+\s*\d|x\s*\d|["”″]|(?:adet|tane|kutu|koli|paket|parça|parca|çift|cift|kişi|kisi|kişilik|kisilik|metre|metrelik|mt|m2|m²|metrekare|cm|mm|kg|kilo|kiloluk|kilogram|gr|gram|litre|litrelik|lt|gün|gun|günlük|gunluk|hafta|haftalık|haftalik|ay|aylık|aylik|yıl|yil|yıllık|yillik|yaş|yas|yaşında|yasinda|model|km|inç|inc|inch|gb|tb|mb|hp|kw|watt|volt|btu|beygir|oda|odalı|odali|kat|katlı|katli|numara|beden|derece|ton|tonluk|mah|lümen|lumen|devir|rpm|dpi|w|v|m)(?![\p{L}\p{N}]))/iu;
 
 export function isNotMoneyAhead(after: string): boolean {
   return NOT_MONEY_AHEAD_RE.test(after);

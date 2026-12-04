@@ -550,10 +550,53 @@ function readTireSeason(text: string): { value: string; evidence: string } | nul
 const VEHICLE_BODY_NOUN_RE =
   /\b(araba|otomobil|suv|sedan|hatchback|station\s+wagon|pickup|kamyonet|kamyon)\b/i;
 
+/**
+ * YALIN "N BİN" KARARI (kurucu, 2026-12-04; ölçüm `number-role` içinde).
+ *
+ * Karar kategoriye bağlıdır ve kategori ancak cümle okununca bilinir; sayı
+ * rolü ise okumanın en başında verilir. Bu yüzden karar burada, okumanın
+ * dışında verilir: cümle önce eskisi gibi okunur; yalın "N bin" adet
+ * okunduysa cümlenin o sayı çıkarılmış hâlinin kategorisine bakılır (sayının
+ * kendisi kategoriyi bozabiliyor: "ajanda" matbaadır, "3 bin ajanda" kategorisiz
+ * kalıyordu) ve gerekiyorsa cümle sayı PARA rolüyle baştan okunur. Böylece
+ * adet, niyet ve strateji hayalet bir adetle kurulmuş olmaz.
+ *
+ *   matbaa ya da üretim niyeti            adet   "5 bin broşür"
+ *   kategorisi belli, matbaa dışı         bütçe  "telefon 20 bin", "araba 800 bin"
+ *   kategori anlaşılmadı, sayı sonda      bütçe  "kamera 30 bin"
+ *   kategori anlaşılmadı, sayı ürünün
+ *   önünde                                adet   "10 bin maske" (eskisi gibi)
+ *
+ * Son satır kurucunun kararının dışındadır ve bilerek dokunulmadı: kategori
+ * yokken Türkçe söz dizimi tek ipucudur (adet ürünün önünde, fiyat sonunda
+ * söylenir). Yalın "N bin" taşımayan cümle bir kez okunur.
+ */
+const PRICE_TAIL_RE =
+  /^\s*(?:$|[.,;!?]|(?:altı|alti|altında|altinda|civarı|civari|civarında|civarinda|arası|arasi|üstü|ustu|bütçe\p{L}*|butce\p{L}*|fiyat\p{L}*|olsun|olur|var|veririm|öderim|oderim)(?![\p{L}]))/iu;
+
 export function understandRequest(
   input: UnderstandRequestInput | string,
 ): RequestUnderstandingResult {
   understandCallCount += 1;
+  const first = understandRequestPass(input, "quantity");
+  const bare = first.diagnostics?.numberRoles?.find((n) => n.role === "QUANTITY" && n.bareThousand);
+  if (!bare || first.intent?.value === "MANUFACTURE") return first;
+  const rawInput = typeof input === "string" ? input : input.rawInput;
+  const at = rawInput.toLocaleLowerCase("tr-TR").indexOf(bare.raw.toLocaleLowerCase("tr-TR"));
+  if (at < 0) return first;
+  const without = `${rawInput.slice(0, at)} ${rawInput.slice(at + bare.raw.length)}`.replace(/\s+/gu, " ").trim();
+  const subjectCategory = without
+    ? understandRequestPass(typeof input === "string" ? without : { ...input, rawInput: without }, "quantity").category?.value ?? null
+    : null;
+  if (subjectCategory === "printing") return first;
+  if (subjectCategory == null && !PRICE_TAIL_RE.test(rawInput.slice(at + bare.raw.length))) return first;
+  return understandRequestPass(input, "money");
+}
+
+function understandRequestPass(
+  input: UnderstandRequestInput | string,
+  bareThousand: "quantity" | "money",
+): RequestUnderstandingResult {
   /**
    * Karar sınırı (2026-09-20): kategori, kanonik varlık ve ürün kimliği
    * kararları sözleşme üzerinden alınır (request-decisions). Bugünkü tek
@@ -573,7 +616,7 @@ export function understandRequest(
   const structured = typeof input === "string" ? undefined : input.structured;
   const normalizedInput = normalizeUnderstandingInput(withoutRejectedTireMentions(withoutRejectedRequestClauses(rawInput)));
 
-  const numbers = classifyNumbers(normalizedInput);
+  const numbers = classifyNumbers(normalizedInput, { bareThousand });
   /**
    * İŞLEM KAPSAMI (KB-16): "Kiralık makine için bakım arıyorum" cümlesinde
    * işlem belirteci soldaki KULLANIM BAĞLAMINDADIR; istenen şey bakımdır.
@@ -3717,6 +3760,7 @@ export function understandRequest(
         raw: n.raw,
         role: n.role,
         value: n.value,
+        ...(n.evidence?.includes("bare-thousand") ? { bareThousand: true } : {}),
       })),
       intentSignals: intentResolved.evidence,
       notes: strategyResolution.strategyReasons,

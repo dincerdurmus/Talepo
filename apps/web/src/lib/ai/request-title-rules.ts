@@ -89,32 +89,52 @@ const BUDGET_AMOUNT = String.raw`\d[\d.,]*\s*(?:bin|milyon)?`;
 /* "2 TL'lik etiket" bir tutar değil, ürünün adıdır: ek alan para birimi sayılmaz. */
 const BUDGET_CURRENCY = String.raw`(?:tl|lira|₺|try)(?![\p{L}]|['’]?l[ıiuü]k)`;
 const BUDGET_RANGE_LEFT = String.raw`(?:(\d[\d.,]*)(\s*(?:bin|milyon)?(?:\s*${BUDGET_CURRENCY})?\s*(?:[-–—]|ile|ila)\s*))?`;
-const BUDGET_TAIL = String.raw`(?:['’\s]?(?:ye|ya|e|a)(?![\p{L}]))?(?:\s+(?:kadar|arası|arasi|arasında|arasinda|civarı|civari|civarında|civarinda)(?![\p{L}]))?`;
+const BUDGET_TAIL = String.raw`(?:['’\s]?(?:ye|ya|e|a)(?![\p{L}]))?(?:\s+(?:kadar|arası|arasi|arasında|arasinda|civarı|civari|civarında|civarinda|altı|alti|altında|altinda|üstü|ustu)(?![\p{L}]))?`;
 const BUDGET = new RegExp(
   String.raw`(?<![\p{L}\p{N}.,])(?:bütçe\p{L}*\s+(?:aylık\s+)?)?${BUDGET_LEAD}${BUDGET_RANGE_LEFT}(${BUDGET_AMOUNT})\s*${BUDGET_CURRENCY}${BUDGET_TAIL}` +
     String.raw`|(?<![\p{L}\p{N}])bütçe\p{L}*\s+(?:aylık\s+)?${BUDGET_LEAD}${BUDGET_AMOUNT}(?:\s*(?:[-–—]|ile|ila)\s*${BUDGET_AMOUNT})?` +
     /* Tavan sözü ve sayı ("en fazla 30 bin", "max 5000"): ardından ölçü gelmiyorsa bütçedir. */
-    String.raw`|(?<![\p{L}\p{N}])(?:en\s+fazla|en\s+çok|en\s+cok|maksimum|maks|max)\s+(\d[\d.,]*(?:\s*(?:bin|milyon))?)(?![\p{L}\p{N}.,])`,
+    String.raw`|(?<![\p{L}\p{N}])(?:en\s+fazla|en\s+çok|en\s+cok|maksimum|maks|max)\s+(\d[\d.,]*(?:\s*(?:bin|milyon))?)(?![\p{L}\p{N}.,])` +
+    /* Yalın "N bin" başlıkta durmaz: ya bütçedir ("telefon 20 bin") ya da adettir ve adet
+       başlığın başına kendi biçimiyle yazılır ("5000 adet broşür"). Ardından ölçü ya da
+       sayım sözü geliyorsa yerinde kalır ("100 bin km", "30 bin adet"). */
+    String.raw`|(?<![\p{L}\p{N}.,])(\d[\d.,]*\s*(?:bin|milyon))(?:['’]?[ea])?(?![\p{L}\p{N}])${BUDGET_TAIL}`,
   "giu",
 );
 const moneyNumber = (value: string) => Number(value.replace(/\./gu, "").replace(",", ".")) || 0;
 const moneyMultiplier = (value: string) => (/milyon/iu.test(value) ? 1_000_000 : /bin/iu.test(value) ? 1_000 : 1);
 
-/** Bütçe cümlesini öbekten düşürür; başka sözcüğe dokunmaz. */
-export function withoutBudgetPhrase(text: string): string {
-  const amountOf = (value: string) => moneyNumber(value.replace(/\s*(?:bin|milyon)/iu, "")) * moneyMultiplier(value);
-  return text.replace(BUDGET, (match: string, left: string | undefined, joint: string | undefined, right: string | undefined, ceiling: string | undefined, offset: number, whole: string) => {
-    if (ceiling) return amountOf(ceiling) >= MIN_BUDGET_AMOUNT && !isNotMoneyAhead(whole.slice(offset + match.length)) ? " " : match;
-    if (!right) return " ";
+function replaceBudgetPhrase(text: string, fill: (dropped: string) => string): string {
+  const scaled = (digits: string, multiplier: number) => moneyNumber(digits) * multiplier;
+  const amountOf = (value: string) => scaled(value.replace(/\s*(?:bin|milyon)/iu, ""), moneyMultiplier(value));
+  return text.replace(BUDGET, (match: string, left: string | undefined, joint: string | undefined, right: string | undefined, ceiling: string | undefined, bare: string | undefined, offset: number, whole: string) => {
+    if (bare) return isNotMoneyAhead(whole.slice(offset + bare.length)) ? match : fill(match);
+    if (ceiling) return amountOf(ceiling) >= MIN_BUDGET_AMOUNT && !isNotMoneyAhead(whole.slice(offset + match.length)) ? fill(match) : match;
+    if (!right) return fill(match);
     const high = amountOf(right);
     /* Bütçe okuyucusunun tabanının altı bütçe sayılmaz ("10 TL pul" ürünün adıdır). */
     if (high < MIN_BUDGET_AMOUNT) return match;
-    if (!left) return " ";
-    const low = moneyNumber(left) * moneyMultiplier(joint ?? "");
+    if (!left) return fill(match);
+    /* Çarpan yalnız sağda yazıldıysa iki ucun ortağıdır ("10-50 bin TL", "1.2 - 1.5 milyon TL"). */
+    const ownMultiplier = moneyMultiplier(joint ?? "");
+    const low = scaled(left, ownMultiplier > 1 ? ownMultiplier : moneyMultiplier(right));
+    if (low > 0 && low * 100 >= high) return fill(match);
     /* Sol sayı tutarın ucu değilse yerinde kalır; yalnız sağdaki tutar düşer. */
-    return low > 0 && low * 100 >= high ? " " : `${match.slice(0, match.indexOf(left) + left.length)} `;
+    const kept = match.slice(0, match.indexOf(left) + left.length);
+    return `${kept}${fill(match.slice(kept.length))}`;
   });
 }
+
+/** Bütçe cümlesini öbekten düşürür; başka sözcüğe dokunmaz. */
+export function withoutBudgetPhrase(text: string): string {
+  return replaceBudgetPhrase(text, () => " ");
+}
+
+/** Aynı kural, uzunluğu koruyarak: bütçe cümlesi boşlukla örtülür, konumlar kaymaz. */
+export function maskBudgetPhrase(text: string): string {
+  return replaceBudgetPhrase(text, (dropped) => " ".repeat(dropped.length));
+}
+
 const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
 
 /** K6: kişinin yazmadığı araç kuşağı başlıkta durmaz; yazdıysa yazdığı gibi durur. */

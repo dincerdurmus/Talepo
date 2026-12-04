@@ -424,6 +424,24 @@ function budgetLooksLikeMoneyInText(raw: string): boolean {
   return MONEY_SIGNAL_RE.test(String(raw ?? ""));
 }
 
+/**
+ * ANLAMA KATMANI PARA DEDİYSE PARA İŞARETİ ARANMAZ (2026-12-04). Yalın "N bin"
+ * için karar anlama katmanında verilir ("telefon 20 bin" bütçedir, "5 bin
+ * broşür" adettir; bkz. `understandRequest`). Kapı metinde para sözcüğü
+ * aradığı için o kararı görmüyor, bütçe karta yazılmıyor ve yeniden
+ * soruluyordu. Sayı rolü PRICE ise kapı açılır. "N milyon" adet olamaz
+ * ("satılık daire 3 milyon"); ardından sayım sözü gelmiyorsa o da paradır
+ * (sayım sözü gelen yazımı bütçe okuyucusu zaten bütçe saymaz). Okunan tutar
+ * milyonu taşımıyorsa kapı açılmaz: "1 milyon 200 e kadar" yazımını okuyucu
+ * 200 diye okuyor (bileşik sayıyı tanımıyor) ve o yanlış tutar karta
+ * yazılmamalı; bütçe eskisi gibi sorulur.
+ */
+function understandingReadMoney(result: RequestUnderstandingResult, raw: string): boolean {
+  if (result.diagnostics?.numberRoles?.some((n) => n.role === "PRICE")) return true;
+  const amount = result.budget?.value?.max ?? result.budget?.value?.min ?? 0;
+  return amount >= 1_000_000 && /\d\s*milyon(?![\p{L}])/iu.test(String(raw ?? ""));
+}
+
 function bindWrittenOptionValues(
   fields: Record<string, CanonicalFieldState>,
   categoryId: string,
@@ -1563,7 +1581,7 @@ export function mapUnderstandingToFields(
     (budgetSignal.value.max != null || budgetSignal.value.min != null) &&
     (!withAny.budget || withAny.budget.kind === "UNKNOWN") &&
     !budgetIsRefused &&
-    budgetLooksLikeMoneyInText(raw)
+    (budgetLooksLikeMoneyInText(raw) || understandingReadMoney(result, raw))
   ) {
     const display = budgetDisplayFromUnderstanding(result);
     if (display) {
