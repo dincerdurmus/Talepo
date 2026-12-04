@@ -1,6 +1,6 @@
 import neighborhoodsByDistrict from "@/lib/geo/data/neighborhoods-by-district.json";
 
-import { parseNeighborhoods } from "@/lib/geo/neighborhoods";
+import { parseNeighborhoods, serializeNeighborhoods } from "@/lib/geo/neighborhoods";
 
 export type NeighborhoodLookup = Record<string, string[]>;
 
@@ -51,6 +51,20 @@ export function filterValidNeighborhoods(
         .filter((name) => name && allowed.has(name)),
     ),
   ];
+}
+
+/**
+ * YAYINA GİDEN MAHALLE ALANI (2026-12-04). İlçeye ait olmayan adlar düşer,
+ * olanlar kalır; birden çok ilçe ya da il geneli seçildiyse o seçimin tek bir
+ * mahalle listesi yoktur, hiçbir ad uyuşmaz ve alan boşalır. Dönen değer
+ * alanın saklanan biçimidir.
+ * Mahalle isteğe bağlı bir tercihtir ve talebi durdurmaz (gerekçe
+ * `request-schema.ts` içinde).
+ */
+export function keepValidNeighborhoodsValue(il: string, ilce: string, raw: string | null | undefined): string {
+  const asked = parseNeighborhoods(raw);
+  if (asked.length === 0) return "";
+  return serializeNeighborhoods(filterValidNeighborhoods(il, ilce, asked));
 }
 
 export { parseNeighborhoods };

@@ -2,14 +2,13 @@ import { formatBudgetAnswer } from "@/lib/request-composer/v2/answer-apply-plan"
 import { syncFromText } from "@/lib/request-composer/sync";
 import { isBudgetSatisfiedForPublish, isLocationSatisfiedForPublish } from "@/lib/request-composer/v2/global-core-profile";
 import { parseDiscoveryProjection } from "@/lib/discovery";
-import { parseNeighborhoods } from "@/lib/geo/neighborhoods";
 import {
   isValidRealEstateLocation,
   parseRealEstateCity,
   resolveLocationPair,
   splitDistrictSelection,
 } from "@/lib/geo/turkey-districts";
-import { isValidNeighborhoodSelection } from "@/lib/geo/turkey-neighborhoods";
+import { keepValidNeighborhoodsValue } from "@/lib/geo/turkey-neighborhoods";
 import { getCategoryById, type RequestCategory } from "@/lib/request-category-engine";
 import {
   isFieldValueKind,
@@ -600,12 +599,15 @@ export function parseCreateRequestInput(
       const neighborhoodsField = fields.find(
         (field) => field.key === "neighborhoods",
       );
-      const mahalleler = parseNeighborhoods(neighborhoodsField?.value);
-      if (
-        mahalleler.length > 0 &&
-        !isValidNeighborhoodSelection(il, ilce, mahalleler)
-      ) {
-        issues.push("Seçilen mahalleler ilçe ile uyumlu değil.");
+      /*
+        İLÇEYE AİT OLMAYAN MAHALLE TALEBİ DURDURMAZ (2026-12-04). Mahalle
+        isteğe bağlı bir tercihtir; ilçeyle uyuşmayan bir ad eskiden bütün
+        talebi reddettiriyordu ("Seçilen mahalleler ilçe ile uyumlu değil").
+        Alıcı engellenemez: uyuşmayan adlar düşer, uyuşanlar kalır, talep
+        yayınlanır (`keepValidNeighborhoodsValue`).
+      */
+      if (neighborhoodsField?.value) {
+        neighborhoodsField.value = keepValidNeighborhoodsValue(il, ilce, neighborhoodsField.value);
       }
     }
   }
