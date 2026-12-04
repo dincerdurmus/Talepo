@@ -96,6 +96,21 @@ export const AMBIGUITY_RULES: readonly AmbiguityRule[] = [
       "Ev kliması da araç klima parçası da katalogta; kurucu kararı: çıplak yazım ev klimasıdır.",
   },
   {
+    /**
+     * KURUCU KARARI (2026-12-04): yalın "hoparlör" ses sistemidir ve
+     * teknolojiye gider, soru sorulmaz. Araç hoparlörü arayan "oto hoparlör"
+     * ya da "araç hoparlörü" yazar. Karardan önce sözcük taksonomide yalnız
+     * otomotiv yaprağıydı; bluetooth hoparlör arayan kişi oto yedek parça
+     * tedarikçisine gidiyor, "lg hoparlör" hiçbir kategoriye bağlanmıyordu.
+     */
+    phrase: "hoparlor",
+    policy: "EXACT_ROUTE",
+    routeTo: "technology",
+    categoryIds: ["technology", "automotive"],
+    reason:
+      "Ses sistemi hoparlörü de araç hoparlörü de katalogta; kurucu kararı: çıplak yazım ses sistemidir.",
+  },
+  {
     phrase: "vakum pompasi",
     policy: "ALLOWED_CLARIFICATION",
     categoryIds: ["machinery", "automotive"],

@@ -66,7 +66,7 @@ import type {
   UnderstandingDecision,
   UnderstandingValue,
 } from "@/lib/request-understanding/types";
-import { detectCategoryResult, hasFurnitureObjectNoun } from "@/lib/ai/parser/category";
+import { detectCategoryResult, hasFurnitureObjectNoun, namesVehicleSpeaker } from "@/lib/ai/parser/category";
 import { findCanonicalCategoryClaim, isCanonicalWholeProductPhrase } from "@/lib/taxonomy/phrase-classification";
 import { founderAlwaysAskFor } from "@/lib/taxonomy/routing-ambiguity-policy";
 import { extractBudgetFromText } from "@/lib/ai/parser/budget";
@@ -826,7 +826,9 @@ function understandRequestPass(
    * (`yedek parça`) Beyaz Eşya'ya düşebilir; relationDomain zaten sol ürünün
    * Makine alanını doğrulamışsa usage-context-split bunu geri alamaz.
    */
-  if (usageContext && !categoryFromCanonicalClaim() && !relationDomain?.categoryId) {
+  /* Araç için hoparlör araç parçasıdır (kurucu, 2026-12-04): sağ hedef "hoparlör" tek başına
+     teknolojiye gider ve kullanım bölmesi otomotiv kararını geri almamalıdır. */
+  if (usageContext && !categoryFromCanonicalClaim() && !relationDomain?.categoryId && !namesVehicleSpeaker(normalizedInput)) {
     /* Bağlacın kendisi kanonik yaprak ADININ içindeyse ("Mobilyalar için
        Zemin Koruyucular") bu bir kullanım bağlamı cümlesi değil, ürünün
        adıdır; bölme mantığı iddiayı ezemez (ölçüldü). */

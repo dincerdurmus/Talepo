@@ -273,7 +273,8 @@ const HARVEST_OVERLAY: Record<string, { source: string; adds: HarvestAdd[] }> = 
         "Kulaklık",
         { name: "Bluetooth Kulaklık", aliases: ["kablosuz kulaklık", "kablosuz kulaklik"] },
         { name: "Kulak İçi Kulaklık", aliases: ["kulakici kulaklik"] },
-        "Bluetooth Hoparlör",
+        /* Kurucu kararı (2026-12-04): yalın "hoparlör" ses sistemidir, teknolojiye gider. */
+        { name: "Bluetooth Hoparlör", aliases: ["hoparlör"] },
         "Soundbar",
         "Mikrofon",
       ] },

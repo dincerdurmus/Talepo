@@ -269,6 +269,9 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
     "ram",
     "router",
     "switch",
+    /* Kurucu kararı (2026-12-04): yalın hoparlör ses sistemidir; "oto hoparlör" araç bağlamıyla otomotivde kalır. */
+    "hoparlör",
+    "hoparlor",
     ...brandKeywordList(TECHNOLOGY_BRANDS),
     ...TECHNOLOGY_PRODUCT_KEYWORDS,
   ],
@@ -781,6 +784,18 @@ function escapeRegexLiteral(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * "oto hoparlör", "araç hoparlörü", "araba için hoparlör": araç sözcüğü ile hoparlör aynı cümlede.
+ * "oto" yalnız bütün sözcük olarak sayılır ("otomatik", "otobüs" araç bağlamı değildir).
+ */
+const VEHICLE_SPEAKER_PATTERN =
+  /(?=.*hoparl[öo]r)(?:^|.*[^\p{L}])(?:oto|ara[çc]\p{L}{0,6}|araba\p{L}{0,6}|otomobil\p{L}{0,6}|kamyon\p{L}{0,6}|minib[üu]s\p{L}{0,6})(?![\p{L}])/iu;
+
+/** Cümle araç bağlamıyla hoparlör mü istiyor ("oto hoparlör", "arabama hoparlör", "araba için hoparlör")? */
+export function namesVehicleSpeaker(text: string): boolean {
+  return VEHICLE_SPEAKER_PATTERN.test(text.toLocaleLowerCase("tr-TR"));
+}
+
 export const CATEGORY_CONFIDENT_MIN_SCORE = 2;
 
 export type CategoryDetectionResult = {
@@ -1019,6 +1034,8 @@ export function detectCategoryResult(text: string): CategoryDetectionResult {
     );
 
     if (categoryId === "automotive") {
+      /* Araç bağlamıyla yazılan hoparlör araç parçasıdır; yalın hoparlör teknolojidedir (kurucu, 2026-12-04). */
+      if (VEHICLE_SPEAKER_PATTERN.test(normalized)) score += 4;
       if (
         AUTOMOTIVE_BRAND_KEYWORDS.some((keyword) =>
           keywordHits(normalized, keyword),

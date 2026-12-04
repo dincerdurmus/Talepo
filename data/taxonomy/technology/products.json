@@ -1604,7 +1604,9 @@
       }
     },
     {
-      "aliases": [],
+      "aliases": [
+        "hoparlör"
+      ],
       "searchTerms": [
         "Bluetooth Hoparlör"
       ],
