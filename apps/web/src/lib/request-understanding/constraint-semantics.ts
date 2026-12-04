@@ -17,6 +17,7 @@ import {
   isNegatedWindow,
   withoutRejectedRequestClauses,
 } from "@/lib/ai/parser/negation";
+import { isNotMoneyAhead, MIN_BUDGET_AMOUNT } from "@/lib/ai/parser/budget";
 import { classifyNumbers } from "./number-role";
 import type {
   UnderstandingContradiction,
@@ -864,7 +865,16 @@ export function extractConstraintSemantics(rawText: string): ConstraintBundle {
     const maxBudget = text.match(
       /\b(?:en\s*fazla|maksimum|max\.?)\s*(\d+)\s*(bin)?\s*(tl|₺)?\b/i,
     );
-    if (maxBudget) {
+    /* Tavan sözü sayıyı tek başına para yapmaz: ardından ölçü geliyorsa ("en fazla
+       55 inç", "max 100 bin km", "en fazla 3+1") ya da sayı bütçe tabanının
+       altındaysa ("en fazla 3 koltuk") bütçe değildir. Soru tek yerde sorulur
+       (`isNotMoneyAhead`, `MIN_BUDGET_AMOUNT`); para birimi yazıldıysa sorulmaz. */
+    const maxBudgetAmount = maxBudget ? Number(maxBudget[1]) * (maxBudget[2] ? 1000 : 1) : 0;
+    const maxBudgetIsMoney =
+      Boolean(maxBudget) &&
+      maxBudgetAmount >= MIN_BUDGET_AMOUNT &&
+      (Boolean(maxBudget![3]) || !isNotMoneyAhead(text.slice((maxBudget!.index ?? 0) + maxBudget![0].length)));
+    if (maxBudget && maxBudgetIsMoney) {
       let n = Number(maxBudget[1]);
       if (maxBudget[2]) n *= 1000;
       upsert(byField, {

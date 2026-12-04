@@ -15,6 +15,28 @@ const QUANTITY_UNIT_RE =
 const NON_MONEY_CONTEXT_RE =
   /^(?:model|yıl|yil|yaş|yas|kat|km)\b/i;
 
+/** Bunun altındaki sayı bütçe sayılmaz ("3 kişilik", "10 TL pul"). */
+export const MIN_BUDGET_AMOUNT = 50;
+
+/**
+ * SAYININ ARDINDAN ÖLÇÜ YA DA SAYIM SÖZÜ GELİYORSA SAYI PARA DEĞİLDİR
+ * (2026-12-04, ölçüldü). Tavan sözü ("max", "en fazla") ve para sözü ("fiyat")
+ * sayıyı tek başına bütçe yapıyordu: "en fazla 55 inç televizyon" kartta
+ * bütçe 55 TL, "max 120 m2 daire" 120 TL, "max 100 bin km araba" 100.000 TL,
+ * "en fazla 2015 model araba" 2.015 TL gösteriyordu ve bütçe sorulmuyordu.
+ * İki okuyucu da (buradaki anahtar sözcük kalıbı ve `constraint-semantics`
+ * içindeki tavan kalıbı) aynı soruyu buraya sorar.
+ *
+ * Liste dardır ve tam sözcük arar: "güneş paneli" gün değildir, "katalog" kat
+ * değildir. Para birimi yazıldıysa bu soru sorulmaz ("en fazla 5000 tl").
+ */
+const NOT_MONEY_AHEAD_RE =
+  /^\s*(?:\+\s*\d|x\s*\d|["”″]|(?:adet|tane|kutu|koli|paket|parça|parca|çift|cift|kişi|kisi|kişilik|kisilik|metre|metrelik|mt|m2|m²|metrekare|cm|mm|kg|kilo|kiloluk|kilogram|gr|gram|litre|litrelik|lt|gün|gun|günlük|gunluk|hafta|haftalık|haftalik|ay|aylık|aylik|yıl|yil|yıllık|yillik|yaş|yas|yaşında|yasinda|model|km|inç|inc|inch|gb|tb|mb|hp|kw|watt|volt|btu|beygir|oda|odalı|odali|kat|katlı|katli|numara|beden|derece|ton|tonluk|w|v|m)(?![\p{L}\p{N}]))/iu;
+
+export function isNotMoneyAhead(after: string): boolean {
+  return NOT_MONEY_AHEAD_RE.test(after);
+}
+
 function normalizeMoneyMultiplier(
   raw: string | undefined,
 ): "bin" | "milyon" | undefined {
@@ -70,7 +92,7 @@ function parseMoneyToken(
 
 function looksLikeQuantityContext(after: string): boolean {
   const trimmed = after.trimStart();
-  return QUANTITY_UNIT_RE.test(trimmed) || NON_MONEY_CONTEXT_RE.test(trimmed);
+  return QUANTITY_UNIT_RE.test(trimmed) || NON_MONEY_CONTEXT_RE.test(trimmed) || isNotMoneyAhead(trimmed);
 }
 
 function formatBudgetDisplay(min: number, max?: number): string {
@@ -119,7 +141,7 @@ export function extractBudgetFromText(text: string): DetectedBudget | undefined 
     score: number,
     after: string,
   ) => {
-    if (amount == null || amount < 50) return;
+    if (amount == null || amount < MIN_BUDGET_AMOUNT) return;
     // Quantity units win over weak money guesses; currency/keyword hits stay.
     if (looksLikeQuantityContext(after) && score < 80) return;
     candidates.push({ amount, score });
@@ -188,6 +210,8 @@ export function extractBudgetFromText(text: string): DetectedBudget | undefined 
   )) {
     /* Para sözü ("bütçem", "fiyat") sayının para olduğunu söyler; tavan sözü ("max", "en fazla") söylemez. */
     const after = afterOf(match);
+    /* Ardından ölçü geliyorsa sayı para değildir ("en fazla 55 inç", "fiyat 120 m2"). */
+    if (isNotMoneyAhead(after)) continue;
     const stated = MONEY_NOUN_RE.test(match[0]) && !looksLikeQuantityContext(after);
     pushSingle(parseMoneyToken(match[1], match[2], stated), 90, after);
   }
