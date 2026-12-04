@@ -52,6 +52,27 @@ const TV_BRAND_ENTRIES = TECHNOLOGY_BRANDS.filter((b) =>
 const APPLIANCE_NOUN_RE =
   /buzdolab[ıi]|çamaş[ıi]r|bulaş[ıi]k|klima|f[ıi]r[ıi]n|ocak|davlumbaz|kombi|kurutma/i;
 
+/**
+ * ADI YAZILMIŞ BAŞKA EKRANLI ÜRÜN (kürasyonlu, 2026-12-04). Televizyon markası
+ * ile "inç" ya da tipik bir boyut yan yana gelince cümle televizyon sayılır;
+ * kişi ürünün adını yazmışsa bu kural onu ezemez. Ölçüldü: "lg monitör 32 inç",
+ * "samsung tablet 11 inç", "samsung telefon 6.7 inç ekran" kartta Televizyon
+ * çıkıyordu. Liste pazar verisi değildir, seçilmiştir: televizyon markalarının
+ * sattığı öbür ekranlı ve sesli ürünler. "telefon" iletişim sözü olarak
+ * geçtiğinde ("telefon numaram", "telefonla ulaşın") ürün sayılmaz. Cümlede
+ * açıkça televizyon yazıyorsa bu liste uygulanmaz.
+ */
+const OTHER_SCREEN_DEVICE_RE =
+  /(?<![\p{L}])(?:monit[öo]r|tablet|laptop|notebook|dizüstü|bilgisayar|kulakl[ıi]k|hoparlör|soundbar|projeksiyon|projektör)|(?<![\p{L}])telefon(?:u|lar|lar[ıi])?(?![\p{L}])(?!\s*(?:numara|no(?![\p{L}])|ile(?![\p{L}])|et|ed|aç|görüş))/iu;
+
+const EXPLICIT_TV_PRODUCT_RE = /(?:televizyon|\btv\b|smart\s*tv)/i;
+
+/** Cümle televizyon dışında bir ekranlı ürünün adını taşıyor mu ("samsung tablet", "lg monitör")? */
+export function namesOtherScreenDevice(text: string): boolean {
+  const n = text.toLocaleLowerCase("tr-TR");
+  return OTHER_SCREEN_DEVICE_RE.test(n) && !EXPLICIT_TV_PRODUCT_RE.test(n);
+}
+
 const PHONE_FAMILY_RE =
   /\b(?:s\d{1,2}(?:\s*(?:ultra|plus|\+))?|galaxy|note\s*\d|z?\s*fold|z?\s*flip|iphone|ipad|macbook)\b/i;
 
@@ -62,6 +83,9 @@ const PHONE_FAMILY_RE =
 export function looksLikeTelevisionScreenContext(text: string): boolean {
   const n = text.toLocaleLowerCase("tr-TR");
   if (APPLIANCE_NOUN_RE.test(n)) return false;
+  const hasExplicitTvProduct = EXPLICIT_TV_PRODUCT_RE.test(n);
+  /* Adı yazılmış başka bir ekranlı ürün televizyon değildir ("lg monitör 32 inç"). */
+  if (OTHER_SCREEN_DEVICE_RE.test(n) && !hasExplicitTvProduct) return false;
 
   /**
    * "inç" BİR BİRİMDİR, SERBEST ALT DİZGİ DEĞİL (2026-09-25).
@@ -81,8 +105,6 @@ export function looksLikeTelevisionScreenContext(text: string): boolean {
     /(?<![\p{L}])(?:inç|inc|inch)(?:l[iı]k|l[iı])?(?![\p{L}])|ekran(?:lı|li)?|\btv\b|televizyon|smart\s*tv/iu.test(
       n,
     );
-  const hasExplicitTvProduct = /(?:televizyon|\btv\b|smart\s*tv)/i.test(n);
-
   // Explicit TV product noun wins over phone-catalog false positives (A55 ≠ Galaxy A55).
   const tech = findTechnologyProduct(n);
   if (
@@ -94,23 +116,55 @@ export function looksLikeTelevisionScreenContext(text: string): boolean {
   }
   if (PHONE_FAMILY_RE.test(n) && !hasTvNoun) return false;
   const hasTvBrand = Boolean(findBrand(n, TV_BRAND_ENTRIES));
-  const hasTypicalSize = [...TYPICAL_TV_INCHES].some((size) =>
-    new RegExp(`(?:^|[^0-9])${size}(?:$|[^0-9])`).test(n),
-  );
+  const hasTypicalSize = typicalTelevisionSizeToken(n) !== null;
   if (hasTvNoun && (hasTvBrand || hasTypicalSize || hasExplicitTvProduct)) {
     return true;
   }
   return hasTvBrand && hasTypicalSize;
 }
 
-export function typicalTelevisionSizeInText(text: string): string | null {
+/**
+ * EKRAN BOYUTU ADAYI YALIN SAYIDIR YA DA EKRAN BİRİMİ TAŞIR (2026-12-04, canlıda
+ * ölçüldü). Eski okuma tipik boyutu cümlenin her yerinde arıyordu: "samsung
+ * telefon arıyorum 40.000 TL" cümlesinde bütçenin "40"ı ekran boyutu sayılıyor,
+ * kart ürünü "Televizyon, 40 inç" yapıyordu. Aynı sınıf: "sony kulaklık 50
+ * adet", "samsung tablet 32 gb", "lg hoparlör 100 watt", "philips ütü 40 bin".
+ *
+ * Bir sayı ekran boyutu adayıdır ancak: daha büyük bir sayının parçası değilse
+ * ("40.000", "1,5"), harfe yapışık değilse ("a55", "s24") ve ardından başka
+ * bir birim, sayım sözü ya da para gelmiyorsa. Ardında ekran birimi varsa
+ * ("55 inç", "55 ekran") adaydır. Birim ve sayım sözleri bütçe okuyucusunun
+ * listesidir (`isNotMoneyAhead`); burada yalnız ekrana özgü olanlar eklenir.
+ */
+const SCREEN_UNIT_AHEAD_RE =
+  /^\s*(?:["”″]|['’]?l[ıi]k\s*ekran|(?:inç|inc|inch)(?:l[iı]k|l[iı])?(?![\p{L}])|ekran)/iu;
+const MONEY_AHEAD_RE =
+  /^\s*(?:bin|milyon|tl|try|lira|liral[ıi]k|₺|usd|eur|euro|dolar|\$|€)(?![\p{L}\p{N}])/iu;
+const SCREEN_OTHER_UNIT_AHEAD_RE = /^\s*(?:hz|hertz|ms|nit|fps|mp|mbps)(?![\p{L}\p{N}])/iu;
+
+export function typicalTelevisionSizeToken(text: string): { value: string; index: number } | null {
   const n = text.toLocaleLowerCase("tr-TR");
-  for (const size of TYPICAL_TV_INCHES) {
-    if (new RegExp(`(?:^|[^0-9])${size}(?:$|[^0-9])`).test(n)) {
-      return String(size);
+  const found = new Map<number, number>();
+  for (const match of n.matchAll(/(?<![\p{L}\p{N}.,])\d{2,3}(?!\d)/gu)) {
+    const size = Number(match[0]);
+    if (!TYPICAL_TV_INCHES.has(size) || found.has(size)) continue;
+    const after = n.slice(match.index + match[0].length);
+    if (/^[.,]\d/.test(after)) continue;
+    if (!SCREEN_UNIT_AHEAD_RE.test(after)) {
+      if (MONEY_AHEAD_RE.test(after) || SCREEN_OTHER_UNIT_AHEAD_RE.test(after) || isNotMoneyAhead(after)) continue;
     }
+    found.set(size, match.index);
+  }
+  /* Eski sıra korunur: birden çok aday varsa boyut listesindeki ilk boyut. */
+  for (const size of TYPICAL_TV_INCHES) {
+    const index = found.get(size);
+    if (index !== undefined) return { value: String(size), index };
   }
   return null;
+}
+
+export function typicalTelevisionSizeInText(text: string): string | null {
+  return typicalTelevisionSizeToken(text)?.value ?? null;
 }
 
 /**
@@ -362,13 +416,10 @@ export function classifyNumbers(normalizedText: string, options: ClassifyNumbers
   }
 
   if (looksLikeTelevisionScreenContext(text)) {
-    const size = typicalTelevisionSizeInText(text);
-    if (size) {
-      const sizeRe = new RegExp(`(?:^|[^0-9])(${size})(?:$|[^0-9])`);
-      const smatch = text.match(sizeRe);
-      const idx = smatch?.index != null
-        ? text.indexOf(size, smatch.index)
-        : text.indexOf(size);
+    const token = typicalTelevisionSizeToken(text);
+    if (token) {
+      const size = token.value;
+      const idx = token.index;
       if (idx >= 0 && !isClaimed(idx, size.length)) {
         results.push({
           raw: size,

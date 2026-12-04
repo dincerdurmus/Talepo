@@ -1,4 +1,4 @@
-import { looksLikeTelevisionScreenContext } from "@/lib/request-understanding/number-role";
+import { looksLikeTelevisionScreenContext, namesOtherScreenDevice } from "@/lib/request-understanding/number-role";
 import {
   APPLIANCE_BRANDS,
   AUTOMOTIVE_BRANDS,
@@ -1115,7 +1115,9 @@ export function detectCategoryResult(text: string): CategoryDetectionResult {
         APPLIANCE_BRAND_KEYWORDS.some((keyword) =>
           keywordHits(normalized, keyword),
         ) &&
-        !looksLikeTelevisionScreenContext(normalized)
+        !looksLikeTelevisionScreenContext(normalized) &&
+        /* Beyaz eşya da satan marka, adı yazılmış bilişim ürününü beyaz eşya yapmaz ("samsung tablet"). */
+        !namesOtherScreenDevice(normalized)
       ) {
         score += 4;
       }
