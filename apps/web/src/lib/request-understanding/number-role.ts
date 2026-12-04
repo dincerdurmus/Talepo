@@ -1,3 +1,4 @@
+import { isNotMoneyAhead } from "@/lib/ai/parser/budget";
 import { extractModelIdentityTokens } from "@/lib/product-identity/model-identity-tokens";
 import {
   findBrand,
@@ -475,7 +476,17 @@ export function classifyNumbers(normalizedText: string): ClassifiedNumber[] {
     const before = lower.slice(Math.max(0, bm.index - 16), bm.index);
     const currencyAfter = /^\s*(?:₺|tl\b|try\b|lira\b|eur(?:o)?\b|usd\b|dolar\b)/.test(after);
     const budgetBefore = /(?:bütçe\w*|butce\w*|fiyat\w*)\s*$/.test(before);
-    if (currencyAfter || budgetBefore) {
+    /**
+     * AYNI EKSEN, İKİ YAZIM DAHA (2026-12-04, ölçüldü). "en fazla 30 bin
+     * televizyon" ve "max 150 bin" kartta hem bütçe 30.000 TL hem "30000 adet"
+     * oluyordu; "araba 800 bin - 1 milyon tl" başlığı "800000 adet araba"
+     * çıkıyordu. Tavan sözünden sonra gelen ve ardında sayım sözü olmayan
+     * sayı ile para birimiyle biten aralığın sol ucu da paradır. "en fazla 30
+     * bin adet broşür" adettir ve adet kalır.
+     */
+    const ceilingBefore = /(?:en\s+fazla|en\s+çok|en\s+cok|maksimum|maks|max)\s*$/.test(before) && !isNotMoneyAhead(after);
+    const rangeToCurrency = /^\s*(?:[-–—]|ile|ila)\s*\d[\d.,]*\s*(?:bin|milyon)?\s*(?:₺|tl\b|try\b|lira\b)/.test(lower.slice(bm.index + bm[0].length, bm.index + bm[0].length + 28));
+    if (currencyAfter || budgetBefore || ceilingBefore || rangeToCurrency) {
       results.push({
         raw: bm[0],
         role: "PRICE",
