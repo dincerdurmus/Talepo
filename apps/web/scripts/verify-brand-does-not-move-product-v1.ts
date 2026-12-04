@@ -12,6 +12,11 @@
  * ütü" ev ve mutfağa, "arçelik laptop" beyaz eşyaya gidiyor, "lg kulaklık"
  * hiçbir kategoriye bağlanmıyordu.
  *
+ * İkinci ölçüm (aynı markalar, perakende dışı 32 ürün adı, 5.376 cümle): kural
+ * ilk yazımda yalnız perakende köklerini kapsıyordu ve 4.704 cümlenin
+ * 2.268'inde marka kategoriyi yine değiştiriyordu ("bosch akü" beyaz eşyaya,
+ * "sony matkap" teknolojiye). Kök sınırı kaldırıldı.
+ *
  * Üç yol aynı kusuru taşıyordu ve üçü de kapatıldı: tek sözcüklük kanonik iddia
  * marka yüzünden çekirdeği kaplamıyor sayılıyordu; skorlayıcıda marka adları
  * ürün adından çok oy veriyordu; tek katalogda duran markanın alanı ürünün
@@ -23,6 +28,7 @@
  */
 import assert from "node:assert/strict";
 
+import { understandRequest } from "../src/lib/request-understanding/understand-request";
 import { findCanonicalCategoryClaim, withoutRetailBrands } from "../src/lib/taxonomy/phrase-classification";
 import { produceRequestView } from "./lib/request-view-v1";
 
@@ -59,13 +65,16 @@ const PRODUCTS = [
   "kahve makinesi", "tost makinesi", "blender", "su ısıtıcı", "tencere seti", "yemek takımı",
   /* Kategorisi tek sahipli yapraktan değil skorlayıcıdan gelen adlar; kural orada da geçerlidir. */
   "çaydanlık", "ssd", "ekran kartı", "oyun bilgisayarı",
+  /* Kurucu kararıyla teknolojiye giden yalın ad (bkz. verify-bare-speaker-route-v1). */
+  "hoparlör",
+  /* Perakende dışı kökler: kural kökü sınırlamaz, perakende markası bunları da taşıyamaz. */
+  "akü", "amortisör", "matkap", "jeneratör", "kaynak makinesi", "bebek arabası", "koltuk takımı", "tansiyon aleti", "kartvizit",
 ];
 const BRANDS = ["samsung", "lg", "philips", "sony", "vestel", "xiaomi", "arçelik", "bosch", "beko", "tefal", "dyson", "apple"];
 
-const RETAIL = new Set(["appliances", "home-kitchen", "technology", "baby", "furniture"]);
 const alone = new Map(PRODUCTS.map((product) => [product, card(`${product} arıyorum`).root] as const));
-const rootless = PRODUCTS.filter((product) => !RETAIL.has(alone.get(product) ?? ""));
-check("every product in the list has a retail category of its own", rootless.length === 0, rootless.map((p) => `${p} → ${alone.get(p) || "-"}`).join(" | "));
+const rootless = PRODUCTS.filter((product) => !alone.get(product) || alone.get(product) === "services");
+check("every product in the list has a category of its own", rootless.length === 0, rootless.map((p) => `${p} → ${alone.get(p) || "-"}`).join(" | "));
 
 /* 1 — değişmez: marka eklemek kategoriyi değiştirmez. */
 const moved: string[] = [];
@@ -92,6 +101,16 @@ const SEEN: Array<[string, string]> = [
 const seenWrong = SEEN.filter(([text, root]) => card(text).root !== root);
 check("the sentences the founder saw go to the product's own category, with a budget and a city too", seenWrong.length === 0, seenWrong.map(([text]) => show(text)).join(" | "));
 
+/* 2b — marka emin bir kararı emin olmaktan da çıkarmaz: çok sözcüklü ad marka yüzünden kısmi sayılmaz. */
+const sure = (text: string) => understandRequest({ rawInput: text } as never).category.status;
+const SURE = ["sony kahve makinesi arıyorum", "apple su ısıtıcı arıyorum", "samsung klavye arıyorum", "bosch akü arıyorum"];
+const unsure = SURE.filter((text) => sure(text) !== "CONFIDENT");
+check(
+  "a brand does not make a sure product decision unsure",
+  sure("kahve makinesi arıyorum") === "CONFIDENT" && sure("su ısıtıcı arıyorum") === "CONFIDENT" && unsure.length === 0,
+  unsure.map((text) => `${text} → ${sure(text)}`).join(" | "),
+);
+
 /* 3 — marka kartta yine okunur; kural markayı silmez, yalnız kategori oyunu ürüne bırakır. */
 const brandKept = card("samsung klavye arıyorum").brand === "Samsung" && card("tefal ütü arıyorum").brand === "Tefal" && card("lg kulaklık arıyorum").brand === "LG";
 check("the brand is still read on the card", brandKept, [card("samsung klavye arıyorum").brand, card("tefal ütü arıyorum").brand, card("lg kulaklık arıyorum").brand].join(" | "));
@@ -103,8 +122,23 @@ check("with no product named the brand still decides", card("samsung 55").root =
 const loader = findCanonicalCategoryClaim("beko loder arıyorum");
 check("a catalogue name that carries a brand word keeps its own category", loader?.kind === "unique" && loader.categoryId === "machinery" && card("beko loder arıyorum").root === "machinery", `${loader?.kind} ${loader?.kind === "unique" ? loader.categoryId : ""} | ${show("beko loder arıyorum")}`);
 
-/* 6 — iddia yalnız perakende köklerinde kullanılır: yalın "hoparlör" otomotiv yaprağıdır, "jbl hoparlör" oraya sürülmez. */
-check("a retail brand is not pulled into a non-retail leaf", card("jbl hoparlör arıyorum").root !== "automotive" && card("lg hoparlör arıyorum").root !== "automotive", `${show("jbl hoparlör arıyorum")} | ${show("lg hoparlör arıyorum")}`);
+/* 6 — kök sınırlanmaz: perakende markası perakende dışı ürünü de taşıyamaz (ikinci ölçüm). */
+const NON_RETAIL: Array<[string, string]> = [["bosch akü arıyorum", "automotive"], ["sony matkap arıyorum", "machinery"], ["samsung jeneratör arıyorum", "machinery"], ["philips bebek arabası arıyorum", "baby"]];
+const nonRetailWrong = NON_RETAIL.filter(([text, root]) => card(text).root !== root);
+check("a retail brand does not move a product outside retail either", nonRetailWrong.length === 0, nonRetailWrong.map(([text]) => show(text)).join(" | "));
+
+/* 6b — ürün adı kök göstermiyorsa markanın alanı eskisi gibi belirler; marka ile aynı adı taşıyan araç modeli kazanamaz. */
+check("a brand that shares its name with a vehicle model still decides when the product names no category", card("corsair kamera arıyorum").root === "technology", show("corsair kamera arıyorum"));
+
+/* 6d — hizmet talebinde markanın alanı uzmanlığı adlandırmaya devam eder. */
+check(
+  "a service request with a brand still takes the brand's field",
+  card("arçelik servisi").root === "appliances" && card("samsung ekran değişimi").root === "technology" && card("hp danışmanlık").root === "technology",
+  `${show("arçelik servisi")} | ${show("samsung ekran değişimi")} | ${show("hp danışmanlık")}`,
+);
+
+/* 6c — netleştirme isteyen ad markayla yazılınca skorlayıcının gösterdiği köke gider, markanın köküne değil. */
+check("a name that needs clarification follows the scorer, not the brand's catalogue", card("tefal davlumbaz arıyorum").root === "appliances" && card("sony davlumbaz arıyorum").root === "appliances", `${show("tefal davlumbaz arıyorum")} | ${show("sony davlumbaz arıyorum")}`);
 
 /* 7 — netleştirme isteyen ad marka yüzünden kesinleşmez. */
 const hood = findCanonicalCategoryClaim("samsung davlumbaz arıyorum");
