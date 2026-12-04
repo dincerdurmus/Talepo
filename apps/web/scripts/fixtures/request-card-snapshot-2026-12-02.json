@@ -670,7 +670,7 @@
    "listingType": "Kiralık",
    "propertyType": "Daire",
    "city": "İstanbul / Kadıköy",
-   "budget": "25 bin TL"
+   "budget": "25.000 TL"
   }
  },
  "İzmir'de satılık arsa arıyorum": {
@@ -2469,12 +2469,11 @@
   }
  },
  "mutfak evyesi 1.5 gözlü granit": {
-  "title": "Granit",
-  "opening": "Granit arıyorum.",
+  "title": "Mutfak evyesi 1.5 gözlü granit",
+  "opening": "Mutfak evyesi 1.5 gözlü granit arıyorum.",
   "root": "",
   "sure": false,
   "fields": {
-   "productType": "granit",
    "delivery": "1.5"
   }
  },
@@ -2768,13 +2767,15 @@
   }
  },
  "laptop öğrenci için 25 bin altı": {
-  "title": "25000 adet altı",
-  "opening": "25000 adet altı arıyorum.",
+  "title": "Laptop",
+  "opening": "Laptop arıyorum.",
   "root": "technology",
   "sure": true,
   "fields": {
-   "quantity": "25000 adet",
-   "needType": "hardware"
+   "productType": "laptop",
+   "needType": "hardware",
+   "solutionType": "laptop",
+   "budget": "25.000 TL"
   }
  },
  "65 inç 4k televizyon": {
@@ -6364,7 +6365,7 @@
    "needType": "vehicle",
    "brandEvidence": "VERIFIED_CATALOG",
    "city": "İzmir / Bornova",
-   "budget": "700 bin"
+   "budget": "700.000 TL"
   }
  },
  "Renault Clio 2015 arka tampon arıyorum": {

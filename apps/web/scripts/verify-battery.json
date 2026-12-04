@@ -18,6 +18,7 @@
     "verify-answer-lifecycle-separation-v1",
     "verify-any-answer-authority-v1",
     "verify-authority-ladder-v1",
+    "verify-bare-thousand-budget-v1",
     "verify-billing-drift-detector-v1",
     "verify-brain-adversarial-corpus-v1",
     "verify-brand-hallucination-shapes-v1",
@@ -332,5 +333,6 @@
   "_eklendi_2026_12_03_urun_ailesi": "verify-product-family-field-v1 eklendi: ürün ailesi alanı sözleşmesi. Canlıda \"bebek arabası\" kartında \"Ürün: bebek\" ikinci satır olarak çıkıyordu; ölçümde (kart dökümünün 784 cümlesi) aile alanına yapılan 91 bağlamanın 89'u kayıtta olmayan tek sözcüktü. Ailenin ya kayıttaki bir seçeneğe bağlandığını ya da boş kaldığını, parça talebinin ana ürünün ailesini almadığını, bütün örnek cümlelerde bağlanan her ailenin kayıtta olduğunu ve kartın ürünü bir kez gösterdiğini doğrular. Sekiz bozma denemesinin sekizi kırmızı verdi.",
   "_eklendi_2026_12_03_istege_bagli_duzen": "verify-talep-optional-layout-v1 eklendi: talep sayfasının onaylanan yeni düzeni (kurucu, 2026-12-03: sorular silik, yayın düğmesi yukarıda, doldurmadan yayınlanabileceği anlaşılmıyor, adım izi silik; ilk kez gelen kişiye yardımcı olalım, yanlış yazan talebini değiştirebilsin). Model çağrılmaz. Geçilebilen soruda genel bilmiyorum çıkışının olmadığını, geçiş ve fark etmez çıkışlarının durduğunu, yayını kilitleyen soruda bilmiyorumun kaldığını, masaüstünde yayın düğmesinin kartın altında ve telefonda altta sabit olduğunu, iki düğmenin de aynı kapıyla açıldığını ve altında soruların zorunlu olmadığının yazdığını, kutunun önce talebin hazır olduğunu söylediğini, kısa marka listesinin kutucuk olarak doğrudan göründüğünü, tek ana düğmeyi ve altındaki çıkışları, adımların tikli kutucuk olduğunu ve yerinde açıldığını, yol çizgisini ve karttaki Talebi değiştir düğmesinin mevcut cümle düzeltme yolunu çağırdığını doğrular. Görünüm kaynak dosyadan ölçülür, tarayıcıda ayrıca canlıda bakılır. On bir bozma denemesinin on biri kırmızı verdi.",
   "_eklendi_2026_12_04_butce": "verify-budget-year-range-v1: 1900 ile 2100 arasındaki tutar para olduğu yazılıysa bütçe okunur, yazılmadıysa yıl kalır (9 kontrol, 12 mutasyon).",
-  "_eklendi_2026_12_04_butce_sinirlari": "verify-budget-phrase-boundaries-v1: tutar başlığa girmez, tavan sözünden sonra gelen ölçü bütçe olmaz, aynı sayı hem bütçe hem adet olmaz (15 kontrol, 21 mutasyon)."
+  "_eklendi_2026_12_04_butce_sinirlari": "verify-budget-phrase-boundaries-v1: tutar başlığa girmez, tavan sözünden sonra gelen ölçü bütçe olmaz, aynı sayı hem bütçe hem adet olmaz (15 kontrol, 21 mutasyon).",
+  "_eklendi_2026_12_04_yalin_bin": "verify-bare-thousand-budget-v1: yalın N bin matbaa dışında bütçedir, matbaada ve sayım sözüyle adettir, ölçüyle ikisi de değildir; bütçe kartta noktalı yazılır; bütçe cümlesi ürün adına girmez (17 kontrol, 29 mutasyon)."
 }

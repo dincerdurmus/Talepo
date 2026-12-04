@@ -41,8 +41,9 @@ for (const [raw, expected] of [
   assert.equal(seedFieldValuesFromUnderstanding(result).quantity, expected);
   assert.equal(mapUnderstandingToFields(result).quantity?.value, expected);
 });
-for (const expected of ["yaklaşık 50.000 TL", "40–60 bin TL", "yaklaşık 50 bin"]) check(`lossless budget: ${expected}`, () => {
-  const result = understandRequest({ rawInput: `10 adet sandalye arıyorum. Bütçem ${expected}. Ankara Çankaya.` });
+/* Kurucu, 2026-12-04: bütçe kartta noktalı yazılır. Çekince ("yaklaşık") kaybolmaz; tutarın yazımı tek biçime iner. */
+for (const [written, expected] of [["yaklaşık 50.000 TL", "yaklaşık 50.000 TL"], ["40–60 bin TL", "40.000–60.000 TL"], ["yaklaşık 50 bin", "yaklaşık 50.000 TL"]]) check(`hedged budget in dotted form: ${written}`, () => {
+  const result = understandRequest({ rawInput: `10 adet sandalye arıyorum. Bütçem ${written}. Ankara Çankaya.` });
   assert.equal(budgetDisplayFromUnderstanding(result), expected);
   assert.equal(mapUnderstandingToFields(result).budget?.value, expected);
 });
