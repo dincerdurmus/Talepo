@@ -1202,7 +1202,7 @@ export function toRequestTitle(
       .replace(/[Iı]/gu, "[Iı]");
     withoutPlace = withoutPlace.replace(
       new RegExp(
-        `(?<![\\p{L}\\p{N}])${escaped}(?:['’]?(?:da|de|ta|te|dan|den|tan|ten))?(?![\\p{L}\\p{N}])`,
+        `(?<![\\p{L}\\p{N}])${escaped}(?:['’]?(?:nda|nde|ndan|nden|na|ne|da|de|ta|te|dan|den|tan|ten))?(?![\\p{L}\\p{N}])`,
         "giu",
       ),
       " ",

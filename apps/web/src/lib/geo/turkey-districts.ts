@@ -1500,10 +1500,33 @@ export function placeTakesHardSuffix(place: string): boolean {
   return /[fstkçşhp]$/u.test(place.trim().toLocaleLowerCase("tr-TR"));
 }
 
+/**
+ * İYELİKLE BİTEN AD EKTEN ÖNCE "N" ALIR (kurucu, 2026-12-04, canlı talep).
+ * "istanbul zeytinburnunda 2+1 daire arıyorum" cümlesinde ilçe anlaşılmadı ve
+ * konum yeniden soruldu. Ölçüm: "kadıköyde", "beşiktaşta", "üsküdarda"
+ * okunuyor; "zeytinburnunda", "beyoğlunda", "beylikdüzünde" okunmuyordu.
+ * Türkçede iyelik ekiyle biten bileşik ad hâl ekinden önce "n" alır:
+ * Zeytinburnu'nda, Beyoğlu'ndan, Gölbaşı'na. Ek listesinde bu biçim yoktu.
+ *
+ * Kural yalnız iyelikle biten adlara uygulanır; ad listesinden okunan kuyruk
+ * sözcükleriyle tanınır (burnu, oğlu, düzü, başı, pazarı...). "Şişli'de" ve
+ * "Çorlu'da" gibi iyelik taşımayan adlar "n" almaz ve bu biçim onlara açılmaz:
+ * "Ağrı" için "ağrında" bir yer değil bir sözcüktür.
+ */
+const POSSESSIVE_PLACE_TAIL =
+  /(?:burnu|oğlu|düzü|önü|özü|başı|altı|dağı|pazarı|adası|ovası|madeni|şehri|hanı|yeri|yolu|eli|ereğlisi|içi)$/u;
+const PLACE_PRONOMINAL_CASE_ENDINGS = "nda|nde|ndan|nden|na|ne";
+
+export function placeTakesPronominalN(place: string): boolean {
+  return POSSESSIVE_PLACE_TAIL.test(place.trim().toLocaleLowerCase("tr-TR"));
+}
+
 function placeCaseSuffix(place: string): string {
-  const endings = placeTakesHardSuffix(place)
-    ? `${PLACE_SOFT_CASE_ENDINGS}|${PLACE_HARD_CASE_ENDINGS}`
-    : PLACE_SOFT_CASE_ENDINGS;
+  const endings = [
+    PLACE_SOFT_CASE_ENDINGS,
+    ...(placeTakesHardSuffix(place) ? [PLACE_HARD_CASE_ENDINGS] : []),
+    ...(placeTakesPronominalN(place) ? [PLACE_PRONOMINAL_CASE_ENDINGS] : []),
+  ].join("|");
   return `(?:['’]?(?:${endings}))`;
 }
 
@@ -1636,7 +1659,7 @@ export function suffixedPlaceCandidates(text: string): string[] {
 
   /* (a) kesme işaretli ek — büyük harf şartı yok. */
   const apostrophe = new RegExp(
-    `(?<![\\p{L}\\p{N}])(\\p{L}[\\p{L}]*(?:\\s+\\p{L}[\\p{L}]*)?)['’](?:${"da|de|ta|te|dan|den|tan|ten|ya|ye|nun|nin|un|ün|in|ın"})(?![\\p{L}\\p{N}])`,
+    `(?<![\\p{L}\\p{N}])(\\p{L}[\\p{L}]*(?:\\s+\\p{L}[\\p{L}]*)?)['’](?:${"nda|nde|ndan|nden|na|ne|da|de|ta|te|dan|den|tan|ten|ya|ye|nun|nin|un|ün|in|ın"})(?![\\p{L}\\p{N}])`,
     "giu",
   );
   for (const m of text.matchAll(apostrophe)) {
@@ -1666,6 +1689,8 @@ export function suffixedPlaceCandidates(text: string): string[] {
       const ending = m[0].slice(stem.length).toLocaleLowerCase("tr-TR");
       if (ending.startsWith("t") && !placeTakesHardSuffix(stem)) continue;
       out.push(stem);
+      /* "Eminönünde": iyelikle biten adın eki "n" ile gelir; "n"siz gövde de adaydır. */
+      if (/n$/u.test(stem) && placeTakesPronominalN(stem.slice(0, -1))) out.push(stem.slice(0, -1));
     }
   }
   return out;
