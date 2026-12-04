@@ -6272,6 +6272,8 @@ const RESIDENTIAL_COMMON_CANDIDATE_KEYS = [
   "bathroomCount",
   "furnished",
   "city",
+  /* Mahalle konumun parçasıdır: ilçe biliniyorsa her emlak talebinde sorulabilir (2026-12-04). */
+  "neighborhoods",
   "budget",
 ];
 
@@ -6290,6 +6292,8 @@ const LAND_CANDIDATE_KEYS = [
   "area",
   "deedStatus",
   "city",
+  /* Mahalle konumun parçasıdır: ilçe biliniyorsa her emlak talebinde sorulabilir (2026-12-04). */
+  "neighborhoods",
   "budget",
 ];
 
@@ -6299,6 +6303,8 @@ const COMMERCIAL_PROPERTY_CANDIDATE_KEYS = [
   "area",
   "newBuildPreference",
   "city",
+  /* Mahalle konumun parçasıdır: ilçe biliniyorsa her emlak talebinde sorulabilir (2026-12-04). */
+  "neighborhoods",
   "budget",
 ];
 

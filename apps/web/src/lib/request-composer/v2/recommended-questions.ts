@@ -69,6 +69,9 @@ export function isRecommendedQuestion(input: {
     /* Emlak türü bilinmiyorsa önce o sorulur (kurucu: "daire, rezidans, villa, müstakil ev...
        tümü seçeneği de olsun"); oda sayısı ve metrekare türe göre ondan sonra gelir. */
     if (!(input.propertyType ?? "").trim()) return fieldKey === "propertyType";
+    /* Mahalle de öne çıkar (kurucu, 2026-12-04: ilçe biliniyorsa mahalle sorulsun). Soru yalnız
+       tek ilçe biliniyorken zamanlanır; o koşul zamanlayıcıdadır, burada yinelenmez. */
+    if (fieldKey === "neighborhoods") return true;
     return isResidentialPropertyType(input.propertyType) ? fieldKey === "roomCount" : fieldKey === "area";
   }
   if (categoryId === "services") return SERVICE_WHEN.test(fieldKey) || SERVICE_SIZE.test(fieldKey);

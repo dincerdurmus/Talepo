@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { knownProvinceOfLocationDraft, parseLocationDraft, type LocationDraft } from "@/lib/request-composer/v2/location-draft";
 import { ArrowUp, Check, ChevronDown, Info, Plus } from "lucide-react";
 import { isPurchaseQuantityComplete, normalizePurchaseQuantity, purchaseQuantityOptions } from "@/lib/request-composer/application-fields";
@@ -10,6 +10,7 @@ import {
   signalInput,
   signalLabel,
 } from "@/components/panel/profile/ProfileSignal";
+import { formatNeighborhoodsLabel, parseNeighborhoods } from "@/lib/geo/neighborhoods";
 import type { FocusedQuestion } from "@/lib/request-composer/v2/focused-questions";
 import type { QuestionControlDef } from "@/lib/request-composer/v2/question-control-types";
 import type { QuestionPhase } from "@/lib/request-composer/v2/question-profile-types";
@@ -21,6 +22,7 @@ import {
   TURKEY_IL_NAMES,
   TURKEY_PROVINCES,
   parseRealEstateCity,
+  matchStatedNeighborhoods,
 } from "@/lib/geo/turkey-districts";
 
 type Props = {
@@ -57,6 +59,13 @@ type Props = {
    * yayınlayabilir. Verilmezse rozet hiç çizilmez — eski davranış korunur.
    */
   requiredFieldKeys?: readonly string[];
+  /**
+   * Mahalle sorusunun ilçesi. Panel konumu kendi çözmez; sayfa talebin tek
+   * ilçesini verir. Verilmezse mahalle sorusu listesiz kalır ve geçilebilir.
+   */
+  neighborhoodDistrict?: { il: string; ilce: string } | null;
+  /** Cümlede yazılan mahalle adayları (`statedNeighborhoodCandidates`). */
+  statedNeighborhoods?: readonly string[];
 };
 
 /**
@@ -247,6 +256,133 @@ export function PurchaseQuantityControl(props: {
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+/**
+ * MAHALLE SEÇİMİ (kurucu, 2026-12-04; karar: ilçe seçilince zorunlu olmayan bir
+ * soru). Liste ilçenin kendi mahalleleridir ve sunucudan okunur; 31.922
+ * mahallelik kütük tarayıcıya gömülmez. Yalnız listedeki adlar seçilebilir,
+ * böylece yayın kapısının "mahalle ilçeyle uyumlu mu" denetimine uymayan bir
+ * cevap kaydedilemez. Taslak ebeveynde durur (soru değişince kaybolmaz).
+ */
+function NeighborhoodPickerControl(props: {
+  control: QuestionControlDef;
+  district: { il: string; ilce: string } | null;
+  /** Cümlede "X mahallesi" diye yazılan adaylar; listede olanlar işaretli gelir. */
+  stated: readonly string[];
+  draft: string;
+  onDraftChange: (value: string) => void;
+  onAnswer: (value: string) => void;
+}) {
+  const il = props.district?.il ?? "";
+  const ilce = props.district?.ilce ?? "";
+  const requestKey = il && ilce ? `${il}|${ilce}` : "";
+  const [loaded, setLoaded] = useState<{ key: string; names: string[]; failed: boolean } | null>(null);
+  const [filter, setFilter] = useState("");
+
+  useEffect(() => {
+    if (!requestKey) return;
+    const controller = new AbortController();
+    void fetch(`/api/geo/neighborhoods?${new URLSearchParams({ il, ilce }).toString()}`, { signal: controller.signal })
+      .then(async (response) => {
+        const payload = (await response.json()) as { mahalleler?: unknown };
+        if (!response.ok) throw new Error("neighborhoods");
+        setLoaded({
+          key: requestKey,
+          names: Array.isArray(payload.mahalleler) ? payload.mahalleler.map(String) : [],
+          failed: false,
+        });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoaded({ key: requestKey, names: [], failed: true });
+      });
+    return () => controller.abort();
+  }, [requestKey, il, ilce]);
+
+  const ready = loaded && loaded.key === requestKey ? loaded : null;
+  const names = ready?.names ?? [];
+  /* Kişi listeye dokunana kadar cümlesinde yazdığı mahalle işaretli gelir; dokunduktan
+     sonra kendi seçimi geçerlidir (hepsini kaldırırsa kaldırılmış kalır: taslak "[]" olur). */
+  const chosen = (props.draft === "" ? matchStatedNeighborhoods(names, props.stated) : parseNeighborhoods(props.draft)).filter(
+    (name) => names.includes(name),
+  );
+  const toggle = (name: string) =>
+    props.onDraftChange(
+      JSON.stringify(chosen.includes(name) ? chosen.filter((item) => item !== name) : [...chosen, name]),
+    );
+  const needle = filter.trim().toLocaleLowerCase("tr-TR");
+  const visible = needle ? names.filter((name) => name.toLocaleLowerCase("tr-TR").includes(needle)) : names;
+
+  return (
+    <div className="mt-3 space-y-3" data-testid="control-neighborhood-picker">
+      {props.control.softOptions.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {props.control.softOptions.map((opt) => (
+            <OptionChip key={opt.value} label={opt.label} soft onClick={() => props.onAnswer(opt.value)} />
+          ))}
+        </div>
+      ) : null}
+      {!requestKey ? (
+        <p data-testid="neighborhood-no-district" className="m-0 text-sm leading-6 text-[#0f1f1d]/60">
+          Mahalle listesi için önce tek bir ilçe seçilmeli. Bu soruyu geçebilirsiniz.
+        </p>
+      ) : !ready ? (
+        <p data-testid="neighborhood-loading" className="m-0 text-sm leading-6 text-[#0f1f1d]/60">
+          {ilce} mahalleleri yükleniyor…
+        </p>
+      ) : names.length === 0 ? (
+        <p data-testid="neighborhood-unavailable" className="m-0 text-sm leading-6 text-[#0f1f1d]/60">
+          {ilce} için mahalle listesi {ready.failed ? "yüklenemedi" : "bulunamadı"}. Bu soruyu geçebilirsiniz.
+        </p>
+      ) : (
+        <div>
+          <p className={signalLabel}>
+            {ilce} mahalleleri (birden çok seçebilirsiniz)
+          </p>
+          {names.length > 12 ? (
+            <input
+              type="search"
+              data-testid="neighborhood-filter"
+              aria-label="Mahalle ara"
+              className={signalInput}
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+              placeholder="Mahalle ara…"
+            />
+          ) : null}
+          <div className="mt-2 max-h-56 space-y-0.5 overflow-y-auto rounded-xl border border-[#0f1f1d]/10 bg-white p-1.5">
+            {visible.map((name) => (
+              <label
+                key={name}
+                className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm text-[#0f1f1d]/80 hover:bg-[#f0fdfa]"
+              >
+                <input
+                  type="checkbox"
+                  data-testid="neighborhood-option"
+                  className="h-4 w-4 shrink-0 rounded border-[#0f1f1d]/20 text-[#0f766e] focus:ring-[#0f766e]/25"
+                  checked={chosen.includes(name)}
+                  onChange={() => toggle(name)}
+                />
+                {name}
+              </label>
+            ))}
+            {visible.length === 0 ? (
+              <p className="px-2.5 py-2 text-xs text-[#0f1f1d]/45">Bu aramayla eşleşen mahalle yok.</p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            data-testid="neighborhood-save"
+            disabled={chosen.length === 0}
+            className="mt-3 min-h-11 w-full rounded-xl bg-[#0f1f1d] px-4 text-sm font-semibold text-white transition hover:bg-[#0f1f1d]/90 disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={() => props.onAnswer(formatNeighborhoodsLabel(chosen))}
+          >
+            {chosen.length > 0 ? `Kaydet (${chosen.length} mahalle)` : "Kaydet"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -1042,6 +1178,8 @@ export function FocusedQuestionsPanel({
   activeFieldKey,
   onActiveFieldChange,
   requiredFieldKeys,
+  neighborhoodDistrict,
+  statedNeighborhoods,
 }: Props) {
   const baseId = useId();
   const questionKey = questions.map((q) => q.fieldKey).join("|");
@@ -1197,6 +1335,16 @@ export function FocusedQuestionsPanel({
         */}
         {control?.controlType === "purchase_quantity" ? (
           <PurchaseQuantityControl key={`${active.fieldKey}-${active.initialValue ?? ""}`} value={draftByKey[active.fieldKey] ?? active.initialValue ?? ""} options={control.options} onAnswer={commit} />
+        ) : control?.controlType === "neighborhood_picker" ? (
+          <NeighborhoodPickerControl
+            key={`${active.fieldKey}-${neighborhoodDistrict?.il ?? ""}-${neighborhoodDistrict?.ilce ?? ""}`}
+            control={control}
+            district={neighborhoodDistrict ?? null}
+            stated={statedNeighborhoods ?? []}
+            onAnswer={commit}
+            draft={draftByKey[active.fieldKey] ?? ""}
+            onDraftChange={(v) => onDraftChange(active.fieldKey, v)}
+          />
         ) : control?.controlType === "location_picker" ? (
           <>
             <SuggestionBadge

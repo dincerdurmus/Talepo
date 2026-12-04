@@ -3,6 +3,7 @@
  * Text path always goes through understandRequest() (sole brain).
  */
 
+import { singleDistrictOf } from "@/lib/geo/turkey-districts";
 import { understandRequest } from "@/lib/request-understanding/understand-request";
 import type { UnderstandRequestInput } from "@/lib/request-understanding/understand-request";
 
@@ -275,6 +276,7 @@ export function syncFromText(
     };
   }
 
+  state = withoutStaleNeighborhoods(previous, state);
   const composed = composeNaturalRequestText(state);
   return {
     state: {
@@ -290,13 +292,39 @@ export function syncFromText(
 }
 
 /**
+ * MAHALLE İLÇESİNE BAĞLIDIR (2026-12-04). Mahalle cevabı ilçenin kendi
+ * listesinden seçilir; ilçe değişirse o mahalleler yeni ilçeye ait değildir.
+ * Cevap kalırsa kartta yanlış ilçenin mahallesi görünür ve yayın kapısı
+ * "mahalle ilçeyle uyumlu değil" diye talebi durdurur. Konum tek bir ilçeyi
+ * göstermeyi bıraktığında ya da başka bir ilçeyi gösterdiğinde mahalle cevabı
+ * düşer ve soru yeni ilçe için yeniden sorulabilir. "Fark etmez" cevabı da
+ * ilçeye verilmiştir ve aynı kurala uyar.
+ */
+export function withoutStaleNeighborhoods(
+  previous: CanonicalRequestState | null | undefined,
+  next: CanonicalRequestState,
+): CanonicalRequestState {
+  if (!next.fields.neighborhoods) return next;
+  const districtOf = (state: CanonicalRequestState | null | undefined) => {
+    const city = state?.fields.city;
+    const district = singleDistrictOf(city?.kind === "VALUE" ? String(city.value ?? "") : "");
+    return district ? `${district.il}|${district.ilce}` : "";
+  };
+  const now = districtOf(next);
+  if (now && (!previous?.fields.neighborhoods || districtOf(previous) === now)) return next;
+  const fields = { ...next.fields };
+  delete fields.neighborhoods;
+  return { ...next, fields };
+}
+
+/**
  * BROWSE → CanonicalRequestState → Natural Text.
  */
 export function syncFromBrowse(
   previous: CanonicalRequestState,
   selection: BrowseSelectionInput,
 ): SyncFromBrowseResult {
-  const state = applyBrowseSelectionToState(previous, selection);
+  const state = withoutStaleNeighborhoods(previous, applyBrowseSelectionToState(previous, selection));
   const composedText =
     state.lastComposedText ?? composeNaturalRequestText(state);
   return {

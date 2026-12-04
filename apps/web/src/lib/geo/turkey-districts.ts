@@ -1936,6 +1936,39 @@ export function splitDistrictSelection(ilce: string | null | undefined): string[
   return [...new Set((ilce ?? "").split(",").map((part) => part.trim()).filter(Boolean))];
 }
 
+/**
+ * CÜMLEDE YAZILAN MAHALLE ADI ADAYLARI ("merkezefendi mahallesinde", "Moda
+ * mahallesi"). Yalnız adaydır: ilçenin mahalle listesinde olup olmadığını
+ * listeyi bilen yer denetler. İki sözcüklü ad için hem öbek hem son sözcük
+ * döner ("yeni mahalle" gibi öbekler listede yoksa zaten eşleşmez).
+ */
+export function statedNeighborhoodCandidates(text: string): string[] {
+  const out: string[] = [];
+  for (const match of String(text ?? "").matchAll(
+    /(?<![\p{L}\p{N}])(\p{L}+(?:\s+\p{L}+)?)\s+mahalle(?:si|sinde|sinden|sine)?(?![\p{L}\p{N}])/giu,
+  )) {
+    const phrase = match[1]!.trim();
+    out.push(phrase);
+    const words = phrase.split(/\s+/u);
+    if (words.length > 1) out.push(words[words.length - 1]!);
+  }
+  return [...new Set(out)];
+}
+
+/** Adaylardan ilçenin listesinde bulunanlar, listenin kendi yazımıyla. */
+export function matchStatedNeighborhoods(names: readonly string[], candidates: readonly string[]): string[] {
+  const fold = (value: string) => value.trim().toLocaleLowerCase("tr-TR");
+  const wanted = new Set(candidates.map(fold));
+  return names.filter((name) => wanted.has(fold(name)));
+}
+
+/** Konum tek bir ilçeyi gösteriyorsa o il ve ilçe; il geneli ya da birden çok ilçe ise null. */
+export function singleDistrictOf(city: string | null | undefined): { il: string; ilce: string } | null {
+  const parsed = parseRealEstateCity(city);
+  if (!parsed?.il || !parsed.ilce || isMultiDistrictSelection(parsed.ilce)) return null;
+  return isValidRealEstateLocation(parsed.il, parsed.ilce) ? { il: parsed.il, ilce: parsed.ilce } : null;
+}
+
 export function isAllDistrictsSelection(ilce: string | null | undefined): boolean {
   const parts = splitDistrictSelection(ilce);
   return parts.length === 1 && parts[0] === ALL_DISTRICTS_LABEL;

@@ -325,6 +325,25 @@ const STANDARD: QuestionProfileDef[] = [
     allowUnknown: true,
   },
   {
+    /*
+      MAHALLE İLÇEDEN SONRA SORULUR (kurucu, 2026-12-04: "ilçeyi anlasa bile
+      mahalle ya da caddelerini sormuyor"; karar: ilçe seçilince zorunlu olmayan
+      bir soru). Seçenekler ilçenin kendi mahalle listesidir (973 ilçe, 31.922
+      mahalle; `turkey-neighborhoods`), yapay zeka gerekmez. Soru yalnız tek
+      ilçe biliniyorken sorulur; koşul zamanlayıcıdadır. Cadde ve sokak için
+      veri yoktur, kişi onu notuna yazar.
+    */
+    fieldKey: "neighborhoods",
+    prompt: "Mahalle tercihiniz var mı?",
+    summaryLabel: "Mahalle",
+    importance: "optional",
+    categories: ["real-estate"],
+    /* İsteğe bağlı soruların ilki: konum yeni konuşulmuşken sorulur. */
+    rank: 60,
+    allowDontCare: true,
+    allowUnknown: true,
+  },
+  {
     // Emlakta ikinci el karşılığı yoktur; yalnız yeni bina isteği anlamlıdır.
     fieldKey: "newBuildPreference",
     prompt: "Sıfır / yeni bina tercihiniz var mı?",

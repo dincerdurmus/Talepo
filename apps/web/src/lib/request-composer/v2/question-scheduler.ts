@@ -43,6 +43,7 @@ import {
 import { APPLICATION_FIELD_KEYS, isPurchaseQuantityComplete, isRentalRequest } from "../application-fields";
 import { marketProductTypesForBrand } from "@/lib/knowledge/product-brands";
 import { modelOptionsForBrand } from "./option-providers";
+import { singleDistrictOf } from "@/lib/geo/turkey-districts";
 const MAX_VISIBLE = 3;
 
 /** Yalnız marka yazılınca sorulan ürün sorusunun alanı (kanonik alan değildir). */
@@ -605,6 +606,10 @@ export function scheduleNextQuestions(input: {
     ) {
       continue;
     }
+
+    /* Mahalle yalnız tek ilçe biliniyorken sorulur: liste o ilçenin listesidir.
+       "Tümü" ya da birden çok ilçe seçildiyse sorulacak tek liste yoktur. */
+    if (fieldKey === "neighborhoods" && !singleDistrictOf(String(currentValue("city") ?? ""))) continue;
 
     const state: FieldAnswerState = {
       ...(input.fieldStates?.[fieldKey] ?? {}),

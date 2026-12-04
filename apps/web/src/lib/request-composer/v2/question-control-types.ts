@@ -10,6 +10,8 @@ export type QuestionControlType =
   | "purchase_quantity"
   | "money_range"
   | "location_picker"
+  /** İlçenin mahalle listesinden çoklu seçim; liste ekranda sunucudan okunur. */
+  | "neighborhood_picker"
   | "date_or_deadline"
   | "searchable_entity"
   | "dimensions"

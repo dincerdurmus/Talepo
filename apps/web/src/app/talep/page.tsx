@@ -173,7 +173,7 @@ import {
   resolveRealEstateLocationFromSources,
   type RealEstateLocation,
 } from "@/lib/geo/real-estate-location";
-import { parseRealEstateCity } from "@/lib/geo/turkey-districts";
+import { parseRealEstateCity, singleDistrictOf, statedNeighborhoodCandidates } from "@/lib/geo/turkey-districts";
 import {
   getVisibleCategoryFields,
   isFieldRequired,
@@ -846,18 +846,23 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     [understanding],
   );
 
+  const neighborhoodsAnswer = hybrid.state?.fields.neighborhoods;
+  const answeredNeighborhoods =
+    neighborhoodsAnswer?.kind === "VALUE" ? String(neighborhoodsAnswer.value ?? "") : "";
   const suggestedRealEstateLocation = useMemo(
     () =>
       resolveRealEstateLocationFromSources({
         parsedCity: commonDraft.city || canonicalCommon.city || understandingCity,
         rawText: requestText,
-        parsedNeighborhoods: manualValues.neighborhoods,
+        /* Mahalle sorusunun cevabı da buraya akar; "Fark etmez" bir mahalle değildir. */
+        parsedNeighborhoods: manualValues.neighborhoods || answeredNeighborhoods,
       }),
     [
       understandingCity,
       commonDraft.city,
       canonicalCommon.city,
       manualValues.neighborhoods,
+      answeredNeighborhoods,
       requestText,
     ],
   );
@@ -4284,6 +4289,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       }
       onAnswer={handleFocusedAnswer}
       onSkip={handleFocusedSkip}
+      /* Mahalle sorusunun listesi talebin tek ilçesine aittir; il geneli ya da çok ilçe seçiliyse soru zaten gelmez. */
+      neighborhoodDistrict={
+        isRealEstate && realEstateLocation.il && realEstateLocation.ilce
+          ? singleDistrictOf(`${realEstateLocation.il} / ${realEstateLocation.ilce}`)
+          : null
+      }
+      statedNeighborhoods={isRealEstate ? statedNeighborhoodCandidates(requestText) : []}
     />
   ) : null;
   /**

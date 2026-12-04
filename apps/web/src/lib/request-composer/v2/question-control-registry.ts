@@ -91,6 +91,21 @@ export function resolveQuestionControl(
     };
   }
 
+  if (key === "neighborhoods") {
+    /* Seçenekler ilçeye bağlıdır ve 31.922 mahallelik liste tarayıcıya
+       gömülmez; ekran onu ilçe için sunucudan okur (`/api/geo/neighborhoods`).
+       Kayıt yalnız kontrol tipini söyler; "Fark etmez" ve "Şimdilik geç"
+       çıkışları soru profilinden gelir (öbür isteğe bağlı sorular gibi). */
+    return {
+      controlType: "neighborhood_picker",
+      options: [],
+      softOptions: [],
+      allowCustom: false,
+      multi: true,
+      commitOnSelect: false,
+    };
+  }
+
   if (key === "city" || key === "location") {
     return {
       controlType: "location_picker",
