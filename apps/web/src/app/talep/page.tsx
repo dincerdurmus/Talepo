@@ -116,6 +116,7 @@ import {
 import {
   toHumanQuestions,
 } from "@/lib/request-brain/human-question-layer";
+import { appendUserNote, normalizeUserNote } from "@/lib/request/user-note";
 import {
   buildCategoryChoice,
   buildCategoryConfirmation,
@@ -311,6 +312,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     ? categoryFromHome
     : null;
   const [manualValues, setManualValues] = useState<Record<string, string>>({});
+  /* Kişinin kendi notu: kartın altında yazılır, yayında açıklamanın sonuna eklenir (user-note.ts). */
+  const [userNote, setUserNote] = useState("");
   const [commonDraft, setCommonDraft] = useState<CommonDraft>({
     title: "",
     quantity: "",
@@ -642,6 +645,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       if (typedFromHome) lockCategoryFromTile(typedFromHome.root);
       setTileStepWalk(typedFromHome?.walk ?? null);
       setManualValues({});
+      setUserNote("");
       setCommonDraft({
         title: "",
         quantity: "",
@@ -2020,6 +2024,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         pendingPublish?: boolean;
         text?: string;
         manualValues?: Record<string, string>;
+        userNote?: string;
         commonDraft?: Partial<typeof commonDraft>;
         realEstateDraft?: typeof realEstateDraft;
         categoryOverride?: string | null;
@@ -2045,6 +2050,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       // donen kullanicinin butun cevaplari sessizce kaybolur.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setManualValues(draft.manualValues ?? {});
+      setUserNote(typeof draft.userNote === "string" ? normalizeUserNote(draft.userNote) : "");
       if (draft.supplyAnswer === "BUYER") {
         setSupplyAnswerState({ answer: "BUYER", text: draft.text.trim() });
         hybrid.setSupplyRole({ role: "BUYER", text: draft.text.trim() });
@@ -2885,6 +2891,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     hybrid.resetWithText(example);
     clearCategoryOverridesOnTextEdit();
     setManualValues({});
+    setUserNote("");
     setCommonDraft({
       title: "",
       quantity: "",
@@ -3383,10 +3390,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     setIsPublishing(true);
     brain.setAnalysisStatus("PUBLISHING");
 
-    const descriptionForPublish =
+    const descriptionForPublish = appendUserNote(
       (appliedProfessionalDescription || version === "ai"
         ? professionalText
-        : requestText.trim()) + (assistant.answerText ? `\n\nVerdiğim ek bilgiler:\n${assistant.answerText}` : "");
+        : requestText.trim()) + (assistant.answerText ? `\n\nVerdiğim ek bilgiler:\n${assistant.answerText}` : ""),
+      userNote,
+    );
 
     const rawInputForPublish = sanitizeRawInput(requestText);
     /* Yayın penceresindeki onay bu çağrıya parametreyle gelir: aynı olay
@@ -3592,6 +3601,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 pendingPublish: true,
                 text: requestText,
                 manualValues,
+                userNote,
                 commonDraft,
                 realEstateDraft,
                 categoryOverride,
@@ -4627,6 +4637,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   setAskingFieldKey(null);
                   brain.setAnalysisStatus("IDLE");
                   setManualValues({});
+                  setUserNote("");
                   setCommonDraft({
                     title: "",
                     quantity: "",
@@ -4823,6 +4834,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     else editSentence();
                   }}
                   onChangeRequest={editSentence}
+                  note={userNote}
+                  onNoteChange={setUserNote}
                 />
               ) : null}
               {/*
@@ -5611,6 +5624,19 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     className="mt-1 whitespace-pre-line text-[13.5px] leading-6 text-[#0f1f1d]/75"
                   >
                     {professionalText.trim()}
+                  </p>
+                </div>
+              ) : null}
+              {normalizeUserNote(userNote) ? (
+                <div className="mt-3 border-t border-[#0f1f1d]/[0.06] pt-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0f1f1d]/40">
+                    Notunuz
+                  </p>
+                  <p
+                    data-testid="publish-preview-note"
+                    className="mt-1 whitespace-pre-line text-[13.5px] leading-6 text-[#0f1f1d]/75"
+                  >
+                    {normalizeUserNote(userNote)}
                   </p>
                 </div>
               ) : null}

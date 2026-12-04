@@ -17,8 +17,9 @@
  */
 
 import { useState } from "react";
-import { Check, ChevronRight, Eye, PencilLine } from "lucide-react";
+import { Check, ChevronRight, Eye, PencilLine, Plus } from "lucide-react";
 
+import { normalizeUserNote, USER_NOTE_MAX_LENGTH } from "@/lib/request/user-note";
 import { getCategoryVisual } from "@/lib/visuals/category-visuals";
 import {
   CARD_IN_MS,
@@ -68,6 +69,13 @@ type Props = {
    * bir yol açılmaz.
    */
   onChangeRequest?: () => void;
+  /**
+   * KİŞİNİN KENDİ NOTU (kurucu, 2026-12-04; gerekçe `user-note.ts`). Kart yine
+   * karar vermez: notu sayfadan alır, değişikliği sayfaya iletir. Yayında not
+   * açıklamanın sonuna eklenir.
+   */
+  note?: string;
+  onNoteChange?: (value: string) => void;
 };
 
 /**
@@ -150,6 +158,108 @@ function CardHeader({
   );
 }
 
+/**
+ * NOT SATIRI. Kapalıyken tek satırdır ("Eklemek istediğiniz bir not var mı?");
+ * dokununca yazı alanı açılır. Yazılan not kartta görünür ve yeniden
+ * düzenlenebilir. Yayınlanan kartta yalnız okunur.
+ */
+function CardNote(props: { note: string; locked: boolean; onChange?: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(props.note);
+  const editable = !props.locked && Boolean(props.onChange);
+  const saved = normalizeUserNote(props.note);
+  if (!editable && !saved) return null;
+  return (
+    <div data-testid="talep-card-note" className="border-t border-[#0b1917]/[0.08] px-[22px] py-3">
+      {open && editable ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            props.onChange?.(normalizeUserNote(draft));
+            setOpen(false);
+          }}
+        >
+          <label htmlFor="talep-card-note-input" className="text-[14px] font-medium text-[#0f1f1d]">
+            Notunuz
+          </label>
+          <textarea
+            id="talep-card-note-input"
+            data-testid="talep-card-note-input"
+            value={draft}
+            maxLength={USER_NOTE_MAX_LENGTH}
+            rows={3}
+            autoFocus
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Örn. Zemin kat olmasın, fatura şart, teslimat cumartesi olsun."
+            className="mt-2 w-full resize-y rounded-xl border border-[#0f1f1d]/12 bg-white px-3.5 py-2.5 text-[14.5px] leading-6 text-[#0f1f1d] outline-none transition placeholder:text-[#0f1f1d]/35 focus:border-[#0f766e] focus:ring-2 focus:ring-[#0f766e]/15"
+          />
+          <p className="m-0 mt-1.5 text-[12.5px] leading-5 text-[#0f1f1d]/50">
+            Notunuz açıklamaya eklenir. Telefon ve e-posta yazmayın, Talepo bunları gizler.
+          </p>
+          <div className="mt-2.5 flex items-center gap-2">
+            <button
+              type="submit"
+              data-testid="talep-card-note-save"
+              className="inline-flex min-h-11 items-center rounded-xl bg-[#0f1f1d] px-5 text-[14px] font-semibold text-white transition hover:bg-[#0f1f1d]/90"
+            >
+              Kaydet
+            </button>
+            <button
+              type="button"
+              data-testid="talep-card-note-cancel"
+              onClick={() => {
+                setDraft(props.note);
+                setOpen(false);
+              }}
+              className="inline-flex min-h-11 items-center rounded-xl px-3 text-[14px] font-medium text-[#0f1f1d]/60 transition hover:text-[#0f1f1d]"
+            >
+              Vazgeç
+            </button>
+          </div>
+        </form>
+      ) : saved ? (
+        <div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[12.5px] font-medium text-[#0f1f1d]/50">Notunuz</span>
+            {editable ? (
+              <button
+                type="button"
+                data-testid="talep-card-note-edit"
+                onClick={() => {
+                  setDraft(props.note);
+                  setOpen(true);
+                }}
+                className="text-[13.5px] font-medium text-[#0f766e] underline-offset-2 hover:underline"
+              >
+                Düzenle
+              </button>
+            ) : null}
+          </div>
+          <p data-testid="talep-card-note-text" className="m-0 mt-1 whitespace-pre-line text-[14.5px] leading-6 text-[#0f1f1d]">
+            {saved}
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <span className="text-[14px] font-medium text-[#0f1f1d]">Eklemek istediğiniz bir not var mı?</span>
+          <button
+            type="button"
+            data-testid="talep-card-note-add"
+            onClick={() => {
+              setDraft("");
+              setOpen(true);
+            }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#0f1f1d]/15 bg-white px-4 text-[14px] font-semibold text-[#0f1f1d] transition hover:bg-[#f5f8f7]"
+          >
+            <Plus className="h-[15px] w-[15px]" aria-hidden />
+            Not ekle
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function RequestCardPanel({
   model,
   title,
@@ -164,6 +274,8 @@ export function RequestCardPanel({
   onChangeCategory,
   onAskField,
   onChangeRequest,
+  note = "",
+  onNoteChange,
 }: Props) {
   /**
    * Hareket kararı BİR KEZ okunur. Azaltılmış hareket isteniyorsa yay girişi
@@ -351,6 +463,10 @@ export function RequestCardPanel({
 
         </>
       )}
+
+      {onNoteChange || note ? (
+        <CardNote note={note} locked={locked} onChange={onNoteChange} />
+      ) : null}
 
       {!locked && onChangeRequest ? (
         <div
