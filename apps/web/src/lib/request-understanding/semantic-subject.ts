@@ -6,6 +6,7 @@
 import { isExactCatalogBrandName, isKnownAutomotiveModelName } from "@/lib/ai/parser/brand-catalog";
 import { isKnownPartNoun, stripTrailingPartNouns } from "@/lib/ai/parser/part-nouns";
 import { hasFurnitureObjectNoun } from "@/lib/ai/parser/category";
+import { maskBudgetPhrase } from "@/lib/ai/request-title-rules";
 import {
   ACCESSORY_LEMMAS,
   classifyRequestedTargetRole,
@@ -724,9 +725,28 @@ function resolveSemanticSubjectCore(
   // "24 parça yemek takımı" counts set contents. Its unit must not enter
   // the spare-part lexicon; numeric authority remains on the original text.
   const contentCounts = classifyNumbers(rawText).filter((n) => n.role === "PIECE_COUNT");
-  const text = [...contentCounts].sort((a, b) => b.index - a.index).reduce(
+  /**
+   * BÜTÇE CÜMLESİ ÜRÜNÜN ADI DEĞİLDİR (2026-12-04, kurucu sordu: "oyun
+   * bilgisayarı bütçem 50000" yazınca ürün neden "oyun bilgisayarı bütçem"?).
+   * Ürün öbeği kurulurken yalnız rakamlar ve rakamı izleyen kısa jeton
+   * atılıyordu; rakamın ÖNÜNDEKİ bütçe sözü öbekte kalıyordu ("laptop bütçem
+   * 50000" için "laptop bütçem", "öğrenci için laptop 25 bin" için "laptop 25
+   * bin"). Bütçe cümlesi başlıktaki kuralın aynısıyla (`maskBudgetPhrase`)
+   * boşlukla örtülür; uzunluk korunur, konumlar kaymaz.
+   */
+  const withoutCounts = [...contentCounts].sort((a, b) => b.index - a.index).reduce(
     (current, n) => current.slice(0, n.index) + " ".repeat(n.raw.length) + current.slice(n.index + n.raw.length),
     rawText,
+  );
+  /* "Ev temizliği için bütçem 4000 TL": buradaki "için" bütçeye bağlıdır ("X için
+     bütçem"). Bütçe örtülünce sonda yalnız kalan "için" de örtülür; yoksa cümle
+     "X için <boş>" diye okunur ve istenen şey kaybolur (düzenleme senaryosunda
+     ölçüldü: özet "bütçem 4000 TL arıyorum" oldu, hizmet alanları silindi).
+     Yalnız ardından bütçe sözü gelen "için" örtülür: "öğrenci için 25 bin altı"
+     cümlesindeki "için" kullanım yerini söyler ve yerinde kalır. */
+  const withoutBudget = maskBudgetPhrase(withoutCounts);
+  const text = withoutBudget.replace(/(?<![\p{L}])(?:için|icin)\s*$/u, (dangling, at: number) =>
+    /^(?:için|icin)\s+(?:bütçe|butce)/u.test(withoutCounts.slice(at)) ? " ".repeat(dangling.length) : dangling,
   );
   const evidence: string[] = [];
   const alternatives: SemanticRequestSubject["alternatives"] = [];
@@ -1836,8 +1856,12 @@ function userProductPhrase(
   text: string,
   identity: IdentityLite,
 ): string | null {
+  /* Rakamlar arasındaki nokta ve virgül cümle sınırı değildir. Sayfa tutarı
+     binlik noktayla yazar ("50.000 TL", "5.000 adet"); öbek o noktadan
+     bölünüyor ve ürün baş isme iniyordu ("oyun bilgisayarı 50.000 TL" için
+     "bilgisayarı"; noktasız yazımda "oyun bilgisayarı" çıkıyordu). */
   const clauses = String(text ?? "")
-    .split(/[,;:.!?]/)
+    .split(/[;:!?]|[.,](?!\d)|(?<!\d)[.,]/)
     .map((x) => x.trim())
     .filter(Boolean);
   /* İstek fiili taşıyan İLK yan cümle ürün öbeğini taşır ("Buzdolabı
