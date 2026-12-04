@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import { knownProvinceOfLocationDraft, parseLocationDraft, type LocationDraft } from "@/lib/request-composer/v2/location-draft";
 import { ArrowUp, Check, ChevronDown, Info, Plus } from "lucide-react";
 import { isPurchaseQuantityComplete, normalizePurchaseQuantity, purchaseQuantityOptions } from "@/lib/request-composer/application-fields";
 import { formatBudgetDigits } from "@/lib/request-composer/v2/answer-apply-plan";
@@ -171,36 +172,6 @@ function OptionRow(props: {
  * tarafında (`draftByKey`) tutulur. Böylece hem sızıntı korunur hem de geri
  * dönen kullanıcı yazdığını bulur.
  */
-type LocationDraft = {
-  ils: string[];
-  all: boolean;
-  ilce: string;
-  filter: string;
-};
-
-const EMPTY_LOCATION_DRAFT: LocationDraft = {
-  ils: [],
-  all: false,
-  ilce: "__all__",
-  filter: "",
-};
-
-function parseLocationDraft(raw: string): LocationDraft {
-  if (!raw?.trim()) return EMPTY_LOCATION_DRAFT;
-  try {
-    const parsed = JSON.parse(raw) as Partial<LocationDraft>;
-    return {
-      ils: Array.isArray(parsed.ils) ? parsed.ils.map(String) : [],
-      all: Boolean(parsed.all),
-      ilce: typeof parsed.ilce === "string" ? parsed.ilce : "__all__",
-      filter: typeof parsed.filter === "string" ? parsed.filter : "",
-    };
-  } catch {
-    // Taslak bozuksa kullanıcı yazısı kaybolmasın diye filtreye düşürülür.
-    return { ...EMPTY_LOCATION_DRAFT, filter: raw };
-  }
-}
-
 /**
  * SATIN ALMA MİKTARI: KUTUCUK YA DA ÖZEL ADET (kurucu, 2026-11-30).
  *
@@ -334,6 +305,8 @@ function LocationPickerControl(props: {
     patchDraft({
       all: false,
       ilce: "__all__",
+      /* Emlakta yeni il seçilince liste yeniden kapanır ve soru ilçeye döner. */
+      pickIl: requireDistrict ? selectedIls.includes(name) : false,
       ils: selectedIls.includes(name)
         ? selectedIls.filter((n) => n !== name)
         : requireDistrict
@@ -361,6 +334,7 @@ function LocationPickerControl(props: {
   const toggleAllDistricts = () =>
     patchDraft({ ilce: allDistrictsChosen ? "__all__" : ALL_DISTRICTS_LABEL });
   const multiDistrictPicker = requireDistrict && Boolean(singleIl);
+  const knownIl = knownProvinceOfLocationDraft(props.draft, requireDistrict);
 
   const districtChosen = Boolean(singleIl && ilce && ilce !== "__all__");
   const canSave = requireDistrict
@@ -402,6 +376,24 @@ function LocationPickerControl(props: {
           ))}
         </div>
       ) : null}
+      {knownIl ? (
+        <div
+          data-testid="location-il-known"
+          className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-[#0f1f1d]/10 bg-[#f7faf9] px-3.5"
+        >
+          <p className="m-0 text-sm text-[#0f1f1d]/55">
+            İl <span className="ml-1.5 font-semibold text-[#0f1f1d]">{knownIl}</span>
+          </p>
+          <button
+            type="button"
+            data-testid="location-il-change"
+            className="text-sm font-medium text-[#0f766e] underline-offset-2 hover:underline"
+            onClick={() => patchDraft({ pickIl: true })}
+          >
+            Değiştir
+          </button>
+        </div>
+      ) : (
       <div>
         <label className={signalLabel} htmlFor="composer-il-filter">
           {requireDistrict ? "İl" : "İl (birden fazla seçebilirsiniz)"}
@@ -446,6 +438,7 @@ function LocationPickerControl(props: {
           ) : null}
         </div>
       </div>
+      )}
       {multiDistrictPicker ? (
         <div data-testid="location-district-multi">
           <p className={signalLabel}>İlçe (birden çok seçebilirsiniz)</p>
@@ -1102,6 +1095,10 @@ export function FocusedQuestionsPanel({
   const safeIndex = Math.min(Math.max(activeIndex, 0), questions.length - 1);
   const active = questions[safeIndex]!;
   const control = active.control;
+  const askedProvince =
+    control?.controlType === "location_picker"
+      ? knownProvinceOfLocationDraft(draftByKey[active.fieldKey] ?? "", control.requireDistrict === true)
+      : null;
 
   function commit(value: string) {
     if (value === "skip" || value === "skip_optional") {
@@ -1178,7 +1175,11 @@ export function FocusedQuestionsPanel({
           className="m-0 text-[26px] font-semibold leading-[1.12] tracking-[-0.035em] text-[#0f1f1d] sm:text-[30px] lg:text-[32px]"
           data-testid="composer-question-prompt"
         >
-          {active.humanPrompt}
+          {askedProvince
+            ? /sun\?\s*$/u.test(active.humanPrompt)
+              ? `${askedProvince} içinde hangi ilçeye bakıyorsun?`
+              : `${askedProvince} içinde hangi ilçede arıyorsunuz?`
+            : active.humanPrompt}
         </h3>
         {active.helper ? (
           <p className="mt-1.5 text-[15px] leading-6 text-[#0f1f1d]/50">
