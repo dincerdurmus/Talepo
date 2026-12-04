@@ -1736,8 +1736,24 @@ export function placeMentionEvidence(
     "iu",
   );
   const qualifier = PLACE_QUALIFIER_WORDS.map(escapeRegExp).join("|");
+  /*
+    "X MAHALLESİ" X'İ İLÇE YAPMAZ (2026-12-04, ölçüldü). Mahalle sözcüğü de
+    niteleyici sayıldığı için "zeytinburnu merkezefendi mahallesinde daire"
+    cümlesi Denizli'nin Merkezefendi ilçesi diye okunuyordu; oysa kişi
+    Zeytinburnu'nun Merkezefendi mahallesini yazmıştı. İl ve ilçe adının
+    ARDINDAN gelen mahalle sözcüğü o adı mahalle yapar, ilçe kanıtı olmaz.
+    Aynı cümle öbür yönde de okunur: bir mahalle öbeğinin HEMEN önündeki ilçe
+    adı o mahallenin ilçesidir ve kanıttır ("zeytinburnu merkezefendi
+    mahallesi"). Semt ve mahalle adlarının kendi okuyucusu bu sözcükleri
+    kullanmaya devam eder.
+  */
+  const afterName = PLACE_QUALIFIER_WORDS.filter((word) => !word.startsWith("mahalle")).map(escapeRegExp).join("|");
   const withQualifier = new RegExp(
-    `(?<![\\p{L}\\p{N}])(?:(?:${qualifier})\\s+${escaped}|${escaped}${caseSuffix}?\\s+(?:${qualifier}))(?![\\p{L}\\p{N}])`,
+    `(?<![\\p{L}\\p{N}])(?:(?:${qualifier})\\s+${escaped}|${escaped}${caseSuffix}?\\s+(?:${afterName}))(?![\\p{L}\\p{N}])`,
+    "iu",
+  );
+  const beforeNeighborhood = new RegExp(
+    `(?<![\\p{L}\\p{N}])${escaped}\\s+\\p{L}+(?:\\s+\\p{L}+)?\\s+mahalle(?:si|sinde|sinden|sine)?(?![\\p{L}\\p{N}])`,
     "iu",
   );
 
@@ -1788,6 +1804,7 @@ export function placeMentionEvidence(
     explicit:
       withSuffix.test(haystack) ||
       withQualifier.test(haystack) ||
+      beforeNeighborhood.test(haystack) ||
       asSegment ||
       asListingHead ||
       asListingTail,
