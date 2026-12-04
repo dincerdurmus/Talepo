@@ -387,8 +387,10 @@ const view = (text: string) => produceRequestView(text);
     return [...asked, "(bitmiyor)"];
   };
   const exact: [string, string[], { key: string; value: string }?][] = [
-    ["kiralık daire", ["roomCount"]], ["satılık arsa", ["area"]], ["kiralık dükkan", ["area"]],
-    ["kiralık ev istanbul", ["roomCount"], { key: "propertyType", value: "Konut" }],
+    /* Kurucu, 2026-12-04: "ilçeyi anlasa bile mahalle sormuyor"; karar: ilçe biliniyorsa mahalle de
+       sorulur. Emlakta öne çıkan sorulara oda ya da metrekareden sonra mahalle eklendi. */
+    ["kiralık daire", ["roomCount", "neighborhoods"]], ["satılık arsa", ["area", "neighborhoods"]], ["kiralık dükkan", ["area", "neighborhoods"]],
+    ["kiralık ev istanbul", ["roomCount", "neighborhoods"], { key: "propertyType", value: "Konut" }],
     ["kiralık ev istanbul", ["propertyType"]],
     /* Kurucu, 2026-12-03: "İnsanlara aradıkları şeyde hangi özelliklere bakmaları gerektiğini karşılarına
        çıkarmamız gerekiyor." Ürün köklerinde ürünün kendi özellik soruları da öne çıkar, en çok üç tane;

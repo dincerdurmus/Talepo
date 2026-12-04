@@ -156,6 +156,7 @@
     "verify-publish-category-check-v1",
     "verify-publish-resume-v1",
     "verify-readiness-brand-authority-v1",
+    "verify-real-estate-neighborhoods-v1",
     "verify-rental-request-v1",
     "verify-request-authority-v1",
     "verify-request-brief-v1",
@@ -338,5 +339,6 @@
   "_eklendi_2026_12_04_butce_sinirlari": "verify-budget-phrase-boundaries-v1: tutar başlığa girmez, tavan sözünden sonra gelen ölçü bütçe olmaz, aynı sayı hem bütçe hem adet olmaz (15 kontrol, 21 mutasyon).",
   "_eklendi_2026_12_04_yalin_bin": "verify-bare-thousand-budget-v1: yalın N bin matbaa dışında bütçedir, matbaada ve sayım sözüyle adettir, ölçüyle ikisi de değildir; bütçe kartta noktalı yazılır; bütçe cümlesi ürün adına girmez (17 kontrol, 29 mutasyon).",
   "_eklendi_2026_12_04_model_ve_ek": "verify-model-list-and-place-suffix-v1: model listesi yoksa model sorulmaz (otomotiv dışında) ve liste ürünün kendi modelleridir; iyelikle biten yer adı araya n alarak okunur; il biliniyorsa emlakta yalnız ilçe sorulur (13 kontrol, 15 mutasyon).",
-  "_eklendi_2026_12_04_not": "verify-request-user-note-v1: kişinin kendi notu kartın altında yazılır, yayında açıklamanın sonuna kendi başlığıyla eklenir, iletişim bilgisi sunucu kuralıyla nottan da çıkar, not kişinin cümlesine karışmaz (13 kontrol, 13 mutasyon)."
+  "_eklendi_2026_12_04_not": "verify-request-user-note-v1: kişinin kendi notu kartın altında yazılır, yayında açıklamanın sonuna kendi başlığıyla eklenir, iletişim bilgisi sunucu kuralıyla nottan da çıkar, not kişinin cümlesine karışmaz (13 kontrol, 13 mutasyon).",
+  "_eklendi_2026_12_04_mahalle": "verify-real-estate-neighborhoods-v1: emlakta tek ilçe biliniyorsa mahalle sorulur (isteğe bağlı, çoklu seçim), liste o ilçenin listesidir, cümlede yazılan mahalle işaretli gelir ve ilçe sanılmaz, ilçe değişince eski mahalle cevabı düşer, sunucu listede olmayan adı talebi reddetmeden ayıklar. Model ve veritabanı çağrılmaz."
 }
