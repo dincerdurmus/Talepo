@@ -14,6 +14,7 @@ import {
 } from "./pharmacy-scope-gate";
 import { readProhibitedScope, readSupplyListingForm } from "./prohibited-scope";
 import { lastikWheelOrServiceSignal, NAMED_PRODUCT_EVIDENCE, RETAIL_ROOTS } from "./category-gate";
+import { namesVehicleContext, targetHasAutomotiveSense } from "./vehicle-context";
 import {
   getRequestDecisionProvider,
   getRequestDecisionProviderForRequest,
@@ -1003,6 +1004,23 @@ function understandRequestPass(
               evidence: category.evidence,
             },
           ]
+        : category.alternatives,
+    };
+  }
+
+  /* Araç için yazılan ve otomotivde de adı olan şey araç parçasıdır (bkz. vehicle-context.ts). */
+  const vehicleSplit = structuredCategoryId || category.value === "automotive" ? null : splitCompatibilityPhrase(normalizedInput);
+  const vehicleTarget = vehicleSplit && namesVehicleContext(vehicleSplit.parent)
+    ? readRequestedTarget(vehicleSplit.requested).value ?? vehicleSplit.requested
+    : null;
+  if (vehicleTarget && targetHasAutomotiveSense(vehicleTarget)) {
+    category = {
+      value: "automotive",
+      confidence: Math.max(category.confidence, 0.85),
+      status: "CONFIDENT",
+      evidence: ["vehicle-usage-context", `target=${vehicleTarget}`],
+      alternatives: category.value
+        ? [{ value: category.value, confidence: category.confidence, evidence: category.evidence }]
         : category.alternatives,
     };
   }
