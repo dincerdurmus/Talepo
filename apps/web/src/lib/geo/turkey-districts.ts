@@ -1,6 +1,7 @@
 // Static Turkey province / district data (81 il, 973 ilce).
 // Source: TurkiyeAPI 2025 dataset — data-only module.
 import { resolveWellKnownSemt } from "@/lib/geo/well-known-semt";
+import { APPLIANCE_BRANDS, BABY_BRANDS, FURNITURE_BRANDS, HOME_KITCHEN_BRANDS, MACHINERY_BRANDS, TECHNOLOGY_BRANDS } from "@/lib/ai/parser/brand-catalog";
 
 export type TurkeyProvince = { il: string; ilceler: string[] };
 
@@ -1560,6 +1561,55 @@ const PLACE_QUALIFIER_WORDS = [
   "yakınında",
 ] as const;
 
+/**
+ * MARKA ADININ İÇİNDEKİ YER ADI YER DEĞİLDİR (2026-12-05, ölçüldü). "kütahya
+ * porselen yemek takımı arıyorum" cümlesinde marka okunuyor ama kartın konumu
+ * da "Kütahya" oluyordu; talep kişinin yazmadığı bir şehre yayınlanırdı.
+ * Taksonomideki ad için verilmiş kararın aynısıdır ("Dilsiz Uşak" bir
+ * mobilyadır). Yalnız birden çok sözcüklü ve içinde il ya da ilçe adı geçen
+ * marka takma adları maskelenir; liste marka kataloğundan türetilir, elle
+ * yazılmaz. Aynı cümlede yer ayrıca yazıldıysa ("kütahya porselen tabak,
+ * kütahya") o yazım okunmaya devam eder.
+ */
+const BRAND_PLACE_ALIASES: readonly string[] = (() => {
+  const places = new Set<string>();
+  for (const province of TURKEY_PROVINCES) {
+    places.add(province.il.toLocaleLowerCase("tr-TR"));
+    for (const ilce of province.ilceler) places.add(ilce.toLocaleLowerCase("tr-TR"));
+  }
+  const catalogs = [APPLIANCE_BRANDS, HOME_KITCHEN_BRANDS, TECHNOLOGY_BRANDS, MACHINERY_BRANDS, FURNITURE_BRANDS, BABY_BRANDS];
+  const out = new Set<string>();
+  for (const catalog of catalogs) {
+    for (const brand of catalog) {
+      for (const alias of brand.aliases) {
+        const words = alias.toLocaleLowerCase("tr-TR").trim().split(/\s+/u);
+        if (words.length > 1 && words.some((word) => places.has(word))) out.add(words.join(" "));
+      }
+    }
+  }
+  return [...out].sort((a, b) => b.length - a.length);
+})();
+
+const brandPlaceCache = new Map<string, string>();
+
+/** Harf sayısını ve büyük küçük harfi korur; yalnız marka öbeğini boşlukla örter. */
+export function withoutBrandPlaceNames(text: string): string {
+  if (BRAND_PLACE_ALIASES.length === 0) return text;
+  const cached = brandPlaceCache.get(text);
+  if (cached !== undefined) return cached;
+  const lower = text.toLocaleLowerCase("tr-TR");
+  let masked = lower.length === text.length ? text : lower;
+  for (const alias of BRAND_PLACE_ALIASES) {
+    const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+")}(?![\\p{L}\\p{N}])`, "gu");
+    for (const match of lower.matchAll(pattern)) {
+      masked = masked.slice(0, match.index) + " ".repeat(match[0].length) + masked.slice(match.index + match[0].length);
+    }
+  }
+  if (brandPlaceCache.size > 200) brandPlaceCache.clear();
+  brandPlaceCache.set(text, masked);
+  return masked;
+}
+
 export function textMentionsPlace(text: string, place: string): boolean {
   return placeMentionEvidence(text, place).mentioned;
 }
@@ -1721,7 +1771,7 @@ export function placeMentionEvidence(
 ): { mentioned: boolean; explicit: boolean } {
   const needle = place.trim().toLocaleLowerCase("tr-TR");
   if (!needle) return { mentioned: false, explicit: false };
-  const haystack = text.toLocaleLowerCase("tr-TR");
+  const haystack = withoutBrandPlaceNames(text).toLocaleLowerCase("tr-TR");
   const escaped = escapeRegExp(needle);
   const caseSuffix = placeCaseSuffix(needle);
 

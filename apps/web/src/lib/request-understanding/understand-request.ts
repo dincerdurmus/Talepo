@@ -71,7 +71,7 @@ import { findCanonicalCategoryClaim, isCanonicalWholeProductPhrase } from "@/lib
 import { founderAlwaysAskFor } from "@/lib/taxonomy/routing-ambiguity-policy";
 import { extractBudgetFromText } from "@/lib/ai/parser/budget";
 import { detectCity } from "@/lib/ai/parser/entity";
-import { findProvinceAndDistrictInText, textMentionsPlace } from "@/lib/geo/turkey-districts";
+import { findProvinceAndDistrictInText, textMentionsPlace, withoutBrandPlaceNames } from "@/lib/geo/turkey-districts";
 import {
   getStrategyAttributeProfile,
   type PriceStrategyKey,
@@ -1627,7 +1627,9 @@ function understandRequestPass(
    * Maske sözcükleri değiştirmez, ofsetleri korur.
    */
   const geoEvidenceInput = (() => {
-    const positive = withoutRejectedRequestClauses(rawInput);
+    /* Marka adının içindeki yer adı da yer değildir ("kütahya porselen yemek takımı"); katalog adı
+       maskelenmeden ÖNCE örtülür, yoksa "porselen yemek takımı" silinince geriye yalın "kütahya" kalır. */
+    const positive = withoutBrandPlaceNames(withoutRejectedRequestClauses(rawInput));
     const claim = findCanonicalCategoryClaim(positive);
     if (claim?.kind !== "unique" || !claim.phrase.trim().includes(" ")) return positive;
     const pattern = claim.phrase
