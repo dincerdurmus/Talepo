@@ -73,7 +73,9 @@ const PHRASE_REPLACEMENTS: Array<[RegExp, string]> = [
   [/\byedek\s*parca\b/gi, "yedek parça"],
   [/\bparcasi?\b/gi, "parça"],
   [/\barb\b/gi, "araba"],
-  [/\barac\b/gi, "araç"],
+  /* Sözcük sınırı Türkçe harfi tanır: JS \b "ı"yı harf saymaz ve "aracım" "araçım" oluyordu
+     (2026-12-05, başlıkta görüldü: "Araçım için klima bakımı"). */
+  [/(?<![\p{L}\p{N}])arac(?![\p{L}\p{N}])/giu, "araç"],
   [/\botomtv\b/gi, "otomotiv"],
   [/\bbilg\b/gi, "bilgisayar"],
   [/\bpc\b/gi, "bilgisayar"],
