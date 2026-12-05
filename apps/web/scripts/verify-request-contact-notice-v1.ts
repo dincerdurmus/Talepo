@@ -146,6 +146,31 @@ console.log("\n--- 7. ILETISIM BILGISININ KENDISI TASINMAZ ---");
   );
 }
 
+console.log("\n--- 8. TEDARIKCININ OKUDUGU METIN DE TEMIZLENIR (2026-12-05) ---");
+{
+  /* Panel ve tedarikçi sayfaları `professionalDescription || description` okur. Yalnız düzenlenmiş
+     açıklamada (örneğin alıcının notunda) iletişim bilgisi varsa o da yayına girmemeli. */
+  const clean = "Ofis sandalyesi arıyorum İstanbul bütçem 5000 TL";
+  const parsed = parseCreateRequestInput({
+    title: "Ofis sandalyesi",
+    description: clean,
+    rawInput: clean,
+    professionalDescription: `${clean}\n\nAlıcının notu:\nBeni 0532 111 22 33 numarasından arayın`,
+    category: { slug: "furniture", name: "Mobilya" },
+    city: "İstanbul",
+    budget: "25000",
+    quantity: "1 adet",
+    publishVersion: "ai",
+    fields: [],
+  });
+  const shown = parsed.professionalDescription ?? "";
+  check(
+    "8. duzenlenmis aciklamadaki iletisim bilgisi gizleniyor",
+    describeContactInfo(shown).length === 0 && shown.includes("Alıcının notu:"),
+    `metin="${shown.slice(-60)}"`,
+  );
+}
+
 const mutationOk =
   stripContactInfo(PHONE_TEXT) !== PHONE_TEXT &&
   describeContactInfo(stripContactInfo(PHONE_TEXT)).length === 0;

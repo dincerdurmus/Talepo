@@ -63,8 +63,11 @@ check(
 );
 const schema = read("src/server/request/request-schema.ts");
 check(
-  "the server strips the published description, whatever the client sends",
-  schema.includes("const publishDescription = stripContacts ? stripContactInfo(description) : description;") && schema.includes("`${title} ${description} ${rawInputExplicit ?? \"\"}`"),
+  "the server strips the published and the edited description, whatever the client sends",
+  /* 2026-12-05: düzenlenmiş açıklama da algılanır ve temizlenir; tedarikçi sayfası önce onu okur. */
+  schema.includes("const publishDescription = stripContacts ? stripContactInfo(description) : description;") &&
+    schema.includes("`${title} ${description} ${professionalDescription} ${rawInputExplicit ?? \"\"}`") &&
+    schema.includes("stripContacts && professionalDescription ? stripContactInfo(professionalDescription) : professionalDescription"),
 );
 
 /* 4 — kart: not satırı, yazı alanı, sınır, yayınlanan kartta yalnız okunur. */
@@ -88,7 +91,9 @@ check("the note row tells the person that contact details are hidden", noteBlock
 const page = read("src/app/talep/page.tsx");
 check(
   "the page hands the note to the card and appends it to the published description",
-  page.includes("note={userNote}") && page.includes("onNoteChange={setUserNote}") && /const descriptionForPublish = appendUserNote\([\s\S]{0,400}?,\n\s+userNote,\n\s+\);/u.test(page),
+  page.includes("note={userNote}") && page.includes("onNoteChange={setUserNote}") && /const descriptionForPublish = appendUserNote\([\s\S]{0,400}?,\n\s+userNote,\n\s+\);/u.test(page) &&
+    /* 2026-12-05: not düzenlenmiş açıklamaya da girer; tedarikçi sayfası önce onu okur. */
+    page.includes("professionalDescription: appendUserNote(professionalText, userNote),"),
 );
 check(
   "the note never enters the person's own sentence",

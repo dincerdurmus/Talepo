@@ -220,7 +220,8 @@
     "verify-budget-city-quantity-invariants-v1",
     "verify-brand-out-of-scope-v1",
     "verify-vehicle-dative-context-v1",
-    "verify-vehicle-service-and-carts-v1"
+    "verify-vehicle-service-and-carts-v1",
+    "verify-description-quantity-once-v1"
   ],
   "knownRed": [
     {
