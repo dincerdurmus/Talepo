@@ -169,6 +169,10 @@ export function HomeOneFooter() {
       <p className="mx-auto mt-10 max-w-[76rem] text-xs text-teal-950/28">
         © 2026 Talepo. Tüm hakları saklıdır.
       </p>
+      {/* Talep kapakları: gece görüntüsü NASA Black Marble (kamu malı); 19 ilçe noktası OpenStreetMap (ODbL, atıf zorunlu). */}
+      <p className="mx-auto mt-2 max-w-[76rem] text-[11px] text-teal-950/28">
+        Talep kapağı görselleri: NASA Black Marble. Konum verisi: Wikidata, © OpenStreetMap katkıcıları.
+      </p>
     </footer>
   );
 }
