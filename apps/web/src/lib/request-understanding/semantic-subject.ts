@@ -22,6 +22,7 @@ import {
   containsPhraseToken,
   classifyRequestedRelationTarget,
   coversRequestedTokens,
+  maskLeadingVehicleDative,
   readRequestedTarget,
   readUsageContextSplit,
   resolveCompatibilityAuthority,
@@ -749,7 +750,8 @@ function resolveSemanticSubjectCore(
     /^(?:için|icin)\s+(?:bütçe|butce)/u.test(withoutCounts.slice(at)) ? " ".repeat(dangling.length) : dangling,
   );
   /* Yer de ürünün adı değildir: "ütü istanbul" için ürün "ütü istanbul" çıkıyordu (bkz. maskPlaceWords). */
-  const text = maskPlaceWords(withoutDangling);
+  /* Araç da ürünün adı değildir: "arabama teyp lazım" için ürün "arabama teyp" çıkıyordu (bkz. splitCompatibilityPhrase). */
+  const text = maskPlaceWords(maskLeadingVehicleDative(withoutDangling));
   const evidence: string[] = [];
   const alternatives: SemanticRequestSubject["alternatives"] = [];
 

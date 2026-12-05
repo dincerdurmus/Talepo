@@ -84,6 +84,22 @@ export type CompatibilitySplit = {
 };
 
 /** Açık uyumluluk ya da "X yedek parçası" yapısını iki yakaya böler. */
+const VEHICLE_DATIVE_HEAD =
+  /^((?:araba(?:ya|ma|m[ıi]za|na|n[ıi]za)|ara[çc]a|ara[çc][ıi](?:m|m[ıi]z|n|n[ıi]z)a|otomobil(?:[ıi]m|[ıi]m[ıi]z|[ıi]n)?e|kamyonet(?:[ıi]m|[ıi]m[ıi]z|[ıi]n)?e|kamyon(?:[uü]m|[uü]m[uü]z|[uü]n)?a|minib[üu]s(?:[üu]m|[üu]m[üu]z)?e|motosiklet(?:[ıi]m|[ıi]m[ıi]z|[ıi]n)?e))\s+(.+)$/iu;
+
+/** Sol taraf "için" biçimindeki gibi okunur: "arabaya" → "araba", "araca" → "araç", "aracıma" → "aracım". */
+function vehicleWithoutDative(word: string): string {
+  if (/^araba(?:ya)$/iu.test(word)) return word.slice(0, -2);
+  if (/^ara[çc]a$/iu.test(word)) return `${word.slice(0, -2)}ç`;
+  return word.slice(0, -1);
+}
+
+/** Cümle başındaki yönelme ekli araç sözcüğünü aynı uzunlukta boşlukla örter; ürünün adı o sözcüğü taşımaz. */
+export function maskLeadingVehicleDative(text: string): string {
+  const match = text.match(VEHICLE_DATIVE_HEAD);
+  return match?.[1] ? " ".repeat(match[1].length) + text.slice(match[1].length) : text;
+}
+
 export function splitCompatibilityPhrase(text: string): CompatibilitySplit | null {
   /**
    * BAĞLAÇ TR-KATLANMIŞ KOPYA ÜSTÜNDE ARANIR (2026-09-25).
@@ -114,6 +130,20 @@ export function splitCompatibilityPhrase(text: string): CompatibilitySplit | nul
       ? text.slice(text.length - connective[2].length)
       : connective[2];
     return { parent: parent.trim(), requested: requested.trim() };
+  }
+  /**
+   * "İÇİN" YAZILMADAN DA ARAÇ BAĞLAMI KURULUR (2026-12-05, ölçüldü). "arabama
+   * teyp lazım" hiçbir kategoriye gitmiyor, "araca klima" beyaz eşyaya,
+   * "otomobilime koltuk kılıfı" mobilyaya gidiyordu; aynı cümleler "için" ile
+   * yazılınca otomotivdi. Türkçede araç sözcüğünün yönelme eki ("arabaya",
+   * "araca", "arabama", "aracıma", "otomobilime") burada "için" ile aynı işi
+   * görür; cümle böyle başlıyorsa sol taraf araç, geri kalanı istenen şeydir.
+   * Yalnız cümle başı okunur: ortadaki "arabaya" ("bunu arabaya koyacağım")
+   * bir bağlam değil, cümlenin parçasıdır.
+   */
+  const dative = text.match(VEHICLE_DATIVE_HEAD);
+  if (dative?.[1] && dative[2]) {
+    return { parent: vehicleWithoutDative(dative[1].trim()), requested: dative[2].trim() };
   }
   const vehicle = text.match(/^(.+?)\s+arac[ıi]ma\s+uygun\s+(.+)$/iu);
   if (vehicle?.[1] && vehicle[2]) {
