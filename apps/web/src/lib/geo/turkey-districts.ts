@@ -1,6 +1,7 @@
 // Static Turkey province / district data (81 il, 973 ilce).
 // Source: TurkiyeAPI 2025 dataset — data-only module.
 import { resolveWellKnownSemt } from "@/lib/geo/well-known-semt";
+import { ORDINARY_WORD_DISTRICTS } from "@/lib/geo/ordinary-word-districts";
 import { APPLIANCE_BRANDS, BABY_BRANDS, FURNITURE_BRANDS, HOME_KITCHEN_BRANDS, MACHINERY_BRANDS, TECHNOLOGY_BRANDS } from "@/lib/ai/parser/brand-catalog";
 
 export type TurkeyProvince = { il: string; ilceler: string[] };
@@ -1746,6 +1747,7 @@ export function suffixedPlaceCandidates(text: string): string[] {
   return out;
 }
 
+
 /** (d) biçiminin mülk adları; gerekçe placeMentionEvidence içinde. */
 const LISTING_PROPERTY_NOUN =
   /(?<![\p{L}\p{N}])(?:daire|ev|konut|arsa|tarla|d[üu]kkan|ofis|villa|i[şs]\s?yeri|depo|bina|rezidans|m[üu]stakil|st[üu]dyo)(?:s[ıi]|[ıiuü]|ler[ıi]?|lar[ıi]?)?(?![\p{L}\p{N}])|\d\s?\+\s?\d/iu;
@@ -1849,6 +1851,24 @@ export function placeMentionEvidence(
       "iu",
     ).test(haystack);
 
+  /**
+   * (f) BİÇİMİ — cümle sonu (kurucu bildirdi, 2026-12-05): "telefon kadıköy"
+   * ve "buzdolabı üsküdar" konumsuz kalıyor, başlık "Telefon kadıköy"
+   * oluyordu. Ölçüm: 40 ürün × yalın ilçe sonu, 40'ında da konum boş. Kişi
+   * yeri talebin ardına ekliyor; ek ya da virgül yazmaması onu yer olmaktan
+   * çıkarmıyor. Kanıt üç şeyi birlikte ister: ad cümlenin SON sözcüğüdür (ya
+   * da ardından yalnız sayı, bütçe ya da noktalama gelir), önünde en az bir
+   * sözcük vardır ve ad gündelik bir sözcük değildir (elle seçilmiş liste,
+   * ordinary-word-districts.ts). Birden çok ilde bulunan ad yine tek bir yere çözülmez. Bedeli
+   * bilinir: listede olmayan bir ilçe adı cümle sonunda ürünün parçasıysa yer
+   * sanılır; ilçe adlarının tamamı tek tek gözden geçirilerek seçildi.
+   */
+  /* Önündeki sözcük boşlukla maskelenmiş olabilir (beyin katalog adını örter, ofset korunur); bu yüzden
+     "önünde bir sözcük var" koşulu adın önünde bir boşluk olmasıyla, yani metnin başında olmamasıyla okunur. */
+  const asSentenceTail =
+    !ORDINARY_WORD_DISTRICTS.has(needle) &&
+    new RegExp(`(?<=\\s)${escaped}(?=\\s*(?:$|\\d|[,.;!?]))`, "iu").test(haystack);
+
   return {
     mentioned: true,
     explicit:
@@ -1857,7 +1877,8 @@ export function placeMentionEvidence(
       beforeNeighborhood.test(haystack) ||
       asSegment ||
       asListingHead ||
-      asListingTail,
+      asListingTail ||
+      asSentenceTail,
   };
 }
 
