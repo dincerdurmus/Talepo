@@ -11,8 +11,12 @@ import type { PlanetCover as PlanetCoverData } from "@/lib/visuals/planet-cover"
 type Props = {
   cover: PlanetCoverData;
   accent: string;
-  /** Kabın genişlik / yükseklik oranı (kart 4/3, küçük boy 1). */
-  aspect: number;
+  /**
+   * Kabın genişlik / yükseklik oranı (kart 4/3, küçük boy 1). Oran bilinmiyorsa "fill":
+   * görüntü ortadan kırpılır ve işaretler aynı kırpmayı izler (sohbet arka planı gibi
+   * boyu satıra göre değişen kaplar).
+   */
+  aspect: number | "fill";
   /** Küçük boyda etiket ve ışın çizilmez. */
   compact?: boolean;
   /** Talep sayfasındaki büyük kapakta halkalar atar. */
@@ -21,8 +25,9 @@ type Props = {
   alt?: string;
 };
 
-function windowFor(cover: PlanetCoverData, aspect: number) {
+function windowFor(cover: PlanetCoverData, aspect: number | "fill") {
   const { width: W, height: H } = cover;
+  if (aspect === "fill") return { x: 0, y: 0, w: W, h: H, posX: 50, posY: 50 };
   if (aspect >= W / H) {
     const h = W / aspect;
     const y = Math.min(Math.max(cover.focus.y * H - h / 2, 0), H - h);
@@ -68,7 +73,7 @@ export function PlanetCover({ cover, accent, aspect, compact = false, animated =
         aria-hidden
         className="pointer-events-none absolute inset-0 h-full w-full"
         viewBox={`${win.x} ${win.y} ${win.w} ${win.h}`}
-        preserveAspectRatio="none"
+        preserveAspectRatio={aspect === "fill" ? "xMidYMid slice" : "none"}
       >
         <defs>
           <filter id={`${id}g`} x="-300%" y="-300%" width="700%" height="700%">

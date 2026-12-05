@@ -24,11 +24,13 @@ export function ConversationCategoryArt({
 
   if (location && (media.kind !== "cover" || failed)) {
     return (
-      <span className={className} aria-hidden style={{ position: "relative", overflow: "hidden" }}>
+      /* Konumu kabın kendi sınıfı verir (.talepo-conversation-art mutlak konumlu arka plandır);
+         satır içi "relative" onu akışa sokup yüksekliği 0 yapıyordu (2026-12-06, canlıda görüldü). */
+      <span className={className} aria-hidden style={{ overflow: "hidden" }}>
         <PlanetCover
           cover={resolvePlanetCover(location)}
           accent={planetCoverAccent(categorySlug)}
-          aspect={1}
+          aspect="fill"
           compact
           className="absolute inset-0"
           alt=""
