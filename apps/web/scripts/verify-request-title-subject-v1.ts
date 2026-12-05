@@ -123,9 +123,12 @@ const lower = (value: string) => value.toLocaleLowerCase("tr-TR");
 
   const corpus = [...FRESH_HOLDOUT_2026_11_27.map((row) => row[1]), ...categoryScenarios.map((row) => row.text)];
   const placed = corpus.filter((text) => findProvinceAndDistrictInText(text) !== null);
-  /* Ölçüm 2026-12-01: 629 cümlenin 20'sinde yer okunuyordu, 3'ü çantaydı; şimdi 17. */
-  check("A6 the corpus keeps its real places and loses only the bags (measured 17 of 629)",
-    placed.length >= 15 && placed.length <= 19 && !placed.some((text) => /çanta/iu.test(text)), `${placed.length}: ${placed.filter((t) => /çanta/iu.test(t)).join(" | ")}`);
+  /* Ölçüm 2026-12-01: 629 cümlenin 20'sinde yer okunuyordu, 3'ü çantaydı; şimdi 17.
+     2026-12-05: cümle sonundaki yalın ilçe de yer sayıldı ve 7 gerçek yer daha okundu
+     ("tarla arıyorum silivri 5 dönüm", "stüdyo daire kiralık beşiktaş" ve beşi daha, tek tek okundu); şimdi 24.
+     Bant ölçülen değerin etrafına konmuştur, hedef değildir. */
+  check("A6 the corpus keeps its real places and loses only the bags (measured 24 of 629)",
+    placed.length >= 22 && placed.length <= 26 && !placed.some((text) => /çanta/iu.test(text)), `${placed.length}: ${placed.filter((t) => /çanta/iu.test(t)).join(" | ")}`);
 }
 
 /* ---------- B: adet siparişe aittir, ürünün adına değil ---------- */

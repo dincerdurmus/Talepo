@@ -36,6 +36,7 @@ import {
   rejectedSemtRows,
 } from "../src/lib/geo/well-known-semt";
 import { syncFromText } from "../src/lib/request-composer";
+import { ORDINARY_WORD_DISTRICTS } from "../src/lib/geo/ordinary-word-districts";
 
 type Case = {
   input: string;
@@ -133,10 +134,47 @@ const CASES: readonly Case[] = [
     expected: null,
     why: "addan sonra sözcük geliyor; Bahçe burada evin katıdır",
   },
+  /* 2026-12-05: cümle sonundaki yalın ilçe adı da yerdir (kurucu bildirdi: "telefon kadıköy").
+     Eski beklenti "ilan sonu kiralık ya da satılık ister" idi; (f) biçimi bu sınırı bilerek kaldırdı. */
   {
     input: "daire kadıköy",
+    expected: "İstanbul / Kadıköy",
+    why: "cümle sonundaki yalın ilçe adı yerdir; ad gündelik bir sözcük değil",
+  },
+  {
+    input: "telefon kadıköy",
+    expected: "İstanbul / Kadıköy",
+    why: "kurucunun vakası: ürünün ardına yazılan yalın ilçe",
+  },
+  {
+    input: "koltuk takımı üsküdar 40.000 tl",
+    expected: "İstanbul / Üsküdar",
+    why: "ilçeden sonra yalnız bütçe geliyor",
+  },
+  {
+    input: "kadıköy",
     expected: null,
-    why: "ilan sonu 'kiralık' ya da 'satılık' ister; yoksa çıplak ilçe adı kanıt değildir",
+    why: "önünde talep yok; tek başına ad cümle sonu kanıtı sayılmaz",
+  },
+  {
+    input: "bardak çay",
+    expected: null,
+    why: "Çay (Afyon) gündelik sözcüktür; cümle sonu biçimine giremez",
+  },
+  {
+    input: "kapı menteşe",
+    expected: null,
+    why: "Menteşe (Muğla) ürün sözcüğüdür",
+  },
+  {
+    input: "beyaz gardırop arıyorum 2 kapaklı",
+    expected: null,
+    why: "Kapaklı (Tekirdağ) burada ürünün niteliğidir",
+  },
+  {
+    input: "teslim perşembe",
+    expected: null,
+    why: "Perşembe (Ordu) bir gündür",
   },
   {
     input: "kiralık konak arıyorum",
@@ -350,6 +388,25 @@ function main(): void {
     problems.push(
       "eşleştirici mantığında 'Araç' sabiti var — kural genel değil, yama",
     );
+  }
+
+  /*
+   * (3b) CÜMLE SONU BİÇİMİNİN İSTİSNA LİSTESİ GERÇEK VERİYE BAĞLI (2026-12-05).
+   * Liste ad sabiti taşır ama eşleştiricinin içinde değildir ve bir adı yer
+   * yapmaz, yalnız zayıf biçimden geri çeker. Listedeki her ad tek bir ilin
+   * gerçek ilçesi olmalıdır: birden çok ilde bulunan ad zaten çözülmez, var
+   * olmayan ad ise ölü satırdır.
+   */
+  {
+    const owners = new Map<string, number>();
+    for (const province of TURKEY_PROVINCES) {
+      for (const ilce of province.ilceler) {
+        const key = ilce.toLocaleLowerCase("tr-TR");
+        owners.set(key, (owners.get(key) ?? 0) + 1);
+      }
+    }
+    const dead = [...ORDINARY_WORD_DISTRICTS].filter((name) => owners.get(name) !== 1);
+    if (dead.length) problems.push(`istisna listesinde tek bir ile ait olmayan ad: ${dead.join(", ")}`);
   }
 
   /* ---- (4) TEMEL EŞLEŞTİRİCİ HÂLÂ ÇALIŞIYOR ---- */

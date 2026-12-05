@@ -2,8 +2,8 @@
  * BÜTÇE, ŞEHİR VE ADET ÜRÜNÜ DEĞİŞTİRMEZ; ÜÇÜ DE DOĞRU OKUNUR (2026-12-05, ölçüldü).
  *
  * Kurucu: "bütçe, şehir, adete de bakacağız". Tek tek cümle yerine bir çapraz
- * ölçülür: 40 ürün adı, kişinin bütçeyi, şehri ve adedi yazdığı 18 biçimle
- * yazılır (720 cümle) ve her cümlede altı şey sınanır.
+ * ölçülür: 40 ürün adı, kişinin bütçeyi, şehri ve adedi yazdığı 21 biçimle
+ * yazılır (840 cümle) ve her cümlede altı şey sınanır.
  *
  * Düzeltmeden önce 760 cümlenin 186'sında en az bir kusur vardı. Gerçek
  * sınıflar ve bu turda kapatılanlar:
@@ -19,10 +19,10 @@
  *   - Bütçe başa yazılınca para birimi parçanın adına giriyordu ("5000 tl akü"
  *     için başlık "Tl akü").
  *
- * BİLİNEN VE BU DOĞRULAYICININ DIŞINDA: il yazılmadan sona yazılan yalın ilçe
- * adı ("telefon kadıköy") yer sayılmaz. Bu bilinçli bir karardır ("araç", "of",
- * "kale" gibi ilçe adları gündelik sözcüktür); "kadıköyde" ya da "istanbul
- * kadıköy" yazımı okunur. Matbaada yalın "N bin" kurucu kararıyla adettir.
+ * 2026-12-05 EKİ: il yazılmadan sona yazılan yalın ilçe adı ("telefon kadıköy")
+ * artık yer sayılır; gündelik sözcük olan ilçe adları ("çay", "menteşe",
+ * "kapaklı") bu biçimin dışındadır (bkz. ordinary-word-districts.ts). Matbaada
+ * yalın "N bin" kurucu kararıyla adettir.
  *
  * Kart yolu sayfanın kullandığı tek kurucudan okunur. Model ve veritabanı
  * çağrılmaz. Run: npx tsx scripts/verify-budget-city-quantity-invariants-v1.ts
@@ -65,6 +65,10 @@ const FORMS: Form[] = [
   { text: (p) => `${p} izmirde lazım`, city: "İzmir" },
   { text: (p) => `${p} arıyorum, bursa`, city: "Bursa" },
   { text: (p) => `${p} zeytinburnunda`, city: "İstanbul" },
+  /* Cümle sonundaki yalın ilçe (2026-12-05, kurucu bildirdi: "telefon kadıköy"). Önce 120 cümlenin 120'sinde konum boştu. */
+  { text: (p) => `${p} kadıköy`, city: "İstanbul" },
+  { text: (p) => `${p} üsküdar 5000 tl`, city: "İstanbul", budget: "5.000 TL" },
+  { text: (p) => `${p} arıyorum çankaya`, city: "Ankara" },
   { text: (p) => `3 adet ${p}`, quantity: "3" },
   { text: (p) => `${p} 2 tane lazım`, quantity: "2" },
   { text: (p) => `10 adet ${p} arıyorum`, quantity: "10" },
