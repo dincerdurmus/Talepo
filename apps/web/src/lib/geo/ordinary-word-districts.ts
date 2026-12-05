@@ -17,19 +17,21 @@
  * yalnız tek bir ile ait ilçe adları arasından, sözcük olarak okunabilenler.
  * Birden çok ilde bulunan adlar (Kale, Pazar, Merkez) zaten tek bir yere
  * çözülmez ve burada yoktur. Bu adlar öbür biçimlerle okunmaya devam eder
- * ("Of'ta", "Kartal'da", "istanbul kartal").
+ * ("Of'ta", "Çay'da", "afyon çay"). Büyük bir ilçenin adı gündelik sözcük
+ * olsa da listeye alınmadı (Tuzla, Kartal, Avcılar, Bağcılar, Yenimahalle):
+ * cümle sonunda yazıldıklarında neredeyse her zaman yerdirler.
  */
 export const ORDINARY_WORD_DISTRICTS: ReadonlySet<string> = new Set([
-  "19 mayıs", "onikişubat", "aralık", "perşembe", "çarşamba",
+  "19 mayıs", "aralık", "perşembe", "çarşamba",
   "adalar", "akdeniz", "marmara", "dicle", "kızılırmak", "çukurova", "körfez", "güney", "ulus", "güzelyurt",
   "araç", "of", "olur", "tut", "çat", "sur", "han", "hani", "bor", "bala", "ula", "çal", "çan", "çay",
   "orta", "genç", "eğil", "kulu", "kula", "köse", "köşk", "konak", "bahçe", "çiftlik", "çardak", "derbent",
   "maden", "termal", "hamur", "keskin", "susuz", "bulanık", "alaca", "delice", "dinar", "evren", "vize", "tire",
-  "yumurtalık", "menteşe", "döşemealtı", "eldivan", "kartal", "kangal", "kumru", "çubuk", "çınar", "kavak",
+  "yumurtalık", "menteşe", "döşemealtı", "eldivan", "kangal", "kumru", "çubuk", "çınar", "kavak",
   "söğüt", "söğütlü", "kiraz", "üzümlü", "karpuzlu", "elmalı", "armutlu", "fındıklı", "kozlu", "kozluk",
-  "kumlu", "kumluca", "kurşunlu", "yapraklı", "bayraklı", "çayırlı", "yeşilli", "erdemli", "çeltik", "karasu", "tuzla",
-  "hayrat", "inhisar", "hassa", "bucak", "kaynarca", "derince", "ilkadım", "ipekyolu", "yenimahalle", "dörtyol",
-  "hocalar", "çobanlar", "hacılar", "avcılar", "bağcılar", "bağlar", "pazarlar", "pazaryeri", "pazaryolu",
+  "kumlu", "kumluca", "kurşunlu", "yapraklı", "çayırlı", "yeşilli", "çeltik", "karasu", 
+  "hayrat", "inhisar", "hassa", "bucak", "kaynarca", "derince", "ipekyolu", 
+  "hocalar", "çobanlar", "hacılar", "bağlar", "pazarlar", "pazaryeri", "pazaryolu",
   "pazarcık", "çarşıbaşı", "demirci", "selim", "korkut", "çelebi", "defne", "belen", "bayındır", "kavaklıdere",
   /* Taramanın gösterdiği ek adlar: "2 kapaklı", "toz torbalı", "yuvarlak balya", "kar küre". */
   "kapaklı", "torbalı", "balya", "küre", "kozaklı", "sandıklı", "sivaslı", "ahırlı", "ağlı", "tavşanlı", "kargı",
