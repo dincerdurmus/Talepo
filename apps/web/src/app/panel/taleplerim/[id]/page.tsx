@@ -240,6 +240,7 @@ export default async function RequestDetailPage({
             categoryName={request.category.name}
             coverImageUrl={request.coverImageUrl}
             requestTitle={request.title}
+            location={{ city: request.city, district: request.district }}
             size="lg"
             className="h-[6.5rem] w-[6.5rem] rounded-[1.25rem] shadow-none ring-1 ring-black/[0.06] sm:h-[7rem] sm:w-[7rem]"
           />

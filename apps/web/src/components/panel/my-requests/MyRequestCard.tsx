@@ -40,6 +40,7 @@ export function MyRequestCard({ request }: { request: MyRequestCardModel }) {
             categoryName={request.categoryName}
             coverImageUrl={request.coverImageUrl}
             requestTitle={request.title}
+            location={{ city: request.city, district: request.district }}
             size="md"
             className="self-start"
           />

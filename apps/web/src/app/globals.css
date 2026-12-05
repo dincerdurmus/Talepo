@@ -5128,3 +5128,20 @@ a.talepo-account-menu-item {
     animation: none;
   }
 }
+
+/* Talep kapağı: büyük kapakta sinyal halkası (PlanetCover animated). */
+@keyframes talepo-planet-pulse {
+  0% { transform: scale(0.35); opacity: 0.9; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+.planet-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: talepo-planet-pulse 2.6s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .planet-pulse {
+    animation: none;
+    opacity: 0.6;
+  }
+}

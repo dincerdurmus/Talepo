@@ -317,6 +317,7 @@ export default async function MessagesPage() {
                   <ConversationCategoryArt
                     coverImageUrl={request.coverImageUrl}
                     categorySlug={request.category?.slug}
+                    location={{ city: request.city }}
                   />
                 ) : null}
               </Link>

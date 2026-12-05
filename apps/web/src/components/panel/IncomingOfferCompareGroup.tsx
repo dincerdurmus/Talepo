@@ -72,6 +72,7 @@ function IncomingRequestSummary({
           categoryName={request.categoryName}
           requestTitle={request.title}
           isPublished={request.isPublished}
+          location={{ city: request.city }}
         />
       </div>
       <h2 className="mt-3 text-lg font-semibold tracking-tight text-[#0f1f1d]">

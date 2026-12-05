@@ -99,6 +99,7 @@ export default async function ExploreRequestDetailPage({
               categorySlug={preview.category.slug}
               categoryName={preview.category.name}
               coverImageUrl={preview.coverImageUrl}
+              location={{ city: null }}
               size="lg"
             />
             <div className="min-w-0 flex-1">
@@ -282,6 +283,7 @@ export default async function ExploreRequestDetailPage({
             categorySlug={categorySlug}
             categoryName={request.category.name}
             coverImageUrl={request.coverImageUrl}
+            location={{ city: request.city, district: request.district }}
             size="lg"
             className="h-[6.5rem] w-[6.5rem] rounded-[1.25rem] shadow-none ring-1 ring-black/[0.06] sm:h-[7rem] sm:w-[7rem]"
           />

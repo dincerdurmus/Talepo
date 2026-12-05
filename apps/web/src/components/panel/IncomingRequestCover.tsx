@@ -6,7 +6,9 @@ import {
   requestCardMediaAlt,
   resolveRequestCardMedia,
 } from "@/lib/panel/request-card-media";
+import { PlanetCover } from "@/components/visuals/PlanetCover";
 import { getCategoryVisual } from "@/lib/visuals/category-visuals";
+import { planetCoverAccent, resolvePlanetCover } from "@/lib/visuals/planet-cover";
 
 export function IncomingRequestCover({
   coverImageUrl,
@@ -15,6 +17,7 @@ export function IncomingRequestCover({
   requestTitle,
   compact = false,
   isPublished = true,
+  location,
 }: {
   coverImageUrl?: string | null;
   categorySlug?: string | null;
@@ -22,6 +25,8 @@ export function IncomingRequestCover({
   requestTitle?: string | null;
   compact?: boolean;
   isPublished?: boolean;
+  /** Verilirse gerçek kapak yokken kategori fotoğrafı yerine konumun gece görünümü. */
+  location?: { city?: string | null; district?: string | null };
 }) {
   const look = getCategoryVisual(categorySlug);
   const Icon = look.icon;
@@ -55,7 +60,15 @@ export function IncomingRequestCover({
         compact ? "aspect-square rounded-xl" : "aspect-[4/3] rounded-2xl"
       }`}
     >
-      {imageSrc ? (
+      {location && showingKind !== "cover" ? (
+        <PlanetCover
+          cover={resolvePlanetCover(location)}
+          accent={planetCoverAccent(categorySlug)}
+          aspect={compact ? 1 : 4 / 3}
+          compact={compact}
+          className="absolute inset-0"
+        />
+      ) : imageSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={imageSrc}
