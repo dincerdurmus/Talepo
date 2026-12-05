@@ -280,8 +280,7 @@
   "root": "automotive",
   "sure": false,
   "fields": {
-   "productType": "paspası",
-   "usageArea": "Ev"
+   "productType": "paspası"
   }
  },
  "bisiklet kaskı": {
@@ -608,8 +607,7 @@
   "root": "home-kitchen",
   "sure": false,
   "fields": {
-   "productType": "Masa",
-   "usageArea": "Ev"
+   "productType": "Masa"
   }
  },
  "makyaj masası aynalı": {
@@ -1917,8 +1915,7 @@
    "partPosition": "ön",
    "brandEvidence": "VERIFIED_CATALOG",
    "generation": "Egea I",
-   "partSystem": "Fren",
-   "serviceType": "fren"
+   "partSystem": "Fren"
   }
  },
  "aracımın triger seti değişecek fiyat alabilir miyim": {
@@ -1929,8 +1926,7 @@
   "fields": {
    "productType": "Triger seti",
    "part": "Triger seti",
-   "partSystem": "Motor",
-   "serviceType": "triger"
+   "partSystem": "Motor"
   }
  },
  "ikinci el motosiklet 125 cc ankara içi": {
@@ -2012,8 +2008,8 @@
   }
  },
  "arabaya cam filmi çektirmek istiyorum": {
-  "title": "Arabaya cam filmi çektirmek",
-  "opening": "Arabaya cam filmi çektirmek arıyorum.",
+  "title": "Cam filmi çektirmek",
+  "opening": "Cam filmi çektirmek arıyorum.",
   "root": "automotive",
   "sure": false,
   "fields": {}
@@ -2126,13 +2122,14 @@
   }
  },
  "tarla arıyorum silivri 5 dönüm": {
-  "title": "Tarla",
+  "title": "Tarla, Silivri",
   "opening": "Tarla arıyorum.",
   "root": "real-estate",
-  "sure": false,
+  "sure": true,
   "fields": {
    "productType": "Tarla",
-   "propertyType": "Tarla"
+   "propertyType": "Tarla",
+   "city": "İstanbul / Silivri"
   }
  },
  "öğrenciye uygun 1+1 eşyalı ev izmir bornova": {
@@ -2160,13 +2157,14 @@
   }
  },
  "imarlı arsa bakıyorum çekmeköy": {
-  "title": "İmarlı arsa",
+  "title": "İmarlı arsa, Çekmeköy",
   "opening": "İmarlı arsa arıyorum.",
   "root": "real-estate",
   "sure": true,
   "fields": {
    "productType": "İmarlı arsa",
-   "propertyType": "İmarlı arsa"
+   "propertyType": "İmarlı arsa",
+   "city": "İstanbul / Çekmeköy"
   }
  },
  "ofis katı almak istiyorum levent": {
@@ -2180,12 +2178,13 @@
   }
  },
  "müstakil bahçeli ev bakıyorum sapanca": {
-  "title": "Müstakil ev",
-  "opening": "Müstakil ev arıyorum.",
+  "title": "Müstakil bahçeli ev, Sapanca",
+  "opening": "Müstakil bahçeli ev arıyorum.",
   "root": "real-estate",
   "sure": true,
   "fields": {
    "productType": "müstakil",
+   "city": "Sakarya / Sapanca",
    "propertyType": "Müstakil Ev"
   }
  },
@@ -2233,21 +2232,24 @@
   }
  },
  "zeytinlik satın almak istiyorum ayvalık": {
-  "title": "Zeytinlik satın ayvalık",
-  "opening": "Zeytinlik satın ayvalık arıyorum.",
+  "title": "Zeytinlik, Ayvalık",
+  "opening": "Zeytinlik arıyorum.",
   "root": "",
   "sure": false,
-  "fields": {}
+  "fields": {
+   "city": "Balıkesir / Ayvalık"
+  }
  },
  "stüdyo daire kiralık beşiktaş": {
-  "title": "Kiralık stüdyo",
+  "title": "Kiralık stüdyo, Beşiktaş",
   "opening": "Kiralık stüdyo arıyorum.",
   "root": "real-estate",
   "sure": true,
   "fields": {
    "productType": "Daire",
    "listingType": "Kiralık",
-   "propertyType": "Stüdyo"
+   "propertyType": "Stüdyo",
+   "city": "İstanbul / Beşiktaş"
   }
  },
  "9 kiloluk çamaşır makinası a enerji sınıfı": {
@@ -4625,25 +4627,27 @@
   }
  },
  "çiftlik evi satılık arıyorum şile": {
-  "title": "Satılık çiftlik evi",
+  "title": "Satılık çiftlik evi, Şile",
   "opening": "Satılık çiftlik evi arıyorum.",
   "root": "real-estate",
   "sure": true,
   "fields": {
    "productType": "Çiftlik Evi",
    "listingType": "Satılık",
-   "propertyType": "Çiftlik Evi"
+   "propertyType": "Çiftlik Evi",
+   "city": "İstanbul / Şile"
   }
  },
  "rezidans daire kiralık ataşehir": {
-  "title": "Kiralık rezidans",
+  "title": "Kiralık rezidans, Ataşehir",
   "opening": "Kiralık rezidans arıyorum.",
   "root": "real-estate",
   "sure": true,
   "fields": {
    "productType": "Rezidans",
    "listingType": "Kiralık",
-   "propertyType": "Rezidans"
+   "propertyType": "Rezidans",
+   "city": "İstanbul / Ataşehir"
   }
  },
  "yatırımlık arsa çanakkale": {
@@ -5282,7 +5286,6 @@
    "part": "Elektrik motoru",
    "partSystem": "Elektrikli & Hibrit Sistem",
    "fuel": "Elektrik",
-   "serviceType": "elektrik",
    "delivery": "7.5"
   }
  },
