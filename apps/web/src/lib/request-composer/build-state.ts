@@ -717,6 +717,12 @@ function bindWrittenOptionValues(
          * bunlardan etkilenmez.
          */
         if (AUX_DESIRE_TOKEN_RE.test(token)) continue;
+        /* ÜRÜNÜN ADI HİZMET TÜRÜ DEĞİLDİR (canlıda görüldü, 2026-12-05). "araba için klima arıyorum"
+           kartında "Hizmet türü: klima" satırı çıkıyordu: "Klima servisi" seçeneğinin ayırt edici sözcüğü
+           ürünün kendi adıydı. Hizmet türü bu yoldan ancak ürün adının dışındaki bir sözcükle bağlanır;
+           seçeneğin tamamı yazılmışsa ("klima servisi") 1. yol eskisi gibi bağlar. */
+        if (def.key === "serviceType" && fields.productType?.kind === "VALUE" &&
+          foldPartToken(String(fields.productType.value ?? "")).split(/[^a-z0-9]+/).includes(token)) continue;
         if (!foldedHasWord(fieldText, token)) continue;
         value = originalSpelling(raw, token) ?? token;
         evidence = token;
@@ -1488,7 +1494,12 @@ export function mapUnderstandingToFields(
   }
 
   // Furniture home leaf → usageArea Ev (publish/filter comfort)
-  if (
+  /* Yalnız mobilya talebinde: "arabaya paspas" otomotivde kalırken kart "Kullanım alanı: Ev" diyordu
+     (2026-12-05, ölçüldü); ürün ipucu adın mobilya yaprağını bulur, talebin kökünü değil. */
+  const furnitureRequest = !result.category.value || result.category.value === "furniture";
+  if (!furnitureRequest) {
+    /* kullanım alanı çıkarımı yapılmaz */
+  } else if (
     taxId.includes(":ev-mobilyasi:") ||
     (withAny.furnitureType?.kind === "VALUE" &&
       !/ofis|toplantı|makam|çalışma/i.test(
