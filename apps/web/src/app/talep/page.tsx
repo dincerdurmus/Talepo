@@ -3503,7 +3503,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           title: mergedCommonDraft.title,
           description: descriptionForPublish,
           rawInput: rawInputForPublish,
-          professionalDescription: professionalText,
+          /* Not düzenlenmiş açıklamaya da eklenir: panel ve tedarikçi sayfaları önce onu okur
+             (2026-12-05, canlı denemede görüldü: not tedarikçiye hiç ulaşmıyordu). */
+          professionalDescription: appendUserNote(professionalText, userNote),
           category: {
             slug: persistCategorySlug,
             name: persistCategoryName,

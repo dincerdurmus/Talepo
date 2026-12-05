@@ -323,12 +323,20 @@ export function parseCreateRequestInput(
    * (`parseContactChoice` her değeri "kaldır" okur).
    */
   const contactChoice = parseContactChoice(raw.contactChoice);
+  /*
+   * Panel ve tedarikçi sayfaları açıklamayı `professionalDescription ||
+   * description` sırasıyla okur; yani tedarikçinin gördüğü metin çoğu zaman
+   * düzenlenmiş açıklamadır. O da aynı temizlikten geçer (2026-12-05: yalnız
+   * `description` temizleniyordu).
+   */
   const contactKinds = describeContactInfo(
-    `${title} ${description} ${rawInputExplicit ?? ""}`,
+    `${title} ${description} ${professionalDescription} ${rawInputExplicit ?? ""}`,
   );
   const stripContacts = contactKinds.length > 0 && contactChoice === "REMOVED";
   const publishTitle = stripContacts ? stripContactInfo(title) : title;
   const publishDescription = stripContacts ? stripContactInfo(description) : description;
+  const publishProfessionalDescription =
+    stripContacts && professionalDescription ? stripContactInfo(professionalDescription) : professionalDescription;
   const publishRawInput =
     stripContacts && rawInputExplicit ? stripContactInfo(rawInputExplicit) : rawInputExplicit;
 
@@ -626,7 +634,7 @@ export function parseCreateRequestInput(
     title: publishTitle,
     description: publishDescription || publishRawInput || "",
     rawInput: publishRawInput,
-    professionalDescription: professionalDescription || undefined,
+    professionalDescription: publishProfessionalDescription || undefined,
     category: {
       slug: categorySlug,
       name: categoryName,
