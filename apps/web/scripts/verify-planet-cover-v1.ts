@@ -164,6 +164,8 @@ for (const [id, rel, needle] of [
 ] as const) {
   check(id, src(rel).includes(needle), rel);
 }
+const pc = src("src/components/visuals/PlanetCover.tsx");
+check("W9 kök konumu çağırana bırakır (sabit relative absolute'u ezmez)", !/className=\{`relative /.test(pc) && pc.includes("hasPosition"));
 
 console.log(`verify-planet-cover-v1: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
