@@ -166,6 +166,8 @@ for (const [id, rel, needle] of [
 }
 const pc = src("src/components/visuals/PlanetCover.tsx");
 check("W9 kök konumu çağırana bırakır (sabit relative absolute'u ezmez)", !/className=\{`relative /.test(pc) && pc.includes("hasPosition"));
+const art = src("src/components/panel/ConversationCategoryArt.tsx");
+check("W10 sohbet arka planı mutlak konumunu korur ve oranı bilinmediği için fill kullanır", !/position: "relative"/.test(art) && art.includes('aspect="fill"') && pc.includes('xMidYMid slice'));
 
 console.log(`verify-planet-cover-v1: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
