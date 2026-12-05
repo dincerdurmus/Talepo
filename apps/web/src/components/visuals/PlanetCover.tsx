@@ -40,6 +40,9 @@ function idFor(text: string): string {
 }
 
 export function PlanetCover({ cover, accent, aspect, compact = false, animated = false, className = "", alt }: Props) {
+  /* Konumu çağıran verir. Kökte sabit "relative" kalırsa Tailwind'in sırasında "absolute"u ezer ve kart
+     yüksekliği 0 olur (2026-12-06, canlıda kartlar boş göründü). Konum sınıfı yoksa varsayılan "relative". */
+  const hasPosition = /(^|\s)(absolute|relative|fixed|sticky)(\s|$)/.test(className);
   const win = windowFor(cover, aspect);
   const u = win.w / 300; // işaret ölçeği
   const sx = (p: { x: number }) => p.x * cover.width;
@@ -49,7 +52,7 @@ export function PlanetCover({ cover, accent, aspect, compact = false, animated =
   const beam = signal && !compact ? Math.min(40 * u, sy(signal) - win.y - 70 * u) : 0;
 
   return (
-    <div className={`relative overflow-hidden bg-[#02060a] ${className}`} data-testid="planet-cover" data-cover-kind={cover.kind}>
+    <div className={`${hasPosition ? "" : "relative "}overflow-hidden bg-[#02060a] ${className}`} data-testid="planet-cover" data-cover-kind={cover.kind}>
       {/* eslint-disable-next-line @next/next/no-img-element -- önceden boyutlanmış sabit webp; optimizasyon zinciri gerekmez */}
       <img
         src={cover.src}
