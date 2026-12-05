@@ -63,35 +63,66 @@ export function TalepoSignalPlanet() {
     let introTimer = 0;
     let ro: ResizeObserver | null = null;
 
-    const positionOverlay = (anchor: PlanetAnchor) => {
-      lastAnchorRef.current = anchor;
+    /*
+     * YERLEŞİM HER KAREDE ÖLÇÜLMEZ (2026-12-05). Bu işlev her karede
+     * çağrılır; iki getBoundingClientRect okuması ve ardından yapılan stil
+     * yazımları tarayıcıyı her karede yerleşimi yeniden hesaplamaya
+     * zorluyordu. Ölçüler boyut değişince alınır; aynı değer yeniden
+     * yazılmaz. Görüntü aynıdır.
+     */
+    let layout: { width: number; height: number; composerX: number | null; composerY: number | null } | null = null;
+    const measure = () => {
       const wrapRect = wrap.getBoundingClientRect();
       const composer = document.querySelector<HTMLElement>(
         "[data-talepo-composer-anchor='true']",
       );
       const composerRect = composer?.getBoundingClientRect();
+      layout = {
+        width: wrapRect.width,
+        height: wrapRect.height,
+        composerX: composerRect ? composerRect.right - wrapRect.left : null,
+        composerY: composerRect ? composerRect.top + composerRect.height / 2 - wrapRect.top : null,
+      };
+      return layout;
+    };
+    let frames = 0;
+    const written = new Map<string, string>();
+    const write = (key: string, apply: () => void, value: string) => {
+      if (written.get(key) === value) return;
+      written.set(key, value);
+      apply();
+    };
+
+    const positionOverlay = (anchor: PlanetAnchor) => {
+      lastAnchorRef.current = anchor;
+      /* Yazı alanı büyüyebilir ya da yazı tipi geç yüklenip yerleşim kayabilir: yarım saniyede bir yeniden ölçülür. */
+      frames += 1;
+      const box = layout && frames % 30 !== 0 ? layout : measure();
+      const wrapRect = { width: box.width, height: box.height };
       const targetX = anchor.x;
       const targetY = anchor.y;
-      const startX = composerRect
-        ? composerRect.right - wrapRect.left
-        : Math.max(24, targetX - wrapRect.width * 0.36);
-      const startY = composerRect
-        ? composerRect.top + composerRect.height / 2 - wrapRect.top
-        : targetY;
+      const startX = box.composerX ?? Math.max(24, targetX - wrapRect.width * 0.36);
+      const startY = box.composerY ?? targetY;
 
       const beam = beamRef.current;
       if (beam) {
-        beam.setAttribute("x1", String(startX));
-        beam.setAttribute("y1", String(startY));
-        beam.setAttribute("x2", String(targetX));
-        beam.setAttribute("y2", String(targetY));
+        const line = `${startX.toFixed(1)} ${startY.toFixed(1)} ${targetX.toFixed(1)} ${targetY.toFixed(1)}`;
+        write("beam", () => {
+          beam.setAttribute("x1", String(startX));
+          beam.setAttribute("y1", String(startY));
+          beam.setAttribute("x2", String(targetX));
+          beam.setAttribute("y2", String(targetY));
+        }, line);
       }
 
       const pulse = pulseRef.current;
       if (pulse) {
-        pulse.style.left = `${targetX}px`;
-        pulse.style.top = `${targetY}px`;
-        pulse.style.visibility = anchor.visible ? "visible" : "hidden";
+        const visibility = anchor.visible ? "visible" : "hidden";
+        write("pulse", () => {
+          pulse.style.left = `${targetX}px`;
+          pulse.style.top = `${targetY}px`;
+          pulse.style.visibility = visibility;
+        }, `${targetX.toFixed(1)} ${targetY.toFixed(1)} ${visibility}`);
       }
 
       const status = statusRef.current;
@@ -106,9 +137,12 @@ export function TalepoSignalPlanet() {
         const top = compact
           ? Math.min(targetY + 38, wrapRect.height - 126)
           : Math.max(72, Math.min(targetY - 12, wrapRect.height - 126));
-        status.style.left = `${left}px`;
-        status.style.top = `${top}px`;
-        status.style.visibility = anchor.visible ? "visible" : "hidden";
+        const visibility = anchor.visible ? "visible" : "hidden";
+        write("status", () => {
+          status.style.left = `${left}px`;
+          status.style.top = `${top}px`;
+          status.style.visibility = visibility;
+        }, `${left.toFixed(1)} ${top.toFixed(1)} ${visibility}`);
       }
     };
 
@@ -123,6 +157,7 @@ export function TalepoSignalPlanet() {
     };
     const onResize = () => {
       handle?.resize();
+      measure();
       if (lastAnchorRef.current) positionOverlay(lastAnchorRef.current);
     };
     const onTyping = () => {

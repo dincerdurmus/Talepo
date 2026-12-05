@@ -264,6 +264,8 @@ const TIMELINE: Array<{ at: number; state: PlanetStory }> = [
   { at: 11.4, state: 0 },
 ];
 const LOOP = 11.5;
+/** 60 kare/sn tavanı; tarayıcının kare zamanlaması tam 16,67 ms gelmeyebilir, pay bırakılır. */
+const FRAME_FLOOR_MS = 1000 / 60 - 2;
 const FOCUS_DURATION = 1.15;
 
 const SNOISE = `
@@ -1499,9 +1501,11 @@ export function createBroadcastPlanetScene(opts: {
         }
         addAtmosphereGlow(CONFIG.planetRadius);
         cloudGroup.visible = true;
-        /* rAF gecikse bile küre anında görünsün. */
-        frame(0);
-        opts.onReady?.();
+        /* İlk çizim dokuları ve gölgelendiricileri tek seferde GPU'ya yüklüyordu (bkz. warmUp). */
+        warmUp(() => {
+          frame(0);
+          opts.onReady?.();
+        });
       },
       undefined,
       () => {
@@ -1535,6 +1539,9 @@ export function createBroadcastPlanetScene(opts: {
   let raf = 0;
   let running = false;
   let lastNow = 0;
+  let warm = false;
+  let viewW = 1;
+  let viewH = 1;
   let clock = 0;
   let broadcasting = false;
 
@@ -1594,10 +1601,10 @@ export function createBroadcastPlanetScene(opts: {
       projectedAnchor.copy(turkeyPoint);
       planetMesh.localToWorld(projectedAnchor);
       projectedAnchor.project(camera);
-      const rect = renderer.domElement.getBoundingClientRect();
+      /* Boyut her karede ölçülmez (zorunlu yerleşim hesabı); resize'da saklanır. */
       opts.onAnchor({
-        x: (projectedAnchor.x * 0.5 + 0.5) * rect.width,
-        y: (-projectedAnchor.y * 0.5 + 0.5) * rect.height,
+        x: (projectedAnchor.x * 0.5 + 0.5) * viewW,
+        y: (-projectedAnchor.y * 0.5 + 0.5) * viewH,
         visible:
           projectedAnchor.z > -1 &&
           projectedAnchor.z < 1 &&
@@ -1613,23 +1620,81 @@ export function createBroadcastPlanetScene(opts: {
 
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
-    const dt = Math.min(0.05, (now - lastNow) / 1000);
+    /* 60 kare üstü çizilmez: 120/144 Hz ekranda aynı görüntü iki kat GPU yüküyle
+       çiziliyordu. 60 Hz ekranda hiçbir şey değişmez. */
+    if (now - lastNow < FRAME_FLOOR_MS) return;
+    /* Dokular parça parça yüklenene dek çizilmez; yoksa ilk kare hepsini birden yükler. */
+    if (!warm) {
+      lastNow = now;
+      return;
+    }
+    const interval = now - lastNow;
+    const dt = Math.min(0.05, interval / 1000);
     lastNow = now;
     frame(dt);
   };
+
+  function policyDpr(): number {
+    /* Kurucu DPR politikası: masaüstü min(max(dpr,1.75),2);
+       mobil min(max(dpr,1.5),1.75). Reduced-motion çözünürlüğü DÜŞÜRMEZ. */
+    const raw = window.devicePixelRatio || 1;
+    return small
+      ? Math.min(Math.max(raw, 1.5), 1.75)
+      : Math.min(Math.max(raw, 1.75), 2);
+  }
+
+  /*
+   * DOKULAR VE GÖLGELENDİRİCİLER PARÇA PARÇA YÜKLENİR (2026-12-05, ölçüldü).
+   *
+   * İlk çizim her şeyi tek görevde GPU'ya gönderiyordu: aynı makinede 3,5 ve
+   * 4,2 saniyelik iki donma ölçüldü; payın neredeyse tamamı 4000 ve 6000
+   * piksellik dört dokunun yüklenmesiydi (tek doku 2,6 sn'ye kadar). Sayfa o
+   * sürede yazmaya ve kaydırmaya cevap vermiyordu. Artık her doku kendi
+   * karesinde yüklenir, gölgelendiriciler ayrı bir karede derlenir ve küre
+   * ancak sonra görünür; aradaki karelerde sayfa tepki verir. Görüntü aynıdır.
+   */
+  function warmUp(done: () => void) {
+    const textures = new Set<THREE.Texture>();
+    scene.traverse((object) => {
+      const material = (object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+        for (const value of Object.values(m as unknown as Record<string, unknown>)) {
+          if (value && (value as THREE.Texture).isTexture && (value as THREE.Texture).image) textures.add(value as THREE.Texture);
+        }
+        const uniforms = (m as THREE.ShaderMaterial).uniforms;
+        for (const uniform of Object.values(uniforms ?? {})) {
+          const value = (uniform as { value?: unknown })?.value as THREE.Texture | undefined;
+          if (value && value.isTexture && value.image) textures.add(value);
+        }
+      }
+    });
+    const queue = [...textures];
+    const step = () => {
+      if (disposed) return;
+      const next = queue.shift();
+      if (next) {
+        renderer.initTexture(next);
+        requestAnimationFrame(step);
+        return;
+      }
+      renderer.compile(scene, camera);
+      requestAnimationFrame(() => {
+        if (disposed) return;
+        warm = true;
+        done();
+      });
+    };
+    requestAnimationFrame(step);
+  }
 
   function resize(cw?: number, ch?: number) {
     const rect = container.getBoundingClientRect();
     const w = Math.max(cw ?? rect.width, 1);
     const h = Math.max(ch ?? rect.height, 1);
-    /* Kurucu DPR politikası: masaüstü min(max(dpr,1.75),2);
-       mobil min(max(dpr,1.5),1.75). Reduced-motion çözünürlüğü DÜŞÜRMEZ. */
-    const raw = window.devicePixelRatio || 1;
-    const dpr = small
-      ? Math.min(Math.max(raw, 1.5), 1.75)
-      : Math.min(Math.max(raw, 1.75), 2);
-    renderer.setPixelRatio(dpr);
+    renderer.setPixelRatio(policyDpr());
     renderer.setSize(w, h, false);
+    viewW = w;
+    viewH = h;
     camera.aspect = w / h;
     const compact = w < 640;
     const aspect = w / h;
