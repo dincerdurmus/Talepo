@@ -76,6 +76,25 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
     "selefon",
   ],
   automotive: [
+    /* Gündelik ürün adları (2026-12-05, ölçüldü): 270 yalın ürün adının 56'sı hiçbir köke bağlanmıyordu,
+       çünkü ne taksonomide yaprakları ne burada sözcükleri vardı. Liste elle seçilmiştir, pazar verisi
+       değildir; kısa sözcük tek başına emin karar üretmez, kart kökü onaylatarak gösterir. Kurucunun
+       kök dışı bıraktığı ürünler (ev tekstili, aydınlatma, dekor) buraya eklenmez. */
+    "silecek",
+    "oto paspas",
+    "oto koltuk kılıfı",
+    "oto koltuk kilifi",
+    "oto teyp",
+    "egzoz",
+    "kar zinciri",
+    "araç kamerası",
+    "arac kamerasi",
+    "araç içi kamera",
+    "arac ici kamera",
+    "hava yastığı",
+    "hava yastigi",
+    "dikiz aynası",
+    "dikiz aynasi",
     "araba",
     "araç",
     "arac",
@@ -120,6 +139,17 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
     ...AUTOMOTIVE_MODEL_KEYWORDS,
   ],
   machinery: [
+    /* Gündelik ürün adları (2026-12-05, ölçüldü): 270 yalın ürün adının 56'sı hiçbir köke bağlanmıyordu,
+       çünkü ne taksonomide yaprakları ne burada sözcükleri vardı. Liste elle seçilmiştir, pazar verisi
+       değildir; kısa sözcük tek başına emin karar üretmez, kart kökü onaylatarak gösterir. Kurucunun
+       kök dışı bıraktığı ürünler (ev tekstili, aydınlatma, dekor) buraya eklenmez. */
+    "matkap",
+    "testere",
+    "motorlu testere",
+    "dalgıç pompa",
+    "dalgic pompa",
+    "hidrofor",
+    "beton mikseri",
     "makine",
     "makina",
     "cnc",
@@ -151,6 +181,11 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
     ...MACHINERY_BRAND_KEYWORDS,
   ],
   furniture: [
+    /* Gündelik ürün adları (2026-12-05, ölçüldü): 270 yalın ürün adının 56'sı hiçbir köke bağlanmıyordu,
+       çünkü ne taksonomide yaprakları ne burada sözcükleri vardı. Liste elle seçilmiştir, pazar verisi
+       değildir; kısa sözcük tek başına emin karar üretmez, kart kökü onaylatarak gösterir. Kurucunun
+       kök dışı bıraktığı ürünler (ev tekstili, aydınlatma, dekor) buraya eklenmez. */
+    "portmanto",
     "mobilya",
     "karyola",
     "ofis sandalyesi",
@@ -201,6 +236,33 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
     ...brandKeywordList(FURNITURE_BRANDS),
   ],
   technology: [
+    /* Gündelik ürün adları (2026-12-05, ölçüldü): 270 yalın ürün adının 56'sı hiçbir köke bağlanmıyordu,
+       çünkü ne taksonomide yaprakları ne burada sözcükleri vardı. Liste elle seçilmiştir, pazar verisi
+       değildir; kısa sözcük tek başına emin karar üretmez, kart kökü onaylatarak gösterir. Kurucunun
+       kök dışı bıraktığı ürünler (ev tekstili, aydınlatma, dekor) buraya eklenmez. */
+    "kamera",
+    "web kamerası",
+    "web kamerasi",
+    "powerbank",
+    "şarj aleti",
+    "sarj aleti",
+    "şarj cihazı",
+    "sarj cihazi",
+    "şarj kablosu",
+    "sarj kablosu",
+    "projektör",
+    "projektor",
+    "harici disk",
+    "hard disk",
+    "usb bellek",
+    "flash bellek",
+    "hafıza kartı",
+    "hafiza karti",
+    "işlemci",
+    "islemci",
+    "anakart",
+    "uydu alıcısı",
+    "uydu alicisi",
     // Foto/kamera dünyası teknolojidir — "fotoğraf makinesi"ndeki "makine"
     // kelimesi machinery'yi şişiriyordu (Canon → machinery).
     "fotoğraf makinesi",
@@ -351,6 +413,22 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
     "yatirim",
   ],
   appliances: [
+    /* Gündelik ürün adları (2026-12-05, ölçüldü): 270 yalın ürün adının 56'sı hiçbir köke bağlanmıyordu,
+       çünkü ne taksonomide yaprakları ne burada sözcükleri vardı. Liste elle seçilmiştir, pazar verisi
+       değildir; kısa sözcük tek başına emin karar üretmez, kart kökü onaylatarak gösterir. Kurucunun
+       kök dışı bıraktığı ürünler (ev tekstili, aydınlatma, dekor) buraya eklenmez. */
+    "epilatör",
+    "epilator",
+    "türk kahvesi makinesi",
+    "turk kahvesi makinesi",
+    "air fryer",
+    /* Yalın "ısıtıcı" eklenmez: bebek kökündeki "Mendil Isıtıcıları" yaprağının kartına beyaz eşyayı
+       sokuyordu (routing matrisi yakaladı). Ürünü adlandıran öbek eklenir. */
+    "elektrikli ısıtıcı",
+    "elektrikli isitici",
+    "elektrikli soba",
+    "meyve sıkacağı",
+    "meyve sikacagi",
     "beyaz eşya",
     "beyaz esya",
     "küçük ev aletleri",
@@ -403,6 +481,15 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
     ...APPLIANCE_BRAND_KEYWORDS,
   ],
   health: [
+    /* Gündelik ürün adları (2026-12-05, ölçüldü): 270 yalın ürün adının 56'sı hiçbir köke bağlanmıyordu,
+       çünkü ne taksonomide yaprakları ne burada sözcükleri vardı. Liste elle seçilmiştir, pazar verisi
+       değildir; kısa sözcük tek başına emin karar üretmez, kart kökü onaylatarak gösterir. Kurucunun
+       kök dışı bıraktığı ürünler (ev tekstili, aydınlatma, dekor) buraya eklenmez. */
+    "termometre",
+    "şeker ölçüm cihazı",
+    "seker olcum cihazi",
+    "oksimetre",
+    "hasta bezi",
     /** 98+ Faz I (2026-09-01): kurucu kararıyla (FD-9/I52) "Ağrı kesici
      * arıyorum" DEMAND'dir; kategori sinyali yoktu ve talep UNKNOWN
      * kalıyordu (ölçüldü). OTC ürün TAKSONOMİSİ ayrı kurucu kararıdır —
@@ -478,6 +565,12 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
     ...brandKeywordList(BABY_BRANDS),
   ],
   "home-kitchen": [
+    /* Gündelik ürün adları (2026-12-05, ölçüldü): 270 yalın ürün adının 56'sı hiçbir köke bağlanmıyordu,
+       çünkü ne taksonomide yaprakları ne burada sözcükleri vardı. Liste elle seçilmiştir, pazar verisi
+       değildir; kısa sözcük tek başına emin karar üretmez, kart kökü onaylatarak gösterir. Kurucunun
+       kök dışı bıraktığı ürünler (ev tekstili, aydınlatma, dekor) buraya eklenmez. */
+    "masa örtüsü",
+    "masa ortusu",
     "tabak",
     "çanak",
     "canak",
