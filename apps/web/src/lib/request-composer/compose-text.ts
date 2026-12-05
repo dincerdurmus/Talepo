@@ -21,6 +21,7 @@ import {
   readSafePhraseContaining,
   splitCompatibilityPhrase,
 } from "@/lib/request-understanding/part-relation";
+import { namesVehicleContext } from "@/lib/request-understanding/vehicle-context";
 
 function fieldValue(state: CanonicalRequestState, key: string): string | null {
   const f = state.fields[key];
@@ -944,10 +945,33 @@ export function composeNaturalRequestText(
     state,
     preserveQuantity(state, preserveResolvedEntity(
       state,
-      preserveRequestedTarget(state, composeNaturalRequestTextCore(state)),
+      preserveVehicleContext(state, preserveRequestedTarget(state, composeNaturalRequestTextCore(state))),
     )),
   );
 }
+
+/**
+ * ARAÇ BAĞLAMI CÜMLEDEN DÜŞMEZ (2026-12-05, ölçüldü). "arabama teyp lazım" ya
+ * da "araba için cam filmi çektirmek istiyorum" otomotive gidiyor ama yazılan
+ * cümle "Teyp arıyorum." oluyordu: tedarikçi aracı görmüyor ve aynı cümle
+ * yeniden okunduğunda kategori kayboluyordu (verify-supplier-view-sweep-v1,
+ * R1). Kişi aracı "için" ya da yönelme ekiyle yazdıysa ve cümlede araç sözcüğü
+ * kalmadıysa başa kişinin kendi sözcüğüyle "<araç> için" konur ("Arabam için
+ * teyp arıyorum."). Kişinin yazmadığı sözcük eklenmez.
+ */
+function preserveVehicleContext(state: CanonicalRequestState, sentence: string): string {
+  if (state.categoryId !== "automotive") return sentence;
+  const body = sentence.trim();
+  if (!body || VEHICLE_WORD_IN_SENTENCE.test(body)) return sentence;
+  const split = splitCompatibilityPhrase(affirmativeText(state));
+  if (!split || !namesVehicleContext(split.parent)) return sentence;
+  const parent = split.parent.trim().split(/\s+/u).pop() ?? "";
+  if (!parent) return sentence;
+  return `${parent.charAt(0).toLocaleUpperCase("tr-TR")}${parent.slice(1)} için ${body.charAt(0).toLocaleLowerCase("tr-TR")}${body.slice(1)}`;
+}
+
+const VEHICLE_WORD_IN_SENTENCE =
+  /(?<![\p{L}])(?:oto|ara[çc]\p{L}*|araba\p{L}*|otomobil\p{L}*|kamyon\p{L}*|minib[üu]s\p{L}*|motosiklet\p{L}*)(?![\p{L}])/iu;
 
 function preserveQuantity(state: CanonicalRequestState, sentence: string): string {
   const quantity = fieldValue(state, "quantity");
