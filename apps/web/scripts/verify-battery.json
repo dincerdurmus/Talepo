@@ -221,7 +221,8 @@
     "verify-brand-out-of-scope-v1",
     "verify-vehicle-dative-context-v1",
     "verify-vehicle-service-and-carts-v1",
-    "verify-description-quantity-once-v1"
+    "verify-description-quantity-once-v1",
+    "verify-buyer-name-after-accept-v1"
   ],
   "knownRed": [
     {
