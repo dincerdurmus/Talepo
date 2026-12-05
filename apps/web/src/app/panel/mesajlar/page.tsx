@@ -34,6 +34,8 @@ export default async function MessagesPage() {
                   id: true,
                   title: true,
                   city: true,
+                  createdById: true,
+                  createdBy: { select: { name: true } },
                   coverImageUrl: true,
                   category: { select: { slug: true, name: true } },
                 },
@@ -198,15 +200,27 @@ export default async function MessagesPage() {
         <section className="talepo-activity-list" aria-label="Yazışmalar">
           {list.map(({ conversation, lastReadAt }) => {
             const lastMessage = conversation.messages[0];
-            const isSupplierSide = Boolean(
-              workspace &&
-                conversation.offer.companyId === workspace.companyId,
-            );
+            /* Firmasız (bireysel) tedarikçi de tedarikçi tarafıdır: yoksa kendi adını karşı taraf diye görüyordu. */
+            const isSupplierSide =
+              conversation.offer.request.createdById !== user.id &&
+              Boolean(
+                conversation.offer.submittedById === user.id ||
+                  (workspace && conversation.offer.companyId === workspace.companyId),
+              );
+            /* Alıcının adı kabulden sonra görünür; sohbet ekranıyla aynı kural (bkz. mesajlar/[id]). */
+            const buyerLabel =
+              conversation.offer.status === "ACCEPTED"
+                ? conversation.offer.request.createdBy?.name?.trim() || "Alıcı"
+                : "Alıcı";
             const counterpart = isSupplierSide
-              ? "Alıcı"
+              ? buyerLabel
               : conversation.offer.company?.name ||
                 conversation.offer.submittedBy.name ||
                 "Firma";
+            const senderLabel =
+              isSupplierSide && lastMessage?.senderUserId === conversation.offer.request.createdById
+                ? buyerLabel
+                : lastMessage?.senderUser?.name ?? "Sistem";
             const requestTitle =
               conversation.offer.request.title ||
               conversation.title ||
@@ -226,11 +240,11 @@ export default async function MessagesPage() {
               ? lastMessage.type === "SYSTEM"
                 ? lastMessage.content
                 : lastMessage.type === "IMAGE"
-                  ? `${lastMessage.senderUser?.name ?? "Sistem"}: ${formatImageMessagePreview(
+                  ? `${senderLabel}: ${formatImageMessagePreview(
                       lastMessage.fileName,
                       lastMessage.content,
                     )}`
-                  : `${lastMessage.senderUser?.name ?? "Sistem"}: ${
+                  : `${senderLabel}: ${
                       lastMessage.content ??
                       lastMessage.fileName ??
                       "Dosya / sistem mesajı"

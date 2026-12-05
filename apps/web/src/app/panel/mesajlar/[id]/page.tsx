@@ -51,6 +51,7 @@ export default async function ConversationDetailPage({
                   id: true,
                   city: true,
                   createdById: true,
+                  createdBy: { select: { name: true } },
                   createdAt: true,
                   publishedAt: true,
                   coverImageUrl: true,
@@ -109,11 +110,19 @@ export default async function ConversationDetailPage({
     conversation.offer.submittedById === user.id ||
       (workspace && conversation.offer.companyId === workspace.companyId),
   );
+  /*
+   * ALICININ ADI KABULDEN SONRA GÖRÜNÜR (2026-12-05, canlı denemede görüldü).
+   * Başlık alıcıyı her zaman "Alıcı" diye gösteriyor, mesajların üstünde ise
+   * gerçek adı yazıyordu; kabulden önceki soru-cevapta da ad tedarikçiye
+   * görünüyordu. Kural iletişim bilgisininkiyle aynıdır: kabulden önce
+   * "Alıcı", kabulden sonra alıcının adı; başlıkta ve mesajlarda aynı.
+   */
+  const buyerLabel = offerAccepted ? request.createdBy?.name?.trim() || "Alıcı" : "Alıcı";
   const counterpartLabel = isBuyer
     ? conversation.offer.company?.name ||
       conversation.offer.submittedBy.name ||
       "Firma"
-    : "Alıcı";
+    : buyerLabel;
   const counterpartUserId = isBuyer
     ? conversation.offer.submittedById
     : request.createdById;
@@ -223,7 +232,10 @@ export default async function ConversationDetailPage({
         fileName: message.fileName,
         senderUserId: message.senderUserId,
         createdAt: message.createdAt,
-        senderUser: message.senderUser,
+        senderUser:
+          !isBuyer && message.senderUserId === request.createdById && message.senderUser
+            ? { ...message.senderUser, name: buyerLabel }
+            : message.senderUser,
       }))}
       dealOutcome={
         dealOutcome && dealRole
