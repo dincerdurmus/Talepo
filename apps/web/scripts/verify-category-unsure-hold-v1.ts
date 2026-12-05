@@ -175,7 +175,9 @@ function run(ruleOff: boolean): Check[] {
 
   // D — gerçek sunucu ayrıştırıcısı, kullanıcının kendi metninden
   const sure = "kadıköyde 2+1 kiralık daire 30 bine kadar";
-  const unsure = "beton mikseri arıyorum acil";
+  /* 2026-12-05: "beton mikseri" artık makineye onaylı bağlanıyor (gündelik ürün adları); bu kontroller
+     motorun HİÇBİR kök önermediği bir cümle ister. Ev tekstili kurucu kararıyla kök dışıdır. */
+  const unsure = "nevresim takımı arıyorum acil";
   const d1 = parsedDecision(payload(sure, "real-estate", "Emlak"), ruleOff);
   check("D1 emin + aynı kök → anında yayın", d1 === "PUBLISH", d1);
   const d2 = parsedDecision(payload(unsure, "appliances", "Beyaz Eşya"), ruleOff);

@@ -215,7 +215,9 @@
     "verify-zero-reach-rescue-v1",
     "verify-television-context-v1",
     "verify-brand-does-not-move-product-v1",
-    "verify-bare-speaker-route-v1"
+    "verify-bare-speaker-route-v1",
+    "verify-everyday-products-v1",
+    "verify-budget-city-quantity-invariants-v1"
   ],
   "knownRed": [
     {
@@ -227,10 +229,10 @@
     },
     {
       "script": "verify-category-coverage-v1",
-      "maxFailures": 7,
+      "maxFailures": 6,
       "pattern": "(\\d+) pass, (\\d+) known_fail, (\\d+) fail",
       "group": 3,
-      "why": "7 kategori kapsam açığı. Ölçüldü 2026-09-26; 8 rakamı 2026-09-15'ten kalmıştı ve HEAD'in (9d87fa5) gerisindeydi. Bu dilim açığı KAPATMADI — kaynak A/B ile kanıtlandı: D-0041 degisikliklerinin ikisi de (alias yazim hatasi yolu, ata aday belirsizlik kurali) tek tek kapatilip olculdugunde sayi 7'de kaldi, yalnız ata kuralı kapalıyken print-01 EKLENEREK 8'e çıktı. Yani düşüş 09-15 sonrası iki commit'in (4d6d587, 9d87fa5) hesabıdır ve cetvele yazılmamıştı. Ayakta kalan yedi: auto-05, auto-06 (kind:null), furn-04 (kind:ACCESSORY), health-04 (kind:PART), health-07 (category+kind null), home-06 (kind:null), svc-01 (questionMissing:homeCleaningFrequency). Aynı bayatlık verify-readiness-brand-authority-v1'i de kırmızı tutuyordu: o kapı bu cetvel satırını okur."
+      "why": "6 kategori kapsam açığı. Ölçüldü 2026-12-05: health-07 (\"Şeker ölçüm cihazı için test çubuğu arıyorum\") gündelik ürün adları skorlayıcıya eklenince kapandı ve sayı 7'den 6'ya indi; batarya cetvelin geride kaldığını kendisi gösterdi (verify-readiness-brand-authority-v1 G8). Önceki kayıt: 7 kategori kapsam açığı. Ölçüldü 2026-09-26; 8 rakamı 2026-09-15'ten kalmıştı ve HEAD'in (9d87fa5) gerisindeydi. Bu dilim açığı KAPATMADI — kaynak A/B ile kanıtlandı: D-0041 degisikliklerinin ikisi de (alias yazim hatasi yolu, ata aday belirsizlik kurali) tek tek kapatilip olculdugunde sayi 7'de kaldi, yalnız ata kuralı kapalıyken print-01 EKLENEREK 8'e çıktı. Yani düşüş 09-15 sonrası iki commit'in (4d6d587, 9d87fa5) hesabıdır ve cetvele yazılmamıştı. Ayakta kalan yedi: auto-05, auto-06 (kind:null), furn-04 (kind:ACCESSORY), health-04 (kind:PART), health-07 (category+kind null), home-06 (kind:null), svc-01 (questionMissing:homeCleaningFrequency). Aynı bayatlık verify-readiness-brand-authority-v1'i de kırmızı tutuyordu: o kapı bu cetvel satırını okur."
     },
     {
       "script": "verify-projection-authority-v1",
@@ -346,5 +348,7 @@
   "_eklendi_2026_12_04_mahalle": "verify-real-estate-neighborhoods-v1: emlakta tek ilçe biliniyorsa mahalle sorulur (isteğe bağlı, çoklu seçim), liste o ilçenin listesidir, cümlede yazılan mahalle işaretli gelir ve ilçe sanılmaz, ilçe değişince eski mahalle cevabı düşer, sunucu listede olmayan adı talebi reddetmeden ayıklar. Model ve veritabanı çağrılmaz.",
   "_eklendi_2026_12_04_televizyon": "verify-television-context-v1: bütçe tutarı ve başka birim taşıyan sayı ekran boyutu değildir, adı yazılmış başka ekranlı ürün televizyon olmaz, televizyon eskisi gibi okunur, adı yazılmış bilişim ürünü beyaz eşya da satan markayla bilişimde kalır. Model ve veritabanı çağrılmaz.",
   "_eklendi_2026_12_04_marka": "verify-brand-does-not-move-product-v1: bir değişmez ölçer, tek tek cümle değil: ürünün tek başına gittiği perakende kategorisi başına marka gelince değişmez (33 ürün, 12 marka, 396 cümle). Marka kartta yine okunur, ürün adı yoksa marka belirler, markayı adında taşıyan kanonik ad korunur. Model ve veritabanı çağrılmaz.",
-  "_eklendi_2026_12_04_hoparlor": "verify-bare-speaker-route-v1: kurucu kararı, yalın hoparlör teknolojiye gider; araç bağlamıyla yazan otomotivde kalır; çakışma taksonomide gerçektir ve karar belirsizlik tablosunda yazılıdır. Model ve veritabanı çağrılmaz."
+  "_eklendi_2026_12_04_hoparlor": "verify-bare-speaker-route-v1: kurucu kararı, yalın hoparlör teknolojiye gider; araç bağlamıyla yazan otomotivde kalır; çakışma taksonomide gerçektir ve karar belirsizlik tablosunda yazılıdır. Model ve veritabanı çağrılmaz.",
+  "_eklendi_2026_12_05_gundelik": "verify-everyday-products-v1: üç değişmez ölçer, tek tek cümle değil: 247 gündelik ürün adı tek başına kendi köküne gider, önüne niteleyici gelince kök değişmez (1.165 cümle), kurucunun kök dışı bıraktığı 15 ad kategorisiz kalır. Ayrıca marka içindeki yer adı, parça markası ve araç bağlamı kuralları. Model ve veritabanı çağrılmaz.",
+  "_eklendi_2026_12_05_butce_sehir_adet": "verify-budget-city-quantity-invariants-v1: 40 ürün 18 bütçe, şehir ve adet biçimiyle çaprazlanır (720 cümle); kategori ve ürün adı değişmez, bütçe, şehir ve adet doğru okunur, hiçbiri uydurulmaz, başlık bütçeyi ve şehri iki kez taşımaz. Model ve veritabanı çağrılmaz."
 }

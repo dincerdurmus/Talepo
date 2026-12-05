@@ -37,7 +37,7 @@
  "harici disk 2 tb": {
   "title": "Harici disk 2 TB",
   "opening": "Harici disk 2 TB arıyorum.",
-  "root": "",
+  "root": "technology",
   "sure": false,
   "fields": {
    "productType": "harici disk",
@@ -57,7 +57,7 @@
  "dalgıç pompa 2 hp": {
   "title": "Dalgıç pompa 2 HP",
   "opening": "Dalgıç pompa 2 HP arıyorum.",
-  "root": "",
+  "root": "machinery",
   "sure": false,
   "fields": {
    "brand": "HP",
@@ -356,7 +356,7 @@
  "kamera çantası": {
   "title": "Kamera çantası",
   "opening": "Kamera çantası arıyorum.",
-  "root": "",
+  "root": "technology",
   "sure": false,
   "fields": {
    "productType": "kamera çantası"
@@ -523,7 +523,7 @@
  "50 adet harici disk": {
   "title": "50 adet harici disk",
   "opening": "50 adet harici disk arıyorum.",
-  "root": "",
+  "root": "technology",
   "sure": false,
   "fields": {
    "productType": "harici disk",
@@ -605,11 +605,10 @@
  "masa örtüsü": {
   "title": "Masa örtüsü",
   "opening": "Masa örtüsü arıyorum.",
-  "root": "furniture",
+  "root": "home-kitchen",
   "sure": false,
   "fields": {
    "productType": "Masa",
-   "furnitureType": "Masa",
    "usageArea": "Ev"
   }
  },
@@ -1573,8 +1572,8 @@
  "Şeker ölçüm cihazı için test çubuğu arıyorum": {
   "title": "Test çubuğu",
   "opening": "Test çubuğu arıyorum.",
-  "root": "",
-  "sure": false,
+  "root": "health",
+  "sure": true,
   "fields": {}
  },
  "Baş ağrım için hangi ilacı almalıyım": {
@@ -1941,7 +1940,6 @@
   "sure": false,
   "fields": {
    "condition": "İkinci el",
-   "productType": "125",
    "partPreference": "ikinci",
    "city": "Ankara"
   }
@@ -2857,7 +2855,7 @@
   "title": "Drone",
   "opening": "Drone arıyorum.",
   "root": "technology",
-  "sure": false,
+  "sure": true,
   "fields": {
    "productType": "Drone",
    "resolution": "4K",
@@ -2908,7 +2906,7 @@
  "fiber uyumlu modem": {
   "title": "Modem",
   "opening": "Modem arıyorum.",
-  "root": "",
+  "root": "technology",
   "sure": false,
   "fields": {
    "productType": "Modem",
@@ -3059,11 +3057,10 @@
  "beton mikseri": {
   "title": "Mikseri",
   "opening": "Mikseri arıyorum.",
-  "root": "",
+  "root": "machinery",
   "sure": false,
   "fields": {
-   "productType": "mikseri",
-   "applianceType": "mikseri"
+   "productType": "mikseri"
   }
  },
  "ekskavatör kiralık operatörlü": {
@@ -3509,8 +3506,8 @@
  "şeker ölçüm cihazı ve stribi": {
   "title": "Şeker ölçüm cihazı ve stribi",
   "opening": "Şeker ölçüm cihazı ve stribi arıyorum.",
-  "root": "",
-  "sure": false,
+  "root": "health",
+  "sure": true,
   "fields": {}
  },
  "işitme cihazı": {
@@ -4522,7 +4519,7 @@
   "title": "Araç kamerası ön arka",
   "opening": "Araç kamerası ön arka arıyorum.",
   "root": "automotive",
-  "sure": false,
+  "sure": true,
   "fields": {
    "partPosition": "arka",
    "needType": "hardware"
@@ -5014,9 +5011,11 @@
  "portmanto": {
   "title": "Portmanto",
   "opening": "Portmanto arıyorum.",
-  "root": "",
+  "root": "furniture",
   "sure": false,
-  "fields": {}
+  "fields": {
+   "productType": "portmanto"
+  }
  },
  "ortopedik yatak 150x200": {
   "title": "Ortopedik yatak 150x200",
@@ -5104,7 +5103,7 @@
  "ip kamera 8 kanal nvr": {
   "title": "İp kamera 8 kanal nvr",
   "opening": "İp kamera 8 kanal nvr arıyorum.",
-  "root": "",
+  "root": "technology",
   "sure": false,
   "fields": {
    "needType": "hardware"
@@ -5120,11 +5119,13 @@
   }
  },
  "powerbank 20000 mah": {
-  "title": "Powerbank 20000 mah",
-  "opening": "Powerbank 20000 mah arıyorum.",
-  "root": "",
+  "title": "Powerbank",
+  "opening": "Powerbank arıyorum.",
+  "root": "technology",
   "sure": false,
-  "fields": {}
+  "fields": {
+   "productType": "powerbank"
+  }
  },
  "telefon kılıfı toptan 500 adet": {
   "title": "500 adet telefon kılıfı",
@@ -5208,7 +5209,7 @@
  "matkap darbeli akülü": {
   "title": "Matkap darbeli akülü",
   "opening": "Matkap darbeli akülü arıyorum.",
-  "root": "",
+  "root": "machinery",
   "sure": false,
   "fields": {
    "productType": "Matkap",
@@ -5372,7 +5373,7 @@
  "cilt bezi kapak ajanda": {
   "title": "Ajanda için cilt bezi kapak",
   "opening": "Ajanda için cilt bezi kapak arıyorum.",
-  "root": "",
+  "root": "printing",
   "sure": false,
   "fields": {
    "productType": "Ajanda",
@@ -5616,9 +5617,11 @@
  "hasta bezi": {
   "title": "Hasta bezi",
   "opening": "Hasta bezi arıyorum.",
-  "root": "",
+  "root": "health",
   "sure": false,
-  "fields": {}
+  "fields": {
+   "productType": "hasta bezi"
+  }
  },
  "ateş ölçer": {
   "title": "Ateş ölçer",

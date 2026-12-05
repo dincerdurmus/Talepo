@@ -19,11 +19,11 @@ process.env.DATABASE_URL ??= "postgresql://p:p@127.0.0.1:5432/p";
 import { detectCategoryResult } from "../src/lib/ai/parser/category";
 
 /**
- * Bilinen tek açık: "kamera sistemi" kategori sözlüğünde yok, skor 0 kalıyor
- * ve kart çıkıyor (güvenli). Bağlam/özne ayrımının kusuru DEĞİLDİR; sözlük
- * boşluğudur. Sözlük tamamlanırsa bu sayı 0'a çekilmeli.
+ * Bilinen açık kalmadı (2026-12-05). "kamera sistemi" kategori sözlüğünde
+ * yoktu, skor 0 kalıyordu; "kamera" gündelik ürün adlarıyla sözlüğe girdi ve
+ * sayı 0'a çekildi.
  */
-const IZIN_VERILEN = 1;
+const IZIN_VERILEN = 0;
 
 /** "için" SONDA — aranan şey SOLDA. Kural tersine dönmemeli. */
 const SONDA: { t: string; bekle: string }[] = [
