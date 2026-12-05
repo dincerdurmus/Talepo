@@ -482,7 +482,7 @@ function SocialButton({
       <button
         type="button"
         disabled
-        title={`${label} girişi için .env anahtarları gerekli`}
+        title={`${label} ile giriş yakında`}
         className="flex h-12 cursor-not-allowed items-center justify-center gap-2.5 rounded-[17px] border border-[#0f1f1d]/6 bg-white/60 text-sm font-medium text-[#0f1f1d]/30"
       >
         {icon}
