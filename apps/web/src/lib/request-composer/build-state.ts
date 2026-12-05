@@ -51,6 +51,7 @@ import { inferenceOnlyMarkerKey } from "@/lib/knowledge/inference-marker";
 import { isProductTypePhrase } from "@/lib/product-identity/identity-candidates";
 import { withoutRejectedTireMentions } from "@/lib/request-understanding/tire-request-context";
 import { withoutRejectedRequestClauses } from "@/lib/ai/parser/negation";
+import { maskBudgetPhrase } from "@/lib/ai/request-title-rules";
 import {
   classifyRequestedTargetRole,
   isRequestedItemNotModel,
@@ -449,6 +450,7 @@ function bindWrittenOptionValues(
 ): void {
   raw = withoutRejectedRequestClauses(raw);
   const text = foldPartToken(String(raw ?? ""));
+  const textWithoutBudget = foldPartToken(maskBudgetPhrase(String(raw ?? "")));
   if (!text.trim()) return;
   /** Ayraçları seçenek biçimleriyle aynı şekilde boşluğa indirger. */
   const textLoose = text.replace(/[^a-z0-9]+/g, " ");
@@ -673,9 +675,15 @@ function bindWrittenOptionValues(
        * için ayraçsız biçim ayrıca denenir. Mevcut eşleşme yolu değişmez,
        * yalnız iki yedek eklenir.
        */
+      /* Yalnız rakamdan oluşan seçenek (adet "500", "5.000+") bütçe tutarının içinde aranmaz. Ölçüldü
+         (2026-12-05): "kartvizit 5000 tl" adedi "5.000+", "davetiye 12.500 tl" adedi "500" yapıyor,
+         başlık "5.000+ adet Kartvizit" oluyordu. Bütçe cümlesi başlık kuralının maskesiyle örtülür. */
+      const numericOption = forms.every((f) => /^[\d ]+$/.test(f));
+      const optionText = numericOption ? textWithoutBudget : fieldText;
+      const optionTextLoose = numericOption ? textWithoutBudget.replace(/[^a-z0-9]+/g, " ") : fieldTextLoose;
       const whole =
-        forms.find((f) => (f.length >= 3 || /^[a-z]\d$/i.test(f)) && foldedHasWord(fieldText, f)) ??
-        forms.find((f) => (f.length >= 3 || /^[a-z]\d$/i.test(f)) && foldedHasWord(fieldTextLoose, f)) ??
+        forms.find((f) => (f.length >= 3 || /^[a-z]\d$/i.test(f)) && foldedHasWord(optionText, f)) ??
+        forms.find((f) => (f.length >= 3 || /^[a-z]\d$/i.test(f)) && foldedHasWord(optionTextLoose, f)) ??
         forms.find(
           (f) =>
             f.replace(/ /g, "").length >= 6 &&
@@ -1292,7 +1300,10 @@ export function mapUnderstandingToFields(
       // düşürmektir.
       // Prefer fuller user wording: "nemlendirme pompası" over stem "pompa"
       const escaped = basePart.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const fuller = rawPhrase.match(
+      /* Bütçe sözü parçanın adı değildir: "5.000 TL akü" cümlesinde tarama "TL akü" buluyor, başlık
+         "Tl akü" oluyordu (2026-12-05, ölçüldü). Tarama bütçesi örtülmüş metinde yapılır; maske
+         uzunluğu korur, konumlar kaymaz. */
+      const fuller = maskBudgetPhrase(rawPhrase).match(
         new RegExp(
           `([\\p{L}][\\p{L}\\s]{0,40}?${escaped}[\\p{L}]*)`,
           "iu",
