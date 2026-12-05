@@ -14,7 +14,7 @@ import {
 } from "./pharmacy-scope-gate";
 import { readProhibitedScope, readSupplyListingForm } from "./prohibited-scope";
 import { lastikWheelOrServiceSignal, NAMED_PRODUCT_EVIDENCE, OUT_OF_SCOPE_PRODUCT_EVIDENCE, RETAIL_ROOTS } from "./category-gate";
-import { namesVehicleContext, targetHasAutomotiveSense } from "./vehicle-context";
+import { automotiveServiceName, namesVehicleContext, targetHasAutomotiveSense, targetIsVehicleService, vehicleServiceCompound } from "./vehicle-context";
 import {
   getRequestDecisionProvider,
   getRequestDecisionProviderForRequest,
@@ -1018,12 +1018,16 @@ function understandRequestPass(
   const vehicleTarget = vehicleSplit && namesVehicleContext(vehicleSplit.parent)
     ? readRequestedTarget(vehicleSplit.requested).value ?? vehicleSplit.requested
     : null;
-  if (vehicleTarget && targetHasAutomotiveSense(vehicleTarget)) {
+  const vehicleService = structuredCategoryId || category.value === "automotive" ? null : vehicleServiceCompound(normalizedInput);
+  const vehicleObject = vehicleTarget && (targetHasAutomotiveSense(vehicleTarget) || targetIsVehicleService(vehicleTarget))
+    ? vehicleTarget
+    : vehicleService;
+  if (vehicleObject) {
     category = {
       value: "automotive",
       confidence: Math.max(category.confidence, 0.85),
       status: "CONFIDENT",
-      evidence: ["vehicle-usage-context", `target=${vehicleTarget}`],
+      evidence: ["vehicle-usage-context", `target=${vehicleObject}`],
       alternatives: category.value
         ? [{ value: category.value, confidence: category.confidence, evidence: category.evidence }]
         : category.alternatives,
@@ -1353,16 +1357,15 @@ function understandRequestPass(
   // service phrase before the generic PART attribute becomes authoritative.
   if (category.value === "automotive") {
     const specificService = normalizedInput.match(
-      /(?:^|[^\p{L}\p{N}])((?:[\p{L}][\p{L}ığüşöçİĞÜŞÖÇ]*\s+){1,2})(tamiri|tamir|bakımı|bakimi|onarımı|onarimi|değişimi|degisimi)(?=[^\p{L}\p{N}]|$)/iu,
+      /(?:^|[^\p{L}\p{N}])((?:[\p{L}][\p{L}ığüşöçİĞÜŞÖÇ]*\s+){1,3})(tamiri|tamir|bakımı|bakimi|onarımı|onarimi|değişimi|degisimi|dolumu)(?=[^\p{L}\p{N}]|$)/iu,
     );
     if (specificService?.[1] && specificService[2]) {
-      const target = specificService[1].trim().replace(/\s+/g, " ");
       attributes.needType = uv("service", {
         provenance: "EXPLICIT",
         source: "USER_EXPLICIT",
         evidence: ["automotive-specific-service-target"],
       });
-      attributes.serviceType = uv(`${target} ${specificService[2]}`, {
+      attributes.serviceType = uv(automotiveServiceName(specificService[1], specificService[2]), {
         provenance: "EXPLICIT",
         source: "USER_EXPLICIT",
         evidence: ["automotive-specific-service-target"],
@@ -1402,11 +1405,10 @@ function understandRequestPass(
     // lane or produces the target-less summary "tamir arıyorum".
     if (category.value === "automotive") {
       const specificService = normalizedInput.match(
-        /(?:^|[^\p{L}\p{N}])((?:[\p{L}][\p{L}ığüşöçİĞÜŞÖÇ]*\s+){1,2})(tamiri|tamir|bakımı|bakimi|onarımı|onarimi|değişimi|degisimi)(?=[^\p{L}\p{N}]|$)/iu,
+        /(?:^|[^\p{L}\p{N}])((?:[\p{L}][\p{L}ığüşöçİĞÜŞÖÇ]*\s+){1,3})(tamiri|tamir|bakımı|bakimi|onarımı|onarimi|değişimi|degisimi|dolumu)(?=[^\p{L}\p{N}]|$)/iu,
       );
       if (specificService?.[1] && specificService[2]) {
-        const target = specificService[1].trim().replace(/\s+/g, " ");
-        attributes.serviceType = uv(`${target} ${specificService[2]}`, {
+        attributes.serviceType = uv(automotiveServiceName(specificService[1], specificService[2]), {
           provenance: "EXPLICIT",
           source: "USER_EXPLICIT",
           evidence: ["automotive-specific-service-target"],
