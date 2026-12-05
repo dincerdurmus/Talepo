@@ -15,6 +15,7 @@
 import { listTaxonomyAliasCandidates, resolveTaxonomyAlias } from "./registry";
 import { findProvinceAndDistrictInText } from "@/lib/geo/turkey-districts";
 import { APPLIANCE_BRANDS, HOME_KITCHEN_BRANDS, TECHNOLOGY_BRANDS } from "@/lib/ai/parser/brand-catalog";
+import { maskBudgetPhrase } from "@/lib/ai/request-title-rules";
 import type { TaxonomyNode, TaxonomyNodeType } from "./types";
 
 /** Kanonik yetkinlik adları — bkz. KnowledgeCapability ve
@@ -238,6 +239,12 @@ export type CanonicalCategoryClaim =
        * geri kalanının başka yeri işaret edebileceğini bilmelidir.
        */
       coversCore: boolean;
+      /**
+       * İddia baş addan mı çıkarıldı ("kırmızı klavye" içinde "klavye")? Önündeki
+       * sözcük yansız görünür ama bilinmeyen bir sözcüktür; karar bu yüzden emin
+       * değil, onaylıdır (bkz. `headClaim`).
+       */
+      headOnly?: boolean;
     }
   | {
       kind: "ambiguous";
@@ -293,7 +300,7 @@ const CURRENCY_TOKEN = /^(?:tl|try|lira|liralık|₺|usd|dolar|euro|eur)$/u;
 const AMOUNT_TOKEN = /^\d[\d.,]*(?:k|bin)?(?:tl|₺)?$/u;
 const AMOUNT_WORD = /^(?:bin|milyon)$/u;
 const BUDGET_WORD = /^(?:bütçe|butce|bütçem|butcem|bütçemiz|butcemiz)$/u;
-const PLACE_SUFFIX = /^(?:'|’)?(?:d[ae]|t[ae]|d[ae]n|t[ae]n|y[ae]|[ae]|n[ae]|ya|ye)?$/u;
+const PLACE_SUFFIX = /^(?:'|’)?(?:d[ae]|t[ae]|d[ae]n|t[ae]n|nd[ae]n?|y[ae]|[ae]|n[ae]|ya|ye)?$/u;
 const placeCache = new Map<string, string[]>();
 
 function placeNamesIn(text: string): string[] {
@@ -306,6 +313,24 @@ function placeNamesIn(text: string): string[] {
   if (placeCache.size > 500) placeCache.clear();
   placeCache.set(text, names);
   return names;
+}
+
+/**
+ * YER SÖZCÜĞÜ ÜRÜNÜN ADI DA DEĞİLDİR (2026-12-05, ölçüldü). Çekirdek için verilen
+ * karar ürün öbeğine uygulanmıyordu: kendi yaprağı olmayan ya da kişinin
+ * sözcükleriyle okunan üründe öbek yeri de yutuyordu. "ütü istanbul" için ürün
+ * "ütü istanbul", başlık "Ütü istanbul, İstanbul"; "yatak ankara çankaya" için
+ * başlık "Yatak ankara çankaya, Çankaya" çıkıyordu. Konum okuyucusunun bu
+ * metinde yer diye bulduğu il ve ilçe adı (ekiyle birlikte) boşlukla örtülür;
+ * uzunluk korunur, konumlar kaymaz. Yer kanıtı olmayan sözcüğe dokunulmaz.
+ */
+export function maskPlaceWords(text: string): string {
+  const places = placeNamesIn(text);
+  if (!places.length) return text;
+  return text.replace(/\S+/gu, (token) => {
+    const word = token.toLocaleLowerCase("tr-TR").replace(/[.,;:!?]+$/u, "");
+    return places.some((place) => word.startsWith(place) && PLACE_SUFFIX.test(word.slice(place.length))) ? " ".repeat(token.length) : token;
+  });
 }
 
 export function withoutPlaceAndBudget(parts: readonly string[], text: string): string[] {
@@ -322,6 +347,21 @@ export function withoutPlaceAndBudget(parts: readonly string[], text: string): s
       let j = i + 1;
       while (j < lower.length && (AMOUNT_TOKEN.test(lower[j]!) || AMOUNT_WORD.test(lower[j]!) || CURRENCY_TOKEN.test(lower[j]!))) drop.add(j++);
     }
+  }
+  /* Bütçe cümlesinin tek yetkilisi başlık kuralıdır (`maskBudgetPhrase`); buradaki dar belirteç
+     okuması onun bildiği biçimleri bilmiyordu. Ölçüldü (2026-12-05): "klavye en fazla 7500 lira",
+     "klavye 3000-5000 tl arası" ve "klavye 20 bin" cümlelerinde ürün kategorisiz kalıyordu, çünkü
+     "en fazla", aralık ve yalın "N bin" çekirdekte kalıp tek sözcüklük iddiayı düşürüyordu. Maskenin
+     tamamen örttüğü sözcük de çekirdekten düşer. */
+  const masked = maskBudgetPhrase(text);
+  if (masked !== text && masked.length === text.length) {
+    let cursor = 0;
+    parts.forEach((part, i) => {
+      const at = text.indexOf(part, cursor);
+      if (at < 0) return;
+      cursor = at + part.length;
+      if (masked.slice(at, at + part.length).trim() === "") drop.add(i);
+    });
   }
   const places = placeNamesIn(text);
   if (places.length) {
@@ -458,7 +498,63 @@ export function findCanonicalCategoryClaim(
     const named = claimWithout(all, unbranded);
     if (named?.kind === "unique") return named;
   }
-  return claim;
+  return headClaim(unbranded) ?? claim;
+}
+
+/**
+ * BAŞ AD SONDADIR; ÖNÜNDEKİ YANSIZ SÖZCÜK ÜRÜNÜN ADINI DEĞİŞTİRMEZ (2026-12-05,
+ * ölçüldü). Tek sözcüklük iddia ancak çekirdeğin tamamıysa geçerlidir; bu kural
+ * niteleyicinin anlamı değiştirdiği adları korur ("tekerlekli sandalye",
+ * "koltuk destek mekanizması"). Ama önüne HERHANGİ bir sözcük gelen her ad da
+ * iddiasını kaybediyordu. Ölçüm: 251 gündelik ürün adı 18 niteleyiciyle
+ * çaprazlandı (4.518 cümle); 561 cümlede (yüzde 12,4) ürün hiçbir kategoriye
+ * bağlanmıyordu. "kırmızı klavye", "ucuz kulaklık", "kaliteli yatak", "varta
+ * akü": 33 ad, önündeki sözcük ne olursa olsun kategorisiz kalıyordu.
+ *
+ * Kural: çekirdeğin SON sözcükleri tek sahipli bir yaprak adıysa ve önündeki
+ * sözcükler YANSIZSA iddia geçerlidir. Yansız demek, sözcüğün kendisi hiçbir
+ * kategoriye kanıt olmaması demektir: taksonomide adı ya da takma adı yoktur ve
+ * alan belirten bir sözcük değildir ("oto klavye", "mikser klavye" yansız
+ * değildir). Skorlayıcının oyu burada sorulmaz; kapı bu iddiayı zaten yalnız
+ * skorlayıcı cümle için hiçbir kök göstermediğinde kullanır ("oyuncak araba",
+ * "oto süpürge", "klima dış ünite fan motoru" eskisi gibi skorlayıcıya kalır).
+ * Kendi yaprağı olan çok sözcüklü ad zaten önce bulunur ve bu kurala gelmez.
+ *
+ * KARAR EMİN DEĞİL, ONAYLIDIR. Yansız görünen sözcük, anlamı değiştiren bir
+ * niteleyicinin yanlış yazımı olabilir. İlk yazımda iddia emin dönüyordu ve
+ * adversarial korpus bunu yakaladı: "Tekerlekli sandalye" bir harfi düşünce
+ * ("Tekrlekli sandalye") emin biçimde mobilyaya gidiyordu. İddia `headOnly`
+ * işaretiyle döner; kapı onu TENTATIVE yapar ve kart kökü onaylatarak gösterir.
+ */
+const DOMAIN_MARKER = /^(?:oto|ara[çc]|araba|otomobil|end[üu]striyel|sanayi|medikal|t[ıi]bbi|oyuncak|[çc]ocuk|bebek|i[çc]in)$/u;
+const HEAD_PREFIX_MAX = 3;
+
+function isNeutralPrefix(prefix: readonly string[]): boolean {
+  if (prefix.length === 0 || prefix.length > HEAD_PREFIX_MAX) return false;
+  const lower = prefix.map((word) => word.toLocaleLowerCase("tr-TR").replace(/[.,;:!?]+$/u, ""));
+  if (lower.some((word) => DOMAIN_MARKER.test(word))) return false;
+  for (let size = 1; size <= lower.length; size += 1) {
+    for (let start = 0; start + size <= lower.length; start += 1) {
+      if (listTaxonomyAliasCandidates(lower.slice(start, start + size).join(" ")).nodes.length > 0) return false;
+    }
+  }
+  return true;
+}
+
+function headClaim(parts: readonly string[]): CanonicalCategoryClaim | null {
+  let end = parts.length;
+  while (end > 0 && CLAIM_TAIL.has(foldAmbiguityPhrase(withoutTrailingPunctuation(parts[end - 1] ?? "")))) end -= 1;
+  const core = parts.slice(0, end);
+  for (let size = Math.min(core.length - 1, 4); size >= 1; size -= 1) {
+    const head = scanCanonicalCategoryClaim(core.slice(core.length - size));
+    if (head?.kind !== "unique" || !head.coversCore) continue;
+    return isNeutralPrefix(core.slice(0, core.length - size)) ? { ...head, coversCore: false, headOnly: true } : null;
+  }
+  return null;
+}
+
+function withoutTrailingPunctuation(word: string): string {
+  return word.replace(/[.,;:!?]+$/u, "");
 }
 
 function claimWithout(all: readonly string[], kept: readonly string[]): CanonicalCategoryClaim | null {
@@ -473,15 +569,17 @@ function claimWithout(all: readonly string[], kept: readonly string[]): Canonica
 function scanCanonicalCategoryClaim(
   parts: readonly string[],
 ): CanonicalCategoryClaim | null {
-  /* Kuyruk sözcükleri sondan atılır; ortadaki metin olduğu gibi kalır. */
+  /* Kuyruk sözcükleri sondan atılır; ortadaki metin olduğu gibi kalır. Kuyruğa ve çekirdeğin son
+     sözcüğüne yapışık noktalama sözcüğün parçası değildir ("klavye arıyorum, bursa" cümlesinde yer
+     düşünce "arıyorum," kalıyor, kuyruk sayılmıyordu). */
   let end = parts.length;
   while (
     end > 0 &&
-    CLAIM_TAIL.has(foldAmbiguityPhrase(parts[end - 1] ?? ""))
+    CLAIM_TAIL.has(foldAmbiguityPhrase(withoutTrailingPunctuation(parts[end - 1] ?? "")))
   ) {
     end--;
   }
-  const core = parts.slice(0, end);
+  const core = parts.slice(0, end).map((part, i) => (i === end - 1 ? withoutTrailingPunctuation(part) : part));
   if (!core.length) return null;
 
   const MAX_SPAN = Math.min(core.length, 7);

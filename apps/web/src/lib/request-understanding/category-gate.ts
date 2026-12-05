@@ -360,10 +360,15 @@ function gateCategoryCore(
   const rawClaim = findCanonicalCategoryClaim(rawInput);
   const claimSpansConnective =
     rawClaim != null && /(?:^|[^\p{L}])i[cç]in(?:[^\p{L}]|$)/iu.test(rawClaim.phrase);
-  const claim =
+  const stableClaim =
     splitCompatibilityPhrase(rawInput) && !claimSpansConnective
       ? null
       : rawClaim;
+  /* Baş addan çıkarılan iddia yalnız BOŞLUĞU doldurur: skorlayıcı cümle için herhangi bir kök
+     gösteriyorsa karar eskisi gibi ona kalır. Ölçülen kusur kategorisiz kalan cümlelerdi; skorlayıcının
+     zaten karar verdiği cümlelerde davranış değişmez ("65 inç 4k televizyon" emin kalır). */
+  const headOverruled = stableClaim?.kind === "unique" && stableClaim.headOnly === true && detected.score > 0;
+  const claim = headOverruled ? null : stableClaim;
   /**
    * Servis niyeti kanıtı, iddia edilen kanonik adın DIŞINDA aranır: "Video
    * Montaj Donanımı ... arıyorum" bir donanım satın alma talebidir; ürün
@@ -461,6 +466,15 @@ function gateCategoryCore(
               evidence: [`detector=${detected.categoryId}`, `score=${detected.score}`],
             },
           ],
+        };
+      }
+      /* Baş addan çıkarılan iddia emin değildir: önündeki bilinmeyen sözcük anlamı değiştiriyor olabilir. */
+      if (claim.headOnly) {
+        return {
+          value: claim.categoryId,
+          confidence: 0.6,
+          status: "TENTATIVE",
+          evidence: ["canonical-claim-head", `phrase=${claim.phrase}`, `node=${claim.node.id}`, `span=${claim.span}`],
         };
       }
       return {

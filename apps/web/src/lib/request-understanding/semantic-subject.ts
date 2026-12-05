@@ -29,7 +29,7 @@ import {
   splitCompatibilityPhrase,
 } from "./part-relation";
 import { mergePositionIntoPartName } from "@/lib/catalog/part-display";
-import { classifyTaxonomyPhrase } from "@/lib/taxonomy/phrase-classification";
+import { classifyTaxonomyPhrase, maskPlaceWords } from "@/lib/taxonomy/phrase-classification";
 import { classifyNumbers } from "./number-role";
 import { clamp01, uv } from "./provenance";
 import { readTireRequestContext } from "./tire-request-context";
@@ -745,9 +745,11 @@ function resolveSemanticSubjectCore(
      Yalnız ardından bütçe sözü gelen "için" örtülür: "öğrenci için 25 bin altı"
      cümlesindeki "için" kullanım yerini söyler ve yerinde kalır. */
   const withoutBudget = maskBudgetPhrase(withoutCounts);
-  const text = withoutBudget.replace(/(?<![\p{L}])(?:için|icin)\s*$/u, (dangling, at: number) =>
+  const withoutDangling = withoutBudget.replace(/(?<![\p{L}])(?:için|icin)\s*$/u, (dangling, at: number) =>
     /^(?:için|icin)\s+(?:bütçe|butce)/u.test(withoutCounts.slice(at)) ? " ".repeat(dangling.length) : dangling,
   );
+  /* Yer de ürünün adı değildir: "ütü istanbul" için ürün "ütü istanbul" çıkıyordu (bkz. maskPlaceWords). */
+  const text = maskPlaceWords(withoutDangling);
   const evidence: string[] = [];
   const alternatives: SemanticRequestSubject["alternatives"] = [];
 
