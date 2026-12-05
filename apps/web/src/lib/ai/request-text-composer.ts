@@ -1387,7 +1387,9 @@ function collectDetailLines(
   if (
     input.categoryId !== "real-estate" &&
     input.quantity &&
-    !lines.some((line) => line.includes("Miktar"))
+    /* Büyük küçük harfe bakmaz: "Satın alma miktarı ve birimi" satırı varken "Miktar" ikinci kez
+       yazılıyordu (2026-12-05, canlı denemede görüldü: "1000 adet" açıklamada iki kez). */
+    !lines.some((line) => /miktar/iu.test(line))
   ) {
     lines.push(
       `• Miktar: ${input.quantity}${input.unit ? ` ${input.unit}` : ""}`,
