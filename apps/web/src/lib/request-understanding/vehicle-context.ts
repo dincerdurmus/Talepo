@@ -12,7 +12,7 @@
  * karşılığı olmayan hedef eskisi gibi kendi köküne gider ("araba için çocuk
  * koltuğu" anne ve çocukta, "araba için sigorta" hizmette kalır).
  */
-import { detectCategoryResult } from "@/lib/ai/parser/category";
+import { detectCategoryResult, namesNonVehicleCart } from "@/lib/ai/parser/category";
 import { listTaxonomyAliasCandidates } from "@/lib/taxonomy/registry";
 import { ambiguityRuleFor } from "@/lib/taxonomy/routing-ambiguity-policy";
 
@@ -22,8 +22,8 @@ const VEHICLE_WORD =
 /** Sol taraf bir aracı mı adlandırıyor ("araba", "arabam", "aracım", "oto")? */
 export function namesVehicleContext(context: string): boolean {
   const lower = context.toLocaleLowerCase("tr-TR");
-  /* "bebek arabası" ve "market arabası" araç değildir. */
-  if (/(?:bebek|market|oyuncak|el)\s+araba/u.test(lower)) return false;
+  /* "bebek arabası" ve "market arabası" araç değildir (liste skorlayıcıdadır, tek yer). */
+  if (namesNonVehicleCart(lower)) return false;
   return VEHICLE_WORD.test(lower);
 }
 

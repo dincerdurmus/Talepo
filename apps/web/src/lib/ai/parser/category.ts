@@ -884,6 +884,22 @@ function escapeRegexLiteral(value: string): string {
 const VEHICLE_SPEAKER_PATTERN =
   /(?=.*hoparl[öo]r)(?:^|.*[^\p{L}])(?:oto|ara[çc]\p{L}{0,6}|araba\p{L}{0,6}|otomobil\p{L}{0,6}|kamyon\p{L}{0,6}|minib[üu]s\p{L}{0,6})(?![\p{L}])/iu;
 
+/**
+ * ARAÇ OLMAYAN "ARABA" (2026-12-05, ölçüldü). "market arabası", "el arabası",
+ * "pazar arabası", "alışveriş arabası", "çay arabası" Otomotiv'e gidiyordu:
+ * "araba" anahtarı öbeğin bir el ya da servis arabası olduğunu bilmiyordu.
+ * Türkçede bu öbekler arabanın türünü söyler, aracı değil. Liste ELLE
+ * SEÇİLMİŞTİR (curated): araç anlamı taşımayan, gündelik araba türleri.
+ * "Çocuk arabası" bebek arabasıdır; araba oyu düşünce anne ve çocuk köküne gider. "ikinci el
+ * araba" bir araçtır; "el" orada ikinci elin parçasıdır.
+ */
+const NON_VEHICLE_CART_PATTERN =
+  /(?<![\p{L}])(?:market|(?<!(?:[iı]kinci|2\.?)\s+)el|pazar|al[ıi][şs]veri[şs]|[çc]ay|kahve|dondurma|temizlik|tak[ıi]m|malzeme|ila[çc]|pansuman|tedavi|servis|bebek|[çc]ocuk|oyuncak|at)\s+araba(?:s[ıi]\p{L}*|lar\p{L}*)?(?![\p{L}])/iu;
+
+export function namesNonVehicleCart(text: string): boolean {
+  return NON_VEHICLE_CART_PATTERN.test(text);
+}
+
 /** Cümle araç bağlamıyla hoparlör mü istiyor ("oto hoparlör", "arabama hoparlör", "araba için hoparlör")? */
 export function namesVehicleSpeaker(text: string): boolean {
   return VEHICLE_SPEAKER_PATTERN.test(text.toLocaleLowerCase("tr-TR"));
@@ -1127,6 +1143,8 @@ export function detectCategoryResult(text: string): CategoryDetectionResult {
     );
 
     if (categoryId === "automotive") {
+      /* "market arabası" bir araç değildir: "araba" sözcüğü o öbekte otomotiv oyu vermez (bkz. NON_VEHICLE_CART_PATTERN). */
+      if (namesNonVehicleCart(normalized)) score = Math.max(0, score - keywordScore(normalized, "araba"));
       /* Araç bağlamıyla yazılan hoparlör araç parçasıdır; yalın hoparlör teknolojidedir (kurucu, 2026-12-04). */
       if (VEHICLE_SPEAKER_PATTERN.test(normalized)) score += 4;
       if (
