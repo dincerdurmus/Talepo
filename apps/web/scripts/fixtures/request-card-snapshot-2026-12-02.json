@@ -2008,8 +2008,8 @@
   }
  },
  "arabaya cam filmi çektirmek istiyorum": {
-  "title": "Cam filmi çektirmek",
-  "opening": "Cam filmi çektirmek arıyorum.",
+  "title": "Araba için cam filmi çektirmek",
+  "opening": "Araba için cam filmi çektirmek arıyorum.",
   "root": "automotive",
   "sure": false,
   "fields": {}
@@ -2074,13 +2074,13 @@
   }
  },
  "arabamın kliması soğutmuyor gaz dolumu": {
-  "title": "Arabamın kliması gaz dolumu",
-  "opening": "Arabamın kliması gaz dolumu arıyorum.",
+  "title": "Kliması gaz dolumu",
+  "opening": "Kliması gaz dolumu arıyorum.",
   "root": "automotive",
   "sure": false,
   "fields": {
    "needType": "service",
-   "serviceType": "servis"
+   "serviceType": "kliması gaz dolumu"
   }
  },
  "kadıköyde 2+1 kiralık daire 30 bine kadar": {
@@ -4381,8 +4381,8 @@
   }
  },
  "aracıma yaz lastiği 205 55 16 4 adet": {
-  "title": "4 adet 205 55 16 yaz lastiği",
-  "opening": "4 adet 205 55 16 yaz lastiği arıyorum.",
+  "title": "Aracım için 4 adet 205 55 16 yaz lastiği",
+  "opening": "Aracım için 4 adet 205 55 16 yaz lastiği arıyorum.",
   "root": "automotive",
   "sure": true,
   "fields": {
@@ -4446,13 +4446,13 @@
   }
  },
  "arabamın şanzımanı vuruntu yapıyor tamir ettirmek istiyorum": {
-  "title": "Vuruntu yapıyor tamir",
-  "opening": "Vuruntu yapıyor tamir arıyorum.",
+  "title": "Şanzımanı vuruntu tamir",
+  "opening": "Şanzımanı vuruntu tamir arıyorum.",
   "root": "automotive",
   "sure": true,
   "fields": {
    "needType": "service",
-   "serviceType": "vuruntu yapıyor tamir",
+   "serviceType": "şanzımanı vuruntu tamir",
    "part": "arabamın şanzımanı"
   }
  },
@@ -6461,8 +6461,8 @@
   }
  },
  "Aracım çalışmıyor arıza var": {
-  "title": "Araçım arıza var",
-  "opening": "Araçım arıza var arıyorum.",
+  "title": "Aracım arıza var",
+  "opening": "Aracım arıza var arıyorum.",
   "root": "automotive",
   "sure": true,
   "fields": {
