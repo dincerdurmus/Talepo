@@ -55,7 +55,9 @@ import type { ZeroMatchReason } from "@/server/request/fanout-telemetry";
 const log = createSubsystemLogger("request.zero-reach");
 
 /** Aynı talep için ikinci kez yazılmasını engelleyen sabit başlık. */
-const ZERO_REACH_TITLE = "Talebiniz henüz tedarikçilere görünmüyor";
+/* 2026-12-05: "henüz tedarikçilere görünmüyor" diyordu; kategorisi belli talep ise Keşfet'te o alana
+   bakan her firmaya açık. Eksik olan, talebin bir firmanın kendi listesine düşmesidir. */
+const ZERO_REACH_TITLE = "Talebiniz henüz hiçbir firmanın listesine düşmedi";
 
 type RescueCopy = { message: string; fixable: boolean };
 
@@ -74,17 +76,19 @@ function copyForReason(reason: ZeroMatchReason, title: string): RescueCopy {
     case "no_category_companies_and_no_city_input":
       return {
         fixable: true,
-        message: `“${title}” talebiniz yayımlandı ama bu alanda kayıtlı tedarikçi bulamadık; bu yüzden henüz kimsenin talep listesinde görünmüyor. Talebe şehir eklerseniz aynı şehirdeki firmaların listesinde de aranır.`,
+        message: `“${title}” talebiniz yayımlandı ve Keşfet'te bu alana bakan firmalara açık. Ama bu alanda kayıtlı firma bulamadık; bu yüzden henüz hiçbir firmanın kendi talep listesine düşmedi. Talebe şehir eklerseniz aynı şehirdeki firmaların listesinde de aranır.`,
       };
     case "no_category_companies_and_no_city_match":
       /* Alıcının elinde bir şey yok: bu kategoride henüz tedarikçi yok.
+         2026-12-05 (canlı denemede görüldü): metin talebin hiç görünmediğini söylüyordu; oysa kategorisi
+         belli talep Keşfet'te açıktır ve bir tedarikçi oradan teklif verdi.
          Suçlayıcı bir dil kullanılmaz ve yanlış bir eylem önerilmez.
          "Yeni firma katılınca iletilecek" CÜMLESİ KALDIRILDI (2026-09-16):
          o işi yapacak tur (`match-backfill`) bugün hiçbir zamanlayıcı
          tarafından koşturulmuyor — bkz. aşağıdaki TESLİM SINIRI notu. */
       return {
         fixable: false,
-        message: `“${title}” talebiniz yayımlandı. Bu alanda ve bu bölgede kayıtlı tedarikçi bulamadık; bu yüzden talebiniz henüz hiçbir firmanın talep listesinde görünmüyor.`,
+        message: `“${title}” talebiniz yayımlandı ve Keşfet'te bu alana bakan firmalara açık. Bu alanda ve bu bölgede kayıtlı firma bulamadığımız için henüz hiçbir firmanın kendi talep listesine düşmedi.`,
       };
   }
 }
