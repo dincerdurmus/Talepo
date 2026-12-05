@@ -13,7 +13,7 @@ import {
   readPharmacyScope,
 } from "./pharmacy-scope-gate";
 import { readProhibitedScope, readSupplyListingForm } from "./prohibited-scope";
-import { lastikWheelOrServiceSignal, NAMED_PRODUCT_EVIDENCE, RETAIL_ROOTS } from "./category-gate";
+import { lastikWheelOrServiceSignal, NAMED_PRODUCT_EVIDENCE, OUT_OF_SCOPE_PRODUCT_EVIDENCE, RETAIL_ROOTS } from "./category-gate";
 import { namesVehicleContext, targetHasAutomotiveSense } from "./vehicle-context";
 import {
   getRequestDecisionProvider,
@@ -960,6 +960,11 @@ function understandRequestPass(
       /* Kapı, kararın ürünün adından geldiğini kendisi işaretler; ürün adı kök göstermiyorsa
          ("corsair kamera") iz yoktur ve markanın alanı eskisi gibi düzeltir. */
       (category.evidence ?? []).includes(NAMED_PRODUCT_EVIDENCE)
+    ) &&
+    /* Kapı ürünün kapsam dışı olduğunu ölçtüyse markanın kataloğu ona kök veremez ("osram ampul", "karaca havlu"). */
+    !(
+      relationDomain.code === "domain:catalog-brand" &&
+      (category.evidence ?? []).includes(OUT_OF_SCOPE_PRODUCT_EVIDENCE)
     )
   ) {
     category = {

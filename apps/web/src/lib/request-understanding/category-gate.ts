@@ -19,6 +19,8 @@ import {
   decisionStatus,
 } from "./confidence-config";
 import { foldTr } from "./tr-fold";
+import { markOutOfTaxonomy } from "@/lib/request-decisions/out-of-taxonomy";
+import { BABY_BRANDS, FURNITURE_BRANDS } from "@/lib/ai/parser/brand-catalog";
 import { readTireRequestContext } from "./tire-request-context";
 import { clamp01 } from "@/lib/request-understanding/provenance";
 import { detectCategoryResult } from "@/lib/ai/parser/category";
@@ -177,12 +179,50 @@ function detectedByNamedProduct(rawInput: string): ReturnType<typeof detectCateg
  */
 export const NAMED_PRODUCT_EVIDENCE = "named-product";
 
+/**
+ * MARKA, KAPSAM DIŞI ÜRÜNE KÖK VERMEZ (2026-12-05, taramada ölçüldü).
+ *
+ * Kurucu kararı (fresh-holdout ve qa/open-set A kümesi): aydınlatma, ev
+ * tekstili ve dekorasyon 11 kökün dışındadır ve bunlara kök iddia etmek "en
+ * tehlikeli hata sınıfı"dır. "ampul arıyorum" kök almıyordu ama "philips
+ * ampul" Beyaz Eşya'ya, "osram ampul" Ev ve Mutfak'a, "samsung perde" Beyaz
+ * Eşya'ya EMİN gidiyordu: karar ürünün adından değil, yalnız markadan
+ * geliyordu. Tarama: kapsam dışı 15 ad × 12 marka, ölçümler commit gövdesinde.
+ *
+ * Kural dar tutuldu: marka çıkarılınca ürün adı hiçbir kök göstermiyorsa VE
+ * ad aşağıdaki listedeyse karar "taksonomi dışı" olur. Ürün adı kök
+ * gösteriyorsa ("bebek nevresimi", "dikiz aynası", "masa lambası") bu kural
+ * hiç çalışmaz. Liste ELLE SEÇİLMİŞTİR (curated): kurucunun kapsam dışı
+ * dediği alanların gündelik adları; bilinmeyen bir sözcük ("philips sonicare")
+ * listede olmadığı için markanın kökünü korur.
+ */
+export const OUT_OF_SCOPE_PRODUCT_EVIDENCE = "out-of-scope-product";
+
+const OUT_OF_SCOPE_PRODUCT_NOUNS = [
+  /* aydınlatma */ "ampul", "lamba", "aplik", "lambader", "abajur", "avize", "spot lamba",
+  /* ev tekstili */ "nevresim", "nevresim takimi", "yorgan", "yastik", "yastigi", "battaniye", "havlu", "bornoz", "perde", "hali", "carsaf", "pike", "kirlent",
+  /* dekorasyon ve ev düzeni */ "ayna", "saksi", "tablo", "mum", "duvar saati", "cop kovasi", "camasir sepeti",
+];
+
+const OUT_OF_SCOPE_PRODUCT_RE = new RegExp(
+  `(?:^|[^a-z0-9])(?:${OUT_OF_SCOPE_PRODUCT_NOUNS.map((noun) => noun.replace(/ /g, "\\s+")).join("|")})(?:lar|ler)?(?:i|u|si|su|in|un|sin|sun)?(?![a-z0-9])`,
+  "u",
+);
+
+export function namesOutOfScopeProduct(text: string): boolean {
+  return OUT_OF_SCOPE_PRODUCT_RE.test(foldTr(text));
+}
+
 export function gateCategory(
   rawInput: string,
   intent: RequestIntent,
 ): UnderstandingDecision<string> {
   const decision = gateCategoryCore(rawInput, intent);
-  if (!decision.value || decision.value === "services") return decision;
+  if (decision.value === "services") return decision;
+  if (brandOnOutOfScopeProduct(rawInput, intent)) {
+    return markOutOfTaxonomy(decision.confidence, [OUT_OF_SCOPE_PRODUCT_EVIDENCE, `brand-root-withheld=${decision.value ?? "-"}`]);
+  }
+  if (!decision.value) return decision;
   const parts = rawInput.trim().split(/\s+/u).filter(Boolean);
   const unbranded = withoutRetailBrands(parts);
   if (unbranded.length === parts.length) return decision;
@@ -195,6 +235,31 @@ export function gateCategory(
   return byName === decision.value
     ? { ...decision, evidence: [...(decision.evidence ?? []), NAMED_PRODUCT_EVIDENCE] }
     : decision;
+}
+
+/** Mobilya ve bebek markaları da kapsam dışı ürüne kök vermez ("ikea avize"); bu yüzden burada onlar da çıkarılır. */
+const FURNITURE_AND_BABY_ALIASES: readonly string[][] = [...FURNITURE_BRANDS, ...BABY_BRANDS]
+  .flatMap((brand) => brand.aliases)
+  .map((alias) => alias.toLocaleLowerCase("tr-TR").trim().split(/\s+/u))
+  .filter((words) => words.length > 0 && words[0] !== "")
+  .sort((a, b) => b.length - a.length);
+
+function brandOnOutOfScopeProduct(rawInput: string, intent: RequestIntent): boolean {
+  if (!namesOutOfScopeProduct(rawInput)) return false;
+  const parts = rawInput.trim().split(/\s+/u).filter(Boolean);
+  const retailFree = withoutRetailBrands(parts);
+  const lower = retailFree.map((part) => part.toLocaleLowerCase("tr-TR").replace(/[.,;:!?]+$/u, "").replace(/['’]\p{L}+$/u, ""));
+  const drop = new Set<number>();
+  for (let i = 0; i < lower.length; i += 1) {
+    const alias = FURNITURE_AND_BABY_ALIASES.find((words) => words.every((word, offset) => lower[i + offset] === word));
+    if (alias) alias.forEach((_, offset) => drop.add(i + offset));
+  }
+  const kept = retailFree.filter((_, i) => !drop.has(i));
+  if (kept.length === parts.length || kept.length === 0) return false;
+  const brandless = kept.join(" ");
+  if (!namesOutOfScopeProduct(brandless)) return false;
+  if (gateCategoryCore(brandless, intent).value) return false;
+  return detectCategoryResult(brandless).score === 0;
 }
 
 function gateCategoryCore(
