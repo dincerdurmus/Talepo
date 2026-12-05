@@ -31,7 +31,11 @@ jobs:
     # 2026-12-02: 30 dakika yetmiyordu. Batarya tek sırada koşar; aynı commit (67d1020) bir dalda
     # 23 dakikada bitti, entegrasyon dalında 30. dakikada iptal edildi. İptal edilen koşu sonuç
     # vermez, yani kapı hiç kapanmamış olur. 45 dakika, ölçülen en uzun koşunun bir buçuk katıdır.
-    timeout-minutes: 45
+    # 2026-12-05: 45 de yetmedi. Batarya 230 doğrulayıcıya çıktı; entegrasyon dalında koşular 31 ile
+    # 40 dakika sürdü, aynı commit'in kendi dalındaki koşusu üç push'ta üst üste 45. dakikada iptal
+    # edildi. En uzun parça verify-supplier-view-sweep-v1 (814 sn). 75 dakika,
+    # iptal edilen koşunun en az bir buçuk katıdır; batarya bölünene dek geçerli sınırdır.
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: apps/web
