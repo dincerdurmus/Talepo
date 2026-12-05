@@ -11,7 +11,7 @@ import {
 } from "./attribute-hints";
 import { resolveDomainEntity } from "@/lib/catalog";
 import { getCategoryById } from "@/lib/request-category-engine";
-import { TIRE_BRANDS } from "@/lib/ai/parser/brand-catalog";
+import { isVehicleMake, TIRE_BRANDS } from "@/lib/ai/parser/brand-catalog";
 import { normalizeUnderstandingInput } from "@/lib/request-understanding/normalize";
 import { withoutRejectedRequestClauses } from "@/lib/ai/parser/negation";
 import {
@@ -452,6 +452,12 @@ function composeAutoPart(state: CanonicalRequestState): string {
         fieldValue(state, "productType") ??
         "lastik"
       : role.subjectNounTr ?? "yedek parça";
+  /* Araç markası olmayan marka parçanın markasıdır: "Bosch akü", "Bosch için akü" değil. */
+  const partBrand = fieldValue(state, "brand");
+  if (partBrand && !fieldValue(state, "model") && !fieldValue(state, "generation") && !isVehicleMake(partBrand)) {
+    const item = planPartPhrase(fieldValue(state, "part")?.toLocaleLowerCase("tr-TR") ?? null, fieldValue(state, "partPosition") ?? null, fallbackNoun);
+    return `${partBrand} ${item} arıyorum.`;
+  }
   return composeCompatibilityPartSentence({
     brand: fieldValue(state, "brand"),
     model: fieldValue(state, "model"),

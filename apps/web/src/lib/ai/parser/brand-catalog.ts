@@ -1051,6 +1051,18 @@ export function findBrand(
   return best?.canonical;
 }
 
+/**
+ * ARAÇ MARKASI OLMAYAN MARKA ARACIN KİMLİĞİ DEĞİLDİR (2026-12-05, canlıda görüldü).
+ * Otomotiv parça talebinde marka alanı aracı adlandırır ve cümle "BMW için akü"
+ * diye kurulur. "bosch akü" yazınca marka parçanın markasıdır; kart, başlık ve
+ * açıklama "Bosch için akü" diyordu. Lastik markası için verilmiş kararın
+ * aynısıdır ("Michelin kış lastiği").
+ */
+export function isVehicleMake(brand: string | null | undefined): boolean {
+  const value = String(brand ?? "").trim();
+  return value.length > 0 && Boolean(findBrand(value, AUTOMOTIVE_BRANDS));
+}
+
 /** Strip a canonical manufacturer or any of its aliases from the start of text. */
 export function stripLeadingBrandAliases(
   text: string,

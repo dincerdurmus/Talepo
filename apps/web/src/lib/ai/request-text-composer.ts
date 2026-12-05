@@ -1,6 +1,7 @@
 import { resolveFieldOptionLabel } from "@/lib/field-display";
 import type { DynamicField } from "@/lib/request-category-engine";
 import { normalizeCasualTurkish } from "@/lib/ai/parser/normalize-casual-tr";
+import { isVehicleMake } from "@/lib/ai/parser/brand-catalog";
 import { withoutRejectedRequestClauses } from "@/lib/ai/parser/negation";
 import { findPlaceEvidenceInText } from "@/lib/geo/turkey-districts";
 import { composeRequestCardTitle } from "@/lib/request-composer/v2/request-card-model";
@@ -90,6 +91,11 @@ export function composeRequestTitle(input: ComposeRequestTextInput): string {
         .filter(Boolean)
         .join(" ");
       const part = values.part?.trim();
+      /* Araç markası olmayan marka parçanın markasıdır: "Bosch akü", "Bosch için akü" değil. */
+      const partBrandOnly = Boolean(values.brand) && !values.model && !values.modelYear && !isVehicleMake(values.brand);
+      if (subject && part && partBrandOnly) {
+        return `${values.brand} ${part}`.replace(/\s+/g, " ").trim();
+      }
       if (subject && part) {
         return `${subject} için ${part}`.replace(/\s+/g, " ").trim();
       }
@@ -920,6 +926,9 @@ function composeAutomotiveOpening(
       .filter(Boolean)
       .join(" ");
     const part = values.part || (needType === "tire" ? "lastik" : "yedek parça");
+    if (subject && values.brand && !values.model && !year && !isVehicleMake(values.brand)) {
+      return `${values.brand} ${lowerTurkish(part)} tedarik talebi oluşturuyoruz${citySuffix}.`;
+    }
     if (subject) {
       return `${subject} için ${lowerTurkish(part)} tedarik talebi oluşturuyoruz${citySuffix}.`;
     }
