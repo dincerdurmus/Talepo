@@ -2427,6 +2427,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     /* Yapay zekânın daha az emin önerisi de aday olur; kural motorunun adayları kalır. */
     const aiCandidate =
       aiCategoryDecision.kind === "candidate" ? getCategoryById(aiCategoryDecision.categoryId) : null;
+    if (!aiCandidate && categoryGuidance?.mode === "roots") return null;
     const guidance = aiCandidate
       ? {
           candidates: [
@@ -5627,6 +5628,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     aynı işleyici; kartla ikinci bir kategori mantığı yoktur.
                   */}
                   {composerReadiness.outOfScopeNotice ? null : categoryGuidance &&
+                  (categoryGuidance.mode !== "roots" || categoryRejected) &&
                   (!assistantProductQuestions || categoryRejected) &&
                   !categoryUserChoice &&
                   !subjectSpeaksFirst &&
