@@ -4,7 +4,7 @@ import type { Json } from "./contracts";
 import { ConversationError, type ConversationRepository } from "./conversation-store";
 
 type Result = { output: Json; usage: unknown };
-type Question = { key: string; text: string; reason: string; example: string };
+type Question = { key: string; text: string; reason: string; example: string; options?: string[] };
 type Topic = { id: string; topic: string; source_text: string; outcome: "initial_closed" | "answered" | "skipped" };
 type History = { role: "user" | "assistant"; content: string };
 export type Conversation = {
@@ -32,7 +32,15 @@ export function assistantView(c: Conversation): AssistantView {
   return { id: c.id, revision: c.revision, buyerText: c.buyerText, questionsManagedByApp: managed,
     status: appHandoff ? "done" : c.status,
     message: appHandoff ? "Ürün sorularını uygulama yönetiyor." : c.message,
-    question: !managed && c.pending && c.status !== "working" ? { id: c.pending.id, text: c.pending.question.text, reason: c.pending.question.reason, example: c.pending.question.example } : null,
+    question: !managed && c.pending && c.status !== "working" ? {
+      id: c.pending.id,
+      text: c.pending.question.text,
+      reason: c.pending.question.reason,
+      example: c.pending.question.example,
+      options: Array.isArray(c.pending.question.options)
+        ? [...new Set(c.pending.question.options.map((o) => String(o).trim()).filter(Boolean))].slice(0, 5)
+        : undefined,
+    } : null,
     turns: c.turns, replies: c.replies ?? c.turns, remaining: remaining(c), closedCount: c.topics.length,
     product: typeof e.product === "string" ? e.product : null, attributes: object(e.attributes), extraction: c.extraction as AssistantView["extraction"] };
 }

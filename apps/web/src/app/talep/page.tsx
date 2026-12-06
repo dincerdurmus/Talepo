@@ -1964,16 +1964,29 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const requiredQuestionWaiting = focusedQuestionSchedule.visible.some((q) =>
     focusedQuestionSchedule.blockingFieldKeys.includes(q.fieldKey),
   );
-  const focusedQuestions = useMemo(() => {
+  const focusedQuestions = useMemo<FocusedQuestion[]>(() => {
     if (assistantProductQuestions && questionRoutingReady && assistant.current?.question && !assistant.busy && !composerOutOfScope && !requiredQuestionWaiting) {
       const q = assistant.current.question;
+      const choiceOptions = (q.options ?? [])
+        .map((opt) => opt.trim())
+        .filter((opt) => opt.length > 0 && !/^(fark\s*etmez|diğer|bilmiyorum|geç|bu konuyu geç)$/iu.test(opt))
+        .slice(0, 5)
+        .map((opt) => ({ label: opt, value: opt }));
       return [{ fieldKey: `assistant:${q.id}`, label: "Ürün tercihin", reason: q.reason,
         humanPrompt: q.text, mairaPrompt: q.text, placeholder: q.example, helper: `${q.reason} Örnek cevap: ${q.example}`,
-        fieldClass: "OPTIONAL", importance: "optional", inputType: "text",
+        fieldClass: "OPTIONAL", importance: "optional", inputType: choiceOptions.length > 0 ? "select" : "text",
         publishImpact: 0, matchingImpact: 0, priceImpact: 0, confidenceImpact: 0, priorityScore: 1,
         allowUnknown: true, allowDontCare: true,
         escapeChoices: [{ label: "Bu konuyu geç", value: "skip" }],
-        control: { controlType: "text_fallback", options: [], softOptions: [{ label: "Bu konuyu geç", value: "skip", soft: true }], allowCustom: true, customLabel: "Cevabın", commitOnSelect: false, placeholder: q.example },
+        control: {
+          controlType: choiceOptions.length > 0 ? "single_choice" : "text_fallback",
+          options: choiceOptions,
+          softOptions: [{ label: "Bu konuyu geç", value: "skip", soft: true }],
+          allowCustom: true,
+          customLabel: "Diğer (kendin yaz)",
+          commitOnSelect: choiceOptions.length > 0,
+          placeholder: q.example,
+        },
       } satisfies FocusedQuestion];
     }
     const hybridByKey = new Map(

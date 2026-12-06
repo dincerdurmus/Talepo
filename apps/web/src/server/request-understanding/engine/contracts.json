@@ -341,13 +341,20 @@
               },
               "example": {
                 "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "required": [
               "key",
               "text",
               "reason",
-              "example"
+              "example",
+              "options"
             ],
             "additionalProperties": false
           },
