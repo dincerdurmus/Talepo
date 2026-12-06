@@ -53,7 +53,7 @@ const STATUS_MOOD: Record<MairaStatus, MairaMood> = {
   SORUYOR: "soruyor",
   DÜŞÜNÜYOR: "dusunuyor",
   HAZIR: "hazir",
-  İNCELEMEDE: "idle",
+  İNCELEMEDE: "incelemede",
   YAYINDA: "buldu",
 };
 

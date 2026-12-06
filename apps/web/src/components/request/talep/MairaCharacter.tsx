@@ -24,6 +24,7 @@ export type MairaMood =
   | "dusunuyor"
   | "soruyor"
   | "hazir"
+  | "incelemede"
   | "buldu";
 
 type Props = {
@@ -73,6 +74,60 @@ function Sparkle({ x, y, s }: { x: number; y: number; s: number }) {
       d={`M${x} ${y - 8 * s} L${x + 2 * s} ${y - 2 * s} L${x + 8 * s} ${y} L${x + 2 * s} ${y + 2 * s} L${x} ${y + 8 * s} L${x - 2 * s} ${y + 2 * s} L${x - 8 * s} ${y} L${x - 2 * s} ${y - 2 * s} Z`}
       fill="#ffd27a"
     />
+  );
+}
+
+function ReadingBadge() {
+  return (
+    <g data-testid="maira-badge-reading" className="maira-ch-badge-pulse">
+      <circle cx="166" cy="36" r="19" fill="#0f766e" stroke="#ffffff" strokeWidth="3.5" />
+      <path
+        d="M157 29.5 h18 M157 36 h15 M157 42.5 h11"
+        stroke="#ffffff"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </g>
+  );
+}
+
+function AskingBadge() {
+  return (
+    <g data-testid="maira-badge-asking" className="maira-ch-badge-pulse">
+      <circle cx="166" cy="36" r="19" fill="#0f766e" stroke="#ffffff" strokeWidth="3.5" />
+      <circle cx="159.5" cy="36" r="2.2" fill="#ffffff" />
+      <circle cx="166" cy="36" r="2.2" fill="#ffffff" />
+      <circle cx="172.5" cy="36" r="2.2" fill="#ffffff" />
+    </g>
+  );
+}
+
+function ReviewBadge() {
+  return (
+    <g data-testid="maira-badge-review" className="maira-ch-badge-pulse">
+      <circle cx="166" cy="36" r="19" fill="#d97706" stroke="#ffffff" strokeWidth="3.5" />
+      <path
+        d="M166 27 v9.5 l6 3.5"
+        stroke="#ffffff"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </g>
+  );
+}
+
+function LiveBadge() {
+  return (
+    <g data-testid="maira-badge-live" className="maira-ch-badge-pulse">
+      <circle cx="166" cy="36" r="19" fill="#059669" stroke="#ffffff" strokeWidth="3.5" />
+      <path
+        d="M166 24.5 L169.2 32.8 L177.5 36 L169.2 39.2 L166 47.5 L162.8 39.2 L154.5 36 L162.8 32.8 Z"
+        fill="#ffffff"
+      />
+    </g>
   );
 }
 
@@ -322,16 +377,22 @@ export function MairaCharacter({
         </g>
       </g>
 
-      {mood === "dusunuyor" ? (
+      {mood === "okuyor" ? (
+        <ReadingBadge />
+      ) : mood === "dusunuyor" ? (
         <ThinkingQuestionBadge />
+      ) : mood === "soruyor" ? (
+        <AskingBadge />
       ) : mood === "hazir" ? (
         <ReadyTickBadge />
+      ) : mood === "incelemede" ? (
+        <ReviewBadge />
       ) : mood === "buldu" ? (
         <>
           <Sparkle x={36} y={52} s={1} />
-          <Sparkle x={166} y={46} s={1.2} />
           <Sparkle x={170} y={140} s={0.8} />
           <Sparkle x={30} y={138} s={0.9} />
+          <LiveBadge />
         </>
       ) : mood === "merhaba" ? (
         <Sparkle x={162} y={70} s={1} />
