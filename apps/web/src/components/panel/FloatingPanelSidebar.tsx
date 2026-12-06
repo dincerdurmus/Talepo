@@ -31,6 +31,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   ArrowUp,
   Binoculars,
+  Building2,
   ChevronLeft,
   ChevronRight,
   Flame,
@@ -127,6 +128,19 @@ export type FloatingPanelSidebarProps = {
   /** Telefonda menünün görünürlüğü (başlıktaki düğme). Masaüstünde menü hep görünür. */
   mobileOpen: boolean;
   onMobileClose: () => void;
+  /**
+   * Firma hesabı (kurucu, 2026-12-06: "firma hesaplarının menüsüyle başla").
+   * Verilirse üst satırda firma logosu ve adı, altta teklif hakkı görünür;
+   * gruplar firma menüsüne göre kurulur, "Yeni talep" satırı ve Pro araç
+   * kataloğu gösterilmez (firma menüsü özellikleri zaten süzülmüştür).
+   */
+  company?: {
+    name: string;
+    logoUrl: string | null;
+    planLabel: string;
+    quotaUnlimited: boolean;
+    quotaRemaining: number | null;
+  };
 };
 
 export function FloatingPanelSidebar({
@@ -139,6 +153,7 @@ export function FloatingPanelSidebar({
   features,
   mobileOpen,
   onMobileClose,
+  company,
 }: FloatingPanelSidebarProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -207,19 +222,24 @@ export function FloatingPanelSidebar({
     }));
     /* Yazıların sırayla belirmesi için her satırın sırası (ilk üçü üst satırlar). */
     let order = 3;
-    return [
+    const base = [
       { title: "Ana", rows: pick(["/", "/panel", "/panel/analiz"]) },
       { title: "Talep ve teklif", rows: pick(TALEP_TEKLIF_NAV_HREFS) },
-      { title: "Pro Araçlar", rows: proRows },
-      { title: "Hesap", rows: pick(["/panel/mesajlar", "/panel/profil", "/panel/plan"]) },
-    ]
+    ];
+    const account = { title: "Hesap", rows: pick(["/panel/mesajlar", "/panel/profil", "/panel/plan"]) };
+    /* Firma: menüde kalan bütün firma sayfaları (Fırsatlar, envanter, ekip...) kendi grubunda. */
+    const listed = new Set(["/", "/panel", "/panel/analiz", ...TALEP_TEKLIF_NAV_HREFS, "/panel/mesajlar", "/panel/profil", "/panel/plan"]);
+    const companyRows = navItems.filter((item) => !listed.has(item.href)).map(row);
+    return (company
+      ? [...base, { title: "Firma", rows: companyRows }, account]
+      : [...base, { title: "Pro Araçlar", rows: proRows }, account])
       .filter((group) => group.rows.length > 0)
       .map((group) => ({
         title: group.title,
         order: order++,
         rows: group.rows.map((r) => ({ ...r, order: order++ })),
       }));
-  }, [features, navItems, pathname, unreadIncomingOfferEvents, unreadMessages, unreadOutgoingOfferEvents]);
+  }, [company, features, navItems, pathname, unreadIncomingOfferEvents, unreadMessages, unreadOutgoingOfferEvents]);
 
   const planLabel = getPlanDefinition(planTier).label;
   const proLocked = groups.some((group) => group.rows.some((row) => row.locked));
@@ -343,18 +363,35 @@ export function FloatingPanelSidebar({
         className={`${navClass} fixed bottom-3 left-3 top-3 z-[60] flex flex-col rounded-[24px] border border-white/10 py-3 text-white`}
         style={{ width: FLOATING_CARD_WIDTH_PX }}
       >
-        <div className="grid h-12 shrink-0 grid-cols-[72px_1fr] items-center">
-          <Link
-            href="/"
-            aria-label="Ana sayfa"
-            className="justify-self-center flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-700 to-teal-400 text-sm font-extrabold tracking-tighter text-white"
-          >
-            tp
-          </Link>
-          <span className="tp-fsb-lbl text-[19px] font-bold tracking-[-0.05em]" style={{ ["--i" as string]: 0 }}>
-            tale<span className="text-white/40">po</span>
-          </span>
-        </div>
+        {company ? (
+          <div className="grid h-12 shrink-0 grid-cols-[72px_1fr] items-center" title={company.name}>
+            <span className="justify-self-center flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl text-white" style={{ background: "color-mix(in srgb, var(--plan-accent) 35%, transparent)" }}>
+              {company.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={company.logoUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <Building2 className="h-4 w-4" />
+              )}
+            </span>
+            <span className="tp-fsb-lbl flex min-w-0 flex-col pr-3" style={{ ["--i" as string]: 0 }}>
+              <span className="truncate text-[14px] font-semibold">{company.name}</span>
+              <span className="text-[11px] text-white/60">{company.planLabel} · Aktif</span>
+            </span>
+          </div>
+        ) : (
+          <div className="grid h-12 shrink-0 grid-cols-[72px_1fr] items-center">
+            <Link
+              href="/"
+              aria-label="Ana sayfa"
+              className="justify-self-center flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-700 to-teal-400 text-sm font-extrabold tracking-tighter text-white"
+            >
+              tp
+            </Link>
+            <span className="tp-fsb-lbl text-[19px] font-bold tracking-[-0.05em]" style={{ ["--i" as string]: 0 }}>
+              tale<span className="text-white/40">po</span>
+            </span>
+          </div>
+        )}
 
         <button
           type="button"
@@ -375,20 +412,22 @@ export function FloatingPanelSidebar({
           </span>
         </button>
 
-        <Link
-          href="/talep"
-          onMouseEnter={(event) => showTip("Yeni talep", event.currentTarget)}
-          onMouseLeave={() => setTip(null)}
-          aria-label="Yeni talep"
-          className="tp-fsb-row mt-1 grid h-12 shrink-0 grid-cols-[72px_1fr] items-center"
-        >
-          <span className="justify-self-center flex h-10 w-10 items-center justify-center rounded-[13px] bg-white text-[#0f1f1d]">
-            <Plus className="h-5 w-5" strokeWidth={2.25} />
-          </span>
-          <span className="tp-fsb-lbl text-[14px] font-semibold" style={{ ["--i" as string]: 2 }}>
-            Yeni talep
-          </span>
-        </Link>
+        {company ? null : (
+          <Link
+            href="/talep"
+            onMouseEnter={(event) => showTip("Yeni talep", event.currentTarget)}
+            onMouseLeave={() => setTip(null)}
+            aria-label="Yeni talep"
+            className="tp-fsb-row mt-1 grid h-12 shrink-0 grid-cols-[72px_1fr] items-center"
+          >
+            <span className="justify-self-center flex h-10 w-10 items-center justify-center rounded-[13px] bg-white text-[#0f1f1d]">
+              <Plus className="h-5 w-5" strokeWidth={2.25} />
+            </span>
+            <span className="tp-fsb-lbl text-[14px] font-semibold" style={{ ["--i" as string]: 2 }}>
+              Yeni talep
+            </span>
+          </Link>
+        )}
 
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {groups.map((group) => {
@@ -412,6 +451,7 @@ export function FloatingPanelSidebar({
                         className={`relative justify-self-center flex h-10 w-10 items-center justify-center rounded-xl ${
                           row.active ? "bg-teal-600 text-white" : row.locked ? "text-white/40" : "text-white/72"
                         }`}
+                        style={row.active && company ? { background: "var(--plan-primary)" } : undefined}
                       >
                         <Icon className="h-[19px] w-[19px]" strokeWidth={1.9} />
                         {row.badge ? (
@@ -491,7 +531,13 @@ export function FloatingPanelSidebar({
           </span>
           <span className="tp-fsb-lbl flex flex-col text-[13px]" style={{ ["--i" as string]: lastOrder + 2 }}>
             Menüyü daralt
-            <span className="text-[11px] text-white/55">{planLabel} plan</span>
+            <span className="text-[11px] text-white/55">
+              {company
+                ? company.quotaUnlimited
+                  ? "Sınırsız teklif"
+                  : `${company.quotaRemaining ?? 0} teklif hakkı`
+                : `${planLabel} plan`}
+            </span>
           </span>
         </button>
       </nav>
