@@ -10,7 +10,8 @@
  *   A  sunucu cevabı güvenli okunur
  *   B  atlama: isteğe bağlı soru kapanır, yayını kilitleyen kapanmaz,
  *      kişinin gördüğü soru korunur, ürün özelliği tavanından yer tutmaz
- *   C  seçenek atma: açık soru değişmez, bütün gerçek seçenekler atılamaz
+ *   C  seçenek atma: açık soru da budanır (canlı ölçüm), bütün gerçek
+ *      seçenekler ve kaçış seçenekleri atılamaz
  *   D  plan sayfanın son kategorisi ve talep türüyle kurulur
  *   E  bağlantı: kanca zaman aşımı, sayfa, uç doğrulaması, sıkılaştırılmış kural
  * Her kapı için kusur üretilir ve kapının kırmızıya döndüğü gösterilir.
@@ -119,13 +120,11 @@ const questions: Q[] = [
   },
 ];
 const dropEdit = { skipped: [], dropped: { condition: ["refurbished", "no_preference"] } };
-const pruned = applyEditToQuestionOptions(questions, dropEdit, null)[0]!.control!.options!.map((o) => o.value);
+const pruned = applyEditToQuestionOptions(questions, dropEdit)[0]!.control!.options!.map((o) => o.value);
 ok("geçersiz seçenek gösterilmez", !pruned.includes("refurbished"), pruned);
 ok("gerçek seçenekler kalır", pruned.includes("new") && pruned.includes("used"), pruned);
 ok("kaçış seçeneği atılamaz", pruned.includes("no_preference"), pruned);
-const active = applyEditToQuestionOptions(questions, dropEdit, "condition")[0]!.control!.options!.map((o) => o.value);
-ok("açık duran sorunun seçenekleri değişmez", active.includes("refurbished"), active);
-const all = applyEditToQuestionOptions(questions, { skipped: [], dropped: { condition: ["new", "used", "refurbished"] } }, null);
+const all = applyEditToQuestionOptions(questions, { skipped: [], dropped: { condition: ["new", "used", "refurbished"] } });
 ok("bütün gerçek seçenekler atılamaz", all[0] === questions[0]);
 
 /* ------------------------------------------------------------------ */
@@ -150,7 +149,7 @@ console.log("E) Bağlantı");
 const page = read("src/app/talep/page.tsx");
 const hook = read("src/hooks/useQuestionEditor.ts");
 const route = read("src/app/api/question-editor/route.ts");
-ok("kanca 6 saniyede vazgeçer", /EDITOR_TIMEOUT_MS = 6_000/.test(hook) && /controller\.abort\(\)/.test(hook));
+ok("kanca 12 saniyede vazgeçer", /EDITOR_TIMEOUT_MS = 12_000/.test(hook) && /controller\.abort\(\)/.test(hook));
 const singleFlight = (src: string) => /requested\.current\.has\(signature\)/.test(src) && !/return \(\) => \{[\s\S]*?controller\.abort\(\)/.test(src);
 ok("kanca her imza için tek istek atar, yeniden çizimde iptal etmez (canlıda 129 istek ölçüldü)", singleFlight(hook));
 ok("kanca son kategoriyi ve talep türünü gönderir", /categoryId: input\.categoryId, needType: input\.needType/.test(hook));
@@ -160,6 +159,8 @@ ok(
   "seçenek atma iki soru listesine de uygulanır",
   (page.match(/applyEditToQuestionOptions\(/g) ?? []).length === 2,
 );
+const activeKept = (src: string) => /applyEditToQuestionOptions\([\s\S]{0,700}?questionEdit,\s*questionDisplay\.active/.test(src);
+ok("açık soru korunarak budama dışı bırakılmaz (canlıda Yenilenmiş atılmıyordu)", !activeKept(page));
 ok("uç kökü doğrular", /\/\^\[a-z0-9-\]\{2,40\}\$\/u\.test\(body\.categoryId\)/.test(route));
 ok("uç talep türünü doğrular", /\/\^\[a-z_-\]\{2,30\}\$\/u\.test\(body\.needType\)/.test(route));
 ok("model bilgisine dayanan atma yasak", /Modele, markaya, yıla ya da pakete göre değişebilen seçenekleri ATMA/.test(QUESTION_EDITOR_SYSTEM));
@@ -176,6 +177,10 @@ ok(
   !/if \(userSkipped\.has\(key\)\) return true;/.test(scheduler.replace("if (userSkipped.has(key)) return true;", "if (optionalSkipped.has(key)) return true;")),
 );
 
+ok(
+  "açık soru koruması geri gelirse E kırmızı",
+  activeKept(page.replace(/(applyEditToQuestionOptions\([\s\S]{0,700}?questionEdit,)/, "$1\n      questionDisplay.active,")),
+);
 ok(
   "temizlikte iptal geri gelirse E kırmızı",
   !singleFlight(hook.replace("  }, [input.ready", "    return () => { controller.abort(); };\n  }, [input.ready")),
