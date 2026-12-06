@@ -12,14 +12,24 @@
  * bu dosya hiçbir şey çıkarmaz. Liste boşsa hiçbir şey gösterilmez.
  */
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { ArrowUp, ChevronRight } from "lucide-react";
 
 import type { BrowseNode } from "@/lib/knowledge/types";
+import { prefersReducedMotion } from "@/lib/motion/talep-motion";
 import { getCategoryVisual } from "@/lib/visuals/category-visuals";
 
+import type { MairaMood } from "./MairaCharacter";
 import { MairaFace } from "./MairaFace";
+
+const START_MOOD_CYCLE: readonly MairaMood[] = [
+  "dusunuyor",
+  "soruyor",
+  "hazir",
+  "okuyor",
+  "buldu",
+];
 
 export type DetectedChip = {
   key: string;
@@ -94,13 +104,23 @@ function MairaMark({
   className?: string;
 }) {
   const centered = align === "center";
+  const [moodIdx, setMoodIdx] = useState(0);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const timer = window.setInterval(() => {
+      setMoodIdx((i) => (i + 1) % START_MOOD_CYCLE.length);
+    }, 2600);
+    return () => window.clearInterval(timer);
+  }, []);
+
   return (
     <span
       data-testid="talep-start-maira"
       data-align={align}
       className={`grid gap-2 ${centered ? "justify-items-center" : "justify-items-start"} ${className}`}
     >
-      <MairaFace size={size} />
+      <MairaFace size={size} mood={START_MOOD_CYCLE[moodIdx]} />
       <span
         data-testid="talep-start-maira-mark"
         className={`font-mono text-[11px] font-medium tracking-[0.22em] text-[#0f766e] ${centered ? "" : "pl-0.5"}`}
