@@ -7,28 +7,44 @@ import { ConversationStore, type ConversationRepository } from "./conversation-s
 import { PostgresConversationStore } from "./postgres-conversation-store";
 import { requestDatabaseConfig } from "./request-database-config";
 
+function resolveSessionFallbackUrl(env: NodeJS.ProcessEnv): string | null {
+  const raw =
+    env.TALEPO_REQUEST_DATABASE_URL?.trim() ||
+    env.DIRECT_URL?.trim() ||
+    env.DATABASE_URL?.trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.port === "6543") url.port = "5432";
+    url.searchParams.delete("pgbouncer");
+    return url.toString();
+  } catch {
+    return raw
+      .replace("?pgbouncer=true", "")
+      .replace("&pgbouncer=true", "")
+      .replace(":6543/", ":5432/");
+  }
+}
+
 const globalStore = globalThis as unknown as { requestStatePool?: { fingerprint: string; pool: Pool } };
 export function requestConversationRepository(): ConversationRepository<Conversation> {
   const kind = process.env.TALEPO_REQUEST_STORE;
   if (kind === "postgres" || (!kind && process.env.NODE_ENV === "production")) {
-    const fallbackUrl =
-      process.env.TALEPO_REQUEST_DATABASE_URL?.trim() ||
-      process.env.DIRECT_URL?.trim() ||
-      process.env.DATABASE_URL?.trim();
-    const hasStrictPin = Boolean(process.env.TALEPO_SUPABASE_PROJECT_REF?.trim());
-    const config =
-      hasStrictPin
-        ? requestDatabaseConfig(process.env)
-        : fallbackUrl
-          ? {
-              connectionString: fallbackUrl,
-              max: 3,
-              connectionTimeoutMillis: 8000,
-              idleTimeoutMillis: 15_000,
-              application_name: "talepo-request-state",
-              query_timeout: 15_000,
-            }
-          : requestDatabaseConfig(process.env);
+    let config: ReturnType<typeof requestDatabaseConfig>;
+    try {
+      config = requestDatabaseConfig(process.env);
+    } catch {
+      const fallbackUrl = resolveSessionFallbackUrl(process.env);
+      if (!fallbackUrl) throw new Error("request_database_not_configured");
+      config = {
+        connectionString: fallbackUrl,
+        max: 3,
+        connectionTimeoutMillis: 8000,
+        idleTimeoutMillis: 15_000,
+        application_name: "talepo-request-state",
+        query_timeout: 15_000,
+      };
+    }
     const fingerprint = createHash("sha256").update(JSON.stringify(config)).digest("hex");
     const cached = globalStore.requestStatePool;
     if (cached && cached.fingerprint !== fingerprint) throw new Error("request_database_configuration_changed_restart_required");
