@@ -17,6 +17,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import { EASE_REVEAL, REVEAL_MS } from "@/lib/motion/talep-motion";
 
+import { MairaCharacter, type MairaMood } from "./MairaCharacter";
+
 const MairaContourScene = dynamic(
   () => import("../maira/MairaContourScene").then((m) => m.MairaContourScene),
   { ssr: false },
@@ -43,6 +45,8 @@ type Props = {
    * alanı parlar — iki ölçekte de aynı an görünür. Hiçbir karar taşımaz.
    */
   pulseToken?: number;
+  /** Karakterin ifadesi; verilmezse `thinking` okuyor, değilse bekliyor. */
+  mood?: MairaMood;
   className?: string;
 };
 
@@ -51,13 +55,13 @@ export function MairaFace({
   thinking = false,
   scene = true,
   pulseToken = 0,
+  mood,
   className = "",
 }: Props) {
   /**
-   * Yer tutucu halkalar sahne çizmeye başlayınca SÖNER. İkisi üst üste
-   * durduğunda yüz, konturların değil iç içe ovallerin görüntüsüne
-   * dönüşüyordu (tarayıcıda ölçüldü). Sahne hiç kurulmazsa halkalar görünür
-   * kalır — akış yüze bağımlı değildir.
+   * Yer tutucu karakter sahne çizmeye başlayınca SÖNER; iki yüz üst üste
+   * durmaz. Sahne hiç kurulmazsa karakter görünür kalır, akış yüze bağımlı
+   * değildir.
    */
   const [sceneReady, setSceneReady] = useState(false);
   const handleReady = useCallback((ready: boolean) => setSceneReady(ready), []);
@@ -104,38 +108,26 @@ export function MairaFace({
         }}
       />
       {/*
-        YER TUTUCU DA PORTREDİR (kurucu, 2026-09-25). Halkaların altında bir
-        omuz yayı duruyordu: 38px'lik durum işaretinde sahne hiç kurulmadığı
-        için Maira orada bir gövde silüeti olarak görünüyordu. Halkalar artık
-        yalnız başı çizer — üç ölçekte de aynı kadraj.
+        YER TUTUCU ARTIK MAIRA'NIN KENDİSİ (kurucu, 2026-12-06). Eski iç içe
+        kontur halkalarının yerinde kurucunun seçtiği karakter (T4: topuz,
+        dalgalı perçem, kiraz toka) duruyor. Canlıda sahne kurulmadığı için
+        (model adresi tanımlı değil, ölçüldü 2026-12-06) kullanıcının gördüğü
+        yüz budur. Sahne bir gün kurulursa aynı çapraz geçişle söner.
       */}
-      <svg
-        viewBox="0 0 100 100"
-        /*
-          YER TUTUCU NAZİK SÖNER. Çapraz geçiş süresi sahnenin belirme
-          süresiyle AYNI tablodan okunur; iki katman birbirini iterken
-          kırpışma olmaz.
-        */
+      <span
+        className="absolute inset-0"
         style={{
           opacity: sceneReady ? 0 : 1,
           transition: `opacity ${REVEAL_MS}ms ${EASE_REVEAL}`,
         }}
-        className="absolute inset-0 h-full w-full"
-        fill="none"
       >
-        {[0, 1, 2, 3, 4].map((ring) => (
-          <ellipse
-            key={ring}
-            cx="50"
-            cy="47"
-            rx={29 - ring * 5.4}
-            ry={35 - ring * 6.2}
-            stroke="#0f766e"
-            strokeOpacity={0.16 + ring * 0.05}
-            strokeWidth="0.9"
-          />
-        ))}
-      </svg>
+        <MairaCharacter
+          mood={mood ?? (thinking ? "okuyor" : "idle")}
+          animated
+          shadow={size >= 96}
+          className="h-full w-full"
+        />
+      </span>
       {/*
         NABIZ SAHNESİZ DE GÖRÜNÜR. Küçük durum işaretinde WebGL sahnesi hiç
         kurulmaz; nabız yalnız sahneye bağlansaydı okuma anında yüz hiç

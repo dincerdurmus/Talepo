@@ -26,6 +26,7 @@ import {
   readingDurationMs,
 } from "@/lib/motion/talep-motion";
 
+import type { MairaMood } from "./MairaCharacter";
 import { MairaFace } from "./MairaFace";
 
 export type MairaStatus =
@@ -42,6 +43,19 @@ export type MairaStatus =
  * `readingDurationMs` geriye dönük uyum için buradan da dışa verilir.
  */
 export { readingDurationMs };
+
+/**
+ * DURUMUN YÜZDEKİ KARŞILIĞI (kurucu, 2026-12-06). Yalnız ifadeyi seçer;
+ * durumun kendisi hâlâ sayfada hesaplanır ve bu tablo hiçbir kararı etkilemez.
+ */
+const STATUS_MOOD: Record<MairaStatus, MairaMood> = {
+  OKUYOR: "okuyor",
+  SORUYOR: "soruyor",
+  DÜŞÜNÜYOR: "dinliyor",
+  HAZIR: "merhaba",
+  İNCELEMEDE: "idle",
+  YAYINDA: "buldu",
+};
 
 export function MairaStatusLine({
   status,
@@ -63,6 +77,7 @@ export function MairaStatusLine({
         thinking={thinking}
         scene={false}
         pulseToken={pulseToken}
+        mood={STATUS_MOOD[status]}
       />
       <span className="text-[15px] font-semibold text-[#0f1f1d]">Maira</span>
       <span
