@@ -11,8 +11,13 @@
  *   D  kilitli Pro araç plana gider; menüde olmayan sayfaya gidilmez
  *   M  kusur geri üretilince kapılar kırmızı
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { routeMairaInput, type MairaRoute, type MairaRouteContext } from "../src/lib/panel/maira-router";
 import { MAIRA_ROUTER_SET_1, MAIRA_ROUTER_SET_2 } from "./fixtures/maira-router-corpus-2026-12-06";
+
+const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
 
 let kapi = 0;
 let sorun = 0;
@@ -114,6 +119,42 @@ ok(`1. takım: ${one.exact}/${MAIRA_ROUTER_SET_1.length} tam doğru (en az 83)`,
 ok("1. takım: en çok 1 zararlı", one.harmful.length <= 1, one.harmful);
 ok(`2. takım: ${two.exact}/${MAIRA_ROUTER_SET_2.length} tam doğru (en az 57)`, two.exact >= 57);
 ok("2. takım: zararlı yok", two.harmful.length === 0, two.harmful);
+
+console.log("N) Firma hesabı (kurucu, 2026-12-06: \"firma tarafını hiç test etmedik\")");
+/* Firma menüsünün gerçek hrefleri: filterPanelNavItems(..., "corporate"), CORPORATE planı. */
+const CORP = ["/", "/panel", "/panel/talepler", "/panel/teklifler", "/panel/takiplerim", "/panel/firsatlar", "/panel/analiz", "/panel/envanter", "/panel/ekip", "/panel/plan", "/panel/mesajlar", "/panel/firma"];
+const corp: MairaRouteContext = { hrefs: new Set(CORP), pro: { firsatlar: true, takip: true }, company: true };
+const corpStd: MairaRouteContext = { hrefs: new Set(CORP.filter((h) => !["/panel/takiplerim", "/panel/firsatlar", "/panel/ekip"].includes(h))), pro: { firsatlar: false, takip: false }, company: true };
+const corpNav: Array<[string, string]> = [
+  ["Ekibe kişi eklemek istiyorum", "/panel/ekip"],
+  ["Teklif verebileceğim talepler", "/panel/talepler"],
+  ["Verdiğim teklifler nerede?", "/panel/teklifler"],
+  ["tekliflerim", "/panel/teklifler"],
+  ["gizli envanterim", "/panel/envanter"],
+  ["envanter", "/panel/envanter"],
+  ["fırsatlar", "/panel/firsatlar?view=ops"],
+  ["takiplerim", "/panel/takiplerim"],
+  ["temizlik ekibi arıyorum", "/talep?query=temizlik%20ekibi%20ar%C4%B1yorum"],
+  ["logomu değiştirmek istiyorum", "/panel/firma"],
+  ["firma profilim", "/panel/firma"],
+  ["logo tasarımı istiyorum", "/talep?query=logo%20tasar%C4%B1m%C4%B1%20istiyorum"],
+];
+for (const [text, href] of corpNav) ok(`firma: "${text}" → ${href}`, where(routeMairaInput(text, corp)) === href, where(routeMairaInput(text, corp)));
+for (const text of ["Talebimi düzenlemek istiyorum", "Gelen tekliflerim nerede?"]) {
+  const r = routeMairaInput(text, corp);
+  ok(`firma: "${text}" talep açmaz, kişisel hesabı söyler`, r.kind === "choose" && r.say.includes("kişisel hesab"), where(r));
+}
+ok("firma: seçenekler yalnız firma menüsünden", (routeMairaInput("merhaba", corp) as Extract<MairaRoute, { kind: "choose" }>).options.every((o) => o.href === "/talep" || corp.hrefs.has(o.href)));
+ok("firma standart: ekip plan sayfasına", where(routeMairaInput("Ekibe kişi eklemek istiyorum", corpStd)) === "/panel/plan");
+ok("firma standart: fırsatlar Profesyonel demez", !(routeMairaInput("fırsatlar", corpStd) as { say?: string }).say?.includes("Profesyonel"));
+ok("kişisel: takiplerim eski yerinde", where(routeMairaInput("takiplerim", { ...ctx, pro: { firsatlar: true, takip: true } })) === "/panel/firsatlar?view=tracking");
+ok("kişisel: talebimi düzenle Taleplerim", where(routeMairaInput("Talebimi düzenlemek istiyorum", ctx)) === "/panel/taleplerim");
+{
+  const side = read("src/components/panel/FloatingPanelSidebar.tsx");
+  ok("menü firma bayrağını yönlendiriciye verir", /company: Boolean\(company\)/.test(side));
+  ok("firma örnekleri ayrı", side.includes("COMPANY_MAIRA_EXAMPLES") && side.includes("Ekibe kişi eklemek istiyorum"));
+  ok("menü adı Türkçe: Fırsat Merkezi", read("src/components/panel/panel-nav.ts").includes('label: "Fırsat Merkezi"'));
+}
 
 console.log("M) Kusur geri üretilince kapılar kırmızı");
 /* Eski davranış: her cümle talep. */

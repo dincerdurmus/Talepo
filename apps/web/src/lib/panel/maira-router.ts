@@ -50,6 +50,10 @@ export const MAIRA_TARGET_HREFS: Record<string, string> = {
   "talepleri-kesfet": "/panel/talepler",
   analiz: "/panel/analiz",
   sayfam: "/panel",
+  takiplerim: "/panel/takiplerim",
+  envanter: "/panel/envanter",
+  ekip: "/panel/ekip",
+  "firma-profili": "/panel/firma",
 };
 
 /** Kişinin menüsünde bulunan hedeflerin anahtarları. */
@@ -87,6 +91,12 @@ export type MairaRouteContext = {
   hrefs: ReadonlySet<string>;
   /** Pro araçların açık olup olmadığı. */
   pro: { firsatlar: boolean; takip: boolean };
+  /**
+   * Firma hesabı (kurucu, 2026-12-06: "firma tarafını hiç test etmedik").
+   * Firma menüsünde Taleplerim ve Gelen teklifler yoktur; bu sayfaları anan
+   * cümle talep açmaz, kişisel hesaba geçmesi söylenir.
+   */
+  company?: boolean;
 };
 
 type Rule = {
@@ -102,6 +112,8 @@ type Rule = {
    * aranan cümlede talebe bırakılır ("ev için plan çizdirmek istiyorum").
    */
   strong?: boolean;
+  /** Yalnız firma hesabında geçerli (firma menüsündeki sayfa). */
+  company?: boolean;
 };
 
 /*
@@ -116,6 +128,12 @@ const RULES: Rule[] = [
   { strong: true, test: /\b(talebim|taleplerim|talebimi|taleplerimi|talebime|acik talep|actigim tale\w*|yazdigim tale\w*|ilanim|ilanimi|ilanlarim|sure\w* uzat)/u, href: "/panel/taleplerim", label: "Taleplerim", say: "Taleplerini açıyorum. Değiştirmek istediğin talebi buradan seçebilirsin." },
   { strong: true, test: /\b(iletisime gec\w*|mesaj\w*|yazisma\w*|gelen kutu\w*|(firma|satici|alici)\w*.{0,14}(konus|yaz)\w*)/u, href: "/panel/mesajlar", label: "Mesajlar", say: "Mesajlarını açıyorum." },
   { strong: true, test: /\bbildirim/u, href: "/panel/bildirimler", label: "Bildirimler", say: "Bildirimlerini açıyorum." },
+  { strong: true, company: true, test: /\b(firsat|opportunity)/u, href: "/panel/firsatlar?view=ops", label: "Fırsat Merkezi", say: "Fırsat Merkezi'ni açıyorum." },
+  { strong: true, company: true, test: /\b(takip ettigim|takiplerim|izledigim talep|kaydettigim talep)/u, href: "/panel/takiplerim", label: "Takiplerim", say: "Takip ettiğin talepleri açıyorum." },
+  { strong: true, company: true, test: /\b(firma(mizin|min|mizi|mi)? (profil|bilgi|ayar)\w*|logo(mu|muzu)\b|logo(yu|muzu|mu)? (degistir|yukle|ekle|koy)\w*|kapak (gorsel|foto)\w*)/u, href: "/panel/firma", label: "Firma profili", say: "Firma profilini açıyorum. Logo ve kapak görselini buradan değiştirebilirsin." },
+  { strong: true, test: /\b(ekibim\w*|ekibimiz\w*|ekibe (kisi|uye|calisan|birini|arkadas)\w*|ekip (uye|arkadas)\w* (ekle|davet|cikar|sil)\w*|(calisan|personel|kullanici)\w* (ekle|davet|cikar)\w*)/u, href: "/panel/ekip", label: "Ekip", say: "Ekip sayfasını açıyorum." },
+  { strong: true, test: /\b(envanterim\w*|envanterimiz\w*|gizli envanter|envantere\w*|stoklarim\w*|stogum\w*)/u, href: "/panel/envanter", label: "Gizli envanter", say: "Gizli envanteri açıyorum." },
+  { test: /\benvanter/u, href: "/panel/envanter", label: "Gizli envanter", say: "Gizli envanteri açıyorum." },
   { strong: true, test: /\bfirsat/u, href: "/panel/firsatlar", label: "Fırsatlar", say: "Fırsatları açıyorum.", pro: "firsatlar" },
   { strong: true, test: /\b(takip ettigim|takiplerim|izledigim talep|kaydettigim talep)/u, href: "/panel/firsatlar?view=tracking", label: "Takip", say: "Takip ettiğin talepleri açıyorum.", pro: "takip" },
   { strong: true, test: /\b(pro ne|planim|planimi|uyel\w*|abonel\w*|yukselt|profesyonel ol|pro ol|pro uyel|teklif hakk|ucretli plan)/u, href: "/panel/plan", label: "Plan", say: "Plan ve üyelik sayfasını açıyorum." },
@@ -127,6 +145,9 @@ const RULES: Rule[] = [
   { strong: true, test: /\b(sayfam|panelim)/u, href: "/panel", label: "Sayfam", say: "Sayfanı açıyorum." },
   { strong: true, test: /\b(ana sayfa)/u, href: "/", label: "Ana sayfa", say: "Ana sayfayı açıyorum." },
 ];
+
+/** Yalnız kişisel hesapta bulunan sayfalar: firmada sorulursa kişisel hesaba yönlendirilir. */
+const PERSONAL_ONLY_HREFS: ReadonlySet<string> = new Set(["/panel/taleplerim", "/panel/gelen-teklifler", "/panel/profil"]);
 
 /** Şikâyet, iade, destek: panelden çözülmez, talep de değildir. */
 const SUPPORT = /\b(param\w* geri|sikayet\w*|iade\w*|dolandir\w*|musteri hizmet\w*|destek ekib\w*|canli destek|yetkiliyle)/u;
@@ -154,8 +175,11 @@ function helpOptions(ctx: MairaRouteContext): MairaRouteOption[] {
     { label: "Yeni talep", href: "/talep" },
     { label: "Taleplerim", href: "/panel/taleplerim" },
     { label: "Gelen teklifler", href: "/panel/gelen-teklifler" },
+    /* Firma menüsünde ilk ikisi yok; onların yerine bunlar görünür. */
+    { label: "Talepleri keşfet", href: "/panel/talepler" },
+    { label: "Verdiğim teklifler", href: "/panel/teklifler" },
   ];
-  return options.filter((option) => option.href === "/talep" || ctx.hrefs.has(option.href));
+  return options.filter((option) => option.href === "/talep" || ctx.hrefs.has(option.href)).slice(0, 3);
 }
 
 function choiceOptions(text: string, ctx: MairaRouteContext): MairaRouteOption[] {
@@ -163,9 +187,10 @@ function choiceOptions(text: string, ctx: MairaRouteContext): MairaRouteOption[]
     { label: "Evet, talep aç", href: `/talep?query=${encodeURIComponent(text)}` },
     { label: "Taleplerim", href: "/panel/taleplerim" },
     { label: "Gelen teklifler", href: "/panel/gelen-teklifler" },
+    { label: "Talepleri keşfet", href: "/panel/talepler" },
     { label: "Mesajlar", href: "/panel/mesajlar" },
   ];
-  return options.filter((option) => option.href.startsWith("/talep?") || ctx.hrefs.has(option.href));
+  return options.filter((option) => option.href.startsWith("/talep?") || ctx.hrefs.has(option.href)).slice(0, 4);
 }
 
 export function routeMairaInput(input: string, ctx: MairaRouteContext): MairaRoute {
@@ -202,9 +227,17 @@ export function routeMairaInput(input: string, ctx: MairaRouteContext): MairaRou
   }
 
   if (BARE_OFFERS.test(folded) && !/\b(gelen|verdigim|gonderdigim)\b/u.test(folded)) {
-    const options: MairaRouteOption[] = [{ label: "Gelen teklifler", href: "/panel/gelen-teklifler" }];
+    const options: MairaRouteOption[] = [];
+    if (!ctx.company || ctx.hrefs.has("/panel/gelen-teklifler")) options.push({ label: "Gelen teklifler", href: "/panel/gelen-teklifler" });
     if (ctx.hrefs.has("/panel/teklifler")) options.push({ label: "Verdiğim teklifler", href: "/panel/teklifler" });
-    if (options.length === 1) return { kind: "navigate", href: options[0]!.href, say: "Taleplerine gelen teklifleri açıyorum." };
+    if (options.length === 1) {
+      const only = options[0]!;
+      return {
+        kind: "navigate",
+        href: only.href,
+        say: only.href === "/panel/teklifler" ? "Verdiğin teklifleri açıyorum." : "Taleplerine gelen teklifleri açıyorum.",
+      };
+    }
     return { kind: "choose", say: "Hangi teklifler? Taleplerine gelenler mi, senin verdiklerin mi?", options };
   }
 
@@ -217,19 +250,40 @@ export function routeMairaInput(input: string, ctx: MairaRouteContext): MairaRou
   const asksForSomething = REQUEST_SIGNAL.test(folded) && !QUESTION_SIGNAL.test(folded);
 
   {
+    let missing: Rule | null = null;
     for (const rule of RULES) {
       if (asksForSomething && !rule.strong) continue;
+      if (rule.company && !ctx.company) continue;
       if (!rule.test.test(folded)) continue;
       if (rule.pro && !ctx.pro[rule.pro]) {
         return {
           kind: "navigate",
           href: "/panel/plan",
-          say: `${rule.label} Profesyonel planda açılıyor. Plan sayfasını açıyorum.`,
+          say: ctx.company
+            ? `${rule.label} bu planda açılmıyor. Plan sayfasını açıyorum.`
+            : `${rule.label} Profesyonel planda açılıyor. Plan sayfasını açıyorum.`,
         };
       }
       const known = Boolean(rule.pro) || rule.href === "/" || rule.href === "/talep" || ctx.hrefs.has(rule.href.split("?")[0]!) || ctx.hrefs.has(rule.href);
-      if (!known) continue;
+      if (!known) {
+        if (rule.strong && !missing) missing = rule;
+        continue;
+      }
       return { kind: "navigate", href: rule.href, say: rule.say };
+    }
+    /*
+     * Firma hesabında Taleplerim ve Gelen teklifler yoktur. "Talebimi
+     * düzenlemek istiyorum" yazan firma kullanıcısına talep açılmaz.
+     */
+    if (missing && ctx.company && !PERSONAL_ONLY_HREFS.has(missing.href) && ctx.hrefs.has("/panel/plan")) {
+      return { kind: "navigate", href: "/panel/plan", say: `${missing.label} bu planda açılmıyor. Plan sayfasını açıyorum.` };
+    }
+    if (missing && ctx.company && PERSONAL_ONLY_HREFS.has(missing.href)) {
+      return {
+        kind: "choose",
+        say: `${missing.label} firma hesabında yok, kişisel hesabında duruyor. Hesap menüsünden kişisel hesabına geçebilirsin.`,
+        options: helpOptions(ctx),
+      };
     }
   }
 

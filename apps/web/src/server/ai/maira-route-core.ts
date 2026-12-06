@@ -29,6 +29,10 @@ const MEANINGS: Record<string, string> = {
   "talepleri-kesfet": "satıcı olarak teklif verebileceği başkalarının taleplerini bulmak",
   analiz: "istatistik ve analiz",
   sayfam: "panelin özet sayfası",
+  takiplerim: "firmanın takip ettiği, kaydettiği talepler",
+  envanter: "firmanın gizli envanteri: stoktaki ürünleri",
+  ekip: "firmanın ekibi: çalışan ve kullanıcı eklemek, çıkarmak, yetki vermek",
+  "firma-profili": "firmanın profili: logo, kapak görseli, tanıtım, iletişim, adres, vergi bilgisi",
 };
 
 /** Yönlendirmenin bildiği bütün hedefler: sayfa yolu lib'den, anlam buradan. */
