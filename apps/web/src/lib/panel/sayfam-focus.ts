@@ -163,6 +163,8 @@ export function toSayfamFocusItems(
     categorySlug: item.categorySlug,
     categoryName: item.categoryName,
     coverImageUrl: item.coverImageUrl,
+    city: item.city ?? null,
+    district: item.district ?? null,
     statusLabel: item.statusLabel,
     detailLabel: item.detailLabel,
     href: item.href,

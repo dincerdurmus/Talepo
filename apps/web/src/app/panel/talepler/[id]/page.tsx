@@ -20,6 +20,8 @@ import { WatchlistToggle } from "@/components/panel/WatchlistToggle";
 import { OfferSendCta } from "@/components/panel/OfferSendCta";
 import { ComplaintForm } from "@/components/panel/ComplaintForm";
 import { CategoryVisualThumb } from "@/components/visuals/CategoryVisualThumb";
+import { PlanetCover } from "@/components/visuals/PlanetCover";
+import { planetCoverAccent, resolvePlanetCover } from "@/lib/visuals/planet-cover";
 import { displayRequestFieldValue } from "@/lib/field-display";
 import { canAccessRequest } from "@/lib/membership/assert-entitlement";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
@@ -99,7 +101,6 @@ export default async function ExploreRequestDetailPage({
               categorySlug={preview.category.slug}
               categoryName={preview.category.name}
               coverImageUrl={preview.coverImageUrl}
-              location={{ city: null }}
               size="lg"
             />
             <div className="min-w-0 flex-1">
@@ -278,12 +279,18 @@ export default async function ExploreRequestDetailPage({
           className="pointer-events-none absolute -right-16 top-[-35%] h-[140%] w-[48%] bg-[radial-gradient(ellipse_at_center,rgba(56,98,120,0.07),transparent_70%)]"
         />
 
+        {/* Konum şeridi (kurucu, 2026-12-06): gezegen yalnız burada, tam genişlikte; küçük görsel kategori fotoğrafı. */}
+        <PlanetCover
+          cover={resolvePlanetCover({ city: request.city, district: request.district })}
+          accent={planetCoverAccent(categorySlug)}
+          animated
+          className="relative mb-4 h-[9.5rem] rounded-[1.1rem] ring-1 ring-black/[0.06] sm:mb-5 sm:h-[12rem]"
+        />
         <div className="relative flex items-start gap-3.5 sm:gap-4">
           <CategoryVisualThumb
             categorySlug={categorySlug}
             categoryName={request.category.name}
             coverImageUrl={request.coverImageUrl}
-            location={{ city: request.city, district: request.district }}
             size="lg"
             className="h-[6.5rem] w-[6.5rem] rounded-[1.25rem] shadow-none ring-1 ring-black/[0.06] sm:h-[7rem] sm:w-[7rem]"
           />

@@ -17,35 +17,45 @@ import {
 } from "@/lib/panel/sayfam-focus";
 import type { SayfamFocusItem } from "@/lib/panel/sayfam-home-types";
 import { CategoryVisualThumb } from "@/components/visuals/CategoryVisualThumb";
+import { PlanetCover } from "@/components/visuals/PlanetCover";
+import { planetCoverAccent, resolvePlanetCover } from "@/lib/visuals/planet-cover";
 
 function SpotlightSlide({ item }: { item: SayfamFocusItem }) {
   return (
     <>
-      <div className="shrink-0">
-        <CategoryVisualThumb
-          categorySlug={item.categorySlug}
-          categoryName={item.categoryName}
-          coverImageUrl={item.coverImageUrl}
-          requestTitle={item.title}
-          size="lg"
-          className="talepo-beacon-spotlight-thumb h-[5.5rem] w-[5.5rem] sm:h-[6.25rem] sm:w-[6.25rem]"
-        />
+      {/* Konum şeridi (kurucu, 2026-12-06): talep detayındaki gibi gezegen üstte, küçük görsel kategori fotoğrafı. */}
+      <PlanetCover
+        cover={resolvePlanetCover({ city: item.city ?? null, district: item.district ?? null })}
+        accent={planetCoverAccent(item.categorySlug)}
+        className="relative h-[7.5rem] w-full rounded-2xl ring-1 ring-black/[0.06] sm:h-[8.5rem]"
+      />
+      <div className="flex items-center gap-3.5 sm:gap-5">
+        <div className="shrink-0">
+          <CategoryVisualThumb
+            categorySlug={item.categorySlug}
+            categoryName={item.categoryName}
+            coverImageUrl={item.coverImageUrl}
+            requestTitle={item.title}
+            size="lg"
+            className="talepo-beacon-spotlight-thumb h-[4.5rem] w-[4.5rem] sm:h-[5.25rem] sm:w-[5.25rem]"
+          />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#0f766e]">
+            <span className="talepo-beacon-pulse-dot" aria-hidden />
+            {item.statusLabel}
+          </p>
+          <p className="mt-1.5 text-[1.2rem] font-semibold tracking-[-0.03em] text-[#0f1f1d] sm:text-[1.5rem]">
+            {item.title}
+          </p>
+          {item.detailLabel ? (
+            <p className="mt-1 text-[14px] text-[#0f1f1d]/48">{item.detailLabel}</p>
+          ) : null}
+        </div>
+        <span className="talepo-beacon-spotlight-cta shrink-0">
+          <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
+        </span>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#0f766e]">
-          <span className="talepo-beacon-pulse-dot" aria-hidden />
-          {item.statusLabel}
-        </p>
-        <p className="mt-2 text-[1.35rem] font-semibold tracking-[-0.03em] text-[#0f1f1d] sm:text-[1.5rem]">
-          {item.title}
-        </p>
-        {item.detailLabel ? (
-          <p className="mt-1 text-[14px] text-[#0f1f1d]/48">{item.detailLabel}</p>
-        ) : null}
-      </div>
-      <span className="talepo-beacon-spotlight-cta shrink-0 self-start sm:self-center">
-        <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
-      </span>
     </>
   );
 }
@@ -212,7 +222,7 @@ export function PanelSayfamSpotlightCarousel({
               <Link
                 key={item.id}
                 href={item.href}
-                className="talepo-beacon-spotlight-slide"
+                className="talepo-beacon-spotlight-slide talepo-beacon-spotlight-slide--banner"
                 aria-hidden={i !== activeIndex}
                 tabIndex={i === activeIndex ? 0 : -1}
                 aria-label={`${item.title}, ${item.statusLabel}`}

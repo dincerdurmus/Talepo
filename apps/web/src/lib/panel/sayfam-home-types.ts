@@ -7,6 +7,9 @@ export type SayfamFocusItem = {
   categorySlug: string | null;
   categoryName: string | null;
   coverImageUrl: string | null;
+  /** Talebin konumu; Sayfam'daki aktif süreç şeridinde gezegen kapağını seçer. */
+  city?: string | null;
+  district?: string | null;
   statusLabel: string;
   detailLabel: string;
   href: string;

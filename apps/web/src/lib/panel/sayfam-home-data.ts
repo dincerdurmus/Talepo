@@ -103,6 +103,8 @@ function rankedItemFromSignals(input: {
   categorySlug: string | null;
   categoryName: string | null;
   coverImageUrl: string | null;
+  city: string | null;
+  district: string | null;
   requestStatus: string;
   totalOffers: number;
   actionRequiredCount: number;
@@ -132,6 +134,8 @@ function rankedItemFromSignals(input: {
     categorySlug: input.categorySlug,
     categoryName: input.categoryName,
     coverImageUrl: input.coverImageUrl,
+    city: input.city,
+    district: input.district,
     statusLabel: sayfamProcessStatusLabel(kind),
     detailLabel: resolveFocusDetailLabel({
       kind,
@@ -194,6 +198,9 @@ function mapGroupToRankedItem(
     categorySlug: group.request.categorySlug,
     categoryName: group.request.categoryName,
     coverImageUrl: group.request.coverImageUrl,
+    /* Gelen teklif özetinde ilçe taşınmıyor; şerit il kapağını gösterir. */
+    city: group.request.city ?? null,
+    district: null,
     requestStatus: group.request.status,
     totalOffers: group.totalOffers,
     actionRequiredCount: group.actionRequiredCount,
@@ -227,6 +234,8 @@ async function loadRemainingActiveProcesses(
       title: true,
       status: true,
       coverImageUrl: true,
+      city: true,
+      district: true,
       updatedAt: true,
       category: { select: { slug: true, name: true } },
       offers: {
@@ -245,6 +254,8 @@ async function loadRemainingActiveProcesses(
         categorySlug: request.category.slug,
         categoryName: request.category.name,
         coverImageUrl: request.coverImageUrl,
+        city: request.city,
+        district: request.district,
         requestStatus: request.status,
         totalOffers: 0,
         actionRequiredCount: 0,

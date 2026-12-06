@@ -2477,6 +2477,14 @@ section.mt-6 svg > text:last-of-type {
   }
 }
 
+/* Konum şeridiyle slayt hep dikey: şerit üstte, kategori görseli ve metin altta (2026-12-06). */
+.talepo-beacon-spotlight-slide--banner,
+.talepo-beacon-spotlight-slide.talepo-beacon-spotlight-slide--banner {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.9rem;
+}
+
 .talepo-beacon-carousel-bar {
   display: flex;
   align-items: center;
