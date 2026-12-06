@@ -403,12 +403,12 @@ export function MairaCharacter({
 @keyframes maira-ch-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
 @keyframes maira-ch-look{0%,20%,100%{transform:translateX(0)}30%,45%{transform:translateX(-5px)}55%,70%{transform:translateX(5px)}}
 @keyframes maira-ch-read{0%,100%{transform:translateX(-2px)}50%{transform:translateX(5px)}}
-@keyframes maira-ch-badge-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.9)}}
+@keyframes maira-ch-badge-pulse{0%,45%,100%{opacity:0;transform:scale(.55)}12%,34%{opacity:1;transform:scale(1)}}
 .maira-ch-bob{transform-box:view-box;transform-origin:100px 100px;animation:maira-ch-bob 3.2s ease-in-out infinite}
 .maira-ch-blink{transform-box:fill-box;transform-origin:center;animation:maira-ch-blink 4.6s infinite}
 .maira-ch-look{animation:maira-ch-look 6s ease-in-out infinite}
 .maira-ch-read{animation:maira-ch-read 1.8s ease-in-out infinite}
-.maira-ch-badge-pulse{transform-box:fill-box;transform-origin:center;animation:maira-ch-badge-pulse 1.25s ease-in-out infinite}
+.maira-ch-badge-pulse{transform-box:fill-box;transform-origin:center;animation:maira-ch-badge-pulse 2.6s ease-in-out infinite}
 @media (prefers-reduced-motion: reduce){.maira-ch-bob,.maira-ch-blink,.maira-ch-look,.maira-ch-read,.maira-ch-badge-pulse{animation:none}}
 `}</style>
     </svg>
