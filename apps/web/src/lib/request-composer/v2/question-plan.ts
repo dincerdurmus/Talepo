@@ -19,7 +19,7 @@ import {
   withCategoryFieldDefaults,
 } from "@/lib/request-category-engine";
 import { resolveHybridQuestions } from "@/lib/request-composer/questions";
-import { syncFromText } from "@/lib/request-composer/sync";
+import { syncFromBrowse, syncFromText } from "@/lib/request-composer/sync";
 import {
   filterRenderableCandidates,
   softFillFromComposerState,
@@ -55,11 +55,31 @@ export type RuleQuestionPlan = {
 
 const MAX_OPTIONAL = 12;
 
-export function buildRuleQuestionPlan(text: string): RuleQuestionPlan {
-  const state = syncFromText(null, text).state;
+export function buildRuleQuestionPlan(
+  text: string,
+  options: {
+    /**
+     * Sayfanın son kategorisi (kişinin seçimi ya da imzalı yapay zekâ kararı).
+     * Kural motoru başka kökte kalmışsa sayfa bu kökün sorularını sorar; plan
+     * da aynısını kurmalı, yoksa editör sayfada olmayan soruları düzenler.
+     * Yalnız bilinen kök kabul edilir.
+     */
+    categoryId?: string | null;
+    /**
+     * Kişinin seçtiği talep türü. Araç soruları gibi bazı sorular ancak talep
+     * türü seçilince açılır; plan da o hâliyle kurulur.
+     */
+    needType?: string | null;
+  } = {},
+): RuleQuestionPlan {
+  const read = syncFromText(null, text).state;
+  const needType = options.needType?.trim() || null;
+  const state = needType ? syncFromBrowse(read, { key: "needType", value: needType, isAny: false }).state : read;
   const understanding = state.understanding;
   const schema = resolveSchemaCategory(understanding);
-  const categoryId = state.categoryId ?? understanding.category.value ?? null;
+  const override = options.categoryId?.trim() || null;
+  const overrideKnown = override != null && resolveRequestCategory(override).id === override;
+  const categoryId = overrideKnown ? override : (state.categoryId ?? understanding.category.value ?? null);
   const known: Record<string, string> = {};
   for (const [key, field] of Object.entries(state.fields ?? {})) {
     if (field?.kind === "VALUE" && field.value != null && String(field.value).trim()) known[key] = String(field.value);
@@ -141,5 +161,5 @@ export function buildRuleQuestionPlan(text: string): RuleQuestionPlan {
     optional.push(toPlanned(next));
   }
 
-  return { categoryId, categoryConfident: schema.confident, known, required, optional };
+  return { categoryId, categoryConfident: overrideKnown || schema.confident, known, required, optional };
 }

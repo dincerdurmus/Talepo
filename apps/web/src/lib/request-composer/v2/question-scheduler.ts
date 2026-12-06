@@ -355,6 +355,12 @@ export function scheduleNextQuestions(input: {
   fieldStates?: Record<string, FieldAnswerState | undefined>;
   /** Keys the user optionally skipped (optional only) */
   optionalSkippedKeys?: Set<string> | string[];
+  /**
+   * Soru editörünün bu talep için anlamsız bulduğu isteğe bağlı sorular
+   * (question-edit-apply.ts). Kişinin geçtiği soru gibi kapanır ama ürün
+   * özelliği tavanından yer tutmaz; yayını kilitleyen soruyu kapatamaz.
+   */
+  editorSkippedKeys?: Iterable<string>;
   /** Keys already answered this session */
   answeredKeys?: Set<string> | string[];
   /** Request-scoped shown topics survive text edits and plan changes. */
@@ -369,11 +375,12 @@ export function scheduleNextQuestions(input: {
       ? input.answeredKeys
       : [...(input.answeredKeys ?? [])],
   );
-  const optionalSkipped = new Set(
+  const userSkipped = new Set(
     Array.isArray(input.optionalSkippedKeys)
       ? input.optionalSkippedKeys
       : [...(input.optionalSkippedKeys ?? [])],
   );
+  const optionalSkipped = new Set([...userSkipped, ...(input.editorSkippedKeys ?? [])]);
 
   const category = getCategoryById(input.categoryId);
   const commonKeys = new Set(
@@ -868,7 +875,7 @@ export function scheduleNextQuestions(input: {
   /* Kişinin kendi yazdığı özellik yer tutmaz ("12000 btu" yazana klima tipi yine sorulur). */
   const featuresDone = [...profileByKey.keys()].filter((key) => {
     if (!isProductFeature(key) || PRODUCT_FEATURE_EXEMPT.has(key)) return false;
-    if (optionalSkipped.has(key)) return true;
+    if (userSkipped.has(key)) return true;
     const provenance = input.fieldStates?.[key]?.provenance;
     return provenance === "EXPLICIT_BROWSE" || (answered.has(key) && provenance !== "EXPLICIT_TEXT");
   }).length;

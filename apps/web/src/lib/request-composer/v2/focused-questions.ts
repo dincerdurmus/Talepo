@@ -394,6 +394,7 @@ export function scheduleComposerQuestions(input: {
   shownTopicKeys?: string[];
   activeShownTopicKey?: string | null;
   optionalSkippedKeys?: Set<string> | string[];
+  editorSkippedKeys?: Iterable<string>;
   realEstateLocationComplete?: boolean;
   isRemoteService?: boolean;
 }): ScheduleResult {
@@ -412,6 +413,7 @@ export function scheduleComposerQuestions(input: {
     shownTopicKeys: input.shownTopicKeys,
     activeShownTopicKey: input.activeShownTopicKey,
     optionalSkippedKeys: input.optionalSkippedKeys,
+    editorSkippedKeys: input.editorSkippedKeys,
     realEstateLocationComplete: input.realEstateLocationComplete,
     isRemoteService: input.isRemoteService,
   });

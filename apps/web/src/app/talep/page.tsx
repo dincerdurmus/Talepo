@@ -254,6 +254,8 @@ import {
   type RequestDraftSnapshot,
 } from "@/lib/request-composer/request-draft";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
+import { useQuestionEditor } from "@/hooks/useQuestionEditor";
+import { applyEditToQuestionOptions, editorSkippedKeysFor } from "@/lib/request-composer/v2/question-edit-apply";
 import { isFieldValueKind } from "@/lib/request-composer/types";
 
 type CommonDraft = {
@@ -1724,6 +1726,30 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const composerOutOfScope =
     isUnsupportedRequestScope(hybrid.state?.understanding?.requestScope?.value);
 
+  /*
+    SORU EDİTÖRÜ (kurucu, 2026-12-06: "editörü siteye bağla"). Kural
+    motorunun sorularını bu talebe göre budar: anlamsız isteğe bağlı soru
+    sorulmaz, ürün için hiç geçerli olmayan seçenek gösterilmez
+    (question-edit-apply.ts). Gecikir ya da kapalıysa sorular olduğu gibi kalır.
+  */
+  const editorNeedType =
+    hybrid.state?.fields.needType?.kind === "VALUE" ? String(hybrid.state.fields.needType.value ?? "") || null : null;
+  const questionEdit = useQuestionEditor({
+    text: requestText,
+    categoryId: activeCategoryId,
+    needType: editorNeedType,
+    ready:
+      !hybrid.isSyncing &&
+      categoryConfident &&
+      !composerOutOfScope &&
+      !assistantProductQuestions &&
+      (understanding.rawInput ?? "").trim() === requestText.trim(),
+  });
+  const editorSkippedKeys = useMemo(
+    () => editorSkippedKeysFor(questionEdit, [...answeredQuestionKeys, ...questionDisplay.keys]),
+    [questionEdit, answeredQuestionKeys, questionDisplay.keys],
+  );
+
   const focusedQuestionSchedule = useMemo(() => {
     if (composerOutOfScope) {
       return {
@@ -1859,12 +1885,14 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       shownTopicKeys: questionDisplay.keys,
       activeShownTopicKey: questionDisplay.active,
       optionalSkippedKeys: skippedQuestionKeys,
+      editorSkippedKeys,
       realEstateLocationComplete: isRealEstate
         ? !realEstateLocationMissing
         : undefined,
       isRemoteService,
     });
   }, [
+    editorSkippedKeys,
     activeCategoryId,
     assistantProductQuestions,
     productQuestionsPending,
@@ -1948,20 +1976,26 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     const hybridByKey = new Map(
       enrichmentCandidates.map((c) => [c.fieldKey, c]),
     );
-    return focusedQuestionSchedule.visible.map((q) =>
-      scheduledToFocusedQuestion(q, hybridByKey.get(q.fieldKey), {
-        productType: questionContext.productType,
-        needType: questionContext.needType,
-        brand: questionContext.brand,
-        isRemoteService: questionContext.isRemoteService,
-        listingType: questionContext.listingType,
-      }),
+    return applyEditToQuestionOptions(
+      focusedQuestionSchedule.visible.map((q) =>
+        scheduledToFocusedQuestion(q, hybridByKey.get(q.fieldKey), {
+          productType: questionContext.productType,
+          needType: questionContext.needType,
+          brand: questionContext.brand,
+          isRemoteService: questionContext.isRemoteService,
+          listingType: questionContext.listingType,
+        }),
+      ),
+      questionEdit,
+      questionDisplay.active,
     );
   }, [
     assistantProductQuestions, questionRoutingReady, assistant.current, assistant.busy, composerOutOfScope, requiredQuestionWaiting,
     enrichmentCandidates,
     focusedQuestionSchedule.visible,
     questionContext,
+    questionEdit,
+    questionDisplay.active,
   ]);
 
   /*
@@ -1972,16 +2006,20 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   */
   const recommendedQuestions = useMemo(() => {
     const hybridByKey = new Map(enrichmentCandidates.map((c) => [c.fieldKey, c]));
-    return focusedQuestionSchedule.recommended.map((q) =>
-      scheduledToFocusedQuestion(q, hybridByKey.get(q.fieldKey), {
-        productType: questionContext.productType,
-        needType: questionContext.needType,
-        brand: questionContext.brand,
-        isRemoteService: questionContext.isRemoteService,
-        listingType: questionContext.listingType,
-      }),
+    return applyEditToQuestionOptions(
+      focusedQuestionSchedule.recommended.map((q) =>
+        scheduledToFocusedQuestion(q, hybridByKey.get(q.fieldKey), {
+          productType: questionContext.productType,
+          needType: questionContext.needType,
+          brand: questionContext.brand,
+          isRemoteService: questionContext.isRemoteService,
+          listingType: questionContext.listingType,
+        }),
+      ),
+      questionEdit,
+      questionDisplay.active,
     );
-  }, [enrichmentCandidates, focusedQuestionSchedule.recommended, questionContext]);
+  }, [enrichmentCandidates, focusedQuestionSchedule.recommended, questionContext, questionEdit, questionDisplay.active]);
 
 
   const composerReadiness = useMemo(

@@ -35,16 +35,36 @@ function spend(): void {
   callsToday += 1;
 }
 
-export async function editQuestionsForText(text: string): Promise<{ plan: RuleQuestionPlan; edit: QuestionEdit | null }> {
-  const key = text.trim().toLocaleLowerCase("tr-TR").replace(/\s+/gu, " ").slice(0, 600);
+export async function editQuestionsForText(
+  text: string,
+  categoryId?: string | null,
+  needType?: string | null,
+): Promise<{ plan: RuleQuestionPlan; edit: QuestionEdit | null }> {
+  const key = `${categoryId ?? ""}|${needType ?? ""}|${text.trim().toLocaleLowerCase("tr-TR").replace(/\s+/gu, " ").slice(0, 600)}`;
   const cached = cache.get(key);
   if (cached) return cached;
-  const plan = buildRuleQuestionPlan(text);
+  const plan = buildRuleQuestionPlan(text, { categoryId, needType });
   if (!plan.categoryId || plan.required.length + plan.optional.length === 0) return { plan, edit: null };
   if (!questionEditorEnabled()) return { plan, edit: null };
   spend();
   const edit = await editQuestionsWith(resolveEngineConfig(), text, plan);
   if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
   cache.set(key, { plan, edit });
+  /*
+   * ÖĞRENME KAYDI. Editörün her değişikliği tek satır olarak sunucu
+   * günlüğüne düşer; kurucu onaylamadan hiçbiri kurala dönüşmez. Cümle
+   * yazılmaz, yalnız kategori ve anahtarlar yazılır.
+   */
+  console.info(
+    "[question-editor]",
+    JSON.stringify({
+      categoryId: plan.categoryId,
+      skipped: edit.skipped.map((s) => s.key),
+      dropped: edit.dropped,
+      prefilled: edit.prefilled,
+      added: edit.added.map((a) => a.label),
+      rejected: edit.rejected,
+    }),
+  );
   return { plan, edit };
 }
