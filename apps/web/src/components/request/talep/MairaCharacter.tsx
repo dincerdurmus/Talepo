@@ -14,14 +14,16 @@
  * isteyen cihazda durur.
  */
 
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 export type MairaMood =
   | "idle"
   | "merhaba"
   | "dinliyor"
   | "okuyor"
+  | "dusunuyor"
   | "soruyor"
+  | "hazir"
   | "buldu";
 
 type Props = {
@@ -74,6 +76,41 @@ function Sparkle({ x, y, s }: { x: number; y: number; s: number }) {
   );
 }
 
+function ThinkingQuestionBadge() {
+  return (
+    <g data-testid="maira-badge-thinking" className="maira-ch-badge-pulse">
+      <circle cx="166" cy="36" r="19" fill="#0f766e" stroke="#ffffff" strokeWidth="3.5" />
+      <text
+        x="166"
+        y="44"
+        textAnchor="middle"
+        fill="#ffffff"
+        fontSize="23"
+        fontWeight="800"
+        fontFamily="system-ui, -apple-system, sans-serif"
+      >
+        ?
+      </text>
+    </g>
+  );
+}
+
+function ReadyTickBadge() {
+  return (
+    <g data-testid="maira-badge-ready" className="maira-ch-badge-pulse">
+      <circle cx="166" cy="36" r="19" fill="#0d9488" stroke="#ffffff" strokeWidth="3.5" />
+      <path
+        d="M157 36.5 L163.5 43 L176 29.5"
+        stroke="#ffffff"
+        strokeWidth="4.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </g>
+  );
+}
+
 export function MairaCharacter({
   mood = "idle",
   animated = true,
@@ -83,8 +120,59 @@ export function MairaCharacter({
   // useId iki nokta içerir; url(#...) içinde güvenli olsun diye temizlenir.
   const i = `maira${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const ref = (name: string) => `url(#${i}${name})`;
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [pointerLook, setPointerLook] = useState<{ x: number; y: number } | null>(null);
 
-  const smiling = mood === "merhaba" || mood === "buldu";
+  useEffect(() => {
+    if (!animated || typeof window === "undefined") return;
+    if (window.matchMedia?.(["(prefers", "reduced", "motion: reduce)"].join("-")).matches) return;
+
+    let rafId = 0;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const resetLook = () => {
+      if (idleTimer) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+      setPointerLook(null);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+      const clientX = e.clientX;
+      const clientY = e.clientY;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const el = svgRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const radius = Math.max(240, rect.width * 1.4);
+        const nx = Math.max(-1, Math.min(1, (clientX - cx) / radius));
+        const ny = Math.max(-1, Math.min(1, (clientY - cy) / radius));
+        setPointerLook({ x: nx, y: ny });
+      });
+      if (idleTimer) clearTimeout(idleTimer);
+      // Bir bebek gibi: imleç 2.5 sn durunca dikkati dağılıp doğal bakışına döner.
+      idleTimer = setTimeout(resetLook, 2500);
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.documentElement.addEventListener("mouseleave", resetLook);
+    window.addEventListener("blur", resetLook);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (idleTimer) clearTimeout(idleTimer);
+      window.removeEventListener("pointermove", onPointerMove);
+      document.documentElement.removeEventListener("mouseleave", resetLook);
+      window.removeEventListener("blur", resetLook);
+    };
+  }, [animated]);
+
+  const smiling = mood === "merhaba" || mood === "hazir" || mood === "buldu";
   let tilt = 0;
   let look: [number, number] = [0, 0];
   let eyeH = 26;
@@ -92,6 +180,11 @@ export function MairaCharacter({
   if (mood === "dinliyor") {
     tilt = -7;
     look = [-2, 0];
+  } else if (mood === "dusunuyor") {
+    tilt = -8;
+    look = [4, -4];
+    eyeH = 22;
+    eyeHRight = 25;
   } else if (mood === "okuyor") {
     look = [-6, 3];
     eyeH = 22;
@@ -102,10 +195,20 @@ export function MairaCharacter({
     eyeH = 24;
     eyeHRight = 30;
   }
-  const idleMotion = animated && mood === "idle";
+
+  if (pointerLook) {
+    tilt += pointerLook.x * 6;
+    look = [
+      Math.max(-8, Math.min(8, look[0] + pointerLook.x * 7)),
+      Math.max(-6, Math.min(6, look[1] + pointerLook.y * 5.5)),
+    ];
+  }
+  const idleMotion = animated && mood === "idle" && !pointerLook;
+  const readingMotion = animated && mood === "okuyor" && !pointerLook;
 
   return (
     <svg
+      ref={svgRef}
       viewBox="-6 -10 212 212"
       width="100%"
       height="100%"
@@ -163,7 +266,10 @@ export function MairaCharacter({
       <circle cx="100" cy="102" r="74" fill="#5eead4" opacity={0.32} filter={ref("glow")} />
 
       <g className={animated ? "maira-ch-bob" : undefined}>
-        <g transform={`rotate(${tilt} 100 100)`}>
+        <g
+          transform={`rotate(${tilt.toFixed(2)} 100 100)`}
+          style={{ transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+        >
           {/* Topuz, başın arkasında. */}
           <circle cx="100" cy="19" r="22" fill={ref("hair")} />
           <path d="M87.9 21.2 C 89 5.8, 111 3.6, 112.1 17.9" stroke="#ffffff" strokeOpacity=".28" strokeWidth="3" strokeLinecap="round" fill="none" />
@@ -177,8 +283,8 @@ export function MairaCharacter({
           <ellipse cx="70" cy="114" rx="10" ry="6" fill="#ffb4a2" opacity={0.45} filter={ref("blur")} />
           <ellipse cx="130" cy="114" rx="10" ry="6" fill="#ffb4a2" opacity={0.45} filter={ref("blur")} />
 
-          <g className={idleMotion ? "maira-ch-look" : undefined}>
-            <g className={idleMotion ? "maira-ch-blink" : undefined}>
+          <g className={idleMotion ? "maira-ch-look" : readingMotion ? "maira-ch-read" : undefined}>
+            <g className={animated ? "maira-ch-blink" : undefined}>
               {smiling ? (
                 <SmileEyes />
               ) : (
@@ -216,7 +322,11 @@ export function MairaCharacter({
         </g>
       </g>
 
-      {mood === "buldu" ? (
+      {mood === "dusunuyor" ? (
+        <ThinkingQuestionBadge />
+      ) : mood === "hazir" ? (
+        <ReadyTickBadge />
+      ) : mood === "buldu" ? (
         <>
           <Sparkle x={36} y={52} s={1} />
           <Sparkle x={166} y={46} s={1.2} />
@@ -231,10 +341,14 @@ export function MairaCharacter({
 @keyframes maira-ch-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes maira-ch-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
 @keyframes maira-ch-look{0%,20%,100%{transform:translateX(0)}30%,45%{transform:translateX(-5px)}55%,70%{transform:translateX(5px)}}
+@keyframes maira-ch-read{0%,100%{transform:translateX(-2px)}50%{transform:translateX(5px)}}
+@keyframes maira-ch-badge-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.9)}}
 .maira-ch-bob{transform-box:view-box;transform-origin:100px 100px;animation:maira-ch-bob 3.2s ease-in-out infinite}
 .maira-ch-blink{transform-box:fill-box;transform-origin:center;animation:maira-ch-blink 4.6s infinite}
 .maira-ch-look{animation:maira-ch-look 6s ease-in-out infinite}
-@media (prefers-reduced-motion: reduce){.maira-ch-bob,.maira-ch-blink,.maira-ch-look{animation:none}}
+.maira-ch-read{animation:maira-ch-read 1.8s ease-in-out infinite}
+.maira-ch-badge-pulse{transform-box:fill-box;transform-origin:center;animation:maira-ch-badge-pulse 1.25s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.maira-ch-bob,.maira-ch-blink,.maira-ch-look,.maira-ch-read,.maira-ch-badge-pulse{animation:none}}
 `}</style>
     </svg>
   );

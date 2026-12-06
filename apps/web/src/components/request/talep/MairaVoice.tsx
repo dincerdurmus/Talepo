@@ -51,8 +51,8 @@ export { readingDurationMs };
 const STATUS_MOOD: Record<MairaStatus, MairaMood> = {
   OKUYOR: "okuyor",
   SORUYOR: "soruyor",
-  DÜŞÜNÜYOR: "dinliyor",
-  HAZIR: "merhaba",
+  DÜŞÜNÜYOR: "dusunuyor",
+  HAZIR: "hazir",
   İNCELEMEDE: "idle",
   YAYINDA: "buldu",
 };
