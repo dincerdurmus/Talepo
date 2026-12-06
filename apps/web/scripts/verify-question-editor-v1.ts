@@ -8,7 +8,8 @@
  *   A  plan, kurucunun gördüğü kusuru gerçekten taşıyor (ölçümün dayanağı)
  *   B  güven sınırı: plan dışı anahtar, yayını tutan soru, bütün seçenekleri
  *      atmak ve seçenek dışı doldurma reddedilir; eklenen soru en çok iki
- *   C  uç sayfaya bağlı değil (ölçüm aşaması)
+ *   C  sayfa ucu yalnız useQuestionEditor kancasıyla çağırır (kurucu bağlattı,
+ *      2026-12-06; sayfadaki etki verify-question-editor-wiring-v1'de)
  * Her kapı için kusur üretilir ve kapının kırmızıya döndüğü gösterilir.
  */
 import { readFileSync } from "node:fs";
@@ -84,15 +85,18 @@ async function main() {
   const viaModel = await editQuestionsWith({ enabled: true, apiKey: "test-key-0123456789" }, "2027 Honda arıyorum", honda, fake);
   ok("model yolu da aynı süzgeçten geçer", JSON.stringify(viaModel) === JSON.stringify(edit));
 
-  console.log("C) Ölçüm aşaması: uç sayfaya bağlı değil");
+  console.log("C) Sayfa ucu yalnız kancayla çağırır");
   const page = readFileSync(join(__dirname, "../src/app/talep/page.tsx"), "utf8");
-  const notWired = (src: string) => !/question-editor/.test(src);
-  ok("sayfa soru editörünü çağırmıyor", notWired(page));
+  const hook = readFileSync(join(__dirname, "../src/hooks/useQuestionEditor.ts"), "utf8");
+  const notWired = (src: string) => !/\/api\/question-editor/.test(src);
+  ok("sayfa ucu doğrudan çağırmıyor", notWired(page));
+  ok("kanca ucu çağırıyor", /fetch\("\/api\/question-editor"/.test(hook));
+  ok("sayfa kancayı kullanıyor", /useQuestionEditor\(\{/.test(page));
 
   console.log("M) Mutasyonlar");
   const lenient = sanitizeQuestionEdit({ ...honda, required: honda.required.map((q) => ({ ...q, importance: "optional" })) }, raw);
   ok("önem kaybolursa bütçe atlanabilir hâle gelir (kilit önemden okunuyor)", lenient.skipped.some((s) => s.key === "budget"));
-  ok("sayfa ucu çağırırsa C kırmızı", !notWired(`${page}\nfetch("/api/question-editor")`));
+  ok("sayfa ucu doğrudan çağırırsa C kırmızı", !notWired(`${page}\nfetch("/api/question-editor")`));
 
   console.log(`\nkapi=${kapi} sorun=${sorun}`);
   console.log(sorun === 0 ? "SONUC=GECTI" : "SONUC=KALDI");

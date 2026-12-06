@@ -1990,7 +1990,7 @@ ok(
 );
 ok(
   "iz etiketi önce karttan, sonra kanonik etiket çözücüsünden gelir",
-  Boolean(page && /label: row\?\.label \?\? humanLabel\(key\)/.test(page)),
+  Boolean(page && /label: row\?\.label \?\? humanLabel\(key(, \{[^}]*\})?\)/.test(page)),
 );
 ok(
   "kategori izi yalnız kullanıcı o adımı kapattıktan sonra doğar",
