@@ -36,7 +36,7 @@ export async function assertUserCanAct(userId: string) {
     user._count.accounts === 0
   ) {
     throw new DomainError({
-      code: DomainErrorCode.FORBIDDEN,
+      code: DomainErrorCode.EMAIL_NOT_VERIFIED,
       userMessage:
         "Devam etmek için e-posta adresinizi doğrulayın. Profil > Güvenlik bölümünden doğrulama bağlantısı isteyebilirsiniz.",
       status: 403,

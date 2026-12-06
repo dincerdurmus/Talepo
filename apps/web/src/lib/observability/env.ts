@@ -130,6 +130,14 @@ export const ENV_CATALOG: EnvVarSpec[] = [
     description: "Display name on outbound email. Defaults to 'Talepo'.",
   },
   {
+    /** 2026-11-28 anahtarı; ayrıntı server/auth/email-verification.ts. */
+    name: "REQUIRE_VERIFIED_EMAIL",
+    classification: "OPTIONAL",
+    serverOnly: true,
+    description:
+      "'true' iken e-postası doğrulanmamış (dış girişle gelmeyen) hesap talep yayınlayamaz ve teklif veremez. E-posta sağlayıcısı çalışmadan açılmamalı: kimse doğrulama bağlantısı alamaz.",
+  },
+  {
     name: "APP_BASE_URL",
     classification: "OPTIONAL",
     serverOnly: true,

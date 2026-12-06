@@ -100,6 +100,24 @@ export async function GET() {
     detail: billingDetail,
   };
 
+  /*
+   * E-posta taşıyıcısı (2026-12-06): yalnız sağlayıcı adı ve doğrulama
+   * zorunluluğunun açık olup olmadığı; anahtar ya da gönderen adresi yazılmaz.
+   * Kapalıysa şifre sıfırlama ve doğrulama e-postaları gitmez.
+   */
+  try {
+    const { resolveEmailTransportConfig } = await import("@/server/email/email-transport");
+    const { isVerifiedEmailRequired } = await import("@/server/auth/email-verification");
+    const transport = resolveEmailTransportConfig();
+    checks.email_provider = {
+      critical: false,
+      ok: Boolean(transport),
+      detail: `${transport ? transport.provider : "NONE"}${isVerifiedEmailRequired() ? ";verify_required" : ""}`,
+    };
+  } catch {
+    checks.email_provider = { critical: false, ok: false, detail: "email_status_unavailable" };
+  }
+
   const criticalFailed = Object.values(checks).some((c) => c.critical && !c.ok);
   const status = criticalFailed ? "not_ready" : "ready";
 
