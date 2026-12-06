@@ -151,6 +151,8 @@ const page = read("src/app/talep/page.tsx");
 const hook = read("src/hooks/useQuestionEditor.ts");
 const route = read("src/app/api/question-editor/route.ts");
 ok("kanca 6 saniyede vazgeçer", /EDITOR_TIMEOUT_MS = 6_000/.test(hook) && /controller\.abort\(\)/.test(hook));
+const singleFlight = (src: string) => /requested\.current\.has\(signature\)/.test(src) && !/return \(\) => \{[\s\S]*?controller\.abort\(\)/.test(src);
+ok("kanca her imza için tek istek atar, yeniden çizimde iptal etmez (canlıda 129 istek ölçüldü)", singleFlight(hook));
 ok("kanca son kategoriyi ve talep türünü gönderir", /categoryId: input\.categoryId, needType: input\.needType/.test(hook));
 ok("sayfa kategori kesinken çağırır", /useQuestionEditor\(\{[\s\S]{0,400}categoryConfident &&/.test(page));
 ok("atlama zamanlayıcıya gider", /editorSkippedKeys,\s*realEstateLocationComplete/.test(page));
@@ -172,6 +174,11 @@ ok(
 ok(
   "tavan editör atlamasını sayarsa B kırmızı",
   !/if \(userSkipped\.has\(key\)\) return true;/.test(scheduler.replace("if (userSkipped.has(key)) return true;", "if (optionalSkipped.has(key)) return true;")),
+);
+
+ok(
+  "temizlikte iptal geri gelirse E kırmızı",
+  !singleFlight(hook.replace("  }, [input.ready", "    return () => { controller.abort(); };\n  }, [input.ready")),
 );
 
 console.log(`\nkapi=${kapi} sorun=${sorun}`);
