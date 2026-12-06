@@ -167,6 +167,8 @@ for (const [id, rel, needles] of [
   ["W5 Sayfam aktif süreç şeridi", "src/components/panel/sayfam/PanelSayfamSpotlightCarousel.tsx", ["<PlanetCover", "resolvePlanetCover({ city: item.city ?? null, district: item.district ?? null })"]],
   ["W6 Sayfam verisi konumu taşır", "src/lib/panel/sayfam-home-data.ts", ["city: true,", "district: true,", "district: request.district,"]],
   ["W7 Sayfam öğesi konumu aktarır", "src/lib/panel/sayfam-focus.ts", ["city: item.city ?? null,", "district: item.district ?? null,"]],
+  ["W11 Keşfet kartı büyük gezegen görseli (Keşfet akışı tasarımı)", "src/components/panel/ExploreRequestCard.tsx", ["<PlanetCover", "labelAtSignal", "aspect-[4/3]", "resolvePlanetCover({ city: city ?? null, district: district ?? null })", "ownPhoto ? ("]],
+  ["W12 Keşfet ızgarası ve ilçe verisi", "src/app/panel/talepler/page.tsx", ["sm:grid-cols-2 xl:grid-cols-3", "district: true,", "district={request.district}"]],
   ["W8 OpenStreetMap atfı (ODbL, 19 OSM kaydı)", "src/components/home/v1/HomeOnePlans.tsx", ["© OpenStreetMap katkıcıları"]],
 ] as const) {
   const text = src(rel);

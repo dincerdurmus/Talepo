@@ -120,11 +120,13 @@ check(
     picker.includes("aria-pressed"),
 );
 
+// 2026-12-06: Keşfet kartı "Keşfet akışı" tasarımına geçti (kurucu onayı); kategori stok fotoğrafı
+// yerine konum görseli. Değişmeyen kural: alıcının kendi kapak fotoğrafı varsa o önce gelir.
 check(
   "explore card keeps media authority",
-  card.includes("CategoryVisualThumb") &&
-    card.includes("allowCategoryStockImage") &&
-    card.includes("coverImageUrl={coverImageUrl}") &&
+  card.includes("resolveRequestCardMedia({ coverImageUrl, categorySlug })") &&
+    card.includes('media.kind === "cover"') &&
+    card.includes("<PlanetCover") &&
     !card.includes("font-explore-display") &&
     !card.includes("hover:-translate-y"),
 );
