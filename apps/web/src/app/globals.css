@@ -5153,3 +5153,57 @@ a.talepo-account-menu-item {
     opacity: 0.6;
   }
 }
+
+/*
+ * YÜZEN PANEL MENÜSÜ (FloatingPanelSidebar.tsx, kurucu onayı 2026-12-06).
+ * Hareketler yalnız transform, opacity ve clip-path: sayfa yeniden dizilmez.
+ * Zemin yarı saydam ("biraz daha transparan"), bulanık cam yok.
+ */
+.tp-fsb,
+.tp-fsb-maira {
+  background: linear-gradient(180deg, rgba(26, 52, 47, 0.93) 0%, rgba(15, 32, 29, 0.95) 100%);
+  box-shadow: 0 18px 50px rgba(4, 12, 10, 0.22);
+}
+.tp-fsb {
+  clip-path: inset(0 176px 0 0 round 24px);
+  transform: translateX(-96px);
+  will-change: transform, clip-path;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), clip-path 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tp-fsb.is-shown { transform: none; }
+.tp-fsb.is-open { clip-path: inset(0 0 0 0 round 24px); }
+@media (min-width: 1024px) {
+  .tp-fsb { transform: none; }
+}
+.tp-fsb-lbl {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 160ms ease, transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tp-fsb.is-open .tp-fsb-lbl {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i, 0) * 22ms + 60ms);
+}
+.tp-fsb-dv, .tp-fsb-dot { transition: opacity 160ms; }
+.tp-fsb.is-open .tp-fsb-dv, .tp-fsb.is-open .tp-fsb-dot { opacity: 0; }
+.tp-fsb-row { transition: background-color 160ms; }
+.tp-fsb-row:hover { background: rgba(255, 255, 255, 0.07); }
+.tp-fsb-scrim { opacity: 0; pointer-events: none; transition: opacity 240ms; }
+.tp-fsb-scrim.is-on { opacity: 1; pointer-events: auto; }
+.tp-fsb-tip { opacity: 0; transform: translate(-4px, var(--y, 0)); transition: opacity 140ms, transform 140ms; }
+.tp-fsb-tip.is-on { opacity: 1; transform: translate(0, var(--y, 0)); }
+.tp-fsb-maira {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-16px);
+  transition: opacity 220ms ease, transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tp-fsb-maira.is-open { opacity: 1; pointer-events: auto; transform: none; }
+@media (min-width: 1024px) {
+  .tp-fsb-maira.is-shift { transform: translateX(160px); }
+  .tp-fsb-maira.is-open.is-shift { transform: translateX(176px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-fsb, .tp-fsb-lbl, .tp-fsb-dv, .tp-fsb-dot, .tp-fsb-scrim, .tp-fsb-tip, .tp-fsb-maira { transition: none !important; }
+}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CompanyReadOnlyNotice, CompanyWriteScope } from "@/components/panel/CompanyWriteScope";
 import { canMutateCompanyWorkspace } from "@/lib/membership/company-permissions";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowLeft,
@@ -23,11 +23,12 @@ import {
   Search,
   ShieldCheck,
   UserRound,
+  Menu,
 } from "lucide-react";
 
 const SIDEBAR_COLLAPSED_KEY = "talepo.panel.sidebarCollapsed";
 
-import { CommandPersonalSidebar } from "@/components/panel/CommandPersonalSidebar";
+import { FloatingPanelSidebar } from "@/components/panel/FloatingPanelSidebar";
 import {
   PanelAccountMenu,
   type PanelAccountMenuHandle,
@@ -202,6 +203,14 @@ export function PanelShell({
   const companyLogoUrl = workspace?.companyLogoUrl ?? null;
   const pageTitle = getPanelPageTitle(pathname);
   const [collapsed, setCollapsed] = useState(true);
+  /* Telefonda yüzen menünün görünürlüğü; sayfa değişince kapanır. */
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileNavPath, setMobileNavPath] = useState(pathname);
+  if (mobileNavPath !== pathname) {
+    setMobileNavPath(pathname);
+    setMobileNavOpen(false);
+  }
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
   // Server counts stay authoritative: an optimistic override is keyed by the
   // server snapshot it was applied to, so a refreshed layout discards it.
   const serverBadgeKey = `${unreadIncomingOfferEvents}:${unreadOutgoingOfferEvents}`;
@@ -307,7 +316,7 @@ export function PanelShell({
             onToggle={onToggleSidebar}
           />
         ) : (
-          <CommandPersonalSidebar
+          <FloatingPanelSidebar
             pathname={pathname}
             navItems={navItems}
             unreadMessages={unreadMessages}
@@ -315,8 +324,8 @@ export function PanelShell({
             unreadOutgoingOfferEvents={liveOutgoingUnread}
             planTier={planTier}
             features={features}
-            collapsed={collapsed}
-            onToggle={onToggleSidebar}
+            mobileOpen={mobileNavOpen}
+            onMobileClose={closeMobileNav}
           />
         )}
 
@@ -328,6 +337,18 @@ export function PanelShell({
                 aria-hidden
               />
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                {!isCorporate ? (
+                  /* Telefonda yüzen menüyü açar (FloatingPanelSidebar). */
+                  <button
+                    type="button"
+                    onClick={() => setMobileNavOpen(true)}
+                    aria-label="Menüyü aç"
+                    aria-expanded={mobileNavOpen}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-teal-900/12 bg-white text-[#0b2522] lg:hidden"
+                  >
+                    <Menu className="h-5 w-5" />
+                  </button>
+                ) : null}
                 <div className="min-w-0">
                   <p className="truncate text-[15px] font-semibold tracking-tight text-[#0f1f1d] sm:text-base">
                     {pageTitle}
