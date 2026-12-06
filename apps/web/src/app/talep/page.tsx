@@ -3433,7 +3433,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       categoryDecidedByAi: categoryDecidedByAi && aiCategoryDecision.categoryId === selectedCategory.id,
     };
     setPublishCategoryCheck(buildPublishCategoryCheck(categoryCheckInput));
-    setPublishMissingCategory(buildPublishMissingCategoryNotice(categoryCheckInput));
+    setPublishMissingCategory(null);
     setUrgencyPromptVersion(version);
     void checkSimilarOpenRequest(mergedCommonDraft.title);
   }
@@ -4660,6 +4660,31 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     return () => window.clearTimeout(timer);
   }, [requestCard.rows, returnFocusTo]);
 
+  useEffect(() => {
+    if (
+      !introDecided ||
+      !assistantProductQuestions ||
+      !questionRoutingReady ||
+      assistant.current ||
+      assistant.busy ||
+      assistant.error ||
+      composerOutOfScope ||
+      requestText.trim().length < 5
+    ) {
+      return;
+    }
+    assistant.start(categoryLockedByUser ? activeCategoryId : undefined);
+  }, [
+    activeCategoryId,
+    assistant,
+    assistantProductQuestions,
+    categoryLockedByUser,
+    composerOutOfScope,
+    introDecided,
+    questionRoutingReady,
+    requestText,
+  ]);
+
   function startReading() {
     setIntroDecided(true);
     setWizardStep(2);
@@ -5336,15 +5361,6 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                         >
                           {SUPPLY_REVIEW_NOTE}
                         </p>
-                      ) : null}
-                      {hybrid.state && !hybrid.isSyncing && questionRoutingReady && !activeCategoryId && requestSubject.named ? (
-                        <div
-                          data-testid="composer-out-of-category"
-                          className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-950"
-                        >
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900/70">{OUT_OF_CATEGORY_NOTICE.eyebrow}</p>
-                          <p className="mt-0.5">{OUT_OF_CATEGORY_NOTICE.text}</p>
-                        </div>
                       ) : null}
                       {/*
                         TEK SORU ALANI (kurucu, 2026-09-25 tanıtım videosu).
