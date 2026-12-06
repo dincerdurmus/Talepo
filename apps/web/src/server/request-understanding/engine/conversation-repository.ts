@@ -8,10 +8,11 @@ import { PostgresConversationStore } from "./postgres-conversation-store";
 import { requestDatabaseConfig } from "./request-database-config";
 
 function resolveSessionFallbackUrl(env: NodeJS.ProcessEnv): string | null {
-  const raw =
-    env.TALEPO_REQUEST_DATABASE_URL?.trim() ||
-    env.DIRECT_URL?.trim() ||
-    env.DATABASE_URL?.trim();
+  const raw = [
+    env.TALEPO_REQUEST_DATABASE_URL?.trim(),
+    env.DIRECT_URL?.trim(),
+    env.DATABASE_URL?.trim(),
+  ].find((candidate) => candidate && !/[<>\[\]]/.test(candidate));
   if (!raw) return null;
   try {
     const url = new URL(raw);

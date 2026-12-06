@@ -35,10 +35,23 @@ async function owner(request: Request) {
   }
   return `local:${token}`;
 }
+function classifyFailureReason(error: unknown): string {
+  const code = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
+  const message = error instanceof Error ? error.message : "";
+  if (message.startsWith("request_database_") || message === "persistent_request_database_required") return message;
+  if (code === "42P01") return "db_table_missing";
+  if (code === "28P01" || code === "28000" || code === "XX000") return "db_auth";
+  if (code === "SELF_SIGNED_CERT_IN_CHAIN" || code === "DEPTH_ZERO_SELF_SIGNED_CERT" || code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE" || /ssl|tls|certificate/i.test(message)) return "db_tls";
+  if (code === "ENOTFOUND" || code === "ECONNREFUSED" || code === "ETIMEDOUT" || code === "ENETUNREACH" || /timeout|connect/i.test(message)) return "db_connection";
+  return "unexpected";
+}
 function failure(error: unknown) {
   if (error instanceof Error && error.name === "AuthenticationError") return reply({ ok: false, message: "Devam etmek için giriş yapmalısın." }, 401);
   if (error instanceof ConversationError) return reply({ ok: false, message: error.code === "busy" ? "Talebin hâlâ değerlendiriliyor. Biraz bekleyip kaydı yenile." : "Kayıt güncellendi. Son durumu yükleyip tekrar dene." }, error.code === "not_found" ? 404 : 409);
-  return reply({ ok: false, message: "Hizmete şu anda ulaşılamıyor. Kaydını yenileyip tekrar deneyebilirsin." }, 503);
+  const reason = classifyFailureReason(error);
+  const code = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
+  console.error("[request-assistant] 503 failure:", { reason, code, name: error instanceof Error ? error.name : typeof error });
+  return reply({ ok: false, reason, message: "Hizmete şu anda ulaşılamıyor. Kaydını yenileyip tekrar deneyebilirsin." }, 503);
 }
 export async function GET(request: Request) {
   try {
