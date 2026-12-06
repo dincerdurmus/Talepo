@@ -12,6 +12,7 @@
  * bu dosya hiçbir şey çıkarmaz. Liste boşsa hiçbir şey gösterilmez.
  */
 
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { ArrowUp, ChevronRight } from "lucide-react";
 
@@ -27,6 +28,8 @@ export type DetectedChip = {
 };
 
 type Props = {
+  /** Başlığın altında, kutunun üstünde duran kısa bildirim (yarım kalan talep). */
+  notice?: ReactNode;
   text: string;
   onTextChange: (value: string) => void;
   onSubmit: () => void;
@@ -109,6 +112,7 @@ function MairaMark({
 }
 
 export function TalepStartPanel({
+  notice,
   text,
   onTextChange,
   onSubmit,
@@ -155,6 +159,8 @@ export function TalepStartPanel({
         >
           Tek cümle yaz.
         </h1>
+
+        {notice}
 
         <form
           onSubmit={(event) => {

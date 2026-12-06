@@ -244,6 +244,17 @@ import {
 } from "@/lib/request-understanding/activation-bridge";
 import { emptyRequestUnderstanding } from "@/lib/request-understanding/understand-request";
 import { isUnsupportedRequestScope } from "@/lib/request-understanding/types";
+import {
+  REQUEST_DRAFT_KEY,
+  draftAnswersFromFields,
+  draftPreviewText,
+  parseRequestDraft,
+  shouldGuardLeave,
+  type DraftCanonicalAnswer,
+  type RequestDraftSnapshot,
+} from "@/lib/request-composer/request-draft";
+import { useLeaveGuard } from "@/hooks/useLeaveGuard";
+import { isFieldValueKind } from "@/lib/request-composer/types";
 
 type CommonDraft = {
   title: string;
@@ -2069,37 +2080,62 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const effectiveAiCompanionOpen =
     aiCompanionOpen || publishSignalDemandsAttention;
 
+  /**
+   * TASLAĞI GERİ YÜKLE. Üyelik dönüşü ve yarım kalan talep aynı yoldan
+   * geçer (kurucu, 2026-08-23 ve 2026-12-06). Kişinin kutucuktan verdiği
+   * kanonik cevaplar cümle yeniden okunduktan sonra uygulanır
+   * (`pendingAnswerReplay`); önce uygulanırsa okuma onları ezebilirdi.
+   */
+  const pendingAnswerReplayRef = useRef<DraftCanonicalAnswer[] | null>(null);
+  function restoreDraftSnapshot(draft: RequestDraftSnapshot) {
+    setManualValues(draft.manualValues ?? {});
+    setUserNote(typeof draft.userNote === "string" ? normalizeUserNote(draft.userNote) : "");
+    if (draft.supplyAnswer === "BUYER") {
+      setSupplyAnswerState({ answer: "BUYER", text: draft.text.trim() });
+      hybrid.setSupplyRole({ role: "BUYER", text: draft.text.trim() });
+    }
+    if (draft.questionDisplay && Array.isArray(draft.questionDisplay.keys) && draft.questionDisplay.keys.every((key) => typeof key === "string")) {
+      setQuestionDisplay({ keys: [...new Set(draft.questionDisplay.keys)], active: typeof draft.questionDisplay.active === "string" ? draft.questionDisplay.active : null });
+    }
+    setCommonDraft({
+      title: "",
+      quantity: "",
+      city: "",
+      delivery: "",
+      budget: "",
+      ...((draft.commonDraft ?? {}) as Partial<CommonDraft>),
+    });
+    setRealEstateDraft(
+      (draft.realEstateDraft as RealEstateLocation | undefined) ?? { il: "", ilce: "", mahalleler: [] },
+    );
+    if (draft.categoryOverride) setCategoryOverride(draft.categoryOverride);
+    setCategoryLockedByUser(Boolean(draft.categoryLockedByUser));
+    if (draft.categoryUserChoice) {
+      setCategoryUserChoice(draft.categoryUserChoice as typeof categoryUserChoice);
+    }
+    setCityTouched(Boolean(draft.cityTouched));
+    setBudgetTouched(Boolean(draft.budgetTouched));
+    if (draft.answeredQuestionKeys?.length) setAnsweredQuestionKeys(draft.answeredQuestionKeys);
+    if (draft.skippedQuestionKeys?.length) setSkippedQuestionKeys(draft.skippedQuestionKeys);
+    pendingAnswerReplayRef.current = draft.canonicalAnswers?.length ? draft.canonicalAnswers : null;
+    hybrid.setText(draft.text);
+    setIntroDecided(true);
+    setWizardStep(2);
+    setAiCompanionOpen(true);
+    if (draft.pendingPublish) setResumePublishPending(true);
+  }
+
+  /** Dönüşte önerilen yarım talep; kişi "Devam et" demeden yüklenmez. */
+  const [savedDraft, setSavedDraft] = useState<RequestDraftSnapshot | null>(null);
+
   // Üyelik dönüşü: saklanan taslağı geri yükle (kurucu, 2026-08-23).
   useEffect(() => {
     if (resumeAttemptedRef.current) return;
     resumeAttemptedRef.current = true;
     try {
       const raw = window.localStorage.getItem(PENDING_DRAFT_KEY);
-      if (!raw) return;
-      window.localStorage.removeItem(PENDING_DRAFT_KEY);
-      const draft = JSON.parse(raw) as {
-        v?: number;
-        savedAt?: number;
-        pendingPublish?: boolean;
-        text?: string;
-        manualValues?: Record<string, string>;
-        userNote?: string;
-        commonDraft?: Partial<typeof commonDraft>;
-        realEstateDraft?: typeof realEstateDraft;
-        categoryOverride?: string | null;
-        categoryLockedByUser?: boolean;
-        categoryUserChoice?: typeof categoryUserChoice;
-        cityTouched?: boolean;
-        budgetTouched?: boolean;
-        questionDisplay?: { keys: string[]; active: string | null };
-        supplyAnswer?: string;
-      };
-      if (
-        !draft?.text?.trim() ||
-        Date.now() - (draft.savedAt ?? 0) > PENDING_DRAFT_TTL_MS
-      ) {
-        return;
-      }
+      if (raw) window.localStorage.removeItem(PENDING_DRAFT_KEY);
+      const pending = parseRequestDraft(raw, Date.now(), PENDING_DRAFT_TTL_MS);
       // DIS SISTEM SENKRONIZASYONU. Kaynak React degil, tarayicinin
       // localStorage'idir: kullanici uye olmak icin sayfadan ayrildiginda
       // yazdigi metin ve verdigi cevaplar oraya birakilir. Bu effect onlari
@@ -2107,43 +2143,103 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       // kilit oldugu icin tek turda bir kez calisir; anahtar okunur okunmaz
       // silindiginden tekrar veya yaris uretemez. Kaldirilirsa uyelikten
       // donen kullanicinin butun cevaplari sessizce kaybolur.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setManualValues(draft.manualValues ?? {});
-      setUserNote(typeof draft.userNote === "string" ? normalizeUserNote(draft.userNote) : "");
-      if (draft.supplyAnswer === "BUYER") {
-        setSupplyAnswerState({ answer: "BUYER", text: draft.text.trim() });
-        hybrid.setSupplyRole({ role: "BUYER", text: draft.text.trim() });
+      if (pending) {
+        restoreDraftSnapshot(pending);
+        return;
       }
-      if (draft.questionDisplay && Array.isArray(draft.questionDisplay.keys) && draft.questionDisplay.keys.every((key) => typeof key === "string")) {
-        setQuestionDisplay({ keys: [...new Set(draft.questionDisplay.keys)], active: typeof draft.questionDisplay.active === "string" ? draft.questionDisplay.active : null });
+      /* Yarım kalan talep yalnız boş sayfaya dönüşte önerilir. */
+      if (queryFromHome) return;
+      const saved = parseRequestDraft(window.localStorage.getItem(REQUEST_DRAFT_KEY), Date.now());
+      if (saved) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setSavedDraft(saved);
+      } else {
+        window.localStorage.removeItem(REQUEST_DRAFT_KEY);
       }
-      setCommonDraft({
-        title: "",
-        quantity: "",
-        city: "",
-        delivery: "",
-        budget: "",
-        ...(draft.commonDraft ?? {}),
-      });
-      setRealEstateDraft(
-        draft.realEstateDraft ?? { il: "", ilce: "", mahalleler: [] },
-      );
-      if (draft.categoryOverride) setCategoryOverride(draft.categoryOverride);
-      setCategoryLockedByUser(Boolean(draft.categoryLockedByUser));
-      if (draft.categoryUserChoice) {
-        setCategoryUserChoice(draft.categoryUserChoice);
-      }
-      setCityTouched(Boolean(draft.cityTouched));
-      setBudgetTouched(Boolean(draft.budgetTouched));
-      hybrid.setText(draft.text);
-      setWizardStep(2);
-      setAiCompanionOpen(true);
-      if (draft.pendingPublish) setResumePublishPending(true);
     } catch {
       /* bozuk taslak sessizce yok sayılır */
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Geri yüklenen kutucuk cevapları cümle okunduktan sonra bir kez uygulanır.
+  useEffect(() => {
+    const answers = pendingAnswerReplayRef.current;
+    if (!answers || hybrid.isSyncing || !hybrid.state) return;
+    if ((understanding.rawInput ?? "").trim() !== requestText.trim()) return;
+    pendingAnswerReplayRef.current = null;
+    for (const answer of answers) {
+      if (!isFieldValueKind(answer.kind)) continue;
+      hybrid.applyQuickOption(answer.key, answer.value, answer.kind === "ANY", answer.kind);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hybrid.isSyncing, hybrid.state, understanding.rawInput, requestText]);
+
+  /**
+   * YARIM KALAN TALEP OTOMATİK SAKLANIR (kurucu, 2026-12-06). Kişi
+   * kutuya yazmaya başladıktan sonra her değişiklik kısa bir beklemeyle
+   * tarayıcıya yazılır; talep yayınlanınca ya da cümle silinince taslak
+   * kalkar. Sunucuya bir şey gitmez.
+   */
+  const draftCanonicalAnswers = useMemo(
+    () => draftAnswersFromFields(hybrid.state?.fields),
+    [hybrid.state?.fields],
+  );
+  const saveDraftNowRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    saveDraftNowRef.current = () => {
+      try {
+        if (publishSuccess || (introDecided && !requestText.trim())) {
+          window.localStorage.removeItem(REQUEST_DRAFT_KEY);
+          return;
+        }
+        if (requestText.trim().length < 3) return;
+        if (pendingAnswerReplayRef.current) return;
+        const snapshot: RequestDraftSnapshot = {
+          v: 1,
+          savedAt: Date.now(),
+          text: requestText,
+          manualValues,
+          userNote,
+          commonDraft,
+          realEstateDraft,
+          categoryOverride,
+          categoryLockedByUser,
+          categoryUserChoice,
+          cityTouched,
+          budgetTouched,
+          questionDisplay,
+          supplyAnswer: supplyAnswer === "BUYER" ? "BUYER" : undefined,
+          canonicalAnswers: draftCanonicalAnswers,
+          answeredQuestionKeys,
+          skippedQuestionKeys,
+        };
+        window.localStorage.setItem(REQUEST_DRAFT_KEY, JSON.stringify(snapshot));
+      } catch {
+        /* depolama kapalıysa taslak tutulmaz, akış değişmez */
+      }
+    };
+    const timer = window.setTimeout(() => saveDraftNowRef.current(), 700);
+    return () => window.clearTimeout(timer);
+  }, [
+    publishSuccess, introDecided, requestText, manualValues, userNote, commonDraft, realEstateDraft,
+    categoryOverride, categoryLockedByUser, categoryUserChoice, cityTouched, budgetTouched,
+    questionDisplay, supplyAnswer, draftCanonicalAnswers, answeredQuestionKeys, skippedQuestionKeys,
+  ]);
+  /* Sayfadan çıkarken bekleyen son değişiklik de yazılır. */
+  useEffect(() => {
+    const flush = () => saveDraftNowRef.current();
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
+
+  /** Geri tuşu: başlamış ve yayınlanmamış talepte önce sorulur. */
+  const leaveGuard = useLeaveGuard(
+    shouldGuardLeave({ text: requestText, started: introDecided || requestText.trim().length >= 3, published: Boolean(publishSuccess) }),
+  );
 
   // Taslak hazır olunca kaldığı yerden otomatik yayınla (tek deneme).
   useEffect(() => {
@@ -3657,7 +3753,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 budgetTouched,
                 questionDisplay,
                 supplyAnswer: supplyAnswer === "BUYER" ? "BUYER" : undefined,
-              }),
+                canonicalAnswers: draftCanonicalAnswers,
+                answeredQuestionKeys,
+                skippedQuestionKeys,
+              } satisfies RequestDraftSnapshot),
             );
           } catch {
             /* depolama kapalıysa akış eskisi gibi devam eder */
@@ -4730,6 +4829,49 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           </section>
         ) : !introDecided ? (
           <TalepStartPanel
+            notice={savedDraft && !requestText.trim() ? (
+            /*
+              YARIM KALAN TALEP (kurucu, 2026-12-06). Gönderilmemiş talep
+              kendiliğinden açılmaz; kişi devam etmeyi ya da silmeyi seçer.
+            */
+            <section
+              data-testid="request-draft-offer"
+              aria-label="Yarım kalan talep"
+              className="rounded-2xl border border-[#0f766e]/20 bg-[#f0fdfa] px-4 py-3"
+            >
+              <p className="text-[13px] font-semibold text-[#0f766e]">Yarım kalan talebin var</p>
+              <p className="mt-1 text-[15px] leading-6 text-[#0f1f1d]">“{draftPreviewText(savedDraft)}”</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-testid="request-draft-resume"
+                  className="rounded-xl bg-[#0f766e] px-4 py-2 text-sm font-semibold text-white"
+                  onClick={() => {
+                    const draft = savedDraft;
+                    setSavedDraft(null);
+                    restoreDraftSnapshot(draft);
+                  }}
+                >
+                  Kaldığım yerden devam et
+                </button>
+                <button
+                  type="button"
+                  data-testid="request-draft-discard"
+                  className="rounded-xl border border-[#0f1f1d]/15 bg-white px-4 py-2 text-sm text-[#0f1f1d]/70"
+                  onClick={() => {
+                    setSavedDraft(null);
+                    try {
+                      window.localStorage.removeItem(REQUEST_DRAFT_KEY);
+                    } catch {
+                      /* yok sayılır */
+                    }
+                  }}
+                >
+                  Sil
+                </button>
+              </div>
+            </section>
+            ) : null}
             text={requestText}
             onTextChange={(value) => {
               const nextText = formatBudgetNumbersInText(value);
@@ -5606,6 +5748,50 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           if (!introDecided) startReading();
         }}
       />
+      ) : null}
+
+      {leaveGuard.confirmOpen ? (
+        <div
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0f1f1d]/45 px-4 py-6 sm:items-center"
+          role="presentation"
+          onClick={leaveGuard.stay}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="leave-confirm-title"
+            data-testid="leave-confirm"
+            className="w-full max-w-md rounded-[28px] border border-[#0f1f1d]/10 bg-white p-6 shadow-[0_24px_64px_rgba(15,31,29,0.18)] sm:p-7"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="leave-confirm-title" className="text-xl font-semibold tracking-tight text-[#0f1f1d]">
+              Talebin henüz yayınlanmadı
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-[#0f1f1d]/60">
+              Çıkarsan yazdıkların taslak olarak saklanır. Bu sayfaya döndüğünde
+              kaldığın yerden devam edebilirsin.
+            </p>
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
+              <button
+                type="button"
+                data-testid="leave-confirm-stay"
+                autoFocus
+                className="rounded-xl bg-[#0f766e] px-4 py-3 text-sm font-semibold text-white"
+                onClick={leaveGuard.stay}
+              >
+                Talebe devam et
+              </button>
+              <button
+                type="button"
+                data-testid="leave-confirm-leave"
+                className="rounded-xl border border-[#0f1f1d]/15 px-4 py-3 text-sm text-[#0f1f1d]/70"
+                onClick={leaveGuard.leave}
+              >
+                Çık
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {urgencyPromptVersion ? (
