@@ -144,30 +144,38 @@ check("R9 büyük-küçük harf", i.kind === "ilce" && i.src === a.src);
 const j = resolvePlanetCover({ city: "Adıyaman", district: "Merkez" });
 check("R10 Merkez ilçe il adıyla etiketlenir", j.kind === "ilce" && j.placeLabel === "ADIYAMAN");
 
-// W: kartlara bağlantı. Kilitli önizleme konumu sızdırmaz; kart yüzeyleri konumu taşır.
+// W: yerleşim (kurucu, 2026-12-06). Gezegen yalnız tam genişlik şerit: talep detayı ve Sayfam'daki
+// aktif süreç. Küçük görseller (kart, gelen teklif, mesajlar) kategori fotoğrafıdır; telefonda sinyal okunmuyordu.
 function src(rel: string): string {
   return readFileSync(path.join(process.cwd(), rel), "utf8");
 }
 const detail = src("src/app/panel/talepler/[id]/page.tsx");
-const lockedIdx = detail.indexOf("preview.coverImageUrl");
-const lockedSlice = lockedIdx >= 0 ? detail.slice(lockedIdx, lockedIdx + 200) : "";
-check("W1 kilitli önizleme konum vermez", lockedSlice.includes("location={{ city: null }}"), lockedSlice.slice(0, 80));
-const thumb = src("src/components/visuals/CategoryVisualThumb.tsx");
-check("W2 gezegen yalnız konum verilince", /if \(location && /.test(thumb) && thumb.includes("resolvePlanetCover(location)"));
-for (const [id, rel, needle] of [
-  ["W3 Keşfet kartı", "src/components/panel/ExploreRequestCard.tsx", "location={{ city, district }}"],
-  ["W4 Taleplerim kartı", "src/components/panel/my-requests/MyRequestCard.tsx", "location={{ city: request.city, district: request.district }}"],
-  ["W5 Keşfet listesi ilçeyi seçer", "src/app/panel/talepler/page.tsx", "district: true"],
-  ["W6 sohbet başlığı", "src/components/panel/ConversationShell.tsx", "location={{ city: requestCity }}"],
-  ["W7 mesajlar listesi", "src/app/panel/mesajlar/page.tsx", "location={{ city: request.city }}"],
-  ["W8 OpenStreetMap atfı (ODbL, 19 OSM kaydı)", "src/components/home/v1/HomeOnePlans.tsx", "© OpenStreetMap katkıcıları"],
+const lockStart = detail.indexOf("if (isLocked)");
+const lockEnd = detail.indexOf("const request = await", lockStart);
+const lockedSlice = lockStart >= 0 && lockEnd > lockStart ? detail.slice(lockStart, lockEnd) : "";
+check("W1 kilitli önizlemede konum şeridi yok", lockedSlice.length > 0 && !lockedSlice.includes("PlanetCover"));
+for (const rel of [
+  "src/components/visuals/CategoryVisualThumb.tsx",
+  "src/components/panel/IncomingRequestCover.tsx",
+  "src/components/panel/ConversationCategoryArt.tsx",
+]) {
+  check(`W2 küçük görsel kategori fotoğrafı: ${path.basename(rel)}`, !src(rel).includes("PlanetCover"));
+}
+for (const [id, rel, needles] of [
+  ["W3 Keşfet talep detayı şeridi", "src/app/panel/talepler/[id]/page.tsx", ["<PlanetCover", "resolvePlanetCover({ city: request.city, district: request.district })", "animated"]],
+  ["W4 Taleplerim talep detayı şeridi", "src/app/panel/taleplerim/[id]/page.tsx", ["<PlanetCover", "resolvePlanetCover({ city: request.city, district: request.district })", "animated"]],
+  ["W5 Sayfam aktif süreç şeridi", "src/components/panel/sayfam/PanelSayfamSpotlightCarousel.tsx", ["<PlanetCover", "resolvePlanetCover({ city: item.city ?? null, district: item.district ?? null })"]],
+  ["W6 Sayfam verisi konumu taşır", "src/lib/panel/sayfam-home-data.ts", ["city: true,", "district: true,", "district: request.district,"]],
+  ["W7 Sayfam öğesi konumu aktarır", "src/lib/panel/sayfam-focus.ts", ["city: item.city ?? null,", "district: item.district ?? null,"]],
+  ["W8 OpenStreetMap atfı (ODbL, 19 OSM kaydı)", "src/components/home/v1/HomeOnePlans.tsx", ["© OpenStreetMap katkıcıları"]],
 ] as const) {
-  check(id, src(rel).includes(needle), rel);
+  const text = src(rel);
+  const missing = needles.filter((n) => !text.includes(n));
+  check(id, missing.length === 0, missing.join(" | "));
 }
 const pc = src("src/components/visuals/PlanetCover.tsx");
 check("W9 kök konumu çağırana bırakır (sabit relative absolute'u ezmez)", !/className=\{`relative /.test(pc) && pc.includes("hasPosition"));
-const art = src("src/components/panel/ConversationCategoryArt.tsx");
-check("W10 sohbet arka planı mutlak konumunu korur ve oranı bilinmediği için fill kullanır", !/position: "relative"/.test(art) && art.includes('aspect="fill"') && pc.includes('xMidYMid slice'));
+check("W10 şerit odakta kayar ve işaret katmanı görüntüyle aynı katmanda", pc.includes('containerType: "inline-size"') && pc.includes("cqw") && pc.includes("clamp(") && !pc.includes("object-cover"));
 
 console.log(`verify-planet-cover-v1: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
