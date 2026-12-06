@@ -979,6 +979,47 @@ function BrandMultiControl(props: {
   );
 }
 
+function useTypewriterPlaceholder(words: readonly string[], active: boolean): string {
+  const [state, setState] = useState({ wordIdx: 0, charIdx: 0, deleting: false });
+  const wordsKey = words.join("\0");
+
+  useEffect(() => {
+    setState({ wordIdx: 0, charIdx: 0, deleting: false });
+  }, [wordsKey]);
+
+  useEffect(() => {
+    if (!active || words.length === 0 || typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+    const currentWord = words[state.wordIdx % words.length] ?? "";
+    let delay = state.deleting ? 32 : 58;
+    if (!state.deleting && state.charIdx === currentWord.length) delay = 1150;
+    else if (state.deleting && state.charIdx === 0) delay = 260;
+
+    const timer = window.setTimeout(() => {
+      setState((prev) => {
+        const word = words[prev.wordIdx % words.length] ?? "";
+        if (!prev.deleting) {
+          if (prev.charIdx < word.length) {
+            return { ...prev, charIdx: prev.charIdx + 1 };
+          }
+          return { ...prev, deleting: true };
+        }
+        if (prev.charIdx > 0) {
+          return { ...prev, charIdx: prev.charIdx - 1 };
+        }
+        return { wordIdx: (prev.wordIdx + 1) % words.length, charIdx: 0, deleting: false };
+      });
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [active, wordsKey, state.wordIdx, state.charIdx, state.deleting, words.length]);
+
+  if (!active || words.length === 0) return "";
+  const currentWord = words[state.wordIdx % words.length] ?? "";
+  return `${currentWord.slice(0, state.charIdx)}|`;
+}
+
 function ChoiceControl(props: {
   control: QuestionControlDef;
   fieldKey: string;
@@ -991,6 +1032,7 @@ function ChoiceControl(props: {
 }) {
   const [customOpen, setCustomOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
+  const [inputFocused, setInputFocused] = useState(false);
   /* UZUN LİSTE KAPAĞI (kurucu, 2026-09-01): katalogdan gelen 30+ model
      çipi ekranı boğuyordu; ilk 8 görünür, kalanı "Tümünü göster (N)". */
   const [allOptionsOpen, setAllOptionsOpen] = useState(false);
@@ -1026,6 +1068,17 @@ function ChoiceControl(props: {
       props.control.controlType !== "money_range" &&
       props.control.controlType !== "location_picker" &&
       !primary.some((o) => o.opensCustom));
+
+  const typewriterWords = primary
+    .filter((o) => !o.opensCustom && !o.soft)
+    .slice(0, 4)
+    .map((o) => o.label);
+  const typewriterActive =
+    showFreeTextRow &&
+    typewriterWords.length > 0 &&
+    !props.draft.trim() &&
+    !inputFocused;
+  const typewriterText = useTypewriterPlaceholder(typewriterWords, typewriterActive);
 
   const commitFreeText = () => {
     const v = props.draft.trim();
@@ -1095,6 +1148,8 @@ function ChoiceControl(props: {
               <input
                 id={`${props.baseId}-custom`}
                 value={props.draft}
+                onFocus={() => setInputFocused(true)}
+                onBlur={() => setInputFocused(false)}
                 onChange={(e) => props.onDraftChange(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -1103,9 +1158,11 @@ function ChoiceControl(props: {
                   }
                 }}
                 placeholder={
-                  props.control.placeholder ??
-                  props.control.customLabel ??
-                  "Kendin yaz"
+                  typewriterActive && typewriterText
+                    ? typewriterText
+                    : props.control.placeholder ??
+                      props.control.customLabel ??
+                      "Kendin yaz"
                 }
                 inputMode={
                   props.control.controlType === "number_presets" ||
