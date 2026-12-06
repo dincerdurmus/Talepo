@@ -13,8 +13,8 @@
  * yazılmaz, yeni sorular ise kurucu görmeden kurala dönmez. Sunucu onları
  * öğrenme kaydına yazar.
  *
- * Koruma: kişinin ekranda gördüğü ya da cevapladığı soru atlanmaz, açık
- * duran sorunun seçenekleri değişmez; yayını kilitleyen soru hiç atlanmaz
+ * Koruma: kişinin ekranda gördüğü ya da cevapladığı soru atlanmaz; yayını
+ * kilitleyen soru hiç atlanmaz
  * (sunucu süzgeci ve zamanlayıcı ayrı ayrı korur). Editör gecikir ya da yanılırsa
  * kural motorunun soruları olduğu gibi kalır.
  */
@@ -61,17 +61,21 @@ export function editorSkippedKeysFor(edit: ClientQuestionEdit | null, seen: Iter
 
 type OptionLike = { value: string; soft?: boolean; opensCustom?: boolean };
 
-/** Atılan seçenekler gösterilmez; açık duran sorunun seçenekleri değişmez. */
+/**
+ * Atılan seçenekler gösterilmez. Açık duran soru da budanır: canlıda
+ * ölçüldü (2026-12-06, "2027 Honda arıyorum") sıradaki soru cevap gelir
+ * gelmez açık soru olduğundan, açık soruyu koruyan ilk sürümde "Yenilenmiş"
+ * hiç atılmıyordu. Seçilmiş seçenek cevaptır ve soru zaten kapanır.
+ */
 export function applyEditToQuestionOptions<Q extends { fieldKey: string; control?: { options?: OptionLike[] } }>(
   questions: Q[],
   edit: ClientQuestionEdit | null,
-  activeKey: string | null,
 ): Q[] {
   if (!edit || !Object.keys(edit.dropped).length) return questions;
   return questions.map((question) => {
     const drop = edit.dropped[question.fieldKey];
     const options = question.control?.options;
-    if (!drop?.length || !options?.length || question.fieldKey === activeKey) return question;
+    if (!drop?.length || !options?.length) return question;
     const dropSet = new Set(drop);
     const kept = options.filter((option) => option.soft || option.opensCustom || !dropSet.has(option.value));
     /* Gerçek seçenek kalmazsa düzenleme yok sayılır. */

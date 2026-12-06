@@ -1987,7 +1987,6 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         }),
       ),
       questionEdit,
-      questionDisplay.active,
     );
   }, [
     assistantProductQuestions, questionRoutingReady, assistant.current, assistant.busy, composerOutOfScope, requiredQuestionWaiting,
@@ -1995,7 +1994,6 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     focusedQuestionSchedule.visible,
     questionContext,
     questionEdit,
-    questionDisplay.active,
   ]);
 
   /*
@@ -2017,9 +2015,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         }),
       ),
       questionEdit,
-      questionDisplay.active,
     );
-  }, [enrichmentCandidates, focusedQuestionSchedule.recommended, questionContext, questionEdit, questionDisplay.active]);
+  }, [enrichmentCandidates, focusedQuestionSchedule.recommended, questionContext, questionEdit]);
 
 
   const composerReadiness = useMemo(

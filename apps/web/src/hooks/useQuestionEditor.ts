@@ -3,8 +3,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { readQuestionEdit, type ClientQuestionEdit } from "@/lib/request-composer/v2/question-edit-apply";
 
-/** Editör bu süreyi geçerse kural motorunun soruları olduğu gibi kalır. */
-const EDITOR_TIMEOUT_MS = 6_000;
+/**
+ * Editör bu süreyi geçerse kural motorunun soruları olduğu gibi kalır.
+ * Düzenleme yalnız isteğe bağlı sorulara dokunur ve kişi o sırada bütçe ile
+ * konumu cevaplıyordur; beklemek akışı tutmaz. Canlıda ilk (soğuk) çağrı
+ * 6 saniyeyi geçip kesildi (2026-12-06); sonraki çağrılar 2 ile 5 saniye.
+ */
+const EDITOR_TIMEOUT_MS = 12_000;
 
 type EditorResult = { signature: string; requestKey: string; edit: ClientQuestionEdit | null };
 
