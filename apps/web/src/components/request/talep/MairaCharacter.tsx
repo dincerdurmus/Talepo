@@ -80,11 +80,11 @@ function Sparkle({ x, y, s }: { x: number; y: number; s: number }) {
 function ReadingBadge() {
   return (
     <g data-testid="maira-badge-reading" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="36" r="19" fill="#0f766e" stroke="#ffffff" strokeWidth="3.5" />
+      <circle cx="166" cy="34" r="30" fill="#0f766e" stroke="#ffffff" strokeWidth="5" />
       <path
-        d="M157 29.5 h18 M157 36 h15 M157 42.5 h11"
+        d="M152 24 h28 M152 34 h23 M152 44 h17"
         stroke="#ffffff"
-        strokeWidth="3.2"
+        strokeWidth="5"
         strokeLinecap="round"
         fill="none"
       />
@@ -95,10 +95,10 @@ function ReadingBadge() {
 function AskingBadge() {
   return (
     <g data-testid="maira-badge-asking" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="36" r="19" fill="#0f766e" stroke="#ffffff" strokeWidth="3.5" />
-      <circle cx="159.5" cy="36" r="2.2" fill="#ffffff" />
-      <circle cx="166" cy="36" r="2.2" fill="#ffffff" />
-      <circle cx="172.5" cy="36" r="2.2" fill="#ffffff" />
+      <circle cx="166" cy="34" r="30" fill="#0f766e" stroke="#ffffff" strokeWidth="5" />
+      <circle cx="155" cy="34" r="3.8" fill="#ffffff" />
+      <circle cx="166" cy="34" r="3.8" fill="#ffffff" />
+      <circle cx="177" cy="34" r="3.8" fill="#ffffff" />
     </g>
   );
 }
@@ -106,11 +106,11 @@ function AskingBadge() {
 function ReviewBadge() {
   return (
     <g data-testid="maira-badge-review" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="36" r="19" fill="#d97706" stroke="#ffffff" strokeWidth="3.5" />
+      <circle cx="166" cy="34" r="30" fill="#d97706" stroke="#ffffff" strokeWidth="5" />
       <path
-        d="M166 27 v9.5 l6 3.5"
+        d="M166 20 v14.5 l9.5 5.5"
         stroke="#ffffff"
-        strokeWidth="3.4"
+        strokeWidth="5.2"
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
@@ -122,9 +122,9 @@ function ReviewBadge() {
 function LiveBadge() {
   return (
     <g data-testid="maira-badge-live" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="36" r="19" fill="#059669" stroke="#ffffff" strokeWidth="3.5" />
+      <circle cx="166" cy="34" r="30" fill="#059669" stroke="#ffffff" strokeWidth="5" />
       <path
-        d="M166 24.5 L169.2 32.8 L177.5 36 L169.2 39.2 L166 47.5 L162.8 39.2 L154.5 36 L162.8 32.8 Z"
+        d="M166 16 L171 29 L184 34 L171 39 L166 52 L161 39 L148 34 L161 29 Z"
         fill="#ffffff"
       />
     </g>
@@ -134,13 +134,13 @@ function LiveBadge() {
 function ThinkingQuestionBadge() {
   return (
     <g data-testid="maira-badge-thinking" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="36" r="19" fill="#0f766e" stroke="#ffffff" strokeWidth="3.5" />
+      <circle cx="166" cy="34" r="30" fill="#0f766e" stroke="#ffffff" strokeWidth="5" />
       <text
         x="166"
-        y="44"
+        y="46"
         textAnchor="middle"
         fill="#ffffff"
-        fontSize="23"
+        fontSize="36"
         fontWeight="800"
         fontFamily="system-ui, -apple-system, sans-serif"
       >
@@ -153,11 +153,11 @@ function ThinkingQuestionBadge() {
 function ReadyTickBadge() {
   return (
     <g data-testid="maira-badge-ready" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="36" r="19" fill="#0d9488" stroke="#ffffff" strokeWidth="3.5" />
+      <circle cx="166" cy="34" r="30" fill="#0d9488" stroke="#ffffff" strokeWidth="5" />
       <path
-        d="M157 36.5 L163.5 43 L176 29.5"
+        d="M151 34.5 L161.5 45 L181.5 24"
         stroke="#ffffff"
-        strokeWidth="4.4"
+        strokeWidth="6.5"
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
