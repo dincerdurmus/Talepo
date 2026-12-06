@@ -23,7 +23,7 @@ import {
   composerFieldDisplayValue,
   composerFieldLabel,
 } from "./display-format";
-import { listAllProfiles } from "./question-profiles";
+import { listAllProfiles, resolveProfileForField } from "./question-profiles";
 import { isProductFamilyFieldKey } from "../product-family-field";
 
 /** Ortak alan taslağının kabul ettiği anahtarlar. */
@@ -403,9 +403,28 @@ const NON_VALUE_LABEL: Partial<Record<FieldValueKind, string>> = {
  * etiket çözücü yazmak yerine BU otorite çağrılır. Adsız alan izde de
  * gösterilmez — ham anahtar hiçbir yüzeye çıkmaz.
  */
-export function humanLabel(fieldKey: string): string | null {
+export function humanLabel(
+  fieldKey: string,
+  context?: { categoryId?: string | null; needType?: string | null; productType?: string | null },
+): string | null {
   const known = composerFieldLabel(fieldKey);
   if (known && known !== fieldKey) return known;
+  /**
+   * Ürünün kendi soruları (yapay zekânın ürün rehberi, `pg_` anahtarları)
+   * sabit profil listesinde yoktur; yalnız o ürün bağlamında çözülür.
+   * Ölçüldü 2026-12-06: "oyuncu masası" talebinde "Masa ölçüsü" cevabı
+   * etiket bulunamadığı için kart satırı ve adım izinden düşüyor, kişi
+   * yanlış girdiği ölçüyü değiştiremiyordu.
+   */
+  if (context?.categoryId) {
+    const scoped = resolveProfileForField({
+      fieldKey,
+      categoryId: context.categoryId,
+      needType: context.needType ?? null,
+      productType: context.productType ?? null,
+    })?.summaryLabel?.trim();
+    if (scoped) return scoped;
+  }
   /**
    * Etiket ürün/kategori kapsamından bağımsızdır: `fridgeType` her koşulda
    * "Buzdolabı tipi"dir. Bu yüzden kapsam süzgeci UYGULANMAZ, kayıt alan
@@ -441,6 +460,19 @@ export function projectUserAnswers(input: {
   const shown = new Set<string>();
   const draft = input.commonDraft ?? {};
   const touched = new Set(input.touchedCommonKeys ?? []);
+  const fieldText = (key: string) => {
+    const f = input.fields?.[key];
+    return f?.kind === "VALUE" ? String(f.value ?? "").trim() || null : null;
+  };
+  const labelContext = {
+    categoryId: input.categoryId,
+    needType: fieldText("needType"),
+    /* Ürün rehberinin anahtarıyla aynı sıra (talep sayfası guideProduct). */
+    productType:
+      fieldText("productType") ?? fieldText("solutionType") ?? fieldText("applianceType") ??
+      fieldText("furnitureType") ?? fieldText("babyProductType") ?? fieldText("kitchenProductType") ??
+      fieldText("machineType"),
+  };
 
   for (const [fieldKey, field] of Object.entries(input.fields ?? {})) {
     if (!field) continue;
@@ -471,7 +503,7 @@ export function projectUserAnswers(input: {
         ? { draftValue }
         : undefined;
 
-    const label = humanLabel(fieldKey);
+    const label = humanLabel(fieldKey, labelContext);
     if (!label) continue;
     const pair = `${label}=${displayValue}`;
     if (shown.has(pair)) {

@@ -4250,7 +4250,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           etiket çözücüsü çağrılır; o da bilmiyorsa iz YAZILMAZ — ham alan
           anahtarı kullanıcıya gösterilmez.
         */
-        label: row?.label ?? humanLabel(key),
+        label: row?.label ?? humanLabel(key, {
+          categoryId: activeCategoryId,
+          needType: guideProduct.needType,
+          productType: guideProduct.productType,
+        }),
         value: row?.value ?? null,
       };
     }),
