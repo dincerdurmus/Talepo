@@ -4636,7 +4636,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   );
   /** "Sıradaki sorular": açık duran soru listede yinelenmez; soru açık değilken bütün ek alanlar görünür. */
   const nextExtras = requestCard.extras.filter(
-    (extra) => !(showQuestionInDetails && activeQuestion?.fieldKey === extra.key),
+    (extra) =>
+      !extra.key.startsWith("assistant:") &&
+      !(showQuestionInDetails && activeQuestion?.fieldKey === extra.key),
   );
 
   /**
