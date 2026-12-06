@@ -498,7 +498,7 @@ export function findCanonicalCategoryClaim(
     const named = claimWithout(all, unbranded);
     if (named?.kind === "unique") return named;
   }
-  return headClaim(unbranded) ?? claim;
+  return headClaim(unbranded) ?? tailClaim(unbranded) ?? claim;
 }
 
 /**
@@ -549,6 +549,61 @@ function headClaim(parts: readonly string[]): CanonicalCategoryClaim | null {
     const head = scanCanonicalCategoryClaim(core.slice(core.length - size));
     if (head?.kind !== "unique" || !head.coversCore) continue;
     return isNeutralPrefix(core.slice(0, core.length - size)) ? { ...head, coversCore: false, headOnly: true } : null;
+  }
+  return null;
+}
+
+/**
+ * ÜRÜNÜN ADI BAŞTA, ARKASINDA YANSIZ NİTELEYİCİ (kurucu, 2026-12-06, ölçüldü).
+ *
+ * `headClaim` niteleyicinin ÖNDE durduğu cümleyi okur ("kırmızı klavye"). Talep
+ * yazan kişi ise niteleyiciyi çoğu zaman ARKAYA yazar: "jeneratör 100 kva
+ * sessiz kabinli", "çekyat ikinci el olur", "ayakkabılık dar", "vazo
+ * dekoratif". Taze 300 cümlelik sette (2026-12-06) 13 cümlede ürünün yaprağı
+ * bulunuyor, besteci kökü biliyor, ama anlama "kategori yok" diyordu; "jeneratör
+ * 100 kva" emin giderken arkasına "sessiz kabinli" gelince kök kayboluyordu.
+ *
+ * Kural `headClaim`in aynasıdır: çekirdeğin İLK sözcükleri tek sahipli bir
+ * yaprak adıysa ve arkasındaki en çok üç sözcük YANSIZSA iddia geçerlidir.
+ * Yansızlık aynı ölçüyle okunur (taksonomide adı yok, alan belirtmiyor) ve bir
+ * şart daha eklenir: arkadaki sözcük bir TAMLAMANIN BAŞI olmamalıdır. Türkçede
+ * baş ad sondadır; "televizyon ünitesi" televizyon değil mobilyadır, "fırın
+ * tepsisi" fırın değildir, "çamaşır makinesi tamiri" bir hizmettir. İyelik
+ * ekiyle biten sözcük (-ı, -i, -u, -ü; -sı, -si…) bu yüzden yansız sayılmaz.
+ * "-lı/-li/-lu/-lü" sıfatları ("kabinli", "logolu") iyelik değildir ve yansızdır.
+ *
+ * Karar `headClaim` gibi EMİN DEĞİL, onaylıdır (`headOnly`): kapı onu
+ * TENTATIVE yapar. Yapay zekâ aynı kökü söylerse sayfa onu emin sayar.
+ */
+const TAIL_SUFFIX_MAX = 3;
+
+function isCompoundHead(word: string): boolean {
+  const lower = word.toLocaleLowerCase("tr-TR");
+  if (lower.length < 3) return false;
+  if (/l[ıiuü]$/u.test(lower)) return false;
+  return /[ıiuü]$/u.test(lower);
+}
+
+function isNeutralSuffix(suffix: readonly string[]): boolean {
+  if (suffix.length === 0 || suffix.length > TAIL_SUFFIX_MAX) return false;
+  const lower = suffix.map((word) => word.toLocaleLowerCase("tr-TR").replace(/[.,;:!?]+$/u, ""));
+  if (lower.some((word) => DOMAIN_MARKER.test(word) || isCompoundHead(word))) return false;
+  for (let size = 1; size <= lower.length; size += 1) {
+    for (let start = 0; start + size <= lower.length; start += 1) {
+      if (listTaxonomyAliasCandidates(lower.slice(start, start + size).join(" ")).nodes.length > 0) return false;
+    }
+  }
+  return true;
+}
+
+function tailClaim(parts: readonly string[]): CanonicalCategoryClaim | null {
+  let end = parts.length;
+  while (end > 0 && CLAIM_TAIL.has(foldAmbiguityPhrase(withoutTrailingPunctuation(parts[end - 1] ?? "")))) end -= 1;
+  const core = parts.slice(0, end).map((part, i) => (i === end - 1 ? withoutTrailingPunctuation(part) : part));
+  for (let size = Math.min(core.length - 1, 4); size >= 1; size -= 1) {
+    const lead = scanCanonicalCategoryClaim(core.slice(0, size));
+    if (lead?.kind !== "unique" || !lead.coversCore) continue;
+    return isNeutralSuffix(core.slice(size)) ? { ...lead, coversCore: false, headOnly: true } : null;
   }
   return null;
 }
