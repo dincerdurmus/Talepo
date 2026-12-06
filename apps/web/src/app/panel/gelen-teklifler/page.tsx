@@ -91,6 +91,7 @@ export default async function IncomingOffersInboxPage({
         id: summary.id,
         title: summary.title,
         city: summary.city,
+        district: summary.district ?? null,
         status: summary.status,
         coverImageUrl: summary.coverImageUrl,
         categorySlug: summary.categorySlug,
@@ -115,6 +116,7 @@ export default async function IncomingOffersInboxPage({
         id: summary.id,
         title: summary.title,
         city: summary.city,
+        district: summary.district ?? null,
         status: summary.status,
         coverImageUrl: summary.coverImageUrl,
         categorySlug: summary.categorySlug,
@@ -214,7 +216,7 @@ export default async function IncomingOffersInboxPage({
       ) : filteredGroups.length === 0 ? (
         <IncomingOfferInboxEmpty filter={activeFilter} archiveView={archiveView} />
       ) : (
-        <section className="grid gap-3" aria-label="Gelen teklif talepleri">
+        <section className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3" aria-label="Gelen teklif talepleri">
           {filteredGroups.map((group) => (
             <IncomingRequestInboxCard
               key={group.request.id}

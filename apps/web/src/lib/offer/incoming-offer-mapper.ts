@@ -58,6 +58,7 @@ export function mapIncomingRequestSummary(
     id: request.id,
     title: request.title,
     city: request.city,
+    district: request.district,
     status: request.status,
     coverImageUrl: request.coverImageUrl,
     categorySlug: request.category.slug,

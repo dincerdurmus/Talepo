@@ -41,13 +41,15 @@ export default async function MyRequestsPage({
         {visible.length === 0 ? (
           <MyRequestsEmpty filter={filter} totalCount={counts.all} />
         ) : (
-          <section className="grid gap-3" aria-label="Taleplerim listesi">
+          <section className="grid gap-4" aria-label="Taleplerim listesi">
             <p data-testid="my-requests-boost-coming-soon" className="text-[13px] text-[#0f1f1d]/60">
               {BOOST_COMING_SOON_NOTE}
             </p>
-            {visible.map((request) => (
-              <MyRequestCard key={request.id} request={request} />
-            ))}
+            <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+              {visible.map((request) => (
+                <MyRequestCard key={request.id} request={request} />
+              ))}
+            </div>
           </section>
         )}
       </PanelMyRequestsHome>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { IncomingRequestCover } from "@/components/panel/IncomingRequestCover";
+import { CoverBadge, RequestCoverMedia } from "@/components/visuals/RequestCoverMedia";
 import { buildIncomingRequestWorkspacePath } from "@/lib/offer/incoming-offer-inbox";
 import type { IncomingOfferInboxFilter } from "@/lib/offer/incoming-offer-inbox";
 import type { IncomingRequestGroup } from "@/lib/offer/incoming-request-inbox";
@@ -37,63 +37,52 @@ export function IncomingRequestInboxCard({
       : group.negotiatingCount > 0
         ? "Pazarlıkta"
         : "Takip";
-  const lifecycle = actionLabel
-    ? "active"
-    : group.concludedCount === group.totalOffers && group.totalOffers > 0
-      ? "concluded"
-      : "active";
+  const concluded = group.concludedCount === group.totalOffers && group.totalOffers > 0;
+  const countChip = newLabel ? `${offerLabel} · ${newLabel}` : offerLabel;
+  const statusTone = actionLabel ? "amber" : newLabel ? "teal" : group.negotiatingCount > 0 ? "amber" : "neutral";
+  const summaryLine = group.priceRangeLabel ? `${offerLabel}: ${group.priceRangeLabel}` : offerLabel;
 
+  /* Kart "Keşfet akışı" tasarımında (kurucu onayı, 2026-12-06): büyük konum görseli, sağ üstte
+     teklif sayısı ve durum; altında fiyat aralığı ve son hareket. */
   return (
-    <article
-      className={`talepo-my-requests-card talepo-my-requests-card--${lifecycle}`}
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
-        <Link
-          href={href}
-          className="flex min-w-0 flex-1 gap-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/30 sm:gap-4"
-          aria-label={`${group.request.title} talebi için teklifleri incele`}
-        >
-          <div className="h-[5.25rem] w-[5.25rem] shrink-0 self-start sm:h-24 sm:w-24">
-            <IncomingRequestCover
-              coverImageUrl={group.request.coverImageUrl}
-              categorySlug={group.request.categorySlug}
-              categoryName={group.request.categoryName}
-              requestTitle={group.request.title}
-              compact
-            />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="talepo-my-requests-status text-[11px] font-semibold uppercase tracking-[0.12em]">
-              {statusLabel}
-            </p>
-            <h2 className="mt-1.5 truncate text-[1.05rem] font-semibold tracking-[-0.02em] text-[#0f1f1d] sm:text-lg">
-              {group.request.title}
-            </h2>
-            <p className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-[#0f1f1d]/48">
-              {group.request.city ? <span>{group.request.city}</span> : null}
-              {group.request.budgetLabel ? (
-                <span>{group.request.budgetLabel}</span>
+    <article className="flex min-w-0 flex-col gap-3" data-testid="incoming-request-card">
+      <Link
+        href={href}
+        className="group flex min-w-0 flex-col gap-3 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/30"
+        aria-label={`${group.request.title} talebi için teklifleri incele`}
+      >
+        <RequestCoverMedia
+          title={group.request.title}
+          categoryName={group.request.categoryName}
+          categorySlug={group.request.categorySlug}
+          city={group.request.city}
+          district={group.request.district ?? null}
+          coverImageUrl={group.request.coverImageUrl}
+          budgetLabel={group.request.budgetLabel}
+          muted={concluded}
+          badges={
+            <>
+              <CoverBadge tone={newLabel ? "teal" : "neutral"}>{countChip}</CoverBadge>
+              {statusLabel !== "Yeni teklif" && statusLabel !== "Takip" ? (
+                <CoverBadge tone={statusTone}>{statusLabel}</CoverBadge>
               ) : null}
-              {group.priceRangeLabel ? (
-                <span>{group.priceRangeLabel}</span>
-              ) : null}
-              <span>{offerLabel}</span>
-              {newLabel ? <span>{newLabel}</span> : null}
-              {group.negotiatingCount > 0 ? <span>Pazarlıkta</span> : null}
-              <span>{group.lastActivityLabel}</span>
-            </p>
-          </div>
-        </Link>
-
-        <div className="flex shrink-0 items-center gap-2 border-t border-[#0f1f1d]/6 pt-3 sm:border-t-0 sm:pt-0">
-          <Link
-            href={href}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#115e59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]/40 sm:flex-none"
-          >
-            Teklifleri incele
-          </Link>
+            </>
+          }
+        />
+        <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
+          <h2 className={`line-clamp-2 text-[16px] font-semibold tracking-[-0.02em] ${concluded ? "text-[#0f1f1d]/48" : "text-[#0f1f1d]"}`}>
+            {group.request.title}
+          </h2>
+          <p className="text-[13.5px] leading-5 text-[#0f1f1d]/70">{summaryLine}</p>
+          <p className="text-[12.5px] text-[#5b6b68]">{group.lastActivityLabel}</p>
         </div>
-      </div>
+      </Link>
+      <Link
+        href={href}
+        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#115e59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]/40"
+      >
+        Teklifleri incele
+      </Link>
     </article>
   );
 }

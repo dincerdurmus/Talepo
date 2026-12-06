@@ -174,6 +174,7 @@ function aggregateActiveGroups(
           id: summary.id,
           title: summary.title,
           city: summary.city,
+          district: summary.district ?? null,
           status: summary.status,
           coverImageUrl: summary.coverImageUrl,
           categorySlug: summary.categorySlug,
@@ -198,9 +199,8 @@ function mapGroupToRankedItem(
     categorySlug: group.request.categorySlug,
     categoryName: group.request.categoryName,
     coverImageUrl: group.request.coverImageUrl,
-    /* Gelen teklif özetinde ilçe taşınmıyor; şerit il kapağını gösterir. */
     city: group.request.city ?? null,
-    district: null,
+    district: group.request.district ?? null,
     requestStatus: group.request.status,
     totalOffers: group.totalOffers,
     actionRequiredCount: group.actionRequiredCount,

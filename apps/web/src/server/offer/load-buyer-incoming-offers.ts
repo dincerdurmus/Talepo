@@ -18,6 +18,7 @@ export type BuyerIncomingOfferRow = {
     id: string;
     title: string;
     city: string | null;
+    district: string | null;
     status: string;
     coverImageUrl: string | null;
     budgetMin: unknown;
@@ -64,6 +65,7 @@ export async function loadBuyerIncomingOffers(userId: string) {
             id: true,
             title: true,
             city: true,
+            district: true,
             status: true,
             coverImageUrl: true,
             budgetMin: true,

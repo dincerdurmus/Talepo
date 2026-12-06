@@ -2,7 +2,7 @@ import { ExtendRequestControl } from "@/components/panel/my-requests/ExtendReque
 import Link from "next/link";
 
 import { MyRequestOverflowMenu } from "@/components/panel/my-requests/MyRequestOverflowMenu";
-import { CategoryVisualThumb } from "@/components/visuals/CategoryVisualThumb";
+import { CoverBadge, RequestCoverMedia } from "@/components/visuals/RequestCoverMedia";
 import type { MyRequestCardModel } from "@/lib/panel/my-requests-surface";
 
 export function MyRequestCard({ request }: { request: MyRequestCardModel }) {
@@ -26,67 +26,63 @@ export function MyRequestCard({ request }: { request: MyRequestCardModel }) {
     request.canCloneAsDraft ||
     request.primaryCta.kind !== "view";
 
+  const muted = request.lifecycle === "concluded" || request.lifecycle === "expired";
+  const statusTone =
+    request.newCount > 0 ? "teal" : request.actionRequiredCount > 0 ? "amber" : "neutral";
+  const statusChip = newOfferLabel ?? actionLabel ?? request.statusLabel;
+
+  /* Kart "Keşfet akışı" tasarımında (kurucu onayı, 2026-12-06): büyük konum görseli, sağ üstte
+     talebin durumu; altında sonraki adım, son hareket ve işlemler. */
   return (
     <article
-      className={`talepo-my-requests-card talepo-my-requests-card--${request.lifecycle}`}
+      className="flex min-w-0 flex-col gap-3"
+      data-lifecycle={request.lifecycle}
+      data-testid="my-request-card"
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
-        <Link
-          href={request.viewHref}
-          className="flex min-w-0 flex-1 gap-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/30 sm:gap-4"
-        >
-          <CategoryVisualThumb
-            categorySlug={request.categorySlug}
-            categoryName={request.categoryName}
-            coverImageUrl={request.coverImageUrl}
-            requestTitle={request.title}
-            size="md"
-            className="self-start"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="talepo-my-requests-status text-[11px] font-semibold uppercase tracking-[0.12em]">
-                {request.statusLabel}
-              </p>
-              {request.isUrgent ? (
-                <span className="text-[11px] font-semibold text-[#0f1f1d]/45">
-                  Acil
-                </span>
-              ) : null}
-            </div>
-            <h2 className="mt-1.5 truncate text-[1.05rem] font-semibold tracking-[-0.02em] text-[#0f1f1d] sm:text-lg">
-              {request.title}
-            </h2>
-            <p className="mt-1 text-[13px] leading-5 text-[#0f1f1d]/58">
-              {request.nextStep}
-            </p>
-            <p className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-[#0f1f1d]/48">
-              {request.locationLabel ? (
-                <span>{request.locationLabel}</span>
-              ) : null}
-              {request.budgetLabel ? <span>{request.budgetLabel}</span> : null}
-              <span>{request.lastActivityLabel}</span>
-              {offerLabel ? <span>{offerLabel}</span> : null}
-              {newOfferLabel ? <span>{newOfferLabel}</span> : null}
-              {actionLabel ? <span>{actionLabel}</span> : null}
-              {request.hasNegotiationSignal ? <span>Pazarlıkta</span> : null}
-              {request.hasMessageSignal && request.lane === "in_progress" ? (
-                <span>Mesaj</span>
-              ) : null}
-            </p>
-          </div>
-        </Link>
-
-        <div className="flex shrink-0 items-center gap-2 border-t border-[#0f1f1d]/6 pt-3 sm:border-t-0 sm:pt-0">
-          <Link
-            href={request.primaryCta.href}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#115e59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]/40 sm:flex-none"
-          >
-            {request.primaryCta.label}
-          </Link>
-          {request.canExtend ? <ExtendRequestControl requestId={request.id} /> : null}
-          {showOverflow ? <MyRequestOverflowMenu request={request} /> : null}
+      <Link
+        href={request.viewHref}
+        className="group flex min-w-0 flex-col gap-3 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/30"
+      >
+        <RequestCoverMedia
+          title={request.title}
+          categoryName={request.categoryName}
+          categorySlug={request.categorySlug}
+          city={request.city}
+          district={request.district}
+          coverImageUrl={request.coverImageUrl}
+          budgetLabel={request.budgetLabel}
+          muted={muted}
+          badges={
+            <>
+              <CoverBadge tone={statusTone}>
+                <span data-testid="my-request-status">{statusChip}</span>
+              </CoverBadge>
+              {request.isUrgent ? <CoverBadge tone="amber">Acil</CoverBadge> : null}
+            </>
+          }
+        />
+        <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
+          <h2 className={`line-clamp-2 text-[16px] font-semibold tracking-[-0.02em] ${muted ? "text-[#0f1f1d]/48" : "text-[#0f1f1d]"}`}>
+            {request.title}
+          </h2>
+          <p className="text-[13.5px] leading-5 text-[#0f1f1d]/70">{request.nextStep}</p>
+          <p className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[12.5px] text-[#5b6b68]">
+            <span>{request.lastActivityLabel}</span>
+            {offerLabel ? <span>{offerLabel}</span> : null}
+            {request.hasNegotiationSignal ? <span>Pazarlıkta</span> : null}
+            {request.hasMessageSignal && request.lane === "in_progress" ? <span>Mesaj</span> : null}
+          </p>
         </div>
+      </Link>
+      <div className="flex items-center gap-2">
+        <Link
+          href={request.primaryCta.href}
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#115e59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]/40"
+        >
+          {request.primaryCta.label}
+        </Link>
+        {request.canExtend ? <ExtendRequestControl requestId={request.id} /> : null}
+        {showOverflow ? <MyRequestOverflowMenu request={request} /> : null}
       </div>
     </article>
   );

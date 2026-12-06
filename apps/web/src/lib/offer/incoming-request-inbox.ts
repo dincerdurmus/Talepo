@@ -30,6 +30,8 @@ export type IncomingRequestSummary = {
   id: string;
   title: string;
   city: string | null;
+  /** Kart görselindeki konum için; eski çağıranlar vermeyebilir. */
+  district?: string | null;
   status: string;
   coverImageUrl: string | null;
   categorySlug: string | null;
