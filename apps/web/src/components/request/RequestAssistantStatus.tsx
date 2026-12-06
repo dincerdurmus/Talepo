@@ -19,9 +19,9 @@ export function RequestAssistantStatus(props: { current: AssistantView | null; b
   const c = props.current;
   const replies = c?.replies ?? c?.turns ?? [];
   return <section data-testid="request-assistant" aria-busy={props.busy} className="mt-4 rounded-2xl border border-teal-200 bg-teal-50/70 p-4">
-    <h2 className="font-semibold text-teal-950">Talebini birlikte netleştirelim</h2>
+    <h2 className="font-semibold text-teal-950">Maira&apos;nın size birkaç sorusu var</h2>
     <p className="mt-1 text-xs text-teal-900/75">{props.questionsManagedByApp ? "Bu ürün için kategorisine uygun hazır sorularla devam edebilirsin." : "Yalnız yararlı eksikleri sorarız. Miktar, bütçe ve konum formu bu haktan ayrıdır. Konuşman bu tarayıcıda kaldığın yerden devam eder."}</p>
-    {!c && <button type="button" disabled={!props.canStart || props.busy} onClick={props.onStart} className="mt-3 rounded-xl bg-teal-800 px-4 py-3 text-sm font-semibold text-white disabled:opacity-40">{props.busy ? "Talebin değerlendiriliyor…" : "Talebimi değerlendir"}</button>}
+    {!c && !props.error && <button type="button" disabled={!props.canStart || props.busy} onClick={props.onStart} className="mt-3 rounded-xl bg-teal-800 px-4 py-3 text-sm font-semibold text-white disabled:opacity-40">{props.busy ? "Talebin değerlendiriliyor…" : "Talebimi değerlendir"}</button>}
     <div role="status" aria-live="polite" className="mt-2 text-sm text-teal-950">
       {props.busy ? "Talebin değerlendiriliyor; bu işlem biraz sürebilir. Yanıtlar otomatik kaydedilir." : c?.message}
     </div>

@@ -63,7 +63,7 @@ const PRODUCT_IDENTITY_FIELD_KEYS = [
  * yazılmaz.
  */
 /** Ürün sorularını asistan sorarken panelin başlığı (aynı yetkili kaynak). */
-export const ASSISTANT_PHASE_HEADING = "Talebini netleştirelim";
+export const ASSISTANT_PHASE_HEADING = "Maira'nın size birkaç sorusu var";
 
 export const PHASE_HEADINGS: Record<QuestionPhase, string> = {
   essentials: "Talebin gerekli bilgilerini tamamla",
@@ -527,6 +527,89 @@ export function scheduleNextQuestions(input: {
   type Pending = ScheduledQuestion & { sortScore: number };
   const pending: Pending[] = [];
 
+const USED_ONLY_FIELD_KEYS: ReadonlySet<string> = new Set([
+  "mileage",
+  "damageStatus",
+  "bodyCondition",
+  "operatingHours",
+  "inspectionAvailability",
+]);
+
+function isExplicitNewCondition(value: string | null | undefined): boolean {
+  const norm = (value ?? "").trim().toLocaleLowerCase("tr-TR");
+  if (!norm) return false;
+  if (/ikinci\s*el|2\.?\s*el|fark\s*etmez|ikisi|olur/iu.test(norm)) return false;
+  return /^(sıfır|sifir|yeni|new|brand[_\s-]*new|0\s*km|sıfır\s*km|sifir\s*km|bayi)$/iu.test(norm);
+}
+
+function isPastOnlyModelYear(value: string | null | undefined, currentYear = new Date().getFullYear()): boolean {
+  const raw = (value ?? "").trim();
+  if (!raw) return false;
+  // Open-ended minimum ("2020+", "2020 ve sonrası", "2020 üzeri") can still include brand-new years.
+  if (/\+|sonra|üzeri|uzeri|ve\s*üstü|ve\s*ustu|min/iu.test(raw)) return false;
+  const years = [...raw.matchAll(/\b(19\d{2}|20\d{2})\b/g)].map((m) => Number(m[1]));
+  if (years.length === 0) return false;
+  const maxYear = Math.max(...years);
+  // Allow currentYear and currentYear - 1 for unsold dealer stock; anything older cannot be "Sıfır".
+  return maxYear <= currentYear - 2;
+}
+
+function hasUsedMileageOrHours(value: string | null | undefined): boolean {
+  const raw = (value ?? "").trim();
+  if (!raw) return false;
+  if (/^(0|sıfır|sifir|0\s*km|0\s*saat|fark\s*etmez)$/iu.test(raw)) return false;
+  return /[1-9]/.test(raw);
+}
+
+function isPureElectricFuel(value: string | null | undefined): boolean {
+  const norm = (value ?? "").trim().toLocaleLowerCase("tr-TR");
+  if (!norm || /hibrit|hybrid|benzin|dizel|lpg/iu.test(norm)) return false;
+  return /elektrik|electric|\bev\b/iu.test(norm);
+}
+
+function isServiceOrRepairNeed(needType: string | null | undefined, categoryId: string | null | undefined): boolean {
+  if (categoryId === "services") return true;
+  const norm = (needType ?? "").trim().toLocaleLowerCase("tr-TR");
+  return /^(service|repair|maintenance|installation|hizmet|tamir|bakım|bakim|servis|montaj|kurulum)$/iu.test(norm);
+}
+
+/**
+ * MANTIKEN ÇELİŞEN VEYA GEREKSİZ SORULAR SORULMAZ (kurucu, 2026-12-06:
+ * "2020 model bir araç arıyorum, sıfır mı ikinci el mi soruyor; çok mantıksız").
+ * Mevcut cevaplar bir sorunun yanıtını fiziksel/mantıksal olarak zaten
+ * belirliyorsa o soru zamanlayıcıdan düşer.
+ */
+function isLogicallyContradictedQuestion(input: {
+  fieldKey: string;
+  categoryId?: string | null;
+  needType?: string | null;
+  getValue: (key: string) => string | null | undefined;
+}): boolean {
+  const { fieldKey, categoryId, needType, getValue } = input;
+  const isPartNeed = (needType ?? "").trim().toLocaleLowerCase("tr-TR") === "part";
+  const conditionVal = getValue("condition");
+  const modelYearVal = getValue("modelYear") ?? getValue("year") ?? getValue("yearMax");
+  const mileageVal = getValue("mileage");
+  const hoursVal = getValue("operatingHours");
+  const fuelVal = getValue("fuel") ?? getValue("fuelType");
+  const buildingAgeVal = getValue("buildingAge");
+  const newBuildVal = getValue("newBuildPreference");
+
+  if (fieldKey === "condition" && !isPartNeed && isPastOnlyModelYear(modelYearVal)) return true;
+  if (fieldKey === "condition" && !isPartNeed && (hasUsedMileageOrHours(mileageVal) || hasUsedMileageOrHours(hoursVal))) return true;
+  if (fieldKey === "condition" && !isPartNeed && isServiceOrRepairNeed(needType, categoryId)) return true;
+  if (isExplicitNewCondition(conditionVal)) {
+    if (USED_ONLY_FIELD_KEYS.has(fieldKey)) return true;
+    if (fieldKey === "modelYear" && !isPartNeed) return true;
+  }
+  if (categoryId === "real-estate") {
+    if (fieldKey === "newBuildPreference" && (buildingAgeVal ?? "").trim().length > 0) return true;
+    if (fieldKey === "buildingAge" && /yeni\s*bina\s*şart|sıfır|sifir/iu.test(newBuildVal ?? "")) return true;
+  }
+  if (fieldKey === "transmission" && categoryId === "automotive" && isPureElectricFuel(fuelVal)) return true;
+  return false;
+}
+
   for (const fieldKey of keySet) {
     // One optional-question authority: keep only application/routing controls
     // when the persistent assistant owns product questions and their budget.
@@ -537,6 +620,15 @@ export function scheduleNextQuestions(input: {
     if (isGeneratedCommonField(fieldKey)) continue;
     /* Kiralanan ürünün sıfırı ikinci eli sorulmaz (application-fields.ts isRentalRequest). */
     if (fieldKey === "condition" && isRentalRequest({ needType: needTypeContext, rawText: input.rawText })) continue;
+    if (isLogicallyContradictedQuestion({
+      fieldKey,
+      categoryId: input.categoryId,
+      needType: needTypeContext,
+      getValue: (key) => {
+        const val = currentValue(key);
+        return val == null ? null : String(val);
+      },
+    })) continue;
     if (
       fieldKey === "city" &&
       input.categoryId === "real-estate" &&
