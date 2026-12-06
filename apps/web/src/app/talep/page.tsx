@@ -4615,6 +4615,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const showQuestionInDetails = Boolean(
     questionPanel &&
       !categoryStepActive &&
+      !isAssistantQuestionActive &&
       composerReadiness.canReview &&
       !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
       (askedOptional || !askingFieldKey) &&
@@ -5552,7 +5553,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             satır: açılınca ek alan chip'leri ve isteğe bağlı
                             soru görünür.
                           */}
-                          {hasOptionalQuestions ? (
+                          {hasOptionalQuestions && (showQuestionInDetails || nextExtras.length > 0) ? (
                             <details
                               data-testid="composer-optional-details"
                               open={optionalOpenEffective}

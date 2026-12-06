@@ -25,7 +25,6 @@ export function RequestAssistantStatus(props: { current: AssistantView | null; b
     <div role="status" aria-live="polite" className="mt-2 text-sm text-teal-950">
       {props.busy ? "Talebin değerlendiriliyor; bu işlem biraz sürebilir. Yanıtlar otomatik kaydedilir." : c?.message}
     </div>
-    {c && !props.busy && !props.questionsManagedByApp && <p className="mt-2 text-xs text-teal-900">Kapanmış ürün konusu: {c.closedCount} · Kalan soru hakkı: {c.remaining}</p>}
     {c?.question && !props.busy && !props.questionsManagedByApp && <button type="button" onClick={props.onShowQuestion} className="mt-2 text-sm font-semibold text-teal-900 underline">Soruya geç</button>}
     {(props.error || c?.status === "error") && <div role="alert" className="mt-3 text-sm text-red-800"><p>{props.error || c?.message}</p><button type="button" disabled={props.busy} onClick={props.onRetry} className="mt-2 rounded-lg border border-red-300 px-3 py-2">Kaydı yenile / tekrar dene</button></div>}
     {c?.extraction && <details className="mt-3 text-sm"><summary className="cursor-pointer font-medium text-teal-950">Talep ve cevaplarından çıkarılan bilgiler</summary>
