@@ -33,7 +33,8 @@ function read(rel: string) {
 }
 
 const shell = read("src/components/panel/PanelShell.tsx");
-const commandSidebar = read("src/components/panel/CommandPersonalSidebar.tsx");
+/* Kişisel menü 2026-12-06'da yüzen menüye geçti (kurucu onayı): FloatingPanelSidebar. */
+const commandSidebar = read("src/components/panel/FloatingPanelSidebar.tsx");
 const proCatalog = read("src/lib/panel/signal-rail-pro-tools.ts");
 const nav = read("src/components/panel/panel-nav.ts");
 const sayfamHome = read("src/components/panel/sayfam/PanelSayfamHome.tsx");
@@ -83,7 +84,7 @@ console.log("\n=== PANEL SHELL BOTTOM BAR ===\n");
 
 console.log("\n=== DESKTOP SIGNAL RAIL ===\n");
 {
-  check("CommandPersonalSidebar wired in shell", shell.includes("CommandPersonalSidebar"));
+  check("FloatingPanelSidebar wired in shell", shell.includes("<FloatingPanelSidebar"));
   check("Pro Araçlar in signal rail", commandSidebar.includes("Pro Araçlar"));
   check(
     "desktop Takip tool",
@@ -100,9 +101,9 @@ console.log("\n=== DESKTOP SIGNAL RAIL ===\n");
     proCatalog.includes('title: "Fırsatlar"') ||
       commandSidebar.includes('title: "Fırsatlar"'),
   );
-  check("plan section in rail", commandSidebar.includes('id: "plan"') || commandSidebar.includes('"plan"'));
+  check("plan link in rail", commandSidebar.includes('"/panel/plan"'));
   check("sidebar collapse localStorage key", commandSidebar.includes("sidebarCollapsed") || shell.includes("SIDEBAR_COLLAPSED_KEY"));
-  check("rail hover + pinned dock", commandSidebar.includes("hoverSection") && commandSidebar.includes("pinnedOpen"));
+  check("rail hover tooltip + open state", commandSidebar.includes("showTip") && commandSidebar.includes("setOpen("));
   check("no asistan sidebar", !commandSidebar.includes("/panel/asistan"));
   check(
     "Takip is a catalogued pro tool; Radar is not top-level",

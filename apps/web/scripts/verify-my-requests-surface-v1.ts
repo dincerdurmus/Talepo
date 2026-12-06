@@ -145,7 +145,8 @@ const processPanel = read(
 const processHistory = read("src/lib/panel/concluded-process-history.ts");
 const authz = read("src/lib/observability/authorization-matrix.ts");
 const exploreHome = read("src/components/panel/explore/PanelExploreHome.tsx");
-const rail = read("src/components/panel/CommandPersonalSidebar.tsx");
+/* Kişisel menü 2026-12-06: FloatingPanelSidebar (kurucu onayı). */
+const rail = read("src/components/panel/FloatingPanelSidebar.tsx");
 const publicHeader = read("src/components/layout/Header.tsx");
 const accountMenu = read("src/components/panel/PanelAccountMenu.tsx");
 

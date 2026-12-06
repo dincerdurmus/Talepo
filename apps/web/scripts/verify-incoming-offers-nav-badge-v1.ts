@@ -25,7 +25,8 @@ const panelData = read("src/lib/panel/get-panel-data.ts");
 const unreadLib = read("src/lib/offer/offer-event-unread.ts");
 const layout = read("src/app/panel/layout.tsx");
 const shell = read("src/components/panel/PanelShell.tsx");
-const commandShell = read("src/components/panel/CommandPersonalSidebar.tsx");
+/* Kişisel menü 2026-12-06'da yüzen menüye geçti (kurucu onayı): FloatingPanelSidebar. */
+const commandShell = read("src/components/panel/FloatingPanelSidebar.tsx");
 const panelPage = read("src/app/panel/page.tsx");
 const sayfamHomeData = read("src/lib/panel/sayfam-home-data.ts");
 
@@ -61,9 +62,9 @@ check(
   commandShell.includes("okunmamış") && commandShell.includes("badgeAriaLabel"),
 );
 check(
-  "badge wired in command personal sidebar",
+  "badge wired in floating personal sidebar",
   shell.includes("unreadIncomingOfferEvents={liveIncomingUnread}") &&
-    shell.includes("CommandPersonalSidebar") &&
+    shell.includes("<FloatingPanelSidebar") &&
     commandShell.includes('href === "/panel/gelen-teklifler"'),
 );
 

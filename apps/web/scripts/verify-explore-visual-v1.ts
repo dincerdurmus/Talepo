@@ -38,7 +38,8 @@ const shell = read("src/components/panel/PanelShell.tsx");
 const followSource = read("src/components/panel/FollowTracksManager.tsx");
 const nav = read("src/components/panel/panel-nav.ts");
 const css = read("src/app/globals.css");
-const rail = read("src/components/panel/CommandPersonalSidebar.tsx");
+/* Kişisel menü 2026-12-06: FloatingPanelSidebar (kurucu onayı). */
+const rail = read("src/components/panel/FloatingPanelSidebar.tsx");
 const locationSelect = read(
   "src/components/panel/explore/ExploreLocationMultiSelect.tsx",
 );
