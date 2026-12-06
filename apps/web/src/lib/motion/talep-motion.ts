@@ -34,15 +34,21 @@ export const CARD_IN_MS = 560;
 /** Okuma anında iki vurgu arasındaki gecikme (video `K.hlStep` = 0,42 s). */
 export const HIGHLIGHT_STEP_MS = 420;
 
-/** Okuma başlamadan önceki soluklanma ve son vurgudan sonraki bekleme. */
+/**
+ * Okuma başlamadan önceki soluklanma ve son vurgudan sonraki bekleme.
+ * Kuyruk 520 ms'den 2200 ms'e çıktı (kurucu, 2026-12-06: "çok çabuk geçiyor,
+ * süresini arttıralım"): vurgular aynı ritimde gelir, son vurgudan sonra cümle
+ * okunacak kadar ekranda kalır. Tek vurgulu cümlede okuma anı 1,26 s'den 2,94 s'e çıktı.
+ */
 export const READING_LEAD_MS = 320;
-export const READING_TAIL_MS = 520;
+export const READING_TAIL_MS = 2200;
 
 /**
- * Okuma anının üst sınırı (kurucu: "en fazla 3 s"). Çok alan anlaşılan uzun
- * bir cümlede kullanıcı kartı beklemek zorunda kalmasın diye vardır.
+ * Okuma anının üst sınırı. Önce 3 s idi (kurucu: "en fazla 3 s"); kuyruk
+ * uzayınca 4,5 s oldu (kurucu, 2026-12-06). Çok alan anlaşılan uzun bir
+ * cümlede kullanıcı kartı daha uzun beklemesin diye vardır.
  */
-export const READING_MAX_MS = 3000;
+export const READING_MAX_MS = 4500;
 
 /** Kart satırlarının sırayla dolma aralığı (video `K.rows` adımı = 0,22 s). */
 export const ROW_STEP_MS = 220;
