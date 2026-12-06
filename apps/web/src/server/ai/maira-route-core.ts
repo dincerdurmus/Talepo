@@ -103,7 +103,12 @@ export async function classifyMairaWith(
       system: MAIRA_ROUTE_SYSTEM,
       user: mairaRouteUserMessage(text, allowed),
       schema: MAIRA_ROUTE_SCHEMA as unknown as Record<string, unknown>,
-      maxTokens: 120,
+      /*
+       * Model kısa düşünür (reasoning_effort low) ve düşünme bu sınırdan
+       * harcanır. Canlıda ölçüldü (2026-12-06): 120'de zor cümleler
+       * ("elimde 50 tane fazla palet var") boş cevapla düşüyordu.
+       */
+      maxTokens: 800,
       timeoutMs: 6_000,
     },
     fetcher,
