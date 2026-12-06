@@ -19,13 +19,14 @@
  *   - Hareket azaltmayı seçen kişide geçişler kapanır (globals.css).
  *
  * Telefonda menü başlıktaki düğmeyle soldan kayar; alttaki gezinme çubuğu
- * aynen kalır. Maira paneli gerçek bir iş yapar: yazılan cümleyle talep
- * akışını açar (/talep?query=...).
+ * aynen kalır. Maira paneli yönlendiricidir (lib/panel/maira-router.ts):
+ * aranan bir şeyse talep akışını o cümleyle açar (/talep?query=...), bir
+ * sayfa soruluyorsa o sayfaya götürür, emin değilse seçenek sunar.
  */
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowUp,
@@ -49,6 +50,15 @@ import { MairaFace } from "@/components/request/talep/MairaFace";
 import { formatPanelCountBadge } from "@/lib/offer/outgoing-offer-inbox";
 import { getPlanDefinition, type PlanTierId } from "@/lib/membership/plans";
 import type { FeatureKey } from "@/lib/membership/entitlements";
+import {
+  allowedMairaTargets,
+  mairaOfftopic,
+  mairaRequest,
+  mairaSayForHref,
+  routeMairaInput,
+  type MairaRoute,
+  type MairaRouteOption,
+} from "@/lib/panel/maira-router";
 import {
   resolveSignalRailProTools,
   SIGNAL_RAIL_LOCKED_HINT,
@@ -134,6 +144,17 @@ export function FloatingPanelSidebar({
   const [open, setOpen] = useState(false);
   const [maira, setMaira] = useState(false);
   const [ask, setAsk] = useState("");
+  /** Son soru ve Maira'nın cevabı; yönlendirme kısa bir cümleyle söylenir. */
+  const [exchange, setExchange] = useState<{
+    asked: string;
+    say: string;
+    options: MairaRouteOption[];
+    thinking?: boolean;
+  } | null>(null);
+  const goTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (goTimer.current) window.clearTimeout(goTimer.current);
+  }, []);
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
 
   /* Sayfa değişince menü ve Maira kapanır (render sırasında, efektsiz). */
@@ -219,12 +240,82 @@ export function FloatingPanelSidebar({
     setMaira(next);
   };
 
-  const submitAsk = () => {
-    const text = ask.trim();
-    if (!text) return;
+  /* Yönlendiricinin bildiği sayfalar: menüde gerçekten olanlar. */
+  const routeContext = useMemo(() => {
+    const tools = resolveSignalRailProTools(features, pathname);
+    return {
+      hrefs: new Set(navItems.map((item) => item.href.split("?")[0]!)),
+      pro: {
+        firsatlar: tools.some((tool) => tool.id === "firsatlar" && !tool.locked),
+        takip: tools.some((tool) => tool.id === "takip" && !tool.locked),
+      },
+    };
+  }, [features, navItems, pathname]);
+
+  /** Sonucu uygular: sayfaya git, talep aç ya da seçenek göster. */
+  const applyRoute = (text: string, route: MairaRoute) => {
+    if (route.kind === "empty") return;
+    if (route.kind === "choose") {
+      setExchange({ asked: text, say: route.say, options: route.options });
+      return;
+    }
+    setExchange({ asked: text, say: route.say, options: [] });
+    if (goTimer.current) window.clearTimeout(goTimer.current);
+    /* Cevabı okumaya kısa bir süre; sonra sayfa açılır ve panel kendiliğinden kapanır. */
+    goTimer.current = window.setTimeout(() => {
+      setExchange(null);
+      closeAll();
+      router.push(route.href);
+    }, 700);
+  };
+
+  /*
+   * KURALLAR EMİN DEĞİLSE YAPAY ZEKÂ (kurucu, 2026-12-06). Cümle sınıflandırılır
+   * (sayfa, talep, ilgisiz, belirsiz); Maira'nın cümlesi yine sabittir.
+   * Cevap 6 saniyede gelmez ya da belirsizse kuralların seçenekleri kalır.
+   */
+  const askAi = async (text: string, fallback: Extract<MairaRoute, { kind: "choose" }>) => {
+    setExchange({ asked: text, say: "", options: [], thinking: true });
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 6_500);
+    try {
+      const response = await fetch("/api/maira-route", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, allowed: allowedMairaTargets(routeContext) }),
+        signal: controller.signal,
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        verdict?: { kind?: string; href?: string };
+      };
+      const verdict = data?.ok ? data.verdict : null;
+      if (verdict?.kind === "navigate" && typeof verdict.href === "string") {
+        applyRoute(text, { kind: "navigate", href: verdict.href, say: mairaSayForHref(verdict.href) });
+      } else if (verdict?.kind === "request") {
+        applyRoute(text, mairaRequest(text));
+      } else if (verdict?.kind === "offtopic") {
+        applyRoute(text, mairaOfftopic(routeContext));
+      } else {
+        applyRoute(text, fallback);
+      }
+    } catch {
+      applyRoute(text, fallback);
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  };
+
+  const submitAsk = (value: string = ask) => {
+    const text = value.trim();
+    const route = routeMairaInput(text, routeContext);
+    if (route.kind === "empty" || exchange?.thinking) return;
     setAsk("");
-    closeAll();
-    router.push(`/talep?query=${encodeURIComponent(text)}`);
+    if (route.kind === "choose" && route.askAi) {
+      void askAi(text, route);
+      return;
+    }
+    applyRoute(text, route);
   };
 
   const navClass = [
@@ -423,7 +514,7 @@ export function FloatingPanelSidebar({
           <MairaFace size={30} scene={false} />
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-semibold">Maira</p>
-            <p className="text-[11.5px] text-teal-200">Talebini birlikte yazalım</p>
+            <p className="text-[11.5px] text-teal-200">Talep aç ya da bir sayfa sor</p>
           </div>
           <button
             type="button"
@@ -435,27 +526,60 @@ export function FloatingPanelSidebar({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4" aria-live="polite">
           <p className="max-w-[92%] self-start rounded-[14px] rounded-bl-[4px] bg-white/10 px-3 py-2.5 text-[14px] leading-[1.45]">
-            Ne arıyorsun? Tek cümle yaz, gerisini birlikte tamamlayalım.
+            Ne arıyorsun ya da nereye bakmak istiyorsun? Yaz, seni doğru yere götüreyim.
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/panel/gelen-teklifler"
-              tabIndex={maira ? 0 : -1}
-              className="rounded-full border border-teal-300/35 px-3 py-2 text-[13px] text-teal-50"
-            >
-              Gelen teklifler
-              {countBadge(unreadIncomingOfferEvents) ? ` · ${countBadge(unreadIncomingOfferEvents)}` : ""}
-            </Link>
-            <Link
-              href="/panel/taleplerim"
-              tabIndex={maira ? 0 : -1}
-              className="rounded-full border border-teal-300/35 px-3 py-2 text-[13px] text-teal-50"
-            >
-              Taleplerim
-            </Link>
-          </div>
+          {exchange ? (
+            <>
+              <p className="max-w-[88%] self-end rounded-[14px] rounded-br-[4px] bg-teal-500/30 px-3 py-2.5 text-[14px] leading-[1.45]">
+                {exchange.asked}
+              </p>
+              {exchange.thinking ? (
+                <p
+                  aria-label="Maira düşünüyor"
+                  className="tp-fsb-typing flex gap-1 self-start rounded-[14px] rounded-bl-[4px] bg-white/10 px-3.5 py-3"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                </p>
+              ) : (
+                <p className="max-w-[92%] self-start rounded-[14px] rounded-bl-[4px] bg-white/10 px-3 py-2.5 text-[14px] leading-[1.45]">
+                  {exchange.say}
+                </p>
+              )}
+              {exchange.options.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {exchange.options.map((option) => (
+                    <Link
+                      key={option.href}
+                      href={option.href}
+                      tabIndex={maira ? 0 : -1}
+                      onClick={closeAll}
+                      className="rounded-full border border-teal-300/35 px-3 py-2 text-[13px] text-teal-50"
+                    >
+                      {option.label}
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <div className="flex flex-col items-start gap-2">
+              {["Gelen tekliflerim nerede?", "Talebimi düzenlemek istiyorum", "Oyuncu masası arıyorum"].map((example) => (
+                <button
+                  key={example}
+                  type="button"
+                  tabIndex={maira ? 0 : -1}
+                  onClick={() => submitAsk(example)}
+                  className="rounded-full border border-teal-300/35 px-3 py-2 text-left text-[13px] text-teal-50"
+                >
+                  {example}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <form
           className="p-3"
@@ -465,7 +589,7 @@ export function FloatingPanelSidebar({
           }}
         >
           <label htmlFor="tp-fsb-ask" className="sr-only">
-            Maira&apos;ya ne aradığını yaz
+            Maira&apos;ya yaz
           </label>
           <div className="flex items-center gap-2 rounded-[14px] border border-white/15 bg-white/[0.07] py-1 pl-3 pr-1">
             <input
@@ -473,13 +597,13 @@ export function FloatingPanelSidebar({
               value={ask}
               onChange={(event) => setAsk(event.target.value)}
               tabIndex={maira ? 0 : -1}
-              placeholder="Örn: oyuncu masası arıyorum"
+              placeholder="Maira'ya yaz"
               className="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-white outline-none placeholder:text-white/45"
             />
             <button
               type="submit"
               tabIndex={maira ? 0 : -1}
-              aria-label="Talebi başlat"
+              aria-label="Gönder"
               disabled={!ask.trim()}
               className="flex h-11 w-11 items-center justify-center rounded-[11px] bg-teal-400 text-[#04201d] disabled:opacity-40"
             >

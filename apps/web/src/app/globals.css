@@ -5204,6 +5204,13 @@ a.talepo-account-menu-item {
   .tp-fsb-maira.is-shift { transform: translateX(160px); }
   .tp-fsb-maira.is-open.is-shift { transform: translateX(176px); }
 }
+.tp-fsb-typing span { animation: tp-fsb-blink 1s infinite; }
+.tp-fsb-typing span:nth-child(2) { animation-delay: 0.15s; }
+.tp-fsb-typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes tp-fsb-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .tp-fsb-typing span { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .tp-fsb, .tp-fsb-lbl, .tp-fsb-dv, .tp-fsb-dot, .tp-fsb-scrim, .tp-fsb-tip, .tp-fsb-maira { transition: none !important; }
 }
