@@ -152,14 +152,19 @@ const route = read("src/app/api/question-editor/route.ts");
 ok("kanca 12 saniyede vazgeçer", /EDITOR_TIMEOUT_MS = 12_000/.test(hook) && /controller\.abort\(\)/.test(hook));
 const singleFlight = (src: string) => /requested\.current\.has\(signature\)/.test(src) && !/return \(\) => \{[\s\S]*?controller\.abort\(\)/.test(src);
 ok("kanca her imza için tek istek atar, yeniden çizimde iptal etmez (canlıda 129 istek ölçüldü)", singleFlight(hook));
+ok("atılan seçenekler aynı cümlenin bütün çağrılarından birleşir (canlıda talep türünden sonra Yenilenmiş geri geliyordu)", /return mergeDrops\(current, sameRequest\.map\(\(r\) => r\.edit\)\)/.test(hook) && /useMemo\(\(\) => \{\s*const sameRequest/.test(hook));
 ok("kanca son kategoriyi ve talep türünü gönderir", /categoryId: input\.categoryId, needType: input\.needType/.test(hook));
 ok("sayfa kategori kesinken çağırır", /useQuestionEditor\(\{[\s\S]{0,400}categoryConfident &&/.test(page));
 ok("atlama zamanlayıcıya gider", /editorSkippedKeys,\s*realEstateLocationComplete/.test(page));
 ok(
-  "seçenek atma iki soru listesine de uygulanır",
-  (page.match(/applyEditToQuestionOptions\(/g) ?? []).length === 2,
+  "seçenek atma iki soru listesine ve düzeltme köprüsüne uygulanır",
+  (page.match(/applyEditToQuestionOptions\(/g) ?? []).length === 3,
 );
 const activeKept = (src: string) => /applyEditToQuestionOptions\([\s\S]{0,700}?questionEdit,\s*questionDisplay\.active/.test(src);
+ok(
+  "düzeltme köprüsünden açılan soru da budanır (canlıda Yenilenmiş bu yoldan görünüyordu)",
+  /applyEditToQuestionOptions\(\[editQuestionRaw\], questionEdit\)/.test(page),
+);
 ok("açık soru korunarak budama dışı bırakılmaz (canlıda Yenilenmiş atılmıyordu)", !activeKept(page));
 ok("uç kökü doğrular", /\/\^\[a-z0-9-\]\{2,40\}\$\/u\.test\(body\.categoryId\)/.test(route));
 ok("uç talep türünü doğrular", /\/\^\[a-z_-\]\{2,30\}\$\/u\.test\(body\.needType\)/.test(route));
