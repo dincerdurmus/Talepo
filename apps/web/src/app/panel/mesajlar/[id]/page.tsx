@@ -11,6 +11,8 @@ import { getCompanyWorkspace } from "@/lib/panel/company-workspace";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth/require-user";
 import { ConversationReadReceipt } from "@/components/panel/ConversationReadReceipt";
+import { RequestCoverStrip } from "@/components/visuals/RequestCoverStrip";
+import { formatListingBudget } from "@/lib/visuals/category-visuals";
 import { getDealReviewConversationState } from "@/server/offer/deal-review-service";
 import {
   getCompanyTrustSummary,
@@ -50,12 +52,16 @@ export default async function ConversationDetailPage({
                   title: true,
                   id: true,
                   city: true,
+                  district: true,
+                  budgetMin: true,
+                  budgetMax: true,
+                  currency: true,
                   createdById: true,
                   createdBy: { select: { name: true } },
                   createdAt: true,
                   publishedAt: true,
                   coverImageUrl: true,
-                  category: { select: { slug: true } },
+                  category: { select: { slug: true, name: true } },
                 },
               },
               company: { select: { name: true, id: true } },
@@ -218,6 +224,17 @@ export default async function ConversationDetailPage({
       requestHref={requestHref}
       coverImageUrl={request.coverImageUrl}
       categorySlug={request.category?.slug ?? null}
+      locationStrip={
+        /* Sohbetin içinde konum şeridi (kurucu onayı, 2026-12-06); sohbet listesi yazı olarak kalır. */
+        <RequestCoverStrip
+          title={request.title}
+          categoryName={request.category?.name ?? null}
+          categorySlug={request.category?.slug ?? null}
+          city={request.city}
+          district={request.district}
+          budgetLabel={formatListingBudget(request.budgetMin, request.budgetMax, request.currency)}
+        />
+      }
       offerAccepted={offerAccepted}
       preAcceptQuestions={preAcceptQuestions}
       isSupplier={isSupplier}

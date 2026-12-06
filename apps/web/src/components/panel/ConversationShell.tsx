@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { ConversationCategoryArt } from "@/components/panel/ConversationCategoryArt";
@@ -27,6 +27,8 @@ type ConversationShellProps = {
   requestHref: string;
   coverImageUrl?: string | null;
   categorySlug?: string | null;
+  /** Sunucuda çizilen konum şeridi; istemci paketine gezegen verisi girmesin diye hazır gelir. */
+  locationStrip?: ReactNode;
   offerAccepted: boolean;
   /** Kabulden önce soru-cevap açık mı (bekleyen teklif + Profesyonel tedarikçi). */
   preAcceptQuestions?: boolean;
@@ -66,6 +68,7 @@ export function ConversationShell({
   requestHref,
   coverImageUrl,
   categorySlug,
+  locationStrip,
   offerAccepted,
   preAcceptQuestions = false,
   isSupplier,
@@ -173,6 +176,8 @@ export function ConversationShell({
           </div>
         </div>
       </header>
+
+      {locationStrip ? <div className="mt-3">{locationStrip}</div> : null}
 
       {processSteps.length > 0 ? (
         <details className="talepo-conversation-process--mobile">
