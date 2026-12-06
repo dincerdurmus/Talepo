@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
+import { offerTimelineRanges, type OfferTimelineBucket } from "@/lib/monetization/offer-timeline";
 import { summarizeOfferCohort } from "@/lib/monetization/performance-metrics";
 import type { WorkspacePerformanceMetrics } from "@/lib/monetization/types";
 import { assertCompanyMembership } from "@/lib/panel/company-workspace";
@@ -176,16 +177,45 @@ async function getPersonalRequestPerformance(
   };
 }
 
+/**
+ * Firma Analiz grafiği: her dilim kendi groupBy sayımıyla (satır çekilmez).
+ * Kabul, dilimde gönderilip şu an kabul edilmiş teklif (gönderim kohortu).
+ */
+async function getOfferTimeline(owner: AnalyticsOwner, from: Date, to: Date): Promise<OfferTimelineBucket[]> {
+  const ranges = offerTimelineRanges(from, to);
+  return Promise.all(
+    ranges.map(async (range) => {
+      const grouped = await prisma.offer.groupBy({
+        by: ["status"],
+        where: {
+          ...offerOwnerWhere(owner),
+          status: { not: "DRAFT" },
+          submittedAt: { gte: new Date(range.from), lt: new Date(range.to) },
+        },
+        _count: { _all: true },
+      });
+      let submitted = 0;
+      let accepted = 0;
+      for (const row of grouped) {
+        submitted += row._count._all;
+        if (row.status === "ACCEPTED") accepted += row._count._all;
+      }
+      return { label: range.label, from: range.from, submitted, accepted };
+    }),
+  );
+}
+
 export async function getWorkspacePerformance(
   owner: AnalyticsOwner,
   from: Date,
   to: Date,
 ): Promise<WorkspacePerformanceMetrics> {
-  const [offers, requests] = await Promise.all([
+  const [offers, requests, timelineRows] = await Promise.all([
     getOfferPerformance(owner, from, to),
     owner.scope === "personal"
       ? getPersonalRequestPerformance(owner.userId, from, to)
       : Promise.resolve(null),
+    owner.scope === "company" ? getOfferTimeline(owner, from, to).catch(() => null) : Promise.resolve(null),
   ]);
 
   return {
@@ -193,6 +223,7 @@ export async function getWorkspacePerformance(
     companyName: owner.scope === "company" ? owner.companyName : null,
     requests,
     offers,
+    ...(timelineRows ? { timeline: timelineRows } : {}),
   };
 }
 

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { matchBandLabel } from "@/lib/discovery";
+import { BOARD_COLUMNS, boardColumnOf } from "@/lib/panel/opportunity-board";
 import type {
   CorporateOpportunityFilter,
   CorporateOpportunityItem,
@@ -192,6 +193,90 @@ function CorporateOpportunityCard({
   );
 }
 
+function initialsOf(label: string | null): string {
+  const parts = (label ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toLocaleUpperCase("tr");
+  return (parts[0] ?? "").slice(0, 2).toLocaleUpperCase("tr");
+}
+
+function BoardCard({
+  item,
+  teamMembers,
+  canAssign,
+  busy,
+  onAssign,
+}: {
+  item: CorporateOpportunityItem;
+  teamMembers: CorporateTeamMemberOption[];
+  canAssign: boolean;
+  busy: boolean;
+  onAssign: (opportunityId: string, memberId: string) => void;
+}) {
+  const hasOffer = Boolean(item.offerStatus);
+  return (
+    <article className="flex flex-col gap-2 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(11,37,34,0.06)]">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="rounded-full bg-[#e6f2ef] px-2 py-0.5 text-[11px] font-bold text-[#115e59]">
+          {item.categoryName}
+        </span>
+        {item.isUrgent ? (
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Acil</span>
+        ) : null}
+        {item.matchStatus === "NEW" ? (
+          <span className="rounded-full bg-[#0b2522] px-2 py-0.5 text-[11px] font-bold text-white">Yeni</span>
+        ) : null}
+      </div>
+      <Link href={item.detailHref} className="text-sm font-semibold leading-snug text-[#0b2522] hover:underline">
+        {item.title}
+      </Link>
+      <div className="flex items-center justify-between gap-2">
+        <span className="min-w-0 truncate text-xs text-[#4b635f]">
+          {[item.city, item.budgetLabel, item.offerStatusLabel].filter(Boolean).join(" · ") || "Konum yok"}
+        </span>
+        <span
+          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+            item.assignedToLabel ? "bg-[#1e293b] text-white" : "bg-[#dfe9e6] text-[#4b635f]"
+          }`}
+          title={item.assignedToLabel ? `Atanan: ${item.assignedToLabel}` : "Atanmamış"}
+        >
+          {item.assignedToLabel ? initialsOf(item.assignedToLabel) : "–"}
+          <span className="sr-only">{item.assignedToLabel ? `Atanan: ${item.assignedToLabel}` : "Atanmamış"}</span>
+        </span>
+      </div>
+      {!hasOffer ? (
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Link
+            href={item.offerHref}
+            className="inline-flex min-h-9 items-center rounded-xl bg-[#0f766e] px-3 text-xs font-semibold text-white"
+          >
+            Teklif ver
+          </Link>
+          {canAssign ? (
+            <label className="min-w-0 flex-1">
+              <span className="sr-only">Ekipten birine ata</span>
+              <select
+                value={item.assignedToMemberId ?? ""}
+                disabled={busy}
+                onChange={(e) => {
+                  if (e.target.value) onAssign(item.opportunityId, e.target.value);
+                }}
+                className="block h-9 w-full min-w-0 rounded-xl border border-teal-900/12 bg-white px-2 text-xs text-[#0b2522] disabled:opacity-50"
+              >
+                <option value="">{item.assignedToMemberId ? "Atananı değiştir" : "Ata"}</option>
+                {teamMembers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
 export function CorporateOpportunityCenter({
   filter,
   summary,
@@ -205,6 +290,7 @@ export function CorporateOpportunityCenter({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [localItems, setLocalItems] = useState(items);
+  const [layout, setLayout] = useState<"board" | "list">("board");
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- URL/props → sekme durumu senkronu (PanelShell emsali)
@@ -283,7 +369,7 @@ export function CorporateOpportunityCenter({
 
   return (
     <div className="space-y-5">
-      <section className="rounded-[28px] border border-teal-900/8 bg-gradient-to-br from-teal-50/50 via-white to-white p-5">
+      <section className="rounded-[22px] border border-teal-950/[0.08] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="tp-display text-lg font-semibold text-teal-950">
@@ -339,15 +425,27 @@ export function CorporateOpportunityCenter({
               <Users className="h-3.5 w-3.5" />
               Ekip yükü
             </p>
-            <div className="mt-2 flex flex-wrap gap-2 text-xs text-teal-950/70">
-              {teamMembers.slice(0, 8).map((m) => (
-                <span
-                  key={m.id}
-                  className="rounded-full bg-teal-50 px-2.5 py-1 font-medium"
-                >
-                  {m.label} — {m.load} fırsat
-                </span>
-              ))}
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {teamMembers.slice(0, 8).map((m) => {
+                const maxLoad = Math.max(1, ...teamMembers.map((t) => t.load));
+                return (
+                  <div key={m.id} className="flex items-center gap-2.5">
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1e293b] text-[11px] font-bold text-white">
+                      {initialsOf(m.label)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-semibold text-[#0b2522]">{m.label}</p>
+                      <div className="mt-1 h-1.5 rounded-full bg-[#e3ece9]">
+                        <div className="h-1.5 rounded-full bg-[#0f766e]" style={{ width: `${(m.load / maxLoad) * 100}%` }} />
+                      </div>
+                    </div>
+                    <span className="text-[13px] font-bold text-[#0b2522]">
+                      {m.load}
+                      <span className="sr-only"> fırsat</span>
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         ) : null}
@@ -399,13 +497,30 @@ export function CorporateOpportunityCenter({
             </Link>
           );
         })}
-        <Link
-          href="/panel/firsatlar"
-          className="ml-auto inline-flex h-9 items-center gap-1 rounded-xl px-3 text-xs font-semibold text-teal-900/55"
-        >
-          <Flame className="h-3.5 w-3.5" />
-          Pro keşif
-        </Link>
+        <div className="ml-auto flex items-center gap-1">
+          <div className="flex rounded-xl bg-[#eef4f2] p-0.5" role="group" aria-label="Görünüm">
+            {(["board", "list"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={layout === mode}
+                onClick={() => setLayout(mode)}
+                className={`inline-flex h-8 items-center rounded-[10px] px-3 text-xs font-semibold transition ${
+                  layout === mode ? "bg-white text-[#0b2522] shadow-sm" : "text-teal-900/60"
+                }`}
+              >
+                {mode === "board" ? "Pano" : "Liste"}
+              </button>
+            ))}
+          </div>
+          <Link
+            href="/panel/firsatlar"
+            className="inline-flex h-9 items-center gap-1 rounded-xl px-3 text-xs font-semibold text-teal-900/55"
+          >
+            <Flame className="h-3.5 w-3.5" />
+            Pro keşif
+          </Link>
+        </div>
       </div>
 
       {message ? (
@@ -419,7 +534,40 @@ export function CorporateOpportunityCenter({
         </p>
       ) : null}
 
-      {localItems.length > 0 ? (
+      {localItems.length > 0 && layout === "board" ? (
+        <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {BOARD_COLUMNS.map((column) => {
+            const rows = localItems.filter((item) => boardColumnOf(item) === column.id);
+            return (
+              <section key={column.id} className="flex flex-col gap-2.5 rounded-[20px] bg-[#e3ece9] p-3" aria-label={column.title}>
+                <div className="flex items-center justify-between px-1 pt-0.5">
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-[#0b2522]">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: column.dot }} aria-hidden />
+                    {column.title}
+                  </h3>
+                  <span className="text-[13px] font-bold text-[#4b635f]">{rows.length}</span>
+                </div>
+                {rows.length > 0 ? (
+                  rows.map((item) => (
+                    <BoardCard
+                      key={item.opportunityId}
+                      item={item}
+                      teamMembers={teamMembers}
+                      canAssign={canAssign && canLeadDistribution}
+                      busy={busyId === item.opportunityId}
+                      onAssign={assign}
+                    />
+                  ))
+                ) : (
+                  <p className="rounded-2xl border border-dashed border-teal-900/15 px-3 py-4 text-center text-xs text-[#4b635f]">
+                    Bu sütunda fırsat yok.
+                  </p>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      ) : localItems.length > 0 ? (
         <div className="space-y-3">
           {localItems.map((item) => (
             <CorporateOpportunityCard

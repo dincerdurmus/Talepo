@@ -20,6 +20,8 @@ import path from "node:path";
 import { filterPanelNavItems, PANEL_NAV_ITEMS } from "../src/components/panel/panel-nav";
 import { featuresForPlan } from "../src/lib/membership/entitlements";
 import { corporateProfileSteps, corporateRelativeTime } from "../src/server/company/corporate-home-data";
+import { bucketOfferTimeline, offerTimelineRanges } from "../src/lib/monetization/offer-timeline";
+import { boardColumnOf } from "../src/lib/panel/opportunity-board";
 
 const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8");
 let kapi = 0;
@@ -98,6 +100,46 @@ for (const word of ["Hunter", "canonical taxonomy filtrelerini", "Lead dağıtı
   ok(`Fırsat Merkezi'nde "${word.trim()}" yok`, !ops.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").includes(word));
 }
 ok("sayfa başlığı Fırsat Merkezi, 'Workspace' yok", opsPage.includes(">Fırsat Merkezi</h1>") && !/>\s*Workspace\s*</.test(opsPage));
+
+console.log("G) Fırsat panosu");
+ok("sütun: teklif yok, atanmamış", boardColumnOf({ assignedToMemberId: null, offerStatus: null }) === "unassigned");
+ok("sütun: atanmış, teklif yok", boardColumnOf({ assignedToMemberId: "m1", offerStatus: null }) === "assigned");
+ok("sütun: teklif gönderilmiş", boardColumnOf({ assignedToMemberId: "m1", offerStatus: "SUBMITTED" }) === "offered");
+ok("sütun: kabul", boardColumnOf({ assignedToMemberId: null, offerStatus: "ACCEPTED" }) === "accepted");
+ok("pano varsayılan, liste seçilebilir; atama listede de duruyor", ops.includes('useState<"board" | "list">("board")') && ops.includes("CorporateOpportunityCard") && ops.includes("onAssign={assign}"));
+
+console.log("H) Teklif tablosu");
+const offersPage = read("src/app/panel/teklifler/page.tsx");
+const table = read("src/components/panel/offer-inbox/OutgoingOfferTable.tsx");
+ok("tablo yalnız firma hesabında ve vurgu yokken", offersPage.includes('const showTable = Boolean(workspace) && !highlightOfferId && liste !== "kart"'));
+ok("satır ayrıntılı karta götürür (teklif vurgusu)", offersPage.includes("buildOutgoingOffersPath({ filter: activeFilter, teklif: offer.id, archiveView })"));
+ok("tablo değişiklik yapmaz", !/fetch\(|"use client"/.test(table));
+ok("durum kutusu kayıttan (classifyOutgoingOfferInbox)", offersPage.includes("bucket: classifyOutgoingOfferInbox(offer)"));
+
+console.log("I) Teklif akışı grafiği");
+const from = new Date("2026-11-06T09:00:00");
+const to = new Date("2026-12-06T09:00:00");
+const timeline = bucketOfferTimeline(
+  [
+    { submittedAt: new Date("2026-11-07T10:00:00"), status: "SUBMITTED" },
+    { submittedAt: new Date("2026-11-07T11:00:00"), status: "ACCEPTED" },
+    { submittedAt: new Date("2026-12-05T11:00:00"), status: "REJECTED" },
+    { submittedAt: new Date("2026-10-01T11:00:00"), status: "ACCEPTED" },
+    { submittedAt: null, status: "DRAFT" },
+  ],
+  from,
+  to,
+);
+const totalSubmitted = timeline.reduce((sum, b) => sum + b.submitted, 0);
+const totalAccepted = timeline.reduce((sum, b) => sum + b.accepted, 0);
+ok("30 gün haftalık dilim", timeline.length >= 4 && timeline.length <= 5, timeline.length);
+ok("aralık dışı ve taslak sayılmaz", totalSubmitted === 3 && totalAccepted === 1, [totalSubmitted, totalAccepted]);
+ok("7 gün günlük dilim", bucketOfferTimeline([], new Date("2026-11-30T09:00:00"), to).length === 7);
+ok("grafik yalnız firmada ve ekran okuyucu tablosuyla", analysis.includes("isCompany && metrics?.timeline") && analysis.includes('<table className="sr-only">'));
+const analyticsServer = read("src/server/monetization/professional-analytics.ts");
+ok("akış yalnız firma kapsamında, dilim başına sayım (satır çekmez)", analyticsServer.includes('owner.scope === "company" ? getOfferTimeline(') && /async function getOfferTimeline[\s\S]{0,600}prisma\.offer\.groupBy/.test(analyticsServer) && !/async function getOfferTimeline[\s\S]{0,900}findMany/.test(analyticsServer));
+const ranges = offerTimelineRanges(from, to);
+ok("dilim sınırları birbirine ekli ve aralığı kaplar", ranges.every((r, i) => i === 0 || ranges[i - 1]!.to === r.from) && new Date(ranges.at(-1)!.to).getTime() > to.getTime());
 
 console.log("M) Kusur geri üretilince kırmızı");
 const legacyShell = shell.replace('${isCorporate ? " tp-corp" : ""}', "");

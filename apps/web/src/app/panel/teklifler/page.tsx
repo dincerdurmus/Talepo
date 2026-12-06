@@ -17,6 +17,7 @@ import { OutgoingOfferCompareGroup } from "@/components/panel/OutgoingOfferCompa
 import type { OutgoingOfferCardData } from "@/components/panel/OutgoingOfferCard";
 import { OfferInboxToolbar } from "@/components/panel/offer-inbox/OfferInboxToolbar";
 import { OfferInboxShell } from "@/components/panel/offer-inbox/OfferInboxShell";
+import { OutgoingOfferTable } from "@/components/panel/offer-inbox/OutgoingOfferTable";
 import { EmptyIllustration } from "@/components/visuals/EmptyIllustration";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { hasFeature } from "@/lib/membership/entitlements";
@@ -69,11 +70,12 @@ export default async function OffersPage({
     tur?: string;
     durum?: string;
     gorunum?: string;
+    liste?: string;
   }>;
 }) {
   const user = await requireUser();
   const workspace = await getCompanyWorkspace(user.id);
-  const { gonderildi, guncellendi, teklif, tur, durum, gorunum } =
+  const { gonderildi, guncellendi, teklif, tur, durum, gorunum, liste } =
     await searchParams;
   const archiveView = parseOfferArchiveView(gorunum) === "archive";
   const justSubmitted = gonderildi === "1";
@@ -204,6 +206,18 @@ export default async function OffersPage({
     ),
   );
 
+  /*
+   * Firma hesabında Tekliflerim önce tablo olarak açılır (kurucu, 2026-12-06:
+   * onaylı firma tasarımı). Bir teklif vurgulanınca ya da "Kart" seçilince
+   * ayrıntılı kartlar gelir; pazarlık ve düzeltme orada kalır.
+   */
+  const showTable = Boolean(workspace) && !highlightOfferId && liste !== "kart";
+  const listToggleHref = (mode: "tablo" | "kart") => {
+    const path = buildOutgoingOffersPath({ filter: activeFilter, archiveView });
+    if (mode === "tablo") return path;
+    return `${path}${path.includes("?") ? "&" : "?"}liste=kart`;
+  };
+
   const entitlements = await resolveEntitlements(
     user.id,
     await getCompanyContextOptions(),
@@ -315,6 +329,50 @@ export default async function OffersPage({
         </section>
       )}
 
+      {workspace && offers.length > 0 ? (
+        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            { label: "Yanıt bekliyor", value: String(inboxCounts.sent), dot: "#ea580c" },
+            { label: "Pazarlıkta", value: String(inboxCounts.negotiating), dot: "#7c3aed" },
+            { label: "Kabul edildi", value: String(inboxCounts.accepted), dot: "#0f766e" },
+            {
+              label: "Kabul oranı",
+              value: inboxCounts.all > 0 ? `%${Math.round((inboxCounts.accepted / inboxCounts.all) * 100)}` : "–",
+              dot: "#1e293b",
+            },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-[18px] border border-[#0f1f1d]/8 bg-white p-4">
+              <p className="flex items-center gap-2 text-[13px] text-[#4b635f]">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: stat.dot }} aria-hidden />
+                {stat.label}
+              </p>
+              <p className="tp-display mt-2 text-[28px] font-bold leading-none text-[#0b2522]">{stat.value}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {workspace && listed.length > 0 && !highlightOfferId ? (
+        <div className="mb-3 flex justify-end">
+          <div className="flex rounded-xl bg-[#eef4f2] p-0.5" aria-label="Görünüm">
+            <Link
+              href={listToggleHref("tablo")}
+              aria-current={showTable ? "page" : undefined}
+              className={`inline-flex h-8 items-center rounded-[10px] px-3 text-xs font-semibold ${showTable ? "bg-white text-[#0b2522] shadow-sm" : "text-teal-900/60"}`}
+            >
+              Tablo
+            </Link>
+            <Link
+              href={listToggleHref("kart")}
+              aria-current={showTable ? undefined : "page"}
+              className={`inline-flex h-8 items-center rounded-[10px] px-3 text-xs font-semibold ${showTable ? "text-teal-900/60" : "bg-white text-[#0b2522] shadow-sm"}`}
+            >
+              Kart
+            </Link>
+          </div>
+        </div>
+      ) : null}
+
       {offers.length === 0 ? (
         <section className="rounded-[1.35rem] border border-[#0f1f1d]/8 bg-white px-6 py-12 text-center sm:px-10 sm:py-14 sm:text-left">
           <EmptyIllustration variant="offers" className="sm:mx-0" />
@@ -334,6 +392,22 @@ export default async function OffersPage({
         </section>
       ) : listed.length === 0 ? (
         <OutgoingOfferInboxEmpty filter={activeFilter} archiveView={archiveView} />
+      ) : showTable ? (
+        <OutgoingOfferTable
+          rows={listed.map((offer) => ({
+            id: offer.id,
+            title: offer.request.title,
+            meta: [offer.request.category.name, offer.request.city].filter(Boolean).join(" · "),
+            amountLabel: formatOfferAmount(Number(offer.amount), offer.currency),
+            sentLabel: (offer.submittedAt ?? offer.createdAt).toLocaleDateString("tr-TR", {
+              day: "numeric",
+              month: "short",
+            }),
+            bucket: classifyOutgoingOfferInbox(offer),
+            unread: unreadOfferIds.has(offer.id),
+            href: buildOutgoingOffersPath({ filter: activeFilter, teklif: offer.id, archiveView }),
+          }))}
+        />
       ) : (
         <section className="grid gap-3" aria-label="Tekliflerim listesi">
           {listed.map((offer) => {
@@ -414,4 +488,12 @@ export default async function OffersPage({
       ) : null}
     </OfferInboxShell>
   );
+}
+
+function formatOfferAmount(amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat("tr-TR", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+  } catch {
+    return `${Math.round(amount).toLocaleString("tr-TR")} ${currency}`;
+  }
 }

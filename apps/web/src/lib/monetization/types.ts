@@ -1,3 +1,5 @@
+import type { OfferTimelineBucket } from "@/lib/monetization/offer-timeline";
+
 import type { CanonicalDiscoveryFilter } from "@/lib/discovery";
 import type { WinRatePresentation } from "./performance-metrics";
 
@@ -93,6 +95,8 @@ export type WorkspacePerformanceMetrics = {
   companyName: string | null;
   requests: RequestPerformanceMetrics | null;
   offers: OfferPerformanceMetrics;
+  /** Firma Analiz grafiği: gönderilen ve kabul edilen teklif dilimleri (yalnız firma). */
+  timeline?: OfferTimelineBucket[];
 };
 
 export type CurrencyVolumeMetrics = {

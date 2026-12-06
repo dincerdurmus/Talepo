@@ -901,6 +901,10 @@ export function AnalyticsDashboard({
         </div>
       ) : null}
 
+      {!loading && !error && isCompany && metrics?.timeline && metrics.timeline.length > 0 ? (
+        <OfferTimelineChart buckets={metrics.timeline} />
+      ) : null}
+
       {showPersonalEmpty ? (
         <EmptyAction
           title="Bu dönemde henüz hareket yok"
@@ -1244,6 +1248,83 @@ export function BasicMarketInsights({
           </dd>
         </div>
       </dl>
+    </section>
+  );
+}
+
+/**
+ * Firma Analiz grafiği (kurucu, 2026-12-06): dilim dilim gönderilen ve kabul
+ * edilen teklifler. Sütunlar CSS ile çizilir; ekran okuyucu için tablo da var.
+ */
+function OfferTimelineChart({ buckets }: { buckets: NonNullable<WorkspacePerformanceMetrics["timeline"]> }) {
+  const max = Math.max(1, ...buckets.map((b) => b.submitted));
+  const total = buckets.reduce((sum, b) => sum + b.submitted, 0);
+  const dense = buckets.length > 8;
+  return (
+    <section className="rounded-[22px] border border-[#0f1f1d]/8 bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="tp-display text-lg font-semibold text-[#0b2522]">Teklif akışı</h2>
+        <div className="flex gap-4 text-xs text-[#4b635f]" aria-hidden>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[#a7c8c1]" />
+            Gönderilen
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[#0f766e]" />
+            Kabul edilen
+          </span>
+        </div>
+      </div>
+      {total === 0 ? (
+        <p className="mt-4 rounded-xl bg-[#f3f8f6] px-4 py-5 text-sm text-[#4b635f]">
+          Bu dönemde gönderilmiş teklif yok. Teklif verdikçe akış burada çizilir.
+        </p>
+      ) : (
+        <>
+          <div className="mt-5 flex h-48 items-end gap-2 border-b border-[#0f1f1d]/12 px-1 sm:gap-4" aria-hidden>
+            {buckets.map((b) => (
+              <div key={b.from} className="flex h-full min-w-0 flex-1 items-end justify-center gap-1">
+                <div
+                  className="w-full max-w-7 rounded-t-md bg-[#a7c8c1]"
+                  style={{ height: `${(b.submitted / max) * 100}%` }}
+                  title={`${b.label}: ${b.submitted} gönderilen`}
+                />
+                <div
+                  className="w-full max-w-7 rounded-t-md bg-[#0f766e]"
+                  style={{ height: `${(b.accepted / max) * 100}%` }}
+                  title={`${b.label}: ${b.accepted} kabul`}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-2 px-1 sm:gap-4" aria-hidden>
+            {buckets.map((b, index) => (
+              <p key={b.from} className="min-w-0 flex-1 truncate text-center text-[11px] text-[#4b635f]">
+                {dense && index % 2 === 1 ? "" : b.label.replace(" haftası", "")}
+              </p>
+            ))}
+          </div>
+          <table className="sr-only">
+            <caption>Teklif akışı</caption>
+            <thead>
+              <tr>
+                <th scope="col">Dönem</th>
+                <th scope="col">Gönderilen</th>
+                <th scope="col">Kabul edilen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {buckets.map((b) => (
+                <tr key={b.from}>
+                  <th scope="row">{b.label}</th>
+                  <td>{b.submitted}</td>
+                  <td>{b.accepted}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
     </section>
   );
 }
