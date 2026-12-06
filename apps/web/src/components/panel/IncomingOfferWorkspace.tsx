@@ -173,7 +173,6 @@ export function IncomingOfferWorkspace({
               categorySlug={request.categorySlug}
               categoryName={request.categoryName}
               requestTitle={request.title}
-              location={{ city: request.city }}
               compact
             />
           </div>

@@ -59,7 +59,6 @@ export function IncomingRequestInboxCard({
               categorySlug={group.request.categorySlug}
               categoryName={group.request.categoryName}
               requestTitle={group.request.title}
-              location={{ city: group.request.city }}
               compact
             />
           </div>

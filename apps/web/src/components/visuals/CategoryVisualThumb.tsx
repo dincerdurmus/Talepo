@@ -6,9 +6,7 @@ import {
   requestCardMediaAlt,
   resolveRequestCardMedia,
 } from "@/lib/panel/request-card-media";
-import { PlanetCover } from "@/components/visuals/PlanetCover";
 import { getCategoryVisual } from "@/lib/visuals/category-visuals";
-import { planetCoverAccent, resolvePlanetCover } from "@/lib/visuals/planet-cover";
 
 type ThumbSize = "sm" | "md" | "lg" | "badge";
 
@@ -39,12 +37,6 @@ type CategoryVisualThumbProps = {
    * before the generic icon tile. Opportunity and discovery cards keep this on.
    */
   allowCategoryStockImage?: boolean;
-  /**
-   * TALEP BAĞLAMI (kurucu, 2026-12-05). Verilirse (değer boş olsa bile) gerçek
-   * kapak yoksa kategori fotoğrafı yerine talebin konumundaki gece görünümü
-   * gösterilir. Talep olmayan yerler (takip kutucuğu gibi) bunu vermez.
-   */
-  location?: { city?: string | null; district?: string | null };
 };
 
 /**
@@ -59,7 +51,6 @@ export function CategoryVisualThumb({
   size = "md",
   className = "",
   allowCategoryStockImage = true,
-  location,
 }: CategoryVisualThumbProps) {
   const look = getCategoryVisual(categorySlug);
   const Icon = look.icon;
@@ -97,28 +88,6 @@ export function CategoryVisualThumb({
     categoryName,
     requestTitle,
   );
-
-  if (location && showingKind !== "cover") {
-    const cover = resolvePlanetCover(location);
-    return (
-      <div className={`relative shrink-0 overflow-hidden shadow-sm ring-1 ring-black/[0.08] ${SIZE_CLASS[size]} ${className}`}>
-        <PlanetCover
-          cover={cover}
-          accent={planetCoverAccent(categorySlug)}
-          aspect={1}
-          compact
-          animated={size === "lg"}
-          className="absolute inset-0 transition duration-300 group-hover:scale-105"
-          alt={`${label}, ${cover.placeLabel.toLocaleLowerCase("tr-TR")} gece görünümü`}
-        />
-        <span
-          className={`absolute bottom-1.5 left-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white/90 shadow-sm ring-1 ${look.ring}`}
-        >
-          <Icon className="h-3.5 w-3.5 text-teal-800" strokeWidth={1.75} />
-        </span>
-      </div>
-    );
-  }
 
   if (imageSrc) {
     return (

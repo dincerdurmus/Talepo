@@ -131,7 +131,6 @@ export function ConversationShell({
         <ConversationCategoryArt
           coverImageUrl={coverImageUrl}
           categorySlug={categorySlug}
-          location={{ city: requestCity }}
           className="talepo-conversation-header-art"
         />
         <div className="talepo-conversation-header-body">

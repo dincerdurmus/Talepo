@@ -21,7 +21,6 @@ type ExploreRequestCardProps = {
   categoryName: string;
   categorySlug?: string | null;
   city?: string | null;
-  district?: string | null;
   coverImageUrl?: string | null;
   summary?: string | null;
   description?: string | null;
@@ -49,7 +48,6 @@ export function ExploreRequestCard({
   categoryName,
   categorySlug,
   city,
-  district,
   coverImageUrl,
   summary,
   description,
@@ -86,7 +84,6 @@ export function ExploreRequestCard({
           requestTitle={title}
           size="md"
           allowCategoryStockImage
-          location={{ city, district }}
           className="self-start"
         />
 

@@ -148,9 +148,6 @@ export type MyRequestCardModel = {
   categoryName: string;
   categorySlug: string;
   coverImageUrl: string | null;
-  /** Talep kapağı (gerçek yerinde gece görünümü) için ham konum. */
-  city: string | null;
-  district: string | null;
   locationLabel: string | null;
   budgetLabel: string | null;
   lastActivityAt: number;
@@ -497,8 +494,6 @@ export function toMyRequestCardModel(input: {
     categoryName: input.categoryName,
     categorySlug: input.categorySlug,
     coverImageUrl: input.coverImageUrl,
-    city: input.city ?? null,
-    district: input.district ?? null,
     locationLabel: formatMyRequestLocation(input.city, input.district),
     budgetLabel: input.budgetLabel,
     lastActivityAt: input.lastActivityAt.getTime(),

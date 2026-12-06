@@ -271,7 +271,6 @@ function OpportunityCard({
           categoryName={item.categoryName}
           coverImageUrl={item.coverImageUrl}
           requestTitle={item.title}
-          location={{ city: item.city ?? null }}
           size="sm"
           allowCategoryStockImage
           className="self-start"
