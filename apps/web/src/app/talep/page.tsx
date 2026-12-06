@@ -257,6 +257,7 @@ import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useQuestionEditor } from "@/hooks/useQuestionEditor";
 import { applyEditToQuestionOptions, editorSkippedKeysFor } from "@/lib/request-composer/v2/question-edit-apply";
 import { isFieldValueKind } from "@/lib/request-composer/types";
+import { VerifyEmailButton } from "@/components/panel/profile/VerifyEmailButton";
 
 type CommonDraft = {
   title: string;
@@ -345,6 +346,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     viewHref: string;
   } | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
+  /** Sunucu "e-posta doğrulanmadı" dediğinde yayın hatasının altında gönder düğmesi çıkar. */
+  const [emailVerifyNeeded, setEmailVerifyNeeded] = useState(false);
   /**
    * "Bilgileri düzenle" akordeonunun kullanıcı tarafındaki durumu. Yayın
    * hatası akordeonu zorla açar; hata temizlendiğinde panel bu değere geri
@@ -3756,6 +3759,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
       const result = (await response.json()) as {
         message?: string;
+        code?: string;
         redirectTo?: string;
         id?: string;
         /**
@@ -3767,9 +3771,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       };
 
       if (!response.ok) {
-        if (response.status === 401) {
+        const emailNotVerified = response.status === 403 && result.code === "EMAIL_NOT_VERIFIED";
+        if (response.status === 401 || emailNotVerified) {
           // Kurucu (2026-08-23): üye olmadan doldurulan talep KAYBOLMAZ —
           // taslağı sakla; giriş/kayıt sonrası geri yüklenip otomatik yayınlanır.
+          // E-posta doğrulanmamışsa da aynı taslak saklanır (2026-12-06): kişi
+          // bağlantıyı açıp döndüğünde talep geri gelir ve yayınlanır.
           try {
             window.localStorage.setItem(
               PENDING_DRAFT_KEY,
@@ -3796,6 +3803,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             );
           } catch {
             /* depolama kapalıysa akış eskisi gibi devam eder */
+          }
+          if (emailNotVerified) {
+            setEmailVerifyNeeded(true);
+            throw new Error(
+              "Talebini yayınlamadan önce e-posta adresini doğrula. Talebin kaydedildi; bağlantıyı açınca buraya dönüp yayınlayabilirsin.",
+            );
           }
           router.push(`/giris?callbackUrl=${encodeURIComponent("/talep")}`);
           return;
@@ -5096,6 +5109,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                       {publishError}
                     </p>
                   ) : null}
+                  {publishError && emailVerifyNeeded ? <VerifyEmailButton /> : null}
                   <button
                     type="button"
                     data-testid="composer-review-cta-desktop"
@@ -5455,6 +5469,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             >
                               {publishError}
                             </p>
+                          ) : null}
+                          {publishError && emailVerifyNeeded ? (
+                            <div className="lg:hidden">
+                              <VerifyEmailButton />
+                            </div>
                           ) : null}
                           {/*
                             TELEFONDA BUTON EKRANIN ALTINA SABİTLENİR; klavye

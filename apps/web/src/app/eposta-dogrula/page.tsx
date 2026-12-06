@@ -5,6 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { CircleAlert, CircleCheck, Loader2 } from "lucide-react";
 
+/** /talep sayfasının yarım talep anahtarı (app/talep/page.tsx PENDING_DRAFT_KEY ile aynı). */
+const PENDING_REQUEST_DRAFT_KEY = "talepo:pending-request-draft:v1";
+
 /**
  * E-POSTA DOĞRULAMA (2026-11-28).
  *
@@ -32,7 +35,7 @@ function Shell({ children }: { children?: React.ReactNode }) {
 
 type State =
   | { kind: "working" }
-  | { kind: "done"; message: string }
+  | { kind: "done"; message: string; pendingRequest: boolean }
   | { kind: "failed"; message: string };
 
 function EpostaDogrulaContent() {
@@ -58,7 +61,14 @@ function EpostaDogrulaContent() {
           setState({ kind: "failed", message: data.message ?? "E-posta doğrulanamadı." });
           return;
         }
-        setState({ kind: "done", message: data.message ?? "E-posta adresiniz doğrulandı." });
+        /* Yayın e-posta yüzünden bekliyorsa kişi talebine döner (2026-12-06). */
+        let pendingRequest = false;
+        try {
+          pendingRequest = Boolean(window.localStorage.getItem(PENDING_REQUEST_DRAFT_KEY));
+        } catch {
+          pendingRequest = false;
+        }
+        setState({ kind: "done", message: data.message ?? "E-posta adresiniz doğrulandı.", pendingRequest });
       } catch {
         setState({ kind: "failed", message: "Bağlantı kurulamadı. İnternet bağlantınızı kontrol edin." });
       }
@@ -79,9 +89,22 @@ function EpostaDogrulaContent() {
       <Shell>
         <CircleCheck className="h-8 w-8 text-teal-600" aria-hidden />
         <h1 className="mt-4 text-xl font-semibold text-[#0f1f1d]">{state.message}</h1>
+        {state.pendingRequest ? (
+          <>
+            <p className="mt-2 text-sm leading-relaxed text-[#0f1f1d]/65">
+              Yarım kalan talebin seni bekliyor. Dönünce kaldığın yerden yayınlanır.
+            </p>
+            <Link
+              href="/talep"
+              className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#0f766e] text-sm font-medium text-white transition hover:bg-[#115e59]"
+            >
+              Talebime dön
+            </Link>
+          </>
+        ) : null}
         <Link
           href="/panel"
-          className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#0f1f1d] text-sm font-medium text-white transition hover:bg-[#0f1f1d]/90"
+          className={`${state.pendingRequest ? "mt-3 border border-[#0f1f1d]/12 bg-white text-[#0f1f1d] hover:bg-[#f6f8f7]" : "mt-6 bg-[#0f1f1d] text-white hover:bg-[#0f1f1d]/90"} inline-flex h-12 w-full items-center justify-center rounded-2xl text-sm font-medium transition`}
         >
           Panele git
         </Link>

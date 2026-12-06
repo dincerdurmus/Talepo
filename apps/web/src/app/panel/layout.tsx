@@ -13,6 +13,8 @@ import {
   getUnreadMessageCount,
 } from "@/lib/panel/get-panel-data";
 import { prisma } from "@/lib/prisma";
+import { VerifyEmailButton } from "@/components/panel/profile/VerifyEmailButton";
+import { isVerifiedEmailRequired } from "@/server/auth/email-verification";
 import {
   AuthenticationError,
   requireUser,
@@ -52,6 +54,22 @@ export default async function PanelLayout({
     quotaUnlimited: false,
     quotaRemaining: 5,
   };
+
+  /*
+   * E-posta doğrulaması zorunluyken (REQUIRE_VERIFIED_EMAIL) doğrulanmamış
+   * hesap panelin üstünde bir kez uyarı görür (2026-12-06). Anahtar kapalıyken
+   * hiçbir şey değişmez; Google gibi dış girişle gelen hesap doğrulanmış sayılır.
+   */
+  let needsEmailVerification = false;
+  if (!dbUnavailable && isVerifiedEmailRequired()) {
+    const row = await prisma.user
+      .findUnique({
+        where: { id: user.id },
+        select: { emailVerified: true, _count: { select: { accounts: true } } },
+      })
+      .catch(() => null);
+    needsEmailVerification = Boolean(row && !row.emailVerified && row._count.accounts === 0);
+  }
 
   if (!dbUnavailable) {
     const contextOptions = await getCompanyContextOptions();
@@ -164,6 +182,16 @@ export default async function PanelLayout({
       workspace={workspace}
       companies={companies}
     >
+      {needsEmailVerification ? (
+        <section className="mb-4 rounded-[20px] border border-amber-200 bg-amber-50 px-5 py-4" data-testid="panel-email-verify">
+          <p className="text-sm font-semibold text-amber-950">E-posta adresini doğrula</p>
+          <p className="mt-1 text-sm leading-6 text-amber-950/75">
+            Talep yayınlamak ve teklif vermek için e-posta adresini doğrulaman gerekiyor. Gelen
+            kutunu kontrol et ya da yeni bağlantı iste.
+          </p>
+          <VerifyEmailButton />
+        </section>
+      ) : null}
       {children}
     </PanelShell>
   );

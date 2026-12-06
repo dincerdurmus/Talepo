@@ -11,6 +11,8 @@ import { logOperational } from "./logger";
 export const DomainErrorCode = {
   AUTH_REQUIRED: "AUTH_REQUIRED",
   FORBIDDEN: "FORBIDDEN",
+  /** Doğrulanmamış e-posta (REQUIRE_VERIFIED_EMAIL açıkken); arayüz doğrulama kutusunu açar. */
+  EMAIL_NOT_VERIFIED: "EMAIL_NOT_VERIFIED",
   ENTITLEMENT_REQUIRED: "ENTITLEMENT_REQUIRED",
   FEATURE_NOT_AVAILABLE: "FEATURE_NOT_AVAILABLE",
   PLAN_REQUIRED: "PLAN_REQUIRED",
