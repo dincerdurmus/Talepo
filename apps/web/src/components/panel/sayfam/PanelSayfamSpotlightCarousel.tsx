@@ -27,6 +27,7 @@ function SpotlightSlide({ item }: { item: SayfamFocusItem }) {
       <PlanetCover
         cover={resolvePlanetCover({ city: item.city ?? null, district: item.district ?? null })}
         accent={planetCoverAccent(item.categorySlug)}
+        eager
         className="relative h-[7.5rem] w-full rounded-2xl ring-1 ring-black/[0.06] sm:h-[8.5rem]"
       />
       <div className="flex items-center gap-3.5 sm:gap-5">

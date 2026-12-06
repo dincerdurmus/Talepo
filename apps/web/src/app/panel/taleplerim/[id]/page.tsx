@@ -241,6 +241,7 @@ export default async function RequestDetailPage({
           cover={resolvePlanetCover({ city: request.city, district: request.district })}
           accent={planetCoverAccent(categorySlug)}
           animated
+          eager
           className="relative mb-4 h-[9.5rem] rounded-[1.1rem] ring-1 ring-black/[0.06] sm:mb-5 sm:h-[12rem]"
         />
         <div className="relative flex items-start gap-3.5 sm:gap-4">

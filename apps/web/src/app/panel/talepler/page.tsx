@@ -56,6 +56,7 @@ const requestListSelect = {
   id: true,
   title: true,
   city: true,
+  district: true,
   isUrgent: true,
   isFeatured: true,
   publishedAt: true,
@@ -74,6 +75,7 @@ type RequestRow = {
   id: string;
   title: string;
   city: string | null;
+  district: string | null;
   isUrgent: boolean;
   isFeatured: boolean;
   publishedAt: Date | null;
@@ -810,7 +812,7 @@ export default async function ExploreRequestsPage({
         ) : !showInterestPicker ? (
           <>
           {smartMissingIds.length > 0 ? <SmartMatchRefresher missingIds={smartMissingIds} /> : null}
-          <ul className="space-y-3">
+          <ul className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
             {requests.map((request) => {
               const when = request.publishedAt ?? request.createdAt;
               return (
@@ -825,6 +827,7 @@ export default async function ExploreRequestsPage({
                     categoryName={request.category.name}
                     categorySlug={request.category.slug}
                     city={request.city}
+                    district={request.district}
                     coverImageUrl={request.coverImageUrl}
                     description={request.description}
                     budgetMin={request.budgetMin}
