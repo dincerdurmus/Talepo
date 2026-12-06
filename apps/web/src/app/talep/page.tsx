@@ -1985,7 +1985,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           allowCustom: true,
           customLabel: "Diğer (kendin yaz)",
           commitOnSelect: choiceOptions.length > 0,
-          placeholder: q.example,
+          placeholder:
+            choiceOptions.length > 0
+              ? "Yukarıdaki seçimler dışında bir tercihiniz varsa yazın"
+              : q.example,
         },
       } satisfies FocusedQuestion];
     }
