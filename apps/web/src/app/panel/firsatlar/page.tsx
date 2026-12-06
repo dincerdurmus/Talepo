@@ -242,22 +242,16 @@ export default async function OpportunitiesPage({
     <>
       {showCorporateOps ? (
         <section className="py-4 sm:py-6">
-          <p className="talepo-page-eyebrow text-xs uppercase tracking-[0.14em]">
-            Workspace
-          </p>
-          <h1 className="talepo-page-title mt-2 text-3xl sm:text-4xl">
-            Fırsatlar
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-teal-950/55">
-            Şirket fırsatlarını keşfedin, neden önemli olduklarını anlayın ve
-            doğru aksiyona bağlayın.
+          <h1 className="talepo-page-title text-3xl">Fırsat Merkezi</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b635f]">
+            Uygun talepleri ekibine dağıt, kimin neyle uğraştığını tek yerde gör.
           </p>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             <Link
               href="/panel/firsatlar?view=ops"
               className="rounded-full border border-teal-900/10 bg-white px-3 py-1.5 font-semibold text-teal-900/65"
             >
-              Operasyon görünümü
+              Fırsat Merkezi
             </Link>
             <Link
               href="/panel/firsatlar?view=radar"

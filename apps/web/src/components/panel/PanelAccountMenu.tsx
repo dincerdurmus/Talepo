@@ -399,7 +399,7 @@ export const PanelAccountMenu = forwardRef<
                 className="talepo-account-menu-item"
               >
                 <Building2 />
-                Firma ayarları
+                Firma profili
               </Link>
             )}
           </div>

@@ -69,16 +69,11 @@ export default async function InventoryPage() {
 
 function PageHeader({ companyName }: { companyName?: string }) {
   return (
-    <section className="py-4 sm:py-6">
-      <p className="text-sm font-semibold text-teal-800/60">
-        {companyName ?? "Firma"}
-      </p>
-      <h1 className="mt-3 text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">
-        Gizli envanter
-      </h1>
-      <p className="mt-4 max-w-2xl text-base leading-7 text-black/45">
-        Stoklarınızı ekleyin. Uygun talepler geldiğinde eşleşme için kullanılır;
-        rakipler stok listenizi görmez.
+    <section className="px-1 pb-5 pt-1">
+      <h1 className="talepo-page-title text-3xl">Gizli envanter</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b635f]">
+        {companyName ? `${companyName} stokları. ` : ""}Uygun talep gelince eşleşme
+        için kullanılır; rakipler stok listeni görmez.
       </p>
     </section>
   );

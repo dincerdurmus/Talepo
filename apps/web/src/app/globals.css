@@ -5214,3 +5214,112 @@ a.talepo-account-menu-item {
 @media (prefers-reduced-motion: reduce) {
   .tp-fsb, .tp-fsb-lbl, .tp-fsb-dv, .tp-fsb-dot, .tp-fsb-scrim, .tp-fsb-tip, .tp-fsb-maira { transition: none !important; }
 }
+
+/* ─── Firma paneli: tek düzen (kurucu, 2026-12-06: "çok eski model bir arayüz",
+   tasarım onayı aynı gün; canvas "Talepo firma tarafı") ───
+   Yalnız firma hesabında (.tp-corp, PanelShell) geçerlidir; kişisel panel
+   olduğu gibi kalır. Paylaşılan sayfa kabuklarındaki renkli afişler sade bir
+   başlığa döner: koyu yazı, açıklama, sağda ana düğme; içerik beyaz kartta. */
+.tp-display {
+  font-family: var(--font-display), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.tp-dots {
+  background-color: #0b1f1c;
+  background-image: radial-gradient(rgba(94, 234, 212, 0.22) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.tp-corp .talepo-my-requests,
+.tp-corp .talepo-activity,
+.tp-corp .talepo-beacon {
+  max-width: none;
+}
+
+.tp-corp .talepo-beacon-shell {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tp-corp :is(.talepo-my-requests-banner, .talepo-activity-banner, .talepo-explore-banner) {
+  --offer-inbox-title: #0b2522;
+  --offer-inbox-copy: #4b635f;
+  --offer-inbox-summary: #33504b;
+  --offer-inbox-cta-bg: #0b2522;
+  --offer-inbox-cta-fg: #ffffff;
+  --activity-title: #0b2522;
+  --activity-copy: #4b635f;
+  --activity-summary: #33504b;
+  --banner-title: #0b2522;
+  --banner-copy: #4b635f;
+  --banner-summary: #33504b;
+  --banner-cta-bg: #0b2522;
+  --banner-cta-fg: #ffffff;
+  min-height: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0.25rem 0.25rem 0;
+}
+
+.tp-corp :is(.talepo-my-requests-banner, .talepo-activity-banner, .talepo-explore-banner) h1,
+.tp-corp .tp-banner-title {
+  font-family: var(--font-display), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 640px) {
+  .tp-corp :is(.talepo-my-requests-banner, .talepo-activity-banner, .talepo-explore-banner) h1,
+  .tp-corp .tp-banner-title {
+    font-size: 1.875rem;
+  }
+}
+
+/* Afişin üst küçük etiketi, ızgara, parıltı ve süs işaretleri firma başlığında yok. */
+.tp-corp :is(.talepo-my-requests-banner, .talepo-activity-banner, .talepo-explore-banner) p[class*="tracking-[0.2"],
+.tp-corp :is(.talepo-my-requests-banner, .talepo-activity-banner) :is(.talepo-my-requests-banner-grid, .talepo-my-requests-banner-glow, .talepo-radar-mark-field, .talepo-signal-mark-field),
+.tp-corp .talepo-explore-banner-mesh,
+.tp-corp .tp-banner-art {
+  display: none;
+}
+
+.tp-corp :is(.talepo-my-requests-banner, .talepo-activity-banner) .talepo-my-requests-summary {
+  border: 1px solid rgba(11, 37, 34, 0.08);
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.tp-corp .talepo-beacon-body {
+  margin-top: 1.25rem;
+  border: 1px solid rgba(11, 37, 34, 0.08);
+  border-radius: 1.375rem;
+  background: #ffffff;
+}
+
+.tp-corp .talepo-page-title {
+  font-family: var(--font-display), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #0b2522;
+}
+
+.tp-corp .talepo-page-eyebrow {
+  display: none;
+}
+
+.tp-corp .talepo-my-requests-banner .talepo-analysis-chip {
+  border-color: rgba(11, 37, 34, 0.1);
+  background: #ffffff;
+  color: #33504b;
+}
+
+/* Afişteki açık renk düğmenin üstüne gelince beyazlaması koyu zeminde yazıyı siler. */
+.tp-corp :is(.talepo-my-requests-banner, .talepo-activity-banner) a.hover\:bg-white:hover {
+  background-color: #000000;
+}

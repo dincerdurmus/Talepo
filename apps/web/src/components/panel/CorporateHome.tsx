@@ -1,266 +1,334 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  Boxes,
-  Check,
-  MessageCircle,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, Check, ImagePlus } from "lucide-react";
 
-import { PlanBadge } from "@/components/panel/PlanBadge";
 import { PersonalPlanMismatchBanner } from "@/components/panel/PersonalPlanMismatchBanner";
-import { getPlanThemeStyle } from "@/lib/membership/plan-visuals";
-import type { PlanTierId } from "@/lib/membership/plans";
+import type { CorporateHomeData } from "@/server/company/corporate-home-data";
 
+/**
+ * FİRMA ANA SAYFASI (kurucu, 2026-12-06: "teknoloji firmasına yakışır bir
+ * hale gelsin", tasarım onayı aynı gün; canvas "Talepo firma tarafı").
+ *
+ * Üstte firmanın yüzü: kapak, logo, ad, doğrulama ve profil doluluğu. Altında
+ * gerçek sayılar, uygun talepler, profil adımları, teklif hakkı ve ekip.
+ * Sayıların hepsi kayıtlardan gelir (server/company/corporate-home-data.ts).
+ */
 type CorporateHomeProps = {
   companyName: string;
-  planTier: PlanTierId;
   planLabel: string;
+  greetingName: string | null;
   unreadMessages: number;
-  openOffersHint?: number;
+  quota: { unlimited: boolean; remaining: number | null };
   /** Feature key: hidden_inventory (company-only paid add-on). */
   hasHiddenInventory?: boolean;
   /** Kişisel plan firma planından yüksekse uyarı metni. */
   personalPlanMismatchDetail?: string | null;
+  canManageProfile: boolean;
+  data: CorporateHomeData | null;
 };
 
-const SETUP_STEPS = [
-  {
-    title: "Kategorilerini takip et",
-    meta: "Taxonomy leaf / ancestor",
-    note: "Canonical discovery ile market izleme",
-    href: "/panel/firsatlar?view=browse",
-  },
-  {
-    title: "Opportunity Center",
-    meta: "Ata · Takip et · Teklif ver",
-    note: "Şirket fırsat operasyonu",
-    href: "/panel/firsatlar?view=ops",
-  },
-  {
-    title: "Ekip ve envanter",
-    meta: "Lead dağıtımı hazır",
-    note: "Üyeleri ekle, envanteri güncelle",
-    href: "/panel/ekip",
-  },
-];
+const CARD = "rounded-[22px] border border-teal-950/[0.08] bg-white";
 
 export function CorporateHome({
   companyName,
-  planTier,
   planLabel,
+  greetingName,
   unreadMessages,
-  openOffersHint = 0,
+  quota,
   hasHiddenInventory = false,
   personalPlanMismatchDetail = null,
+  canManageProfile,
+  data,
 }: CorporateHomeProps) {
-  const planThemeStyle = getPlanThemeStyle(planTier);
+  const company = data?.company;
+  const name = company?.name ?? companyName;
+  const profile = data?.profile;
+  const missing = profile?.steps.filter((step) => !step.done) ?? [];
+  const metrics = data?.metrics;
+  const kpis = [
+    {
+      label: "Kategorine uyan açık talep",
+      value: metrics ? String(metrics.matchedOpen) : "–",
+      note: "Talepleri keşfet",
+      href: "/panel/talepler",
+    },
+    {
+      label: "Verdiğin teklif",
+      value: metrics ? String(metrics.offersTotal) : "–",
+      note: metrics && metrics.offersWaiting > 0 ? `${metrics.offersWaiting} teklif yanıt bekliyor` : "Tekliflerim",
+      href: "/panel/teklifler",
+    },
+    {
+      label: "Kabul edilen teklif",
+      value: metrics ? String(metrics.offersAccepted) : "–",
+      note:
+        metrics && metrics.offersTotal > 0
+          ? `Kabul oranı %${Math.round((metrics.offersAccepted / metrics.offersTotal) * 100)}`
+          : "Henüz teklif yok",
+      href: "/panel/teklifler",
+    },
+    {
+      label: "Okunmamış mesaj",
+      value: String(unreadMessages),
+      note: "Mesajlara git",
+      href: "/panel/mesajlar",
+    },
+  ];
 
   return (
-    <div className="talepo-plan-theme" style={planThemeStyle} data-plan={planTier}>
-      {personalPlanMismatchDetail && (
-        <section className="mb-5">
-          <PersonalPlanMismatchBanner detail={personalPlanMismatchDetail} />
-        </section>
-      )}
+    <div className="space-y-5 pb-8">
+      {personalPlanMismatchDetail ? (
+        <PersonalPlanMismatchBanner detail={personalPlanMismatchDetail} />
+      ) : null}
 
-      <header className="relative flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl border border-teal-900/10 bg-white px-4 py-4 shadow-[0_8px_24px_rgba(15,31,29,0.04)] sm:px-5">
-        <div className="talepo-plan-accent-bar absolute inset-x-0 top-0 h-[3px]" aria-hidden />
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-800/55">
-            Firma çalışma alanı
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#0f1f1d]">
-            {companyName} özeti
+      <div className="flex flex-wrap items-end justify-between gap-3 px-1 pt-1">
+        <div className="min-w-0">
+          <h1 className="tp-display text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#0b2522] sm:text-[30px]">
+            {greetingName ? `Merhaba, ${greetingName}` : name}
           </h1>
+          <p className="mt-1.5 text-sm text-[#4b635f]">
+            {metrics && metrics.matchedOpen > 0
+              ? `Kategorilerine uyan ${metrics.matchedOpen} açık talep var.`
+              : "Firmanın panelde olup bitenler burada."}
+          </p>
         </div>
-        <PlanBadge
-          planTier={planTier}
-          planLabel={planLabel}
-          size="md"
-          showStandard
-          linked
-        />
-      </header>
-
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          {
-            label: "Keşfedilecek talep",
-            value: "—",
-            tone: "bg-[#eef6f4]",
-            href: "/panel/talepler",
-          },
-          {
-            label: "Açık teklif sinyali",
-            value: String(openOffersHint),
-            tone: "bg-white",
-            href: "/panel/talepler",
-          },
-          {
-            label: "Gizli envanter",
-            value: hasHiddenInventory ? "Açık" : "Kapalı",
-            tone: hasHiddenInventory ? "bg-[#e7f7f2]" : "bg-[#f0f4f3]",
-            href: "/panel/envanter",
-          },
-          {
-            label: "Okunmamış mesaj",
-            value: String(unreadMessages),
-            tone: "bg-[#eef6f4]",
-            href: "/panel/mesajlar",
-          },
-        ].map((item) => (
+        <div className="flex flex-wrap gap-2.5">
+          {company ? (
+            <Link
+              href={`/panel/firma`}
+              className="inline-flex min-h-11 items-center rounded-xl border border-teal-950/15 bg-white px-4 text-sm font-semibold text-[#0b2522] transition hover:border-teal-950/30"
+            >
+              Firma profili
+            </Link>
+          ) : null}
           <Link
-            key={item.label}
-            href={item.href}
-            className={`rounded-2xl border border-teal-900/8 ${item.tone} p-4 transition hover:-translate-y-0.5`}
+            href="/panel/talepler"
+            className="inline-flex min-h-11 items-center rounded-xl bg-[#0b2522] px-[18px] text-sm font-semibold text-white transition hover:bg-black"
           >
-            <p className="text-xs text-teal-950/45">{item.label}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight">
-              {item.value}
+            Talepleri keşfet
+          </Link>
+        </div>
+      </div>
+
+      <section className={`${CARD} overflow-hidden`}>
+        <div
+          className={`relative flex h-32 items-start justify-end p-4 sm:h-[168px] ${company?.coverUrl ? "bg-cover bg-center" : "tp-dots"}`}
+          style={company?.coverUrl ? { backgroundImage: `url(${company.coverUrl})` } : undefined}
+        >
+          {!company?.coverUrl && canManageProfile ? (
+            <Link
+              href="/panel/firma"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 text-[13px] font-semibold text-white transition hover:bg-white/20"
+            >
+              <ImagePlus className="h-4 w-4" aria-hidden />
+              Kapak görseli ekle
+            </Link>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-5 px-5 pb-5 sm:px-7 sm:pb-6">
+          <div className="flex min-w-0 flex-wrap items-end gap-4 sm:gap-5">
+            {/* Logo kapağın üstünde durur (kurucu, 2026-12-06: "profil fotoğrafı kapağın altında kalmış"). */}
+            <div className="relative z-10 -mt-10 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[22px] border-4 border-white bg-white shadow-[0_10px_30px_rgba(11,37,34,0.16)] sm:-mt-[52px] sm:h-[104px] sm:w-[104px] sm:rounded-[24px]">
+              {company?.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={company.logoUrl} alt={`${name} logosu`} className="h-full w-full object-cover" />
+              ) : (
+                <Building2 className="h-9 w-9 text-teal-900/30" aria-hidden />
+              )}
+            </div>
+            <div className="min-w-0 pt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="tp-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0b2522] sm:text-[28px]">
+                  {name}
+                </p>
+                {company?.isVerified ? (
+                  <span className="inline-flex h-[26px] items-center gap-1 rounded-full bg-[#ccfbf1] px-2.5 text-xs font-bold text-[#115e59]">
+                    <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
+                    Doğrulandı
+                  </span>
+                ) : null}
+                <span className="inline-flex h-[26px] items-center rounded-full bg-[#1e293b] px-2.5 text-xs font-bold text-white">
+                  {planLabel}
+                </span>
+              </div>
+              <p className="mt-1.5 text-sm text-[#4b635f]">
+                {[
+                  company?.location,
+                  company && company.categoryNames.length > 0 ? company.categoryNames.slice(0, 3).join(", ") : null,
+                  company && company.memberCount > 1 ? `${company.memberCount} kişilik ekip` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "Profil bilgilerini ekle, müşteriler seni daha iyi tanısın."}
+              </p>
+            </div>
+          </div>
+          {profile && profile.percent < 100 ? (
+            <Link
+              href="/panel/firma"
+              className="flex items-center gap-3.5 rounded-2xl bg-[#f3f8f6] px-4 py-3 transition hover:bg-[#e8f1ee]"
+            >
+              <span
+                className="flex h-14 w-14 items-center justify-center rounded-full"
+                style={{ background: `conic-gradient(#0f766e 0 ${profile.percent}%, #d5e4e0 ${profile.percent}% 100%)` }}
+                aria-hidden
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f3f8f6] text-[13px] font-bold text-[#0b2522]">
+                  %{profile.percent}
+                </span>
+              </span>
+              <span>
+                <span className="block text-sm font-semibold text-[#0b2522]">
+                  Profil {missing.length} adım eksik
+                </span>
+                <span className="block text-[13px] font-semibold text-[#0f766e]">Profili tamamla</span>
+              </span>
+            </Link>
+          ) : null}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3.5">
+        {kpis.map((kpi) => (
+          <Link key={kpi.label} href={kpi.href} className={`${CARD} block p-4 transition hover:-translate-y-0.5 sm:p-[18px]`}>
+            <p className="text-[13px] text-[#4b635f]">{kpi.label}</p>
+            <p className="tp-display mt-2 text-[30px] font-bold leading-none tracking-[-0.02em] text-[#0b2522] sm:text-[34px]">
+              {kpi.value}
             </p>
+            <p className="mt-2 text-xs font-semibold text-[#0f766e]">{kpi.note}</p>
           </Link>
         ))}
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
-        <section className="rounded-[24px] border border-black/[0.06] bg-white p-5 shadow-[0_14px_40px_rgba(0,0,0,0.04)] sm:p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-teal-800/55">
-                Opportunity Center
-              </p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight">
-                Şirket fırsat operasyonu
-              </h2>
-              <p className="mt-2 text-sm text-black/45">
-                Sahte eşleşme skoru yok. Gerçek fırsatlar Opportunity Center’da
-                canonical discovery ile yönetilir.
-              </p>
-            </div>
-            {hasHiddenInventory ? (
-              <span className="rounded-full bg-[#dff4d9] px-3 py-1 text-xs font-semibold text-[#2f6b34]">
-                Envanter açık
-              </span>
-            ) : (
-              <Link
-                href="/panel/envanter"
-                className="rounded-full bg-[#fbf4ea] px-3 py-1 text-xs font-semibold text-[#7a4e1a]"
-              >
-                Ücretli eklenti
-              </Link>
-            )}
-          </div>
-
-          <div className="mt-5 space-y-3">
-            {SETUP_STEPS.map((row) => (
-              <div key={row.title} className="talepo-card p-3.5">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-900/8 text-teal-800">
-                    <Boxes className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{row.title}</p>
-                    <p className="mt-1 text-xs text-black/45">{row.meta}</p>
-                    <p className="mt-2 text-xs text-teal-800/80">{row.note}</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <Link
-                        href={row.href}
-                        className="talepo-plan-cta rounded-xl px-3 py-2 text-xs font-semibold shadow-none"
-                      >
-                        Aç
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <div className="space-y-5">
-          <section className="rounded-[24px] border border-black/[0.06] bg-[#0f1f1d] p-5 text-white">
-            <div className="flex items-center gap-2 text-teal-200/80">
-              <Sparkles className="h-4 w-4" />
-              <p className="text-xs font-semibold uppercase tracking-[0.14em]">
-                Teklif taslağı
-              </p>
-            </div>
-            <h3 className="mt-3 text-lg font-semibold">Teklif taslakları</h3>
-            <p className="mt-2 text-sm leading-6 text-white/55">
-              Kural tabanlı teklif taslağı Profesyonel yeteneğidir. Gerçek AI
-              veya Price Intelligence değildir.
-            </p>
-            <Link
-              href="/panel/asistan"
-              className="talepo-plan-cta mt-4 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold"
-            >
-              Taslağı aç
-              <ArrowRight className="h-3.5 w-3.5" />
+      <div className="flex flex-wrap items-start gap-5">
+        <section className={`${CARD} min-w-0 flex-[999_1_520px] p-5 sm:p-[22px]`}>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="tp-display text-[19px] font-semibold text-[#0b2522]">Sana uygun yeni talepler</h2>
+            <Link href="/panel/talepler" className="text-[13px] font-semibold text-[#0f766e]">
+              Tümünü gör
             </Link>
-          </section>
-
-          <section className="rounded-[24px] border border-black/[0.06] bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-black/40">
-              Takiplerim
-            </p>
-            <ul className="mt-4 space-y-3 text-sm">
-              {[
-                "Kategori + bölge bildirimleri",
-                "Acil talep önceliği",
-                "Envanter eşleşme uyarıları",
-              ].map((rule) => (
-                <li
-                  key={rule}
-                  className="flex items-start gap-2 rounded-xl bg-[#f6f8f6] px-3 py-2.5"
-                >
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
-                  <span className="text-black/70">{rule}</span>
+          </div>
+          {data && data.requests.length > 0 ? (
+            <ul className="mt-3">
+              {data.requests.map((request) => (
+                <li key={request.id} className="flex items-center gap-3.5 border-t border-teal-950/[0.07] py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-semibold text-[#0b2522]">{request.title}</p>
+                    <p className="mt-0.5 truncate text-[13px] text-[#4b635f]">{request.meta}</p>
+                  </div>
+                  <Link
+                    href={request.href}
+                    className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-[#0f766e] px-3.5 text-[13px] font-semibold text-white transition hover:bg-[#115e59]"
+                  >
+                    Teklif ver
+                  </Link>
                 </li>
               ))}
             </ul>
-            <Link
-              href="/panel/takiplerim"
-              className="mt-4 inline-block text-xs font-semibold text-teal-800"
-            >
-              Takiplerim →
-            </Link>
-            <Link
-              href="/panel/analiz"
-              className="mt-2 inline-block text-xs font-semibold text-teal-800"
-            >
-              Analiz →
+          ) : (
+            <div className="mt-4 rounded-2xl bg-[#f3f8f6] px-4 py-5">
+              <p className="text-sm font-semibold text-[#0b2522]">Şu an sana düşen açık talep yok.</p>
+              <p className="mt-1 text-[13px] leading-5 text-[#4b635f]">
+                Hizmet kategorilerini eklersen uyan talepler burada görünür.
+              </p>
+              <Link href="/panel/firma" className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-[#0f766e]">
+                Kategorileri düzenle
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </div>
+          )}
+        </section>
+
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
+          {profile ? (
+            <section className={`${CARD} p-5 sm:p-[22px]`}>
+              <h2 className="tp-display text-[19px] font-semibold text-[#0b2522]">Profilini güçlendir</h2>
+              <p className="mt-1 text-[13px] text-[#4b635f]">Müşteriler teklifinle birlikte profilini görür.</p>
+              <ul className="mt-3">
+                {profile.steps.map((step) => (
+                  <li key={step.key} className="flex items-center gap-2.5 py-2 text-sm">
+                    {step.done ? (
+                      <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#0f766e]">
+                        <Check className="h-3 w-3 text-white" strokeWidth={3.5} aria-hidden />
+                      </span>
+                    ) : (
+                      <span className="h-5 w-5 rounded-full border-2 border-dashed border-[#93aaa5]" aria-hidden />
+                    )}
+                    <span className={`flex-1 ${step.done ? "text-[#4b635f]" : "text-[#0b2522]"}`}>
+                      {step.label}
+                      <span className="sr-only">{step.done ? ", tamam" : ", eksik"}</span>
+                    </span>
+                    {!step.done && canManageProfile ? (
+                      <Link href="/panel/firma" className="text-[13px] font-semibold text-[#0f766e]">
+                        Ekle
+                      </Link>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <section className="rounded-[22px] bg-[#0b2522] p-5 text-white sm:p-[22px]">
+            <p className="text-[13px] text-[#99c9c0]">Teklif hakkı · {planLabel}</p>
+            {quota.unlimited ? (
+              <p className="tp-display mt-2 text-[26px] font-bold">Sınırsız teklif</p>
+            ) : (
+              <p className="tp-display mt-2 text-[28px] font-bold">
+                {quota.remaining ?? 0}
+                <span className="ml-1.5 text-[15px] font-medium text-[#b5d4ce]">teklif hakkı kaldı</span>
+              </p>
+            )}
+            <Link href="/panel/plan" className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-[#5eead4]">
+              Planı gör
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </section>
 
-          <section className="rounded-[24px] border border-black/[0.06] bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-black/40">
-              Mesajlar
-            </p>
-            <div className="mt-3 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e7f7f2]">
-                <MessageCircle className="h-4 w-4 text-teal-800" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold">
-                  {unreadMessages > 0
-                    ? `${unreadMessages} okunmamış`
-                    : "Gelen kutusu boş"}
-                </p>
-                <p className="text-xs text-black/45">
-                  Kabul sonrası iletişim burada
-                </p>
+          <section className={`${CARD} flex items-center justify-between gap-3 p-5 sm:p-[22px]`}>
+            <div className="min-w-0">
+              <h2 className="tp-display text-[19px] font-semibold text-[#0b2522]">Ekip</h2>
+              <div className="mt-2.5 flex">
+                {(data?.team ?? []).map((member, index) => (
+                  <span
+                    key={`${member.initials}-${index}`}
+                    title={member.name}
+                    className="-mr-2 inline-flex h-[34px] w-[34px] items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white"
+                    style={{ background: TEAM_COLORS[index % TEAM_COLORS.length] }}
+                  >
+                    {member.initials}
+                  </span>
+                ))}
               </div>
             </div>
             <Link
-              href="/panel/mesajlar"
-              className="mt-4 inline-block text-xs font-semibold text-teal-800"
+              href="/panel/ekip"
+              className="inline-flex min-h-10 shrink-0 items-center rounded-xl border border-teal-950/15 px-3.5 text-[13px] font-semibold text-[#0b2522] transition hover:border-teal-950/30"
             >
-              Mesajlara git →
+              Ekibi yönet
             </Link>
           </section>
+
+          <nav aria-label="Kısayollar" className={`${CARD} p-2`}>
+            <Link href="/panel/analiz" className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-semibold text-[#0b2522] hover:bg-[#f3f8f6]">
+              Analiz
+              <ArrowRight className="h-4 w-4 text-[#4b635f]" aria-hidden />
+            </Link>
+            <Link href="/panel/takiplerim" className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-semibold text-[#0b2522] hover:bg-[#f3f8f6]">
+              Takiplerim
+              <ArrowRight className="h-4 w-4 text-[#4b635f]" aria-hidden />
+            </Link>
+            <Link href="/panel/envanter" className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-semibold text-[#0b2522] hover:bg-[#f3f8f6]">
+              Gizli envanter
+              {hasHiddenInventory ? (
+                <span className="rounded-full bg-[#dff4d9] px-2.5 py-0.5 text-xs font-semibold text-[#2f6b34]">Açık</span>
+              ) : (
+                <span className="rounded-full bg-[#fbf4ea] px-2.5 py-0.5 text-xs font-semibold text-[#7a4e1a]">Ücretli eklenti</span>
+              )}
+            </Link>
+          </nav>
         </div>
       </div>
     </div>
   );
 }
+
+const TEAM_COLORS = ["#0f766e", "#1e293b", "#b45309", "#475569", "#93aaa5"];

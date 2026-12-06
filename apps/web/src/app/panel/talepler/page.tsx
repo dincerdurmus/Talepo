@@ -225,9 +225,21 @@ export default async function ExploreRequestsPage({
    * uygun" sekmesi adresinde seçim yokken onlarla açılır. Seçim yine adresten
    * değiştirilebilir; kaydedilmiş bir şey yoksa seçici eskisi gibi sorar.
    */
+  /*
+   * Firma hesabında firmanın hizmet kategorileri kendiliğinden seçilir
+   * (kurucu, 2026-12-06: firma "Hangi kategoride arıyorsunuz?" diye
+   * sorulmasın). Firmanın kategorisi yoksa seçici eskisi gibi sorar.
+   */
   const savedServiceSlugs =
-    tab === "matched" && !companyId && !editingInterests && !params.interest?.trim()
-      ? await readServiceCategorySlugs(user.id)
+    tab === "matched" && !editingInterests && !params.interest?.trim()
+      ? companyId
+        ? (
+            await prisma.companyCategory.findMany({
+              where: { companyId },
+              select: { category: { select: { slug: true } } },
+            })
+          ).map((row) => row.category.slug)
+        : await readServiceCategorySlugs(user.id)
       : [];
   const interestSlugs = savedServiceSlugs.length > 0 ? savedServiceSlugs : parseInterestSlugs(params.interest);
   const interestCategories = categories.filter((c) =>
@@ -500,6 +512,7 @@ export default async function ExploreRequestsPage({
         matchedCount={matchedCount}
         matchedHref={tabHref("matched")}
         showInterestPicker={showInterestPicker}
+        corporate={Boolean(companyId)}
         tabs={
           <>
             <ExploreTabLink href={tabHref("matched")} active={tab === "matched"}>
@@ -735,7 +748,7 @@ export default async function ExploreRequestsPage({
                   href="/panel/firma"
                   className="font-semibold text-teal-800 underline-offset-2 hover:underline"
                 >
-                  Firma ayarları
+                  Firma profili
                 </Link>
               </div>
             ) : null}

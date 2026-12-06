@@ -286,15 +286,12 @@ export function CorporateOpportunityCenter({
       <section className="rounded-[28px] border border-teal-900/8 bg-gradient-to-br from-teal-50/50 via-white to-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-teal-800/55">
-              Fırsat operasyonu
-            </p>
-            <h2 className="mt-1 text-xl font-semibold text-teal-950">
-              {companyName} fırsat operasyonu
+            <h2 className="tp-display text-lg font-semibold text-teal-950">
+              {companyName} fırsatları
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-teal-950/55">
-              Keşfet → değerlendir → ata → takip et → teklif ver. Gerçek talep ve
-              eşleşme verileriyle çalışır.
+            <p className="mt-1 max-w-2xl text-sm text-teal-950/55">
+              Keşfet, değerlendir, ekibe ata, teklif ver. Gerçek talep ve eşleşme
+              kayıtlarıyla çalışır.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
@@ -356,11 +353,11 @@ export function CorporateOpportunityCenter({
         ) : null}
 
         <div className="mt-4 rounded-2xl border border-dashed border-teal-900/12 bg-teal-50/30 px-4 py-3 text-sm text-teal-950/60">
-          <p className="font-semibold text-teal-950">Fırsat takibi ayarı</p>
+          {/* Fırsat taraması kayıtlı arama ve alarmların kategori süzgecini kullanır. İkinci filter şeması yoktur. */}
+          <p className="font-semibold text-teal-950">Fırsatlar nereden gelir?</p>
           <p className="mt-1 text-xs leading-5">
-            Hunter, kayıtlı arama ve alarmlardaki{" "}
-            <strong className="font-semibold">canonical taxonomy filtrelerini</strong>{" "}
-            kullanır. İkinci filter şeması yoktur.
+            Takiplerim’deki kayıtlı aramalarına ve uyarılarına uyan talepler buraya
+            düşer. Ayrı bir ayar yoktur.
           </p>
           <div className="mt-2 flex flex-wrap gap-2 text-xs">
             <Link
@@ -417,8 +414,8 @@ export function CorporateOpportunityCenter({
 
       {!canLeadDistribution ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
-          Lead dağıtımı bu planda kapalı. Opportunity listesi görüntülenebilir; atama
-          için Corporate `lead_distribution` gerekir.
+          Fırsatları ekibe atamak bu planda kapalı. Listeyi görebilirsin; atama
+          için planını yükseltmen gerekir.
         </p>
       ) : null}
 
@@ -442,8 +439,8 @@ export function CorporateOpportunityCenter({
             Henüz bu filtrede fırsat yok.
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm text-teal-950/55">
-            Kategori takibi kurun, alarm oluşturun veya envanter ekleyin — hunter
-            canonical projection üzerinden eşleştirir.
+            Kategori takibi kur, uyarı oluştur ya da envanter ekle; uyan talepler
+            buraya düşer.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link

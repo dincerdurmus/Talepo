@@ -4,6 +4,7 @@ import {
   Bell,
   Bookmark,
   Boxes,
+  Building2,
   Crown,
   FileText,
   Flame,
@@ -102,7 +103,7 @@ export const PANEL_NAV_ITEMS: PanelNavItem[] = [
   {
     href: "/panel/firsatlar?view=ops",
     icon: Flame,
-    label: "Opportunity Center",
+    label: "Fırsat Merkezi",
     mobileLabel: "Ops",
     workspace: "corporate",
     requiresFeature: "lead_distribution",
@@ -142,6 +143,13 @@ export const PANEL_NAV_ITEMS: PanelNavItem[] = [
     icon: UserRound,
     label: "Profil",
     workspace: "personal",
+  },
+  {
+    /* Firma profili menüde (kurucu, 2026-12-06): logo ve kapak buradan konur. */
+    href: "/panel/firma",
+    icon: Building2,
+    label: "Firma profili",
+    workspace: "corporate",
   },
 ];
 

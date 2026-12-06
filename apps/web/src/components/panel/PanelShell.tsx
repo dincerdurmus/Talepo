@@ -130,7 +130,7 @@ function getPanelPageTitle(pathname: string) {
   if (pathname.startsWith("/panel/envanter")) return "Gizli envanter";
   if (pathname.startsWith("/panel/ekip")) return "Ekip";
   if (pathname.startsWith("/panel/firma/yeni")) return "Yeni firma oluştur";
-  if (pathname.startsWith("/panel/firma")) return "Firma ayarları";
+  if (pathname.startsWith("/panel/firma")) return "Firma profili";
   if (pathname.startsWith("/panel/plan")) return "Plan";
   if (pathname.startsWith("/panel/mesajlar")) return "Mesajlar";
   if (pathname.startsWith("/panel/bildirimler")) return "Bildirimler";
@@ -231,7 +231,7 @@ export function PanelShell({
   return (
     <CompanyWriteScope canWrite={!isCorporate || canMutateCompanyWorkspace(workspace?.companyRole)}>
     <main
-      className="talepo-plan-theme min-h-screen bg-[#edf3f1] text-[#0b2522]"
+      className={`talepo-plan-theme min-h-screen bg-[#edf3f1] text-[#0b2522]${isCorporate ? " tp-corp" : ""}`}
       style={planThemeStyle}
       data-plan={planTier}
     >
@@ -261,11 +261,19 @@ export function PanelShell({
 
         <section className="min-w-0 flex-1 px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] pt-4 sm:px-6 lg:pb-8 lg:px-8">
           <div className="mx-auto w-full max-w-[1320px]">
-            <header className="relative z-40 flex items-center justify-between gap-3 overflow-visible rounded-[18px] border border-teal-900/10 bg-[#f7fbfa] px-3.5 py-2.5 shadow-[0_8px_24px_rgba(15,31,29,0.05)] sm:px-5">
-              <div
-                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] rounded-t-[18px] bg-[#0f766e]"
-                aria-hidden
-              />
+            <header
+              className={
+                isCorporate
+                  ? "tp-corp-topbar relative z-40 flex items-center justify-between gap-3 overflow-visible rounded-[20px] border border-teal-950/[0.08] bg-white px-2.5 py-2 sm:px-3"
+                  : "relative z-40 flex items-center justify-between gap-3 overflow-visible rounded-[18px] border border-teal-900/10 bg-[#f7fbfa] px-3.5 py-2.5 shadow-[0_8px_24px_rgba(15,31,29,0.05)] sm:px-5"
+              }
+            >
+              {isCorporate ? null : (
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[2px] rounded-t-[18px] bg-[#0f766e]"
+                  aria-hidden
+                />
+              )}
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 {/* Telefonda yüzen menüyü açar (FloatingPanelSidebar). */}
                 <button
@@ -277,25 +285,58 @@ export function PanelShell({
                 >
                   <Menu className="h-5 w-5" />
                 </button>
-                <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold tracking-tight text-[#0f1f1d] sm:text-base">
-                    {pageTitle}
-                  </p>
+                {isCorporate ? (
+                  /*
+                   * Firma üst çubuğu (kurucu, 2026-12-06: "teknoloji firmasına
+                   * yakışır"): logo, firma adı ve plan. Sayfa başlığı artık
+                   * sayfanın kendisinde; dokununca hesap menüsü açılır.
+                   */
                   <button
                     type="button"
                     onClick={() => accountMenuRef.current?.openMenu()}
-                    className="mt-0.5 block max-w-full truncate text-left text-[12px] leading-4 text-teal-950/48 transition hover:text-teal-900"
+                    aria-label={`${companyName}, hesap menüsünü aç`}
+                    className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-[14px] bg-[#f3f8f6] py-1 pl-1 pr-3 text-left transition hover:bg-[#e8f1ee]"
                   >
-                    {isCorporate ? companyName : "Kişisel çalışma alanı"}
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[#0f766e] text-[13px] font-bold text-white">
+                      {companyLogoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={companyLogoUrl} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        getInitials(companyName, null)
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[14px] font-semibold leading-5 text-[#0b2522]">
+                        {companyName}
+                      </span>
+                      <span className="block truncate text-[12px] leading-4 text-[#4b635f]">
+                        {workspace?.planLabel ?? getPlanDefinition("STANDARD").label} · Firma hesabı
+                      </span>
+                    </span>
                   </button>
-                </div>
-                <PlanBadge
-                  planTier={planTier}
-                  planLabel={workspace?.planLabel ?? getPlanDefinition("STANDARD").label}
-                  size="sm"
-                  showStandard
-                  linked
-                />
+                ) : (
+                  <>
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-semibold tracking-tight text-[#0f1f1d] sm:text-base">
+                        {pageTitle}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => accountMenuRef.current?.openMenu()}
+                        className="mt-0.5 block max-w-full truncate text-left text-[12px] leading-4 text-teal-950/48 transition hover:text-teal-900"
+                      >
+                        Kişisel çalışma alanı
+                      </button>
+                    </div>
+                    <PlanBadge
+                      planTier={planTier}
+                      planLabel={workspace?.planLabel ?? getPlanDefinition("STANDARD").label}
+                      size="sm"
+                      showStandard
+                      linked
+                    />
+                  </>
+                )}
               </div>
 
               <div className="relative z-50 flex shrink-0 items-center gap-2">
@@ -352,7 +393,9 @@ export function PanelShell({
             )}
 
             <div className="mt-4">
-              <PanelBackLink pathname={pathname} />
+              {isCorporate && isCorporateTopLevel(pathname, navItems) ? null : (
+                <PanelBackLink pathname={pathname} />
+              )}
               {isCorporate && !canMutateCompanyWorkspace(workspace?.companyRole) && <CompanyReadOnlyNotice />}
               {children}
             </div>
@@ -439,6 +482,15 @@ export function PanelShell({
     </main>
     </CompanyWriteScope>
   );
+}
+
+/**
+ * Firma hesabında menüdeki sayfalarda "Geri" düğmesi gösterilmez (kurucu,
+ * 2026-12-06: tasarım onayı); menü her zaman orada. Alt sayfalarda kalır.
+ */
+function isCorporateTopLevel(pathname: string, navItems: ReturnType<typeof filterPanelNavItems>) {
+  if (pathname === "/panel/firma") return true;
+  return navItems.some((item) => item.href.split("?")[0] === pathname);
 }
 
 function PanelBackLink({ pathname }: { pathname: string }) {

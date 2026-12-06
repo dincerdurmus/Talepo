@@ -815,10 +815,10 @@ export function AnalyticsDashboard({
             <p className="text-[10px] font-semibold tracking-[0.2em] text-[#c8f4eb]">
               PERFORMANS MERKEZİ
             </p>
-            <p className="mt-1.5 text-[1.5rem] font-semibold tracking-[-0.03em] text-[#f4fbf9] sm:text-[1.75rem]">
+            <p className="tp-banner-title mt-1.5 text-[1.5rem] font-semibold tracking-[-0.03em] text-[var(--banner-title,#f4fbf9)] sm:text-[1.75rem]">
               Analiz
             </p>
-            <p className="mt-1.5 max-w-md text-[14px] leading-relaxed text-[#d7ece7] sm:text-[15px]">
+            <p className="mt-1.5 max-w-md text-[14px] leading-relaxed text-[var(--banner-copy,#d7ece7)] sm:text-[15px]">
               İşlerin nasıl gittiğini ve sonraki adımı tek bakışta görün.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -831,13 +831,13 @@ export function AnalyticsDashboard({
               className="talepo-my-requests-summary"
               aria-live="polite"
             >
-              <p className="text-[13px] leading-5 text-[#e7f3f0]">
+              <p className="text-[13px] leading-5 text-[var(--banner-summary,#e7f3f0)]">
                 {loading ? "Metrikler yükleniyor..." : insight}
               </p>
             </div>
             <Link
               href={nextStep.href}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#f4fbf9] px-4 text-sm font-semibold text-[#0c1d1a] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--banner-cta-bg,#f4fbf9)] px-4 text-sm font-semibold text-[var(--banner-cta-fg,#0c1d1a)] transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             >
               {nextStep.cta}
             </Link>

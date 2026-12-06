@@ -1,4 +1,6 @@
 import { CorporateHome } from "@/components/panel/CorporateHome";
+import { canManageCompany } from "@/lib/membership/company-permissions";
+import { loadCorporateHomeData, type CorporateHomeData } from "@/server/company/corporate-home-data";
 import { InviteActions } from "@/components/panel/InviteActions";
 import { PanelSayfamHome } from "@/components/panel/sayfam/PanelSayfamHome";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
@@ -33,8 +35,10 @@ export default async function PanelPage() {
   let planLabel = getPlanDefinition("STANDARD").label;
   let personalPlanMismatchDetail: string | null = null;
   let pendingInvite: { companyId: string; companyName: string } | null = null;
-  let openOffersHint = 0;
   let homeData: SayfamHomeData | null = null;
+  let corporateData: CorporateHomeData | null = null;
+  let quota = { unlimited: false, remaining: null as number | null };
+  let canManageProfile = false;
 
   if (!dbUnavailable) {
     try {
@@ -64,7 +68,15 @@ export default async function PanelPage() {
         companyName = entitlements.subject.name;
       }
       hasHiddenInventory = entitlements.features.hidden_inventory === true;
-      openOffersHint = builtHome.metrics.actionRequiredOffers;
+      quota = { unlimited: entitlements.quota.isUnlimited, remaining: entitlements.quota.remaining };
+      if (entitlements.subject.type === "company") {
+        canManageProfile = canManageCompany(entitlements.companyRole ?? null);
+        corporateData = await loadCorporateHomeData({
+          userId: user.id,
+          companyId: entitlements.subject.id,
+          entitlements,
+        }).catch(() => null);
+      }
       if (hasPersonalPlanMismatch(entitlements)) {
         personalPlanMismatchDetail = formatPersonalPlanMismatchDetail(entitlements);
       }
@@ -84,12 +96,14 @@ export default async function PanelPage() {
     return (
       <CorporateHome
         companyName={companyName}
-        planTier={planTier}
         planLabel={planLabel}
+        greetingName={sayfamGreetingFirstName(user.name)}
         unreadMessages={unreadMessages}
-        openOffersHint={openOffersHint}
+        quota={quota}
         hasHiddenInventory={hasHiddenInventory}
         personalPlanMismatchDetail={personalPlanMismatchDetail}
+        canManageProfile={canManageProfile}
+        data={corporateData}
       />
     );
   }

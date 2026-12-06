@@ -7,6 +7,8 @@ type PanelExploreHomeProps = {
   matchedCount: number;
   matchedHref: string;
   showInterestPicker: boolean;
+  /** Firma hesabı: "Taleplerim" yoktur, başlık sade (kurucu, 2026-12-06). */
+  corporate?: boolean;
   tabs: ReactNode;
   children: ReactNode;
 };
@@ -15,6 +17,7 @@ export function PanelExploreHome({
   matchedCount,
   matchedHref,
   showInterestPicker,
+  corporate = false,
   tabs,
   children,
 }: PanelExploreHomeProps) {
@@ -30,18 +33,28 @@ export function PanelExploreHome({
                 Talepler
               </p>
               <h1 className="mt-2 text-[1.7rem] font-semibold tracking-[-0.03em] text-[#0f1f1d] sm:text-[2rem]">
-                Size yakışan talepler
+                {corporate ? "Talepleri keşfet" : "Size yakışan talepler"}
               </h1>
-              <p className="mt-2 max-w-md text-[14px] leading-relaxed text-[#0f1f1d]/58 sm:text-[15px]">
-                Kategorilerine göre açık talepler burada. Kendi taleplerin{" "}
-                <Link
-                  href="/panel/taleplerim"
-                  className="font-medium text-slate-800 underline-offset-2 hover:underline"
-                >
-                  Taleplerim
-                </Link>
-                ’de.
-              </p>
+              {corporate ? (
+                <p className="mt-2 max-w-md text-[14px] leading-relaxed text-[#4b635f] sm:text-[15px]">
+                  Hizmet kategorilerine uyan açık talepler. Kategorileri{" "}
+                  <Link href="/panel/firma" className="font-medium text-[#0f766e] underline-offset-2 hover:underline">
+                    firma profilinden
+                  </Link>{" "}
+                  değiştirebilirsin.
+                </p>
+              ) : (
+                <p className="mt-2 max-w-md text-[14px] leading-relaxed text-[#0f1f1d]/58 sm:text-[15px]">
+                  Kategorilerine göre açık talepler burada. Kendi taleplerin{" "}
+                  <Link
+                    href="/panel/taleplerim"
+                    className="font-medium text-slate-800 underline-offset-2 hover:underline"
+                  >
+                    Taleplerim
+                  </Link>
+                  ’de.
+                </p>
+              )}
             </div>
 
             <div className="flex shrink-0 items-end gap-3">
@@ -55,7 +68,7 @@ export function PanelExploreHome({
                   <span className="text-[#0f1f1d]/55">Size uygun</span>
                 </Link>
               ) : null}
-              <ExploreBannerArt className="hidden h-[5.75rem] w-[7.5rem] sm:block" />
+              <ExploreBannerArt className="tp-banner-art hidden h-[5.75rem] w-[7.5rem] sm:block" />
             </div>
           </div>
         </header>

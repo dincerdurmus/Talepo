@@ -70,6 +70,10 @@ import {
 export const FLOATING_RAIL_WIDTH_PX = 72;
 export const FLOATING_CARD_WIDTH_PX = 248;
 
+/** Maira panelindeki örnek cümleler; firma kendi işini görür (kurucu, 2026-12-06). */
+const PERSONAL_MAIRA_EXAMPLES = ["Gelen tekliflerim nerede?", "Talebimi düzenlemek istiyorum", "Oyuncu masası arıyorum"];
+const COMPANY_MAIRA_EXAMPLES = ["Teklif verebileceğim talepler", "Verdiğim teklifler nerede?", "Ekibe kişi eklemek istiyorum"];
+
 const PRO_TOOL_ICONS: Record<SignalRailProToolId, LucideIcon> = {
   firsatlar: Flame,
   takip: Binoculars,
@@ -226,9 +230,9 @@ export function FloatingPanelSidebar({
       { title: "Ana", rows: pick(["/", "/panel", "/panel/analiz"]) },
       { title: "Talep ve teklif", rows: pick(TALEP_TEKLIF_NAV_HREFS) },
     ];
-    const account = { title: "Hesap", rows: pick(["/panel/mesajlar", "/panel/profil", "/panel/plan"]) };
+    const account = { title: "Hesap", rows: pick(["/panel/mesajlar", "/panel/profil", "/panel/firma", "/panel/plan"]) };
     /* Firma: menüde kalan bütün firma sayfaları (Fırsatlar, envanter, ekip...) kendi grubunda. */
-    const listed = new Set(["/", "/panel", "/panel/analiz", ...TALEP_TEKLIF_NAV_HREFS, "/panel/mesajlar", "/panel/profil", "/panel/plan"]);
+    const listed = new Set(["/", "/panel", "/panel/analiz", ...TALEP_TEKLIF_NAV_HREFS, "/panel/mesajlar", "/panel/profil", "/panel/firma", "/panel/plan"]);
     const companyRows = navItems.filter((item) => !listed.has(item.href)).map(row);
     return (company
       ? [...base, { title: "Firma", rows: companyRows }, account]
@@ -269,8 +273,9 @@ export function FloatingPanelSidebar({
         firsatlar: tools.some((tool) => tool.id === "firsatlar" && !tool.locked),
         takip: tools.some((tool) => tool.id === "takip" && !tool.locked),
       },
+      company: Boolean(company),
     };
-  }, [features, navItems, pathname]);
+  }, [company, features, navItems, pathname]);
 
   /** Sonucu uygular: sayfaya git, talep aç ya da seçenek göster. */
   const applyRoute = (text: string, route: MairaRoute) => {
@@ -613,7 +618,7 @@ export function FloatingPanelSidebar({
             </>
           ) : (
             <div className="flex flex-col items-start gap-2">
-              {["Gelen tekliflerim nerede?", "Talebimi düzenlemek istiyorum", "Oyuncu masası arıyorum"].map((example) => (
+              {(company ? COMPANY_MAIRA_EXAMPLES : PERSONAL_MAIRA_EXAMPLES).map((example) => (
                 <button
                   key={example}
                   type="button"

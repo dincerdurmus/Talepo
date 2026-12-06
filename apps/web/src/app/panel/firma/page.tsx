@@ -65,19 +65,18 @@ export default async function FirmaAyarlariPage() {
 
   return (
     <>
-      <section className="py-4 sm:py-6">
+      <section className="px-1 pb-5 pt-1">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">
-              Firma ayarları
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-black/45">
-              {workspace.companyName} profilini ve hizmet kategorilerini yalnızca firma sahibi düzenleyebilir.
+            <h1 className="talepo-page-title text-3xl">Firma profili</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b635f]">
+              Müşteriler tekliflerinde ve mesajlarda bu profili görür. {workspace.companyName} profilini
+              ve hizmet kategorilerini yalnız firma sahibi düzenler.
             </p>
           </div>
           <Link
             href="/panel/firma/yeni"
-            className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-4 py-2.5 text-sm font-semibold text-black/70 transition hover:border-black/25 hover:text-black"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-teal-950/15 bg-white px-4 text-sm font-semibold text-[#0b2522] transition hover:border-teal-950/30"
           >
             <Building2 className="h-4 w-4" />
             Yeni firma oluştur
