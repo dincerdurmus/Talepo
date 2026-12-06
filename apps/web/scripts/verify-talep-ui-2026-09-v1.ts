@@ -1496,10 +1496,12 @@ ok(
 );
 /* Sınır kaynak metninden değil, kanonik fonksiyondan ölçülür. */
 ok(
-  "okuma anı 3 saniyeyi aşmaz ve vurgu sayısıyla uzar",
-  readingDurationMs(50) <= 3000 &&
+  // 2026-12-06: kurucu okuma anını uzattı ("çok çabuk geçiyor"); üst sınır 3 s'den 4,5 s'e çıktı.
+  "okuma anı 4,5 saniyeyi aşmaz, vurgu sayısıyla uzar ve tek vurguda cümle okunacak kadar kalır",
+  readingDurationMs(50) <= 4500 &&
     readingDurationMs(1) > readingDurationMs(0) &&
-    readingDurationMs(1) < 3000,
+    readingDurationMs(1) >= 2500 &&
+    readingDurationMs(1) < 4500,
   `${readingDurationMs(0)} / ${readingDurationMs(1)} / ${readingDurationMs(50)}`,
 );
 
