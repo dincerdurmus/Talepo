@@ -57,7 +57,16 @@
  * furn-04 parça olunca kullanım alanı sorusu görünmüyor; furn-04/usageArea
  * dokunuşsuz aileden düştü, evrende duruyor.
  */
+/**
+ * Kurucu kararı (2026-12-06, "Hizmet'e gitsin"): beyaz eşyanın tamiri,
+ * montajı ve bakımı Hizmetler'e gider. appl-07/08/09 artık `services`
+ * kökünde; hizmet kökünde talep türü ("service") svc-* satırlarında olduğu
+ * gibi INFERRED'dır. Üç kimlik bu yüzden bilinçli olarak evrene girdi.
+ */
 export const BASELINE_INFERRED_IDENTITIES: readonly string[] = [
+  "appl-07/needType",
+  "appl-08/needType",
+  "appl-09/needType",
   "auto-02/condition",
   "auto-05/brandCandidate",
   "auto-08/condition",

@@ -343,7 +343,8 @@ check("I3: printed goods with 'yaptırmak' stay in printing, services stay servi
      * "ev boyatmak" doğrulanmış bir ürün/platform kanıtı taşımadığı için
      * genel hizmet pazarında kalır; yedek yolun hâlâ çalıştığını gösterir.
      */
-    ["klima montajı yaptırmak istiyorum", "appliances"],
+    /* Kurucu kararı 2026-12-06 ("Hizmet'e gitsin"): beyaz eşya montajı Hizmetler'e gider; 1I'nin bu satırı değişti. */
+    ["klima montajı yaptırmak istiyorum", "services"],
     ["ev boyatmak istiyorum", "services"],
   ] as const) {
     assert.equal(catOf(ru(raw)), want, raw);
@@ -2544,11 +2545,14 @@ const DOMAIN_KIND_CASES: DomainCase[] = [
   // Teknoloji hizmetleri — alan yazılım/platform kanıtından gelir.
   { raw: "Logo yazılımı için kurulum hizmeti arıyorum", domain: "technology", kind: "SERVICE", keep: ["logo", "kurulum"] },
   { raw: "Web sitesi için bakım desteği arıyorum", domain: "technology", kind: "SERVICE", keep: ["web sitesi", "bakım"] },
-  // Beyaz eşya hizmetleri — alan kanonik ürün düğümünden gelir.
-  { raw: "Ev için klima servisi arıyorum", domain: "appliances", kind: "SERVICE", keep: ["klima", "servis"] },
-  { raw: "Arçelik bulaşık makinesi için servis arıyorum", domain: "appliances", kind: "SERVICE", keep: ["arcelik", "servis"] },
-  { raw: "Bosch çamaşır makinesi için bakım arıyorum", domain: "appliances", kind: "SERVICE", keep: ["bosch", "bakim"] },
-  { raw: "Buzdolabı tamiri arıyorum", domain: "appliances", kind: "SERVICE", keep: ["buzdolabi"] },
+  // Beyaz eşya hizmetleri — KURUCU KARARI 2026-12-06 ("Hizmet'e gitsin"):
+  // beyaz eşyanın tamiri, bakımı, servisi ve montajı Hizmetler'e gider. 1I'nin
+  // "alan beyaz eşyada kalır" okuması bu kök için kurucu kararıyla değişti;
+  // ihtiyaç türü SERVICE ve kullanıcı yüzündeki sözcükler aynen korunur.
+  { raw: "Ev için klima servisi arıyorum", domain: "services", kind: "SERVICE", keep: ["klima", "servis"] },
+  { raw: "Arçelik bulaşık makinesi için servis arıyorum", domain: "services", kind: "SERVICE", keep: ["arcelik", "servis"] },
+  { raw: "Bosch çamaşır makinesi için bakım arıyorum", domain: "services", kind: "SERVICE", keep: ["bosch", "bakim"] },
+  { raw: "Buzdolabı tamiri arıyorum", domain: "services", kind: "SERVICE", keep: ["buzdolabi"] },
   // Otomotiv hizmetleri — alan katalog markasından gelir.
   { raw: "Renault Clio için bakım arıyorum", domain: "automotive", kind: "SERVICE", keep: ["renault", "clio", "bakim"] },
   { raw: "Mercedes C180 için servis arıyorum", domain: "automotive", kind: "SERVICE", keep: ["c180", "servis"] },

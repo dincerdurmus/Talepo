@@ -1266,9 +1266,9 @@
   }
  },
  "Bosch çamaşır makinesi için bakım arıyorum": {
-  "title": "Bosch",
-  "opening": "Bosch arıyorum.",
-  "root": "appliances",
+  "title": "Bosch çamaşır makinesi için bakım",
+  "opening": "Bosch çamaşır makinesi için bakım arıyorum.",
+  "root": "services",
   "sure": true,
   "fields": {
    "brand": "Bosch",
@@ -1280,23 +1280,22 @@
  "Klima montajı yaptırmak istiyorum": {
   "title": "Klima montajı",
   "opening": "Klima montajı arıyorum.",
-  "root": "appliances",
-  "sure": false,
+  "root": "services",
+  "sure": true,
   "fields": {
    "productType": "Klima",
-   "needType": "installation",
+   "needType": "service",
    "serviceType": "montaj",
    "serviceTarget": "klima"
   }
  },
  "Buzdolabı tamiri arıyorum": {
-  "title": "Buzdolabı için tamir",
-  "opening": "Buzdolabı için tamir arıyorum.",
-  "root": "appliances",
-  "sure": false,
+  "title": "Buzdolabı tamiri",
+  "opening": "Buzdolabı tamiri arıyorum.",
+  "root": "services",
+  "sure": true,
   "fields": {
    "productType": "Buzdolabı",
-   "applianceType": "Buzdolabı",
    "needType": "service",
    "serviceType": "tamir"
   }
@@ -2993,7 +2992,7 @@
  "jeneratör 50 kva dizel kabinli": {
   "title": "Jeneratör",
   "opening": "Jeneratör arıyorum.",
-  "root": "",
+  "root": "machinery",
   "sure": false,
   "fields": {
    "productType": "Jeneratör",
@@ -3096,7 +3095,7 @@
  "rulman 6205 100 adet": {
   "title": "100 adet Rulman",
   "opening": "100 adet Rulman arıyorum.",
-  "root": "",
+  "root": "machinery",
   "sure": false,
   "fields": {
    "productType": "Rulman",
@@ -3661,8 +3660,8 @@
  "klima bakımı ve gaz dolumu": {
   "title": "Klima bakımı ve gaz dolumu",
   "opening": "Klima bakımı ve gaz dolumu arıyorum.",
-  "root": "appliances",
-  "sure": false,
+  "root": "services",
+  "sure": true,
   "fields": {
    "productType": "Klima",
    "needType": "service",
@@ -4873,7 +4872,7 @@
  "kilim 120x180": {
   "title": "Kilim 120x180",
   "opening": "Kilim 120x180 arıyorum.",
-  "root": "",
+  "root": "home-kitchen",
   "sure": false,
   "fields": {
    "productType": "kilim"
@@ -5116,7 +5115,7 @@
  "xbox series s": {
   "title": "Xbox series s",
   "opening": "Xbox series s arıyorum.",
-  "root": "",
+  "root": "technology",
   "sure": false,
   "fields": {
    "productType": "xbox"
@@ -5798,13 +5797,12 @@
   }
  },
  "bulaşık makinesi tamiri": {
-  "title": "Bulaşık Makinesi için tamir",
-  "opening": "Bulaşık Makinesi için tamir arıyorum.",
-  "root": "appliances",
+  "title": "Bulaşık makinesi tamiri",
+  "opening": "Bulaşık makinesi tamiri arıyorum.",
+  "root": "services",
   "sure": true,
   "fields": {
    "productType": "Bulaşık Makinesi",
-   "applianceType": "Bulaşık Makinesi",
    "needType": "service",
    "serviceType": "tamir"
   }

@@ -55,6 +55,8 @@ console.log("A) Emin olunan kategori kendiliğinden sorulmaz");
 
 ok("kural motoru eminse sorulmaz", shouldAskCategoryUnprompted({ ruleConfident: true }) === false);
 ok("kural motoru emin değilse sorulabilir", shouldAskCategoryUnprompted({ ruleConfident: false }) === true);
+ok("yapay zekâ kural motorunun kökünü aynen söylüyorsa sorulmaz", shouldAskCategoryUnprompted({ ruleConfident: false, aiAgrees: true }) === false);
+ok("yapay zekâ çok emin ve imzalıysa sorulmaz", shouldAskCategoryUnprompted({ ruleConfident: false, aiDecides: true }) === false);
 
 const SENTENCES = [
   "İstanbul'da 55 inç Arçelik televizyon arıyorum.",
@@ -73,7 +75,7 @@ for (const text of SENTENCES) {
 }
 
 const confirmGate = (src: string) =>
-  /const categoryConfirmation = useMemo\(\(\) => \{\s*if \(productIdentityPending\) return null;\s*if \(!shouldAskCategoryUnprompted\(\{ ruleConfident: schemaCategory\.confident \}\)\) return null;/.test(
+  /const categoryConfirmation = useMemo\(\(\) => \{\s*if \(productIdentityPending\) return null;\s*if \(!shouldAskCategoryUnprompted\(\{ ruleConfident: schemaCategory\.confident, aiAgrees: categoryAgreedByAi, aiDecides: categoryDecidedByAi \}\)\) return null;/.test(
     src,
   );
 ok("sayfa davetsiz onayı bu kurala bağlıyor", confirmGate(page));

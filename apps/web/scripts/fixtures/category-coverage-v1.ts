@@ -10,6 +10,12 @@
  * ailesinin 7 kaydını kapattı ve metin korumalarını zorunlu beklentiye
  * çevirdi. Taban: 91/17/0.
  *
+ * KURUCU KARARI 2026-12-06: beyaz eşyanın tamiri, montajı ve bakımı
+ * Hizmetler'e gider ("Hizmet'e gitsin"; 2026-08-23 kuralı her üründe aynı
+ * işler). appl-07, appl-08 ve appl-09 bu yüzden `services` bekler; eski
+ * beklenti "klima servisi beyaz eşya" okumasıydı ve kurucu kararıyla
+ * çelişiyordu.
+ *
  * SELF-FULFILLING YASAĞI: Bu dosyadaki beklenen değerler HİÇBİR ZAMAN
  * engine'e girdi olarak verilmez. Engine yalnız `input` metnini görür;
  * doğrulayıcı bunu dondurulmuş { rawInput } nesnesi ve kanarya senaryosuyla
@@ -1402,7 +1408,7 @@ export const CATEGORY_COVERAGE_V1: readonly CoverageScenario[] = [
     "adversarial": false,
     "expected": {
       "allowedCategories": [
-        "appliances"
+        "services"
       ],
       "allowedKinds": [
         "SERVICE"
@@ -1423,7 +1429,7 @@ export const CATEGORY_COVERAGE_V1: readonly CoverageScenario[] = [
     "adversarial": true,
     "expected": {
       "allowedCategories": [
-        "appliances"
+        "services"
       ],
       "allowedKinds": [
         "SERVICE"
@@ -1443,7 +1449,7 @@ export const CATEGORY_COVERAGE_V1: readonly CoverageScenario[] = [
     "adversarial": true,
     "expected": {
       "allowedCategories": [
-        "appliances"
+        "services"
       ],
       "allowedKinds": [
         "SERVICE"

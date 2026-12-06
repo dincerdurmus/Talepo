@@ -58,7 +58,8 @@ function read(typed: string, chosen?: string) {
     stand.root === "furniture" && !stand.sure && stand.alternatives.includes("technology") && /compound-head-points-elsewhere/.test(stand.evidence),
     `${stand.root} ${stand.sure} ${stand.alternatives.join(",")} ${stand.evidence}`);
   const controls: [string, string][] = [
-    ["bebek arabası", "baby"], ["telefon kılıfı", "technology"], ["bulaşık makinesi tamiri", "appliances"], ["tv ünitesi", "furniture"],
+    /* "bulaşık makinesi tamiri": kurucu kararı 2026-12-06, beyaz eşya tamiri Hizmetler'e gider. */
+    ["bebek arabası", "baby"], ["telefon kılıfı", "technology"], ["bulaşık makinesi tamiri", "services"], ["tv ünitesi", "furniture"],
     ["yatırımlık arsa çanakkale", "real-estate"], ["tadilat komple daire", "services"], ["laptop çantası", "technology"], ["tv askısı", "technology"],
   ];
   const moved = controls.map(([text, root]) => [text, root, read(text)] as const).filter(([, root, r]) => r.root !== root || !r.sure);
@@ -196,8 +197,12 @@ function read(typed: string, chosen?: string) {
   check("P7f nor is the same choice made by browsing, even after the text is edited", String(browsed.needType?.value ?? "") === "part", String(browsed.needType?.value ?? ""));
   const fit = read("Klima montajı yaptırmak istiyorum");
   const repair = read("Buzdolabı tamiri arıyorum");
-  check("P7d an installation sentence closes as installation, a repair as service",
-    fit.values.needType === "installation" && repair.values.needType === "service", `${fit.values.needType} / ${repair.values.needType}`);
+  /* Kurucu kararı 2026-12-06 ("Hizmet'e gitsin"): beyaz eşyanın montajı ve tamiri Hizmetler'e gider.
+     Hizmet şemasında "kurulum" seçeneği yoktur; iki cümle de hizmet köküne ve "service" türüne kapanır,
+     montaj bilgisi hizmet türünde ("montaj") kalır. Eski beklenti Beyaz Eşya şemasındaki kurulum seçeneğiydi. */
+  check("P7d appliance installation and repair both close as a service in the services root",
+    fit.root === "services" && repair.root === "services" && fit.values.needType === "service" && repair.values.needType === "service",
+    `${fit.root}:${fit.values.needType} / ${repair.root}:${repair.values.needType}`);
 }
 
 /* ---------- P8: kart aynı etiketle bir adın parçasını ikinci kez yazmaz (2026-12-02) ---------- */

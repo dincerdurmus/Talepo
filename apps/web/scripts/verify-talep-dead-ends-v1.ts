@@ -300,7 +300,9 @@ check("E3 skip is refused only for publish blockers",
   /if \(focusedQuestionSchedule\.blockingFieldKeys\.includes\(fieldKey\)\) \{\s*return;/.test(page) &&
   !/importance && importance !== "optional"/.test(page));
 check("E4 card shows a category the person chose",
-  (page.match(/categoryChosenByUser \|\| \(categoryConfident && schemaCategory\.displayLabelSafe\)/g) ?? []).length === 2 &&
+  /* 2026-12-06: etiket güvenliği yapay zekâ aynı kökü söylediğinde ya da çok emin olduğunda da sağlanır (`categoryLabelSafe`). */
+  (page.match(/categoryChosenByUser \|\| \(categoryConfident && categoryLabelSafe\)/g) ?? []).length === 2 &&
+  /const categoryLabelSafe = schemaCategory\.displayLabelSafe \|\| categoryAgreedByAi \|\| categoryDecidedByAi;/.test(page) &&
   /const categoryChosenByUser = Boolean\(activeCategoryId && categoryLockedByUser\);/.test(page));
 /* Canlıda: Emlak › Konut kutucuğundan sonra "Hangi alanda arayalım?" yeniden soruluyordu. */
 check("E7 a tile choice locks the category like a confirmation",
