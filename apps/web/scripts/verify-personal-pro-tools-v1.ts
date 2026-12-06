@@ -69,8 +69,12 @@ check(
     form.includes('scope === "personal" ? "PUT" : "PATCH"') && form.includes('fetch("/api/monetization/alerts"'),
 );
 check(
-  "Size uygun opens with saved categories only for a person, only when the address names none",
-  list.includes('tab === "matched" && !companyId && !editingInterests && !params.interest?.trim()') &&
+  /* SUPERSEDED (kurucu, 2026-12-06): firma hesabında da firmanın hizmet kategorileriyle açılır;
+     kişi kendi kayıtlı kategorileriyle. İkisi de yalnız adres kategori söylemiyorsa. */
+  "Size uygun opens with the person's saved categories or the firm's categories, only when the address names none",
+  list.includes('tab === "matched" && !editingInterests && !params.interest?.trim()') &&
+    list.includes("prisma.companyCategory.findMany({") &&
+    list.includes(": await readServiceCategorySlugs(user.id)") &&
     list.includes("savedServiceSlugs.length > 0 ? savedServiceSlugs : parseInterestSlugs(params.interest)"),
 );
 check(

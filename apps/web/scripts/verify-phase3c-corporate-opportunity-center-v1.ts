@@ -46,10 +46,11 @@ function read(rel: string) {
 check(
   "1 Corporate Opportunity Center loads",
   read("src/app/panel/firsatlar/page.tsx").includes("CorporateOpportunityCenter") &&
-    /** SUPERSEDED (RC, 2026-09-01): başlık Türkçeleşti — "fırsat operasyonu". */
+    /** SUPERSEDED (kurucu, 2026-12-06): firma tasarımında başlık "{firma} fırsatları"; sayfa başlığı "Fırsat Merkezi". */
     read("src/components/panel/discovery/CorporateOpportunityCenter.tsx").includes(
-      "fırsat operasyonu",
-    ),
+      "{companyName} fırsatları",
+    ) &&
+    read("src/app/panel/firsatlar/page.tsx").includes("Fırsat Merkezi"),
 );
 
 // 2 Corporate entitlement server gate
