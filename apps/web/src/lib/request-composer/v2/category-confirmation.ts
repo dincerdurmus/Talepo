@@ -137,7 +137,8 @@ export function listRootCategoryChoices(
  * motoru emin. Yani adım her talepte soruluyordu ve sorular onun arkasında
  * bekliyordu.
  *
- * Yeni kural: kural motoru eminse adım kendiliğinden SORULMAZ. Kategori
+ * Yeni kural: kural motoru eminse ya da yapay zekâ kural motorunun kökünü
+ * aynen söylüyorsa adım kendiliğinden SORULMAZ. Kategori
  * kartın başlığında yazar ve "Değiştir" ile aynı adım geri açılır (davet
  * edilmiş soru, bkz. sayfadaki `categoryReopenModel`). Adım yalnız gerçek
  * belirsizlikte kendiliğinden sorulur: kural motoru emin değilken yapay zekâ
@@ -147,8 +148,21 @@ export function listRootCategoryChoices(
 export function shouldAskCategoryUnprompted(input: {
   /** Kural motoru emin mi (`resolveSchemaCategory().confident`). */
   ruleConfident: boolean;
+  /**
+   * Kural motorunun kökünü yapay zekâ da aynen söyledi mi
+   * (`decideCategoryWithAi().kind === "agree"`). İki bağımsız kanıt aynı kökte
+   * birleşince kök emindir; sunucu da bu durumu dayanaklı sayar
+   * (`categoryAgreedByAi`). Kurucu, 2026-12-06.
+   */
+  aiAgrees?: boolean;
+  /**
+   * Kural motoru emin değilken yapay zekâ "çok emin" ve okuma sunucunun
+   * "yüksek" imzasını taşıyor: kategoriyi yapay zekâ belirler (kurucu,
+   * 2026-12-06: "yapay zekâ karar versin").
+   */
+  aiDecides?: boolean;
 }): boolean {
-  return !input.ruleConfident;
+  return !(input.ruleConfident || input.aiAgrees === true || input.aiDecides === true);
 }
 
 export type CategoryConfirmationInput = {

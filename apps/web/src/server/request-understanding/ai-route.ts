@@ -3,7 +3,7 @@ import "server-only";
 import { resolveEngineConfig } from "./engine/server";
 import { readRequestRouteWith, type AiRouteVerdict } from "./ai-route-core";
 
-export { AiRouteUnavailable, signRouteProduct, signRouteVerdict, verifyRouteVerdict, type AiRouteVerdict } from "./ai-route-core";
+export { AiRouteUnavailable, signRouteProduct, signRouteVerdict, signRouteVerdictHigh, verifyRouteVerdict, type AiRouteVerdict } from "./ai-route-core";
 
 /** Sitedeki OpenAI bağlantısının (`TALEPO_LUNA_*`) açık ve yapılandırılmış olup olmadığı. */
 export function aiRouteStatus(): { enabled: boolean } {

@@ -36,6 +36,7 @@ export function useAiRouteReading(rawText: string, enabled: boolean): AiRouteRea
             verdict?: { categoryId?: string | null; confidence?: string; product?: string | null };
             signature?: string | null;
             productSignature?: string | null;
+            highSignature?: string | null;
           };
           const confidence = value.verdict?.confidence;
           readings.set(
@@ -48,6 +49,7 @@ export function useAiRouteReading(rawText: string, enabled: boolean): AiRouteRea
                   product: value.verdict.product ?? null,
                   signature: value.signature ?? null,
                   productSignature: value.productSignature ?? null,
+                  highSignature: value.highSignature ?? null,
                 }
               : null,
           );

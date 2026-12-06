@@ -109,6 +109,8 @@ export type PublishCategoryCheckInput = {
   selectedCategoryId: string | null | undefined;
   /** Kural motoru ile yapay zekâ aynı kökü söyledi; sunucu imzayı doğrular (kurucu, 2026-12-03). */
   categoryAgreedByAi?: boolean;
+  /** Kural motoru emin değilken yapay zekâ bu kökten çok emin; sunucu "yüksek" imzasını doğrular (kurucu, 2026-12-06). */
+  categoryDecidedByAi?: boolean;
 };
 
 /**
@@ -159,6 +161,7 @@ export function buildPublishCategoryCheck(
       publishedCategoryId: slug,
       categoryChosenByUser: chosen,
       categoryAgreedByAi: input.categoryAgreedByAi === true,
+      categoryDecidedByAi: input.categoryDecidedByAi === true,
     });
   const untouched = verdict(false);
   const heldForCategory =

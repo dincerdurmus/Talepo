@@ -41,7 +41,7 @@ import { isUnsupportedRequestScope } from "@/lib/request-understanding/types";
 import type { JevDecisionBundle } from "@/lib/request-decisions/jev";
 import { understandRequest } from "@/lib/request-understanding/understand-request";
 import { isLearnablePhrase, normalizeLearnedPhrase } from "@/lib/request-understanding/learned-routes";
-import { verifyRouteProduct, verifyRouteVerdict } from "@/server/request-understanding/ai-route-core";
+import { verifyRouteProduct, verifyRouteVerdict, verifyRouteVerdictHigh } from "@/server/request-understanding/ai-route-core";
 
 export type RequestFieldInput = {
   key: string;
@@ -221,6 +221,7 @@ function readAiRoute(value: unknown): {
   signature: string;
   product: string | null;
   productSignature: string | null;
+  highSignature: string | null;
 } | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
@@ -232,6 +233,7 @@ function readAiRoute(value: unknown): {
     signature,
     product: typeof record.product === "string" ? record.product.slice(0, 120) : null,
     productSignature: typeof record.productSignature === "string" ? record.productSignature.slice(0, 64) : null,
+    highSignature: typeof record.highSignature === "string" ? record.highSignature.slice(0, 64) : null,
   };
 }
 
@@ -352,6 +354,11 @@ export function parseCreateRequestInput(
   const aiRouteText = rawInputExplicit ?? "";
   const aiCategoryVerified =
     aiRoute !== null && aiRouteText.length > 0 && verifyRouteVerdict(aiRouteText, aiRoute.categoryId, aiRoute.signature);
+  /* Yapay zekâ bu kökten ÇOK EMİN: "yüksek" imzası ayrıca doğrulanır (kurucu, 2026-12-06). */
+  const aiCategoryHighVerified =
+    aiCategoryVerified &&
+    aiRoute !== null &&
+    verifyRouteVerdictHigh(aiRouteText, aiRoute.categoryId, aiRoute.highSignature);
   // Kapsam kararı da TEMİZLENMİŞ metin üstünde verilir: yayınlanacak metin
   // hangisiyse kapının okuduğu da o olmalıdır, yoksa iki farklı cümle üstünde
   // iki farklı karar verilir.
@@ -426,6 +433,17 @@ export function parseCreateRequestInput(
         aiCategoryVerified &&
         aiRoute !== null &&
         aiRoute.categoryId === understood.category.value &&
+        aiRoute.categoryId === categorySlug,
+      /*
+        Kural motoru emin değilken yapay zekâ bu kökten çok emin (kurucu,
+        2026-12-06: "yapay zekâ karar versin"). Motorun kararı yine metinden
+        yeniden türetilir: motor EMİNSE yapay zekâ onu ezemez; yayınlanan kök
+        yapay zekânın kökü olmalı ve "yüksek" imzası doğrulanmalıdır.
+      */
+      categoryDecidedByAi:
+        aiCategoryHighVerified &&
+        aiRoute !== null &&
+        understood.category.status !== "CONFIDENT" &&
         aiRoute.categoryId === categorySlug,
       /**
        * KONU DA KULLANICININ KENDİ METNİNDEN OKUNUR (2026-12-01). Ekrandaki

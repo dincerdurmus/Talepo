@@ -133,11 +133,20 @@ export function isPublishedCategoryBacked(input: {
    * cümlede 266/266 doğru). Sunucuda imzası doğrulanmadan true olamaz.
    */
   categoryAgreedByAi?: boolean | null;
+  /**
+   * Kural motoru emin değilken yapay zekâ bu kökten ÇOK EMİN (kurucu,
+   * 2026-12-06: "yapay zekâ karar versin"; taze 300 cümlede bu durumda yapay
+   * zekâ 50 cümlenin 47'sinde haklı, kural motoru 4'ünde). Sunucuda "yüksek"
+   * imzası doğrulanmadan ve yayınlanan kök yapay zekânın kökü değilken true
+   * olamaz.
+   */
+  categoryDecidedByAi?: boolean | null;
 }): boolean {
   const published = input.publishedCategoryId ?? null;
   if (!published) return true;
   if (input.categoryChosenByUser === true) return true;
   if (input.categoryAgreedByAi === true && input.categoryDecision?.value === published) return true;
+  if (input.categoryDecidedByAi === true) return true;
   const decision = input.categoryDecision ?? null;
   return decision?.status === "CONFIDENT" && decision.value === published;
 }
@@ -145,6 +154,8 @@ export function isPublishedCategoryBacked(input: {
 export type PublishDispositionInput = {
   /** Kural motoru ile yapay zekâ aynı kökü söyledi; imza sunucuda doğrulandı. */
   categoryAgreedByAi?: boolean | null;
+  /** Kural motoru emin değilken yapay zekâ yayınlanan kökten çok emin; "yüksek" imzası sunucuda doğrulandı. */
+  categoryDecidedByAi?: boolean | null;
   /**
    * Satıcı gibi görünen cümlede kişinin cevabı ("arıyorum"). Yalnız
    * `UNSUPPORTED_SUPPLY` hükmünü engelden incelemeye çevirir.
@@ -283,6 +294,7 @@ export function requestPublishDisposition(
       publishedCategoryId: published,
       categoryChosenByUser: input.categoryChosenByUser,
       categoryAgreedByAi: input.categoryAgreedByAi,
+      categoryDecidedByAi: input.categoryDecidedByAi,
     })
   ) {
     return {

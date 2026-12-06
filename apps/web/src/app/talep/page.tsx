@@ -698,8 +698,6 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
   const schemaCategory = resolveSchemaCategory(understanding);
   const detectedCategoryId = schemaCategory.categoryId;
-  const categoryConfident =
-    !hybrid.isSyncing && (categoryLockedByUser || schemaCategory.confident);
 
   /**
    * CATEGORY_HINT (URL soft) ≠ USER_CATEGORY_OVERRIDE ≠ CANONICAL_CATEGORY
@@ -728,7 +726,62 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     }
     return detectedCategoryId;
   })();
-  const activeCategoryId = categories.some((category) => category.id === proposedCategoryId) ? proposedCategoryId : "";
+  /** Kural motorunun (ve kişinin kilidinin) gösterdiği kök; yapay zekâ kararı aşağıda bunun üstüne biner. */
+  const ruleActiveCategoryId = categories.some((category) => category.id === proposedCategoryId) ? proposedCategoryId : "";
+  /*
+    KURAL MOTORU + YAPAY ZEKÂ (kurucu, 2026-12-03). Kural motoru emin değilse
+    cümle yapay zekâya da sorulur; karar `decideCategoryWithAi` içinde verilir:
+    ikisi aynı kökü söylerse emin sayılır, yapay zekâ çok eminse onun kökü
+    "doğru mu?" diye ilk seçenek olur, daha az eminse adaylara eklenir. Kişi
+    kendi seçtiyse yapay zekâya hiç sorulmaz.
+  */
+  const aiRouteReading = useAiRouteReading(
+    requestText,
+    !hybrid.isSyncing && !schemaCategory.confident && !categoryLockedByUser && !categoryUserChoice,
+  );
+  const aiCategoryDecision = useMemo(
+    () =>
+      decideCategoryWithAi({
+        ruleCategoryId: ruleActiveCategoryId,
+        ruleConfident: schemaCategory.confident,
+        reading: aiRouteReading,
+        currentText: requestText,
+      }),
+    [ruleActiveCategoryId, aiRouteReading, requestText, schemaCategory.confident],
+  );
+  const aiCategoryLeads = aiCategoryDecision.kind === "agree" || aiCategoryDecision.kind === "propose";
+  /**
+   * İKİ KANIT AYNI KÖKÜ SÖYLERSE KÖK EMİNDİR (kurucu, 2026-12-06).
+   *
+   * Yukarıdaki not bunu zaten söylüyordu ("ikisi aynı kökü söylerse emin
+   * sayılır") ama sayfa uygulamıyordu: kural motoru emin değil, yapay zekâ
+   * aynı kökü söylüyorken kişiye yine "doğru mu?" soruluyor, kart
+   * "Kategori seçilmedi" yazıyordu. Ölçüldü (taze 300 cümle, 2026-12-06):
+   * kökü doğru ama kural motoru emin olmayan 68 cümlenin çoğunda yapay zekâ
+   * aynı kökü söylüyor. Sunucu bu durumu zaten dayanaklı sayar ve talebi
+   * hemen yayınlar (`categoryAgreedByAi`); ekran artık aynı şeyi söyler.
+   */
+  const categoryAgreedByAi = aiCategoryDecision.kind === "agree";
+  /**
+   * KURAL MOTORU EMİN DEĞİLKEN YAPAY ZEKÂ ÇOK EMİNSE KÖK ONUNDUR (kurucu,
+   * 2026-12-06: "yapay zekâ karar versin"). Taze 300 cümlede kural motoru emin
+   * değilken yapay zekâ "çok emin" dediği 50 cümlenin 47'sinde haklı, kural
+   * motoru 4'ünde. Kişi seçtiyse ya da kural motoru eminse yapay zekâ zaten
+   * okunmaz. Kural yalnız okuma sunucunun "yüksek" imzasını taşıyorsa
+   * uygulanır; imza yoksa eski yol sürer ve kişiye "doğru mu?" diye sorulur.
+   * Sunucu aynı imzayı doğrular (`categoryDecidedByAi`), talep beklemeden
+   * yayınlanır.
+   */
+  const categoryDecidedByAi =
+    aiCategoryDecision.kind === "propose" &&
+    Boolean(aiRouteReading?.highSignature) &&
+    categories.some((category) => category.id === aiCategoryDecision.categoryId);
+  const activeCategoryId =
+    categoryDecidedByAi && aiCategoryDecision.kind === "propose" ? aiCategoryDecision.categoryId : ruleActiveCategoryId;
+  const categoryConfident =
+    !hybrid.isSyncing && (categoryLockedByUser || schemaCategory.confident || categoryAgreedByAi || categoryDecidedByAi);
+  /** Kategori adı kartta güvenle yazılabilir mi: motorun etiketi güvenli ya da yapay zekâ bu kökte. */
+  const categoryLabelSafe = schemaCategory.displayLabelSafe || categoryAgreedByAi || categoryDecidedByAi;
   const questionRoutingReady = understandingMatchesComposerText({
     composerText: requestText,
     understandingRawInput: understanding.rawInput,
@@ -2184,33 +2237,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const productIdentityPending = focusedQuestionSchedule.blockingFieldKeys.includes(
     PRODUCT_IDENTITY_KEY,
   );
-  /*
-    KURAL MOTORU + YAPAY ZEKÂ (kurucu, 2026-12-03). Kural motoru emin değilse
-    cümle yapay zekâya da sorulur; karar `decideCategoryWithAi` içinde verilir:
-    ikisi aynı kökü söylerse emin sayılır, yapay zekâ çok eminse onun kökü
-    "doğru mu?" diye ilk seçenek olur, daha az eminse adaylara eklenir. Kişi
-    kendi seçtiyse yapay zekâya hiç sorulmaz.
-  */
-  const aiRouteReading = useAiRouteReading(
-    requestText,
-    !hybrid.isSyncing && !schemaCategory.confident && !categoryLockedByUser && !categoryUserChoice,
-  );
-  const aiCategoryDecision = useMemo(
-    () =>
-      decideCategoryWithAi({
-        ruleCategoryId: activeCategoryId,
-        ruleConfident: schemaCategory.confident,
-        reading: aiRouteReading,
-        currentText: requestText,
-      }),
-    [activeCategoryId, aiRouteReading, requestText, schemaCategory.confident],
-  );
-  const aiCategoryLeads = aiCategoryDecision.kind === "agree" || aiCategoryDecision.kind === "propose";
 
   const categoryConfirmation = useMemo(() => {
     if (productIdentityPending) return null;
     /* Kural motoru eminse adım davetsiz sorulmaz; kart "Değiştir" ile açar. */
-    if (!shouldAskCategoryUnprompted({ ruleConfident: schemaCategory.confident })) return null;
+    if (!shouldAskCategoryUnprompted({ ruleConfident: schemaCategory.confident, aiAgrees: categoryAgreedByAi, aiDecides: categoryDecidedByAi })) return null;
     const live = understandingMatchesComposerText({
       composerText: requestText,
       understandingRawInput: understanding.rawInput,
@@ -3266,6 +3297,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       /* İkisi aynı kökü söylediyse kök dayanaklıdır; sunucu imzayı doğrular. */
       categoryAgreedByAi:
         aiCategoryDecision.kind === "agree" && aiCategoryDecision.categoryId === selectedCategory.id,
+      categoryDecidedByAi: categoryDecidedByAi && aiCategoryDecision.categoryId === selectedCategory.id,
     };
     setPublishCategoryCheck(buildPublishCategoryCheck(categoryCheckInput));
     setPublishMissingCategory(buildPublishMissingCategoryNotice(categoryCheckInput));
@@ -4812,12 +4844,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     seçilen kategori güvenlidir.
                   */
                   categoryId={
-                    categoryChosenByUser || (categoryConfident && schemaCategory.displayLabelSafe)
+                    categoryChosenByUser || (categoryConfident && categoryLabelSafe)
                       ? activeCategoryId
                       : null
                   }
                   categoryLabel={
-                    categoryChosenByUser || (categoryConfident && schemaCategory.displayLabelSafe)
+                    categoryChosenByUser || (categoryConfident && categoryLabelSafe)
                       ? selectedCategory.label
                       : null
                   }
@@ -5613,7 +5645,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               aria-label="Talep önizlemesi"
               className="mt-5 rounded-2xl border border-[#0f1f1d]/10 bg-[#f7faf9] px-4 py-4"
             >
-              {categoryConfident && schemaCategory.displayLabelSafe ? (
+              {categoryConfident && categoryLabelSafe ? (
                 <p
                   data-testid="publish-preview-category"
                   className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#0f1f1d]/45"

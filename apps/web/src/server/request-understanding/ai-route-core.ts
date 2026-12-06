@@ -243,6 +243,23 @@ export function verifyRouteProduct(text: string, categoryId: string, product: st
   return signRouteProduct(text, categoryId, product) === signature;
 }
 
+/**
+ * "ÇOK EMİN" İMZASI (kurucu, 2026-12-06: kural motoru emin değilken yapay zekâ
+ * çok eminse kategoriyi yapay zekâ belirler). Kök imzası yalnız "yapay zekâ bu
+ * kökü söyledi" der; güveni taşımaz. İstemci düşük güvenli bir okumayı "yüksek"
+ * diye gönderemesin diye yüksek güven ayrı bir anahtarla imzalanır ve yalnız
+ * model gerçekten "high" dediğinde üretilir.
+ */
+export function signRouteVerdictHigh(text: string, categoryId: string): string {
+  const secret = process.env.NEXTAUTH_SECRET ?? "";
+  return createHmac("sha256", `talepo-route-high:${secret}`).update(`${normalize(text)}\n${categoryId}`).digest("hex").slice(0, 32);
+}
+
+export function verifyRouteVerdictHigh(text: string, categoryId: string, signature: unknown): boolean {
+  if (typeof signature !== "string" || signature.length !== 32 || !process.env.NEXTAUTH_SECRET) return false;
+  return signRouteVerdictHigh(text, categoryId) === signature;
+}
+
 export function verifyRouteVerdict(text: string, categoryId: string, signature: unknown): boolean {
   if (typeof signature !== "string" || signature.length !== 32 || !process.env.NEXTAUTH_SECRET) return false;
   return signRouteVerdict(text, categoryId) === signature;

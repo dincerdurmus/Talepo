@@ -6,9 +6,12 @@
  * (`/api/request-route`) ve karar şu sırayla verilir:
  *   1. Kural emin               → kural geçerli, yapay zekâ hiç okunmaz.
  *   2. İkisi aynı kökü söylüyor → emin sayılır (ölçümde 266/266 doğru).
- *   3. Yapay zekâ "yüksek" emin → "Bunu X olarak değerlendiriyorum, doğru mu?"
- *      diye yapay zekânın kökü ilk seçenek olur; kişi onaylamadan emin
- *      SAYILMAZ (kurucu: "emin değilse emin gibi davranmasın").
+ *   3. Yapay zekâ "yüksek" emin → kök yapay zekânındır, soru sorulmaz (kurucu,
+ *      2026-12-06: "yapay zekâ karar versin"; taze 300 cümlede kural motoru
+ *      emin değilken yapay zekâ 50 cümlenin 47'sinde haklı). Sayfa bunu yalnız
+ *      okuma "yüksek" imzasını taşıyorsa uygular; sunucu imzayı doğrular.
+ *      İmza yoksa eskisi gibi "Bunu X olarak değerlendiriyorum, doğru mu?"
+ *      diye yapay zekânın kökü ilk seçenek olur.
  *   4. Yapay zekâ daha az emin  → onun kökü seçim kartına aday olarak eklenir.
  * Ölçümde bu kural "emin olup yanlış" sayısını artırmadan kategori sorusunu
  * yüzde 50'den yüzde 22'ye indirdi. Yapay zekâ okumazsa (bağlantı yok,
@@ -26,6 +29,8 @@ export type AiRouteReading = {
   product: string | null;
   signature: string | null;
   productSignature: string | null;
+  /** Yalnız model "high" dediğinde sunucunun verdiği imza (kurucu, 2026-12-06). */
+  highSignature?: string | null;
 };
 
 export type AiCategoryDecision =
@@ -63,7 +68,7 @@ export function decideCategoryWithAi(input: {
 export function aiRouteForPublish(
   reading: AiRouteReading | null,
   publishText: string,
-): { categoryId: string; signature: string; product: string | null; productSignature: string | null } | undefined {
+): { categoryId: string; signature: string; product: string | null; productSignature: string | null; highSignature: string | null } | undefined {
   if (!reading?.categoryId || !reading.signature) return undefined;
   if (normalizeAiRouteText(reading.text) !== normalizeAiRouteText(publishText)) return undefined;
   return {
@@ -71,5 +76,6 @@ export function aiRouteForPublish(
     signature: reading.signature,
     product: reading.product,
     productSignature: reading.productSignature,
+    highSignature: reading.highSignature ?? null,
   };
 }
