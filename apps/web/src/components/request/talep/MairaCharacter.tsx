@@ -77,92 +77,127 @@ function Sparkle({ x, y, s }: { x: number; y: number; s: number }) {
   );
 }
 
-function ReadingBadge() {
+function BadgeWrap({
+  testId,
+  compact,
+  children,
+}: {
+  testId: string;
+  compact: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <g data-testid="maira-badge-reading" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="34" r="30" fill="#0f766e" stroke="#ffffff" strokeWidth="5" />
+    <g transform={compact ? "translate(166 34) scale(0.75) translate(-166 -34)" : undefined}>
+      <g data-testid={testId} className="maira-ch-badge-pulse">
+        {children}
+      </g>
+    </g>
+  );
+}
+
+function ReadingBadge({ compact }: { compact: boolean }) {
+  return (
+    <BadgeWrap testId="maira-badge-reading" compact={compact}>
+      <circle cx="166" cy="34" r="28" fill="#f0fdfa" stroke="#2dd4bf" strokeWidth="3.5" />
+      <ellipse cx="158" cy="20" rx="10" ry="4.5" fill="#ffffff" opacity={0.85} />
       <path
-        d="M152 24 h28 M152 34 h23 M152 44 h17"
-        stroke="#ffffff"
-        strokeWidth="5"
+        d="M153 26 h26 M153 34 h21 M153 42 h15"
+        stroke="#0f766e"
+        strokeWidth="4.2"
         strokeLinecap="round"
         fill="none"
       />
-    </g>
+      <Sparkle x={190} y={14} s={0.55} />
+    </BadgeWrap>
   );
 }
 
-function AskingBadge() {
+function AskingBadge({ compact }: { compact: boolean }) {
   return (
-    <g data-testid="maira-badge-asking" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="34" r="30" fill="#0f766e" stroke="#ffffff" strokeWidth="5" />
-      <circle cx="155" cy="34" r="3.8" fill="#ffffff" />
-      <circle cx="166" cy="34" r="3.8" fill="#ffffff" />
-      <circle cx="177" cy="34" r="3.8" fill="#ffffff" />
-    </g>
-  );
-}
-
-function ReviewBadge() {
-  return (
-    <g data-testid="maira-badge-review" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="34" r="30" fill="#d97706" stroke="#ffffff" strokeWidth="5" />
+    <BadgeWrap testId="maira-badge-asking" compact={compact}>
       <path
-        d="M166 20 v14.5 l9.5 5.5"
-        stroke="#ffffff"
-        strokeWidth="5.2"
+        d="M142 34 C142 19 152 10 167 10 C182 10 192 19 192 34 C192 49 182 58 167 58 C161 58 156 56.5 151.5 54 L141 58 L145 47 C143 43 142 38.8 142 34 Z"
+        fill="#ffffff"
+        stroke="#2dd4bf"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+      />
+      <circle cx="156" cy="34" r="3.6" fill="#0f766e" />
+      <circle cx="167" cy="34" r="3.6" fill="#14b8a6" />
+      <circle cx="178" cy="34" r="3.6" fill="#f59e0b" />
+    </BadgeWrap>
+  );
+}
+
+function ReviewBadge({ compact }: { compact: boolean }) {
+  return (
+    <BadgeWrap testId="maira-badge-review" compact={compact}>
+      <circle cx="166" cy="34" r="28" fill="#fffbeb" stroke="#fbbf24" strokeWidth="3.5" />
+      <ellipse cx="158" cy="20" rx="10" ry="4.5" fill="#ffffff" opacity={0.85} />
+      <path
+        d="M166 22 v12.5 l8.5 5"
+        stroke="#d97706"
+        strokeWidth="4.4"
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
       />
-    </g>
+    </BadgeWrap>
   );
 }
 
-function LiveBadge() {
+function LiveBadge({ compact }: { compact: boolean }) {
   return (
-    <g data-testid="maira-badge-live" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="34" r="30" fill="#059669" stroke="#ffffff" strokeWidth="5" />
+    <BadgeWrap testId="maira-badge-live" compact={compact}>
+      <circle cx="166" cy="34" r="28" fill="#fffbeb" stroke="#fcd34d" strokeWidth="3.5" />
+      <ellipse cx="158" cy="20" rx="10" ry="4.5" fill="#ffffff" opacity={0.85} />
       <path
-        d="M166 16 L171 29 L184 34 L171 39 L166 52 L161 39 L148 34 L161 29 Z"
-        fill="#ffffff"
+        d="M166 17 L170.5 29.5 L183 34 L170.5 38.5 L166 51 L161.5 38.5 L149 34 L161.5 29.5 Z"
+        fill="#f59e0b"
       />
-    </g>
+      <Sparkle x={190} y={14} s={0.55} />
+    </BadgeWrap>
   );
 }
 
-function ThinkingQuestionBadge() {
+function ThinkingQuestionBadge({ compact }: { compact: boolean }) {
   return (
-    <g data-testid="maira-badge-thinking" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="34" r="30" fill="#0f766e" stroke="#ffffff" strokeWidth="5" />
+    <BadgeWrap testId="maira-badge-thinking" compact={compact}>
+      <circle cx="141" cy="56" r="4.5" fill="#f0fdfa" stroke="#2dd4bf" strokeWidth="2.4" />
+      <circle cx="133" cy="64" r="2.8" fill="#f0fdfa" stroke="#2dd4bf" strokeWidth="2" />
+      <circle cx="166" cy="34" r="28" fill="#f0fdfa" stroke="#2dd4bf" strokeWidth="3.5" />
+      <ellipse cx="158" cy="20" rx="10" ry="4.5" fill="#ffffff" opacity={0.85} />
       <text
         x="166"
-        y="46"
+        y="45"
         textAnchor="middle"
-        fill="#ffffff"
-        fontSize="36"
+        fill="#0f766e"
+        fontSize="34"
         fontWeight="800"
         fontFamily="system-ui, -apple-system, sans-serif"
       >
         ?
       </text>
-    </g>
+      <Sparkle x={190} y={14} s={0.55} />
+    </BadgeWrap>
   );
 }
 
-function ReadyTickBadge() {
+function ReadyTickBadge({ compact }: { compact: boolean }) {
   return (
-    <g data-testid="maira-badge-ready" className="maira-ch-badge-pulse">
-      <circle cx="166" cy="34" r="30" fill="#0d9488" stroke="#ffffff" strokeWidth="5" />
+    <BadgeWrap testId="maira-badge-ready" compact={compact}>
+      <circle cx="166" cy="34" r="28" fill="#ecfdf5" stroke="#34d399" strokeWidth="3.5" />
+      <ellipse cx="158" cy="20" rx="10" ry="4.5" fill="#ffffff" opacity={0.85} />
       <path
-        d="M151 34.5 L161.5 45 L181.5 24"
-        stroke="#ffffff"
-        strokeWidth="6.5"
+        d="M153 34.5 L162 43.5 L179 25.5"
+        stroke="#059669"
+        strokeWidth="5.4"
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
       />
-    </g>
+      <Sparkle x={190} y={14} s={0.55} />
+    </BadgeWrap>
   );
 }
 
@@ -378,21 +413,21 @@ export function MairaCharacter({
       </g>
 
       {mood === "okuyor" ? (
-        <ReadingBadge />
+        <ReadingBadge compact={shadow} />
       ) : mood === "dusunuyor" ? (
-        <ThinkingQuestionBadge />
+        <ThinkingQuestionBadge compact={shadow} />
       ) : mood === "soruyor" ? (
-        <AskingBadge />
+        <AskingBadge compact={shadow} />
       ) : mood === "hazir" ? (
-        <ReadyTickBadge />
+        <ReadyTickBadge compact={shadow} />
       ) : mood === "incelemede" ? (
-        <ReviewBadge />
+        <ReviewBadge compact={shadow} />
       ) : mood === "buldu" ? (
         <>
           <Sparkle x={36} y={52} s={1} />
           <Sparkle x={170} y={140} s={0.8} />
           <Sparkle x={30} y={138} s={0.9} />
-          <LiveBadge />
+          <LiveBadge compact={shadow} />
         </>
       ) : mood === "merhaba" ? (
         <Sparkle x={162} y={70} s={1} />
