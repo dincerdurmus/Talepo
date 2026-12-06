@@ -155,6 +155,7 @@ const lockEnd = detail.indexOf("const request = await", lockStart);
 const lockedSlice = lockStart >= 0 && lockEnd > lockStart ? detail.slice(lockStart, lockEnd) : "";
 check("W1 kilitli önizlemede konum şeridi yok", lockedSlice.length > 0 && !lockedSlice.includes("PlanetCover"));
 for (const rel of [
+  "src/components/panel/ConversationShell.tsx",
   "src/components/visuals/CategoryVisualThumb.tsx",
   "src/components/panel/IncomingRequestCover.tsx",
   "src/components/panel/ConversationCategoryArt.tsx",
@@ -167,7 +168,14 @@ for (const [id, rel, needles] of [
   ["W5 Sayfam aktif süreç şeridi", "src/components/panel/sayfam/PanelSayfamSpotlightCarousel.tsx", ["<PlanetCover", "resolvePlanetCover({ city: item.city ?? null, district: item.district ?? null })"]],
   ["W6 Sayfam verisi konumu taşır", "src/lib/panel/sayfam-home-data.ts", ["city: true,", "district: true,", "district: request.district,"]],
   ["W7 Sayfam öğesi konumu aktarır", "src/lib/panel/sayfam-focus.ts", ["city: item.city ?? null,", "district: item.district ?? null,"]],
-  ["W11 Keşfet kartı büyük gezegen görseli (Keşfet akışı tasarımı)", "src/components/panel/ExploreRequestCard.tsx", ["<PlanetCover", "labelAtSignal", "aspect-[4/3]", "resolvePlanetCover({ city: city ?? null, district: district ?? null })", "ownPhoto ? ("]],
+  ["W11 Keşfet kartı ortak büyük görseli kullanır (Keşfet akışı tasarımı)", "src/components/panel/ExploreRequestCard.tsx", ["<RequestCoverMedia", "district={district}", "coverImageUrl={coverImageUrl}"]],
+  ["W13 Taleplerim kartı büyük konum görseli", "src/components/panel/my-requests/MyRequestCard.tsx", ["<RequestCoverMedia", "city={request.city}", "district={request.district}", "coverImageUrl={request.coverImageUrl}"]],
+  ["W14 Taleplerim ızgarası", "src/app/panel/taleplerim/page.tsx", ["sm:grid-cols-2 xl:grid-cols-3"]],
+  ["W15 gelen teklif kartı büyük konum görseli", "src/components/panel/IncomingRequestInboxCard.tsx", ["<RequestCoverMedia", "district={group.request.district ?? null}", "Teklifleri incele"]],
+  ["W16 gelen teklifler ızgarası ve ilçe verisi", "src/app/panel/gelen-teklifler/page.tsx", ["sm:grid-cols-2 xl:grid-cols-3", "district: summary.district ?? null"]],
+  ["W17 gelen teklif sorgusu ilçeyi seçer", "src/server/offer/load-buyer-incoming-offers.ts", ["district: true,"]],
+  ["W18 sohbet şeridi sunucuda çizilir", "src/app/panel/mesajlar/[id]/page.tsx", ["<RequestCoverStrip", "district={request.district}"]],
+  ["W19 ortak görsel kendi fotoğrafı önce koyar", "src/components/visuals/RequestCoverMedia.tsx", ["resolveRequestCardMedia({ coverImageUrl, categorySlug })", 'media.kind === "cover"', "<PlanetCover", "labelAtSignal", "aspect-[4/3]"]],
   ["W12 Keşfet ızgarası ve ilçe verisi", "src/app/panel/talepler/page.tsx", ["sm:grid-cols-2 xl:grid-cols-3", "district: true,", "district={request.district}"]],
   ["W8 OpenStreetMap atfı (ODbL, 19 OSM kaydı)", "src/components/home/v1/HomeOnePlans.tsx", ["© OpenStreetMap katkıcıları"]],
 ] as const) {

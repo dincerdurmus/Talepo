@@ -124,9 +124,9 @@ check(
 // yerine konum görseli. Değişmeyen kural: alıcının kendi kapak fotoğrafı varsa o önce gelir.
 check(
   "explore card keeps media authority",
-  card.includes("resolveRequestCardMedia({ coverImageUrl, categorySlug })") &&
-    card.includes('media.kind === "cover"') &&
-    card.includes("<PlanetCover") &&
+  card.includes("<RequestCoverMedia") &&
+    card.includes("coverImageUrl={coverImageUrl}") &&
+    read("src/components/visuals/RequestCoverMedia.tsx").includes('media.kind === "cover"') &&
     !card.includes("font-explore-display") &&
     !card.includes("hover:-translate-y"),
 );

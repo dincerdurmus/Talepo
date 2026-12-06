@@ -529,9 +529,10 @@ check(
     home.includes("Bu filtrede talep yok"),
 );
 
+// 2026-12-06: kart "Keşfet akışı" tasarımına geçti (kurucu onayı); kendi kapak fotoğrafı yine önce gelir.
 check(
-  "request media uses CategoryVisualThumb fallback",
-  cardFile.includes("CategoryVisualThumb") &&
+  "request media keeps the buyer's own cover first",
+  cardFile.includes("RequestCoverMedia") &&
     cardFile.includes("coverImageUrl={request.coverImageUrl}") &&
     loader.includes("coverImageUrl: true"),
 );

@@ -150,7 +150,8 @@ console.log("\n=== SURFACE ===\n");
   check("no fake chair image", !cover.includes("sandalye") && !page.includes("executive-chair"));
   check("workspace compare collapsible", workspaceClient.includes("Teklifleri karşılaştır"));
   check("workspace uses OfferDecisionStrip", workspaceClient.includes("OfferDecisionStrip"));
-  check("inbox request card cover", requestCard.includes("IncomingRequestCover"));
+  // 2026-12-06: gelen teklif kartı ortak büyük görsele geçti (kurucu onayı); kendi kapak fotoğrafı yine önce gelir.
+  check("inbox request card cover", requestCard.includes("RequestCoverMedia") && requestCard.includes("coverImageUrl={group.request.coverImageUrl}"));
   check("inbox no inline compare", !page.includes("IncomingOfferCompareGroup"));
   check("request shown in workspace summary", workspaceClient.includes("request.title"));
   check("hardcoded 45000 absent", !page.includes("45000") && !card.includes("45000"));
