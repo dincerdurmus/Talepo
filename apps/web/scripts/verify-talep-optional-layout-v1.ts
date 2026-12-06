@@ -117,7 +117,8 @@ check(
     /\{hasOptionalQuestions \? \(\s*<p\s*data-testid="composer-publish-optional-note"[\s\S]{0,220}\{PUBLISH_WITHOUT_ANSWERS_NOTE\}/u.test(dockBlock) &&
     /\{hasOptionalQuestions \? \(\s*<p data-testid="composer-publish-optional-note-desktop"[\s\S]{0,160}\{PUBLISH_WITHOUT_ANSWERS_NOTE\}/u.test(deskBlock) &&
     page.includes("const hasOptionalQuestions = requestCard.extras.length > 0 || Boolean(questionPanel);") &&
-    page.includes('className={`order-last lg:hidden ${hasOptionalQuestions ? "max-lg:h-[114px]" : "max-lg:h-[86px]"}`}'),
+    /* 2026-12-06: pay sayfanın gerçek sonuna, ikincil alana taşındı (telefonda kart sorunun altına indi). */
+    /hasOptionalQuestions\s*\?\s*"max-lg:pb-\[114px\]"\s*:\s*"max-lg:pb-\[86px\]"/.test(page),
 );
 check(
   "the box says first that the request is ready and can be published, then that answering is not required",

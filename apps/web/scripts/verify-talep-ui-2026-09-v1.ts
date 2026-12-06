@@ -1249,7 +1249,10 @@ const gate = {
          masaüstünde gizlidir ("lg:hidden"). Telefondaki kenetleme koşulu ve
          alt pay aynı kaldı; pay, düğmenin altındaki bilgi satırı varken büyür. */
       /categoryStepActive\s*\?\s*"lg:hidden"\s*:\s*`lg:hidden max-lg:fixed/.test(block) &&
-      /categoryStepActive \? null : \(\s*<div aria-hidden className=\{`order-last lg:hidden \$\{hasOptionalQuestions \? "max-lg:h-\[114px\]" : "max-lg:h-\[86px\]"\}`\} \/>/.test(
+      /* 2026-12-06: telefonda kart sorunun altına indi; alt pay soru ile kart
+         arasında boşluk açmasın diye sayfanın gerçek sonuna, ikincil alana
+         taşındı. Koşul aynı: kategori adımı açıkken pay yok. */
+      /data-testid="talep-secondary-zone"[\s\S]{0,200}?categoryStepActive\s*\?\s*""\s*:\s*hasOptionalQuestions\s*\?\s*"max-lg:pb-\[114px\]"\s*:\s*"max-lg:pb-\[86px\]"/.test(
         pageSrc,
       ) &&
       /* Soru kaynakta da butondan ÖNCE kurulur. */
