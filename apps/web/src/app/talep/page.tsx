@@ -2182,6 +2182,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       // silindiginden tekrar veya yaris uretemez. Kaldirilirsa uyelikten
       // donen kullanicinin butun cevaplari sessizce kaybolur.
       if (pending) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         restoreDraftSnapshot(pending);
         return;
       }
