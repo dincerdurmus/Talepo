@@ -105,7 +105,7 @@ ok("masaüstünde yer tutucu sabit", /style=\{\{ width: FLOATING_RAIL_WIDTH_PX \
 console.log("F) Davranış");
 ok("Esc kapatır", menu.includes('event.key === "Escape"'));
 ok("sayfa değişince menü ve Maira kapanır", /if \(lastPath !== pathname\) \{\s*setLastPath\(pathname\);\s*setOpen\(false\);\s*setMaira\(false\);/.test(menu));
-ok("Maira yazılanla talep akışını açar", menu.includes("router.push(`/talep?query=${encodeURIComponent(text)}`)"));
+ok("Maira yazılanı yönlendiriciden geçirir (verify-maira-router-v1)", menu.includes("routeMairaInput(text, routeContext)") && menu.includes("router.push(route.href)"));
 ok("telefonda Maira açılınca menü incelir", /if \(next && window\.innerWidth < 1024\) setOpen\(false\);/.test(menu));
 ok("menü düğmeleri dokunma boyunda", menu.includes("h-11 w-11") && /grid h-11 grid-cols-\[72px_1fr\]/.test(menu));
 
