@@ -126,6 +126,31 @@ export function listRootCategoryChoices(
   return out;
 }
 
+/**
+ * KENDİLİĞİNDEN SORMA KURALI (kurucu, 2026-12-06; 2026-09-12 kararının yerine).
+ *
+ * Eski karar: motor emin olsa bile "Bunu X olarak değerlendiriyorum, doğru
+ * mu?" diye sorulurdu. Kurucu canlıda "İstanbul'da 55 inç Arçelik televizyon
+ * arıyorum" yazdı ve yine soruldu: "daha ne olabilir? Nasıl emin olamıyoruz
+ * bu sorudan." Ölçüldü (2026-12-06): örnek cümlelerin hepsinde (televizyon,
+ * buzdolabı, MacBook, iPhone, süpürge, kiralık daire, broşür, Mercedes) kural
+ * motoru emin. Yani adım her talepte soruluyordu ve sorular onun arkasında
+ * bekliyordu.
+ *
+ * Yeni kural: kural motoru eminse adım kendiliğinden SORULMAZ. Kategori
+ * kartın başlığında yazar ve "Değiştir" ile aynı adım geri açılır (davet
+ * edilmiş soru, bkz. sayfadaki `categoryReopenModel`). Adım yalnız gerçek
+ * belirsizlikte kendiliğinden sorulur: kural motoru emin değilken yapay zekâ
+ * bir kök önerdiğinde (onay) ya da adaylar eşit olduğunda (seçim). Yayın
+ * kapısı değişmez; kategori onayı yayın için hiçbir zaman zorunlu değildi.
+ */
+export function shouldAskCategoryUnprompted(input: {
+  /** Kural motoru emin mi (`resolveSchemaCategory().confident`). */
+  ruleConfident: boolean;
+}): boolean {
+  return !input.ruleConfident;
+}
+
 export type CategoryConfirmationInput = {
   rawText: string;
   isSyncing: boolean;

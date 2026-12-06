@@ -34,7 +34,6 @@ import {
   contactChoiceTelemetry,
   type ContactChoice,
 } from "@/lib/request/contact-notice";
-import { subcategorySlug } from "@/lib/knowledge/slug";
 import {
   TalepoAiPanel,
   type ClarificationOption,
@@ -121,8 +120,10 @@ import {
   buildCategoryChoice,
   buildCategoryConfirmation,
   categoryConfirmationToGuidanceSelection,
+  shouldAskCategoryUnprompted,
   type CategoryConfirmationAction,
 } from "@/lib/request-composer/v2/category-confirmation";
+import { displaySubcategoryLabel } from "@/lib/request-composer/display-subcategory";
 import {
   buildPublishCategoryCheck,
   buildPublishMissingCategoryNotice,
@@ -2208,18 +2209,20 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
   const categoryConfirmation = useMemo(() => {
     if (productIdentityPending) return null;
+    /* Kural motoru eminse adım davetsiz sorulmaz; kart "Değiştir" ile açar. */
+    if (!shouldAskCategoryUnprompted({ ruleConfident: schemaCategory.confident })) return null;
     const live = understandingMatchesComposerText({
       composerText: requestText,
       understandingRawInput: understanding.rawInput,
       isSyncing: hybrid.isSyncing,
     });
     if (!live) return null;
-    const slug = hybrid.state?.subcategorySlug ?? null;
-    const subLabel = slug
-      ? selectedCategory.subcategories.find(
-          (label) => subcategorySlug(label) === slug,
-        ) ?? null
-      : null;
+    const subLabel = displaySubcategoryLabel({
+      categoryId: activeCategoryId,
+      subcategorySlug: hybrid.state?.subcategorySlug,
+      subcategories: selectedCategory.subcategories,
+      browsePath: hybrid.browsePath,
+    });
     return buildCategoryConfirmation({
       rawText: requestText,
       isSyncing: hybrid.isSyncing,
@@ -2238,6 +2241,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     activeCategoryId,
     categoryLockedByUser,
     categoryUserChoice,
+    hybrid.browsePath,
     hybrid.isSyncing,
     hybrid.state?.subcategorySlug,
     requestText,
@@ -2304,12 +2308,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       isSyncing: hybrid.isSyncing,
     });
     if (!live) return null;
-    const slug = hybrid.state?.subcategorySlug ?? null;
-    const subLabel = slug
-      ? selectedCategory.subcategories.find(
-          (label) => subcategorySlug(label) === slug,
-        ) ?? null
-      : null;
+    const subLabel = displaySubcategoryLabel({
+      categoryId: activeCategoryId,
+      subcategorySlug: hybrid.state?.subcategorySlug,
+      subcategories: selectedCategory.subcategories,
+      browsePath: hybrid.browsePath,
+    });
     return buildCategoryConfirmation({
       rawText: requestText,
       isSyncing: hybrid.isSyncing,
@@ -2322,6 +2326,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     });
   }, [
     activeCategoryId,
+    hybrid.browsePath,
     hybrid.isSyncing,
     hybrid.state?.subcategorySlug,
     requestText,
@@ -2407,12 +2412,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       // "Otomotiv › Yedek Parça" gibi tam yolu göstermeli (kurucu, 2026-08-23).
       categoryLabel: schemaCategory.displayLabelSafe
         ? (() => {
-            const slug = hybrid.state?.subcategorySlug ?? null;
-            const subLabel = slug
-              ? selectedCategory.subcategories.find(
-                  (label) => subcategorySlug(label) === slug,
-                ) ?? null
-              : null;
+            const subLabel = displaySubcategoryLabel({
+              categoryId: activeCategoryId,
+              subcategorySlug: hybrid.state?.subcategorySlug,
+              subcategories: selectedCategory.subcategories,
+              browsePath: hybrid.browsePath,
+            });
             return subLabel
               ? `${selectedCategory.label} › ${subLabel}`
               : selectedCategory.label;
@@ -2443,6 +2448,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     selectedCategory.label,
     selectedCategory.subcategories,
     hybrid.state?.subcategorySlug,
+    hybrid.browsePath,
+    activeCategoryId,
   ]);
 
   const isHealthCategory =
@@ -4167,15 +4174,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * Kartın alt kategori satırı. Etiket kanonik kategori kaydından çözülür;
    * "Beyaz Eşya › Beyaz Eşya" tekrarını kartın kendisi eler.
    */
-  const activeSubcategoryLabel = (() => {
-    const slug = hybrid.state?.subcategorySlug ?? null;
-    if (!slug) return null;
-    return (
-      selectedCategory.subcategories.find(
-        (label) => subcategorySlug(label) === slug,
-      ) ?? null
-    );
-  })();
+  /* "Donanım" ara katmanı yazılmaz; yerine grup adı (bkz. display-subcategory). */
+  const activeSubcategoryLabel = displaySubcategoryLabel({
+    categoryId: activeCategoryId,
+    subcategorySlug: hybrid.state?.subcategorySlug,
+    subcategories: selectedCategory.subcategories,
+    browsePath: hybrid.browsePath,
+  });
 
   /**
    * KATLANAN İZ SIRASI — KULLANICININ YOLU (kurucu, 2026-09-27).
@@ -4753,7 +4758,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             tek satıra (soru satırına) verilir; `items-start` de içeriği
             satırın başında tutar.
           */
-          <div className="grid items-start gap-[22px] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-[26px]">
+          <div className="grid items-start gap-[22px] max-lg:grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-[26px]">
             <div className="grid min-w-0 gap-[22px] lg:col-start-1 lg:row-start-1">
               {readingPhase === "quote" ? <JourneySteps /> : null}
               <MairaStatusLine
@@ -4777,7 +4782,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             */}
             <div
               data-testid="talep-card-column"
-              className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-[84px] lg:self-start lg:-mx-5 lg:max-h-[calc(100dvh-96px)] lg:overflow-y-auto lg:overscroll-contain lg:px-5 lg:pb-8 lg:[scrollbar-width:thin]"
+              className="min-w-0 max-lg:order-[3] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-[84px] lg:self-start lg:-mx-5 lg:max-h-[calc(100dvh-96px)] lg:overflow-y-auto lg:overscroll-contain lg:px-5 lg:pb-8 lg:[scrollbar-width:thin]"
             >
               {readingPhase === "quote" ? (
                 <RequestCardPanel
@@ -4889,7 +4894,21 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               ) : null}
             </div>
 
-            <div className="grid min-w-0 gap-4 lg:col-start-1 lg:row-start-2">
+            {/*
+              TELEFONDA SORU KARTIN ÜSTÜNDE (kurucu, 2026-12-06: "şu kısmı
+              yukarı alman lazım aşağıda kalıyor"). Tek sütunda kart 800
+              pikseli aşıyor ve sıradaki soru onun altında kalıyordu (390
+              genişlikte ölçüldü: kart 228, soru 1161). Telefonda bu sütun
+              `contents` olur ve çocukları üst ızgaraya katılır: önce iz ve
+              soru, sonra kart (`order-[3]`), en altta ikincil alan
+              (`order-[4]`). Masaüstü yerleşimi açık satır ve sütun
+              numaralarıyla durduğu için değişmez.
+
+              SÜTUN EKRANA SIĞAR. Kolon `grid-cols-[minmax(0,1fr)]` taşır;
+              izdeki uzun cümle satırı kolonu 419 piksele genişletiyor ve
+              sayfa sağdan kesiliyordu (390 genişlikte ölçüldü).
+            */}
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 max-lg:contents lg:col-start-1 lg:row-start-2">
               {readingPhase !== "quote" ? null : (
                 <>
                   {/*
@@ -5263,16 +5282,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             ) : null}
                           </div>
                           {/*
-                            Sabit butonun altında kalan içerik için pay. Pay
-                            bloğun SONUNDA durur (order-last): kaynakta kutudan
-                            önce geldiği için telefonda adımlarla soru kutusu
-                            arasında boşluk açıyor, sayfanın sonunu ise düğmenin
-                            altında bırakıyordu (canlıda görüldü, 2026-12-04).
+                            Sabit butonun altında kalan içerik için pay artık
+                            sayfanın gerçek sonunda, ikincil alanda durur
+                            (`talep-secondary-zone`). Kart telefonda sorunun
+                            altına indiği için burada duran pay soru ile kart
+                            arasında boşluk açacaktı (2026-12-06).
                           */}
-                          {categoryStepActive ? null : (
-                            <div aria-hidden className={`order-last lg:hidden ${hasOptionalQuestions ? "max-lg:h-[114px]" : "max-lg:h-[86px]"}`} />
-                          )}
-
                           {/*
                             İSTEĞE BAĞLI SORU OTOMATİK AÇILMAZ. Kapalı tek
                             satır: açılınca ek alan chip'leri ve isteğe bağlı
@@ -5448,7 +5463,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   */}
                   <div
                     data-testid="talep-secondary-zone"
-                    className="mt-3 grid gap-1 border-t border-[#0b1917]/[0.08] pt-4"
+                    className={`mt-3 grid gap-1 border-t border-[#0b1917]/[0.08] pt-4 max-lg:order-[4] ${
+                      categoryStepActive
+                        ? ""
+                        : hasOptionalQuestions
+                          ? "max-lg:pb-[114px]"
+                          : "max-lg:pb-[86px]"
+                    }`}
                   >
                     {/*
                       TALEP ANALİZİ — İKİNCİL, VARSAYILAN KAPALI (2026-09-25).
