@@ -102,7 +102,8 @@ console.log("\n=== DESKTOP SIGNAL RAIL ===\n");
       commandSidebar.includes('title: "Fırsatlar"'),
   );
   check("plan link in rail", commandSidebar.includes('"/panel/plan"'));
-  check("sidebar collapse localStorage key", commandSidebar.includes("sidebarCollapsed") || shell.includes("SIDEBAR_COLLAPSED_KEY"));
+  /* 2026-12-06: yüzen menü daralma durumunu saklamaz; firma hesabı da aynı menüyü kullanır. */
+  check("floating menu for personal and company", shell.includes("<FloatingPanelSidebar") && shell.includes("company={") && !shell.includes("<CorporateSidebar"));
   check("rail hover tooltip + open state", commandSidebar.includes("showTip") && commandSidebar.includes("setOpen("));
   check("no asistan sidebar", !commandSidebar.includes("/panel/asistan"));
   check(

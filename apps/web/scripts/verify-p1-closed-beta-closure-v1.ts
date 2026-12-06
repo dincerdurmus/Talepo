@@ -327,10 +327,13 @@ console.log("\n=== P1-6 HYDRATION ===\n");
   const walk = createBrowseWalkState();
   check(
     "PanelShell does not read localStorage in useState initializer",
-    /** SUPERSEDED (RC): varsayılan artık kapalı ray (useState(true)); hydration koruması aynı. */
-    /useState\(true\)/.test(shell) &&
-      !/useState\(\(\)\s*=>\s*\{[\s\S]*localStorage/.test(shell) &&
-      shell.includes("localStorage.getItem(SIDEBAR_COLLAPSED_KEY)") &&
+    /**
+     * SUPERSEDED (2026-12-06): yüzen menüyle menü daralma durumu artık
+     * saklanmıyor (localStorage yok). Hydration koruması aynı: useState
+     * başlatıcısında localStorage okunmaz.
+     */
+    !/useState\(\(\)\s*=>\s*\{[\s\S]*localStorage/.test(shell) &&
+      !shell.includes("SIDEBAR_COLLAPSED_KEY") &&
       shell.includes("useEffect"),
   );
   check(
