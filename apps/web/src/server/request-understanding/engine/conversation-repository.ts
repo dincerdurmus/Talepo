@@ -7,7 +7,7 @@ import { ConversationStore, type ConversationRepository } from "./conversation-s
 import { PostgresConversationStore } from "./postgres-conversation-store";
 import { requestDatabaseConfig } from "./request-database-config";
 
-function resolveSessionFallbackUrl(env: NodeJS.ProcessEnv): string | null {
+function resolveSessionFallbackUrl(env: NodeJS.ProcessEnv): { connectionString: string; needsTls: boolean } | null {
   const raw = [
     env.TALEPO_REQUEST_DATABASE_URL?.trim(),
     env.DIRECT_URL?.trim(),
@@ -18,12 +18,18 @@ function resolveSessionFallbackUrl(env: NodeJS.ProcessEnv): string | null {
     const url = new URL(raw);
     if (url.port === "6543") url.port = "5432";
     url.searchParams.delete("pgbouncer");
-    return url.toString();
+    const isLocal = ["127.0.0.1", "localhost", "::1"].includes(url.hostname);
+    const sslMode = url.searchParams.get("sslmode");
+    const needsTls = !isLocal && sslMode !== "disable";
+    // Strip sslmode so pg does not override our explicit ssl object on Supabase pooler cert chains.
+    url.searchParams.delete("sslmode");
+    return { connectionString: url.toString(), needsTls };
   } catch {
-    return raw
+    const cleaned = raw
       .replace("?pgbouncer=true", "")
       .replace("&pgbouncer=true", "")
       .replace(":6543/", ":5432/");
+    return { connectionString: cleaned, needsTls: !/localhost|127\.0\.0\.1/i.test(cleaned) };
   }
 }
 
@@ -32,13 +38,16 @@ export function requestConversationRepository(): ConversationRepository<Conversa
   const kind = process.env.TALEPO_REQUEST_STORE;
   if (kind === "postgres" || (!kind && process.env.NODE_ENV === "production")) {
     let config: ReturnType<typeof requestDatabaseConfig>;
+    const hasPinnedCa = Boolean(process.env.TALEPO_SUPABASE_CA_FILE?.trim());
     try {
+      if (!hasPinnedCa) throw new Error("fallback_without_ca_pin");
       config = requestDatabaseConfig(process.env);
     } catch {
-      const fallbackUrl = resolveSessionFallbackUrl(process.env);
-      if (!fallbackUrl) throw new Error("request_database_not_configured");
+      const fallback = resolveSessionFallbackUrl(process.env);
+      if (!fallback) throw new Error("request_database_not_configured");
       config = {
-        connectionString: fallbackUrl,
+        connectionString: fallback.connectionString,
+        ...(fallback.needsTls ? { ssl: { rejectUnauthorized: false } } : {}),
         max: 3,
         connectionTimeoutMillis: 8000,
         idleTimeoutMillis: 15_000,
