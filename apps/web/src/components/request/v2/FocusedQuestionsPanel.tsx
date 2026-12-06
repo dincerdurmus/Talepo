@@ -981,6 +981,7 @@ function BrandMultiControl(props: {
 
 function useTypewriterPlaceholder(words: readonly string[], active: boolean): string {
   const [state, setState] = useState({ wordIdx: 0, charIdx: 0, deleting: false });
+  const [caretOn, setCaretOn] = useState(true);
   const wordsKey = words.join("\0");
 
   useEffect(() => {
@@ -990,11 +991,27 @@ function useTypewriterPlaceholder(words: readonly string[], active: boolean): st
   useEffect(() => {
     if (!active || words.length === 0 || typeof window === "undefined") return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const blink = window.setInterval(() => setCaretOn((v) => !v), 520);
+    return () => window.clearInterval(blink);
+  }, [active, words.length]);
+
+  useEffect(() => {
+    if (!active || words.length === 0 || typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
     const currentWord = words[state.wordIdx % words.length] ?? "";
-    let delay = state.deleting ? 32 : 58;
-    if (!state.deleting && state.charIdx === currentWord.length) delay = 1150;
-    else if (state.deleting && state.charIdx === 0) delay = 260;
+    let delay: number;
+    if (!state.deleting && state.charIdx === currentWord.length) {
+      delay = 1400;
+    } else if (state.deleting && state.charIdx === 0) {
+      delay = 460;
+    } else if (state.deleting) {
+      delay = 28 + ((state.charIdx * 13) % 18);
+    } else {
+      const prevChar = currentWord[state.charIdx - 1] ?? "";
+      const spacePause = prevChar === " " ? 55 : 0;
+      delay = 55 + ((state.charIdx * 29 + state.wordIdx * 17) % 58) + spacePause;
+    }
 
     const timer = window.setTimeout(() => {
       setState((prev) => {
@@ -1017,7 +1034,9 @@ function useTypewriterPlaceholder(words: readonly string[], active: boolean): st
 
   if (!active || words.length === 0) return "";
   const currentWord = words[state.wordIdx % words.length] ?? "";
-  return `${currentWord.slice(0, state.charIdx)}|`;
+  const isTyping = state.charIdx > 0 && state.charIdx < currentWord.length;
+  const cursor = isTyping || caretOn ? "|" : " ";
+  return `${currentWord.slice(0, state.charIdx)}${cursor}`;
 }
 
 function ChoiceControl(props: {
