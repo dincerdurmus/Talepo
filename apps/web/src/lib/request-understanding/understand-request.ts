@@ -70,6 +70,7 @@ import type {
 import { detectCategoryResult, hasFurnitureObjectNoun, namesVehicleSpeaker } from "@/lib/ai/parser/category";
 import { findCanonicalCategoryClaim, isCanonicalWholeProductPhrase } from "@/lib/taxonomy/phrase-classification";
 import { founderAlwaysAskFor } from "@/lib/taxonomy/routing-ambiguity-policy";
+import { categoryOwnsServiceLeaves } from "@/lib/taxonomy/registry";
 import { extractBudgetFromText } from "@/lib/ai/parser/budget";
 import { detectCity } from "@/lib/ai/parser/entity";
 import { findProvinceAndDistrictInText, textMentionsPlace, withoutBrandPlaceNames } from "@/lib/geo/turkey-districts";
@@ -2561,8 +2562,25 @@ function understandRequestPass(
         alternatives: category.alternatives,
       };
     }
+    /*
+      ÜRÜNE UYGULANAN HİZMET HİZMETLER'E GİDER (kurucu, 2026-08-23; ölçüldü
+      2026-12-06). Kurucu kuralı "kombi bakımı, buzdolabı tamiri, web sitesi
+      yaptırmak Hizmetler'e yönlenir" der. Ama hizmetin uygulandığı ürün
+      taksonomide parça taşıyan bir düğümse (buzdolabı, klima, çamaşır
+      makinesi) `relationDomain` doluyor ve bu blok hiç çalışmıyordu: "kahve
+      makinesi tamiri" Hizmetler'e, "buzdolabı tamiri" ve "çamaşır makinesi
+      tamiri su almıyor" Beyaz Eşya'ya gidiyordu (taze 300 cümle). Kurucu
+      2026-12-06'da açıkça seçti: beyaz eşyanın tamiri, montajı ve bakımı
+      Hizmet'e gider. Alan kanıtı bu yüzden Beyaz Eşya'da kararı artık tutmaz
+      (Beyaz Eşya kendi hizmet yaprağını taşımadığı sürece). Diğer köklerde
+      (makine servisi, otomotiv bakımı) alan kanıtı eskisi gibi kararı tutar;
+      onlar için ayrı bir kurucu kararı yok.
+    */
+    const relationDomainHoldsService =
+      relationDomain != null &&
+      !(relationDomain.categoryId === "appliances" && !categoryOwnsServiceLeaves("appliances"));
     if (
-      !relationDomain &&
+      !relationDomainHoldsService &&
       !categoryFromCanonicalClaim() &&
       category.value !== "automotive" &&
       // Yazılım yaptırmak teknolojinin yazılım akışında kalır. Web sitesi
