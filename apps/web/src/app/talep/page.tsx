@@ -4135,11 +4135,20 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * Kart satırına dokunulan alan görünür sorular arasında değilse, kanonik
    * düzeltme köprüsü o alanın sorusunu üretir. İkinci bir soru yolu yoktur.
    */
-  const editQuestion =
+  /*
+    Sıradaki isteğe bağlı soru çoğu zaman bu köprüden açılır (kişi bir soruyu
+    cevaplayınca sıradaki alana geçilir). Editörün budaması burada da
+    uygulanır; canlıda ölçüldü (2026-12-06, "2027 Honda arıyorum"): budama
+    yalnız soru listelerinde olduğu için "Yenilenmiş" bu yoldan görünüyordu.
+  */
+  const editQuestionRaw =
     askingFieldKey &&
     !focusedQuestions.some((q) => q.fieldKey === askingFieldKey)
       ? resolveAnswerEditQuestion(askingFieldKey)
       : null;
+  const editQuestion = editQuestionRaw
+    ? applyEditToQuestionOptions([editQuestionRaw], questionEdit)[0] ?? editQuestionRaw
+    : null;
   /*
     Talep yayına hazırken ve kişi bir alana dokunmamışken panel yalnız öne
     çıkarılan soruları sırayla gösterir; onlar bitince soru açılmaz, öbür

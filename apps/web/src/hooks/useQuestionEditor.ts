@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { readQuestionEdit, type ClientQuestionEdit } from "@/lib/request-composer/v2/question-edit-apply";
 
@@ -51,9 +51,30 @@ export function useQuestionEditor(input: { text: string; categoryId: string | nu
       .catch(() => settle(null));
   }, [input.ready, input.categoryId, input.needType, text, signature, requestKey]);
 
-  const exact = results.find((r) => r.signature === signature);
-  if (exact) return exact.edit;
-  /* Talep türü değişince yeni düzenleme gelene kadar aynı cümlenin son düzenlemesi kalır. */
-  const sameRequest = results.filter((r) => r.requestKey === requestKey).at(-1);
-  return sameRequest ? sameRequest.edit : null;
+  /* Kimlik yalnız sonuç değişince değişir; sayfadaki zamanlayıcı her çizimde yeniden koşmaz. */
+  return useMemo(() => {
+    const sameRequest = results.filter((r) => r.requestKey === requestKey);
+    /* Talep türü değişince yeni düzenleme gelene kadar aynı cümlenin son düzenlemesi kalır. */
+    const current = (results.find((r) => r.signature === signature) ?? sameRequest.at(-1))?.edit ?? null;
+    return mergeDrops(current, sameRequest.map((r) => r.edit));
+  }, [results, requestKey, signature]);
+}
+
+/**
+ * ATILAN SEÇENEK ÜRÜNÜN BİLGİSİDİR, TALEP TÜRÜNÜN DEĞİL. Canlıda ölçüldü
+ * (2026-12-06, "2027 Honda arıyorum"): talep türü seçilmeden önceki çağrı
+ * "Yenilenmiş"i attı, "aracın kendisi" seçildikten sonraki çağrı atmadı ve
+ * seçenek geri geldi. Aynı cümle ve kategori için atılan seçenekler
+ * birleştirilir; atlamalar yalnız güncel çağrıdan okunur.
+ */
+function mergeDrops(current: ClientQuestionEdit | null, all: Array<ClientQuestionEdit | null>): ClientQuestionEdit | null {
+  const dropped: Record<string, string[]> = {};
+  for (const edit of all) {
+    for (const [key, values] of Object.entries(edit?.dropped ?? {})) {
+      dropped[key] = [...new Set([...(dropped[key] ?? []), ...values])];
+    }
+  }
+  const skipped = current?.skipped ?? [];
+  if (!skipped.length && !Object.keys(dropped).length) return null;
+  return { skipped, dropped };
 }
