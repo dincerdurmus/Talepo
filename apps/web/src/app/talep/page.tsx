@@ -5304,7 +5304,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     </div>
                   ) : null}
 
-                  {!requiredQuestionWaiting && (assistant.enabled || (assistant.error && !catalogProductQuestions)) ? (
+                  {!requiredQuestionWaiting && !catalogProductQuestions && (assistant.enabled || assistant.error) ? (
                     <RequestAssistantStatus
                       current={assistant.current}
                       busy={assistant.busy}
