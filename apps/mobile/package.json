@@ -1,0 +1,26 @@
+{
+  "name": "talepo-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Talepo telefon uygulaması: talepo.online'ı açan Capacitor kabuğu.",
+  "scripts": {
+    "assets": "capacitor-assets generate --assetPath assets --iconBackgroundColor \"#0b2522\" --iconBackgroundColorDark \"#0b2522\" --splashBackgroundColor \"#020807\" --splashBackgroundColorDark \"#020807\"",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.5.0",
+    "@capacitor/ios": "^8.5.0",
+    "@capacitor/splash-screen": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.5.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

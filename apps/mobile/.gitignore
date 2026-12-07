@@ -1,0 +1,5 @@
+node_modules/
+# Yerel derleme klasörleri: şimdilik GitHub iş akışı her derlemede üretir
+# (.github/workflows/android-apk.yml). Yerel kurulum yapılınca kaldırılabilir.
+android/
+ios/

@@ -1,0 +1,73 @@
+# TALEPO — ANDROID DENEME APK'SI
+#
+# Telefon uygulamasını (apps/mobile, Capacitor kabuğu) bulutta derler ve
+# indirilebilir bir APK bırakır (kurucu kararı, 2026-12-07: "GitHub'da,
+# bulutta"). Bilgisayara Android Studio kurmak gerekmez.
+#
+# Yalnız elle ya da apps/mobile değişince çalışır; site derlemesine ve
+# doğrulama kapısına dokunmaz. Sır gerekmez: debug imzalıdır, mağazaya
+# gönderilemez, telefona elle kurulur.
+#
+# Üçüncü taraf action kullanılmaz: yalnız GitHub'ın resmi checkout,
+# setup-node, setup-java ve upload-artifact'ı. Android SDK ubuntu
+# imajında hazır gelir.
+
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/android-apk.yml"
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/mobile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Paketler
+        run: npm install --no-audit --no-fund
+
+      - name: Android projesi
+        run: npx cap add android
+
+      - name: İkon ve açılış görselleri
+        run: npm run assets -- --android
+
+      - name: Eşitle
+        run: npx cap sync android
+
+      - name: APK derle
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: APK'yı adlandır
+        run: |
+          mkdir -p ../../out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "../../out/talepo-${GITHUB_SHA::7}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: talepo-android-debug
+          path: out/*.apk
+          retention-days: 14
