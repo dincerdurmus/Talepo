@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { GlobalAppTabBar } from "@/components/app-shell/AppTabBar";
+import { APP_MODE_BOOT_SCRIPT } from "@/lib/app-shell/app-mode";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,10 +45,18 @@ export default function RootLayout({
   return (
     <html
       lang="tr"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
+      <head>
+        {/* Telefon uygulamasında html'e data-app koyar; ilk karede çalışır. */}
+        <script dangerouslySetInnerHTML={{ __html: APP_MODE_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <GlobalAppTabBar />
+        </Providers>
       </body>
     </html>
   );

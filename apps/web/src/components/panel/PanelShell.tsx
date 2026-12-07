@@ -22,6 +22,7 @@ import {
 
 
 import { FloatingPanelSidebar } from "@/components/panel/FloatingPanelSidebar";
+import { AppTabBar } from "@/components/app-shell/AppTabBar";
 import {
   PanelAccountMenu,
   type PanelAccountMenuHandle,
@@ -173,6 +174,23 @@ export function PanelShell({
     setMobileNavOpen(false);
   }
   const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
+  /*
+   * Uygulamanın alt menüsündeki "Menü" panelin dışındayken /panel?menu=1 açar;
+   * menü bu işaretle bir kez kendiliğinden gelir (render sırasında, efektsiz).
+   */
+  const searchParams = useSearchParams();
+  const menuRequested = searchParams?.get("menu") === "1";
+  const [menuRequestHandled, setMenuRequestHandled] = useState(false);
+  if (menuRequested && !menuRequestHandled) {
+    setMenuRequestHandled(true);
+    setMobileNavOpen(true);
+  }
+  useEffect(() => {
+    if (!menuRequested) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("menu");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, [menuRequested]);
   // Server counts stay authoritative: an optimistic override is keyed by the
   // server snapshot it was applied to, so a refreshed layout discards it.
   const serverBadgeKey = `${unreadIncomingOfferEvents}:${unreadOutgoingOfferEvents}`;
@@ -404,7 +422,7 @@ export function PanelShell({
       </div>
 
       <nav
-        className="fixed bottom-3 left-3 right-3 z-50 rounded-[25px] border border-teal-900/10 bg-white/92 px-2 py-2 shadow-[0_18px_50px_rgba(15,31,29,0.12)] backdrop-blur-xl lg:hidden"
+        className="tp-web-only fixed bottom-3 left-3 right-3 z-50 rounded-[25px] border border-teal-900/10 bg-white/92 px-2 py-2 shadow-[0_18px_50px_rgba(15,31,29,0.12)] backdrop-blur-xl lg:hidden"
         style={{
           paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))",
         }}
@@ -479,6 +497,13 @@ export function PanelShell({
           )}
         </div>
       </nav>
+      {/* Telefon uygulamasında yukarıdaki alt menünün yerine cam alt menü (tasarım C). */}
+      <AppTabBar
+        variant={isCorporate ? "corporate" : "personal"}
+        unreadMessages={unreadMessages}
+        onOpenMenu={() => setMobileNavOpen(true)}
+        withSpacer={false}
+      />
     </main>
     </CompanyWriteScope>
   );

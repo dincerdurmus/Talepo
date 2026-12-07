@@ -5215,6 +5215,55 @@ a.talepo-account-menu-item {
   .tp-fsb, .tp-fsb-lbl, .tp-fsb-dv, .tp-fsb-dot, .tp-fsb-scrim, .tp-fsb-tip, .tp-fsb-maira { transition: none !important; }
 }
 
+/* ------------------------------------------------------------------
+ * Uygulama modu (kurucu onayı, 2026-12-07, tasarım C).
+ * Telefon uygulaması html'e data-app koyar (lib/app-shell/app-mode.ts).
+ * İşaret yoksa .tp-app-only hiç görünmez; tarayıcıdaki site değişmez.
+ * ------------------------------------------------------------------ */
+.tp-app-only {
+  display: none !important;
+}
+html[data-app] .tp-app-only {
+  display: block !important;
+}
+html[data-app] .tp-web-only {
+  display: none !important;
+}
+.tp-app-spacer {
+  height: calc(104px + env(safe-area-inset-bottom, 0px));
+  flex: none;
+}
+.tp-app-tabbar {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: 55;
+  border-radius: 26px;
+  background: rgba(11, 20, 18, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: 0 20px 44px rgba(11, 20, 18, 0.28);
+}
+.tp-app-maira {
+  box-shadow:
+    0 0 0 5px rgba(94, 234, 212, 0.35),
+    0 14px 30px rgba(11, 20, 18, 0.25);
+  transition: transform 160ms ease;
+}
+.tp-app-maira:active {
+  transform: scale(0.94);
+}
+.tp-app-tab {
+  -webkit-tap-highlight-color: transparent;
+}
+/* Uygulamada dokunma vurgusu ve sayfanın aşağı esneyip yenilenmesi kapalı. */
+html[data-app] body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
 /* ─── Firma paneli: tek düzen (kurucu, 2026-12-06: "çok eski model bir arayüz",
    tasarım onayı aynı gün; canvas "Talepo firma tarafı") ───
    Yalnız firma hesabında (.tp-corp, PanelShell) geçerlidir; kişisel panel
@@ -5323,3 +5372,4 @@ a.talepo-account-menu-item {
 .tp-corp :is(.talepo-my-requests-banner, .talepo-activity-banner) a.hover\:bg-white:hover {
   background-color: #000000;
 }
+
