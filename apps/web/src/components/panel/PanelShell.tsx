@@ -166,25 +166,20 @@ export function PanelShell({
   const companyName = workspace?.companyName?.trim() || "Firma";
   const companyLogoUrl = workspace?.companyLogoUrl ?? null;
   const pageTitle = getPanelPageTitle(pathname);
-  /* Telefonda yüzen menünün görünürlüğü; sayfa değişince kapanır. */
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  /*
+   * Telefonda yüzen menünün görünürlüğü; sayfa değişince kapanır. Uygulamanın
+   * alt menüsündeki "Menü" panelin dışındayken /panel?menu=1 açar; panel o
+   * işaretle menü açık başlar, işaret adres çubuğundan sonra silinir.
+   */
+  const searchParams = useSearchParams();
+  const menuRequested = searchParams?.get("menu") === "1";
+  const [mobileNavOpen, setMobileNavOpen] = useState(menuRequested);
   const [mobileNavPath, setMobileNavPath] = useState(pathname);
   if (mobileNavPath !== pathname) {
     setMobileNavPath(pathname);
     setMobileNavOpen(false);
   }
   const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
-  /*
-   * Uygulamanın alt menüsündeki "Menü" panelin dışındayken /panel?menu=1 açar;
-   * menü bu işaretle bir kez kendiliğinden gelir (render sırasında, efektsiz).
-   */
-  const searchParams = useSearchParams();
-  const menuRequested = searchParams?.get("menu") === "1";
-  const [menuRequestHandled, setMenuRequestHandled] = useState(false);
-  if (menuRequested && !menuRequestHandled) {
-    setMenuRequestHandled(true);
-    setMobileNavOpen(true);
-  }
   useEffect(() => {
     if (!menuRequested) return;
     const url = new URL(window.location.href);
