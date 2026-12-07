@@ -1938,6 +1938,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     return {
       productType:
         valueOf("productType") ??
+        valueOf("serviceType") ??
         valueOf("solutionType") ??
         valueOf("applianceType") ??
         valueOf("furnitureType") ??

@@ -152,6 +152,18 @@ const STANDARD: QuestionProfileDef[] = [
     inputHint: "select",
   },
   {
+    /* Hizmet kategorisinde talep türü: hizmet, danışmanlık, eğitim vb. */
+    fieldKey: "needType",
+    prompt: "Ne tür bir hizmet arıyorsunuz?",
+    summaryLabel: "Talep türü",
+    importance: "quote_critical",
+    categories: ["services"],
+    rank: 100,
+    allowDontCare: false,
+    allowUnknown: false,
+    inputHint: "select",
+  },
+  {
     fieldKey: "listingType",
     prompt: "Kiralık mı, satılık mı?",
     summaryLabel: "İşlem",
@@ -218,7 +230,6 @@ const STANDARD: QuestionProfileDef[] = [
     summaryLabel: "Hizmet türü",
     importance: "routing_critical",
     categories: ["services"],
-    whenNeedTypes: ["service"],
     rank: 96,
     inputHint: "select",
     allowUnknown: false,
