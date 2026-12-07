@@ -179,7 +179,7 @@ export function PanelShell({
     setMobileNavPath(pathname);
     setMobileNavOpen(false);
   }
-  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), [setMobileNavOpen]);
   useEffect(() => {
     if (!menuRequested) return;
     const url = new URL(window.location.href);
