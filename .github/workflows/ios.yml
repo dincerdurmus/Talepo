@@ -1,0 +1,141 @@
+# TALEPO — iOS DERLEME VE TESTFLIGHT
+#
+# Telefon uygulamasının (apps/mobile, Capacitor kabuğu) iOS sürümünü bulutta,
+# GitHub'ın Mac makinesinde derler. Bilgisayarda Mac ya da Xcode gerekmez.
+#
+# İki kip:
+#   1. Apple hesabı sırları yoksa: imzasız derler. Yalnız "iOS projesi
+#      derleniyor mu" sorusunu cevaplar; telefona kurulacak bir şey çıkmaz.
+#   2. Sırlar eklendiyse ve elle "TestFlight'a gönder" seçildiyse: Apple'ın
+#      API anahtarıyla bulutta imzalar ve TestFlight'a yükler.
+#
+# Gereken GitHub sırları (kurucu kendisi ekler, sohbete yazılmaz):
+#   APPLE_TEAM_ID        Apple Developer hesabındaki Team ID
+#   ASC_KEY_ID           App Store Connect API anahtarının Key ID'si
+#   ASC_ISSUER_ID        App Store Connect API Issuer ID
+#   ASC_KEY_P8_BASE64    indirilen .p8 dosyasının base64 hâli
+# Adımlar: apps/mobile/IOS.md
+#
+# Üçüncü taraf action kullanılmaz: yalnız GitHub'ın resmi checkout ve
+# setup-node'u. Xcode Mac imajında hazır gelir.
+
+name: iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: "TestFlight'a gönder (Apple sırları ekli olmalı)"
+        type: boolean
+        default: false
+  push:
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/ios.yml"
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      SEND_TESTFLIGHT: ${{ github.event_name == 'workflow_dispatch' && inputs.testflight }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: En yeni Xcode
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)"
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Paketler
+        run: npm install --no-audit --no-fund
+
+      - name: iOS projesi
+        run: npx cap add ios
+
+      - name: İkon ve açılış görselleri
+        run: npm run assets -- --ios
+
+      - name: Eşitle
+        run: npx cap sync ios
+
+      - name: Info.plist
+        run: bash scripts/ios-plist.sh ios/App/App/Info.plist
+
+      - name: Proje yolu
+        run: |
+          if [ -d ios/App/App.xcworkspace ]; then
+            echo "XC_TARGET=-workspace ios/App/App.xcworkspace" >> "$GITHUB_ENV"
+          else
+            echo "XC_TARGET=-project ios/App/App.xcodeproj" >> "$GITHUB_ENV"
+          fi
+
+      - name: İmzasız derleme (kontrol)
+        if: env.SEND_TESTFLIGHT != 'true'
+        run: |
+          xcodebuild $XC_TARGET -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO TARGETED_DEVICE_FAMILY=1 \
+            build | tail -40
+
+      - name: Sırlar tamam mı
+        if: env.SEND_TESTFLIGHT == 'true'
+        run: |
+          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64; do
+            [ -n "${!v}" ] || { echo "Eksik GitHub sırrı: $v (apps/mobile/IOS.md)"; exit 1; }
+          done
+
+      - name: Arşivle ve TestFlight'a yükle
+        if: env.SEND_TESTFLIGHT == 'true'
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY"
+          AUTH=(-allowProvisioningUpdates
+                -authenticationKeyPath "$KEY"
+                -authenticationKeyID "$ASC_KEY_ID"
+                -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+
+          xcodebuild $XC_TARGET -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Talepo.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic TARGETED_DEVICE_FAMILY=1 \
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            "${AUTH[@]}" archive | tail -40
+
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Talepo.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            "${AUTH[@]}"
+
+          rm -f "$KEY"
+          echo "Yüklendi. Apple işlemeyi bitirince TestFlight'ta görünür (genelde 10 ila 30 dakika)."

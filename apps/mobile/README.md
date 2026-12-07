@@ -17,6 +17,13 @@ görünür.
 Bu deneme sürümüdür (debug imzalı). Google Play'e çıkarken ayrı imza anahtarı
 gerekir.
 
+## iOS
+
+`.github/workflows/ios.yml` bulutta, GitHub'ın Mac makinesinde derler. Apple
+hesabı ve sırları eklenene kadar yalnız imzasız kontrol derlemesi yapar.
+Hesap açılınca izlenecek adımlar ve mağaza öncesi kapanması gerekenler:
+`IOS.md`.
+
 ## Klasörler
 
 - `capacitor.config.ts`: adres, uygulama kimliği, açılış ekranı.
