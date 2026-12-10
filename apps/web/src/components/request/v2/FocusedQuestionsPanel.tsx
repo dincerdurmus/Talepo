@@ -425,9 +425,10 @@ function LocationPickerControl(props: {
       .replace(/[çğıöşü]/g, (m) => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" })[m] ?? m);
 
   const visibleIls = useMemo(() => {
+    const ordered = ["İstanbul", ...TURKEY_IL_NAMES.filter((n) => n !== "İstanbul")];
     const f = foldTr(filter.trim());
-    if (!f) return TURKEY_IL_NAMES;
-    return TURKEY_IL_NAMES.filter((name) => foldTr(name).includes(f));
+    if (!f) return ordered;
+    return ordered.filter((name) => foldTr(name).includes(f));
   }, [filter]);
 
   const singleIl = !allTurkey && selectedIls.length === 1 ? selectedIls[0]! : null;
