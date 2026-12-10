@@ -494,7 +494,7 @@ export function RequestCardPanel({
         ) : (
           <Eye className="h-[15px] w-[15px]" aria-hidden />
         )}
-        Tedarikçiler talebini bu kart olarak görür
+        Tedarikçiler, Talebinizi bu karttaki bilgiler ile görecektir.
       </div>
     </article>
     {/*
