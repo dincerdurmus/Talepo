@@ -719,6 +719,21 @@ function gateCategoryCore(
         ? "TENTATIVE"
         : status;
 
+  if (resolvedStatus !== "CONFIDENT" && scoreConf < 0.65) {
+    return {
+      value: null,
+      confidence: scoreConf,
+      status: "UNKNOWN",
+      evidence: [
+        `detector=${detected.categoryId}`,
+        `score=${detected.score}`,
+        `confident=${detected.confident}`,
+        "below-0.65-threshold",
+      ],
+      alternatives,
+    };
+  }
+
   return {
     value: detected.categoryId,
     confidence: Math.max(scoreConf, CATEGORY_DECISION.unknownBelow),
