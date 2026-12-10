@@ -60,7 +60,7 @@ const OFFER_INSTRUCTIONS: Record<string, string> = {
   "home-kitchen":
     "Teklifte birim fiyat, parça/kişilik bilgisi, malzeme, teslim süresi ve varsa ambalaj koşulları ayrı ayrı belirtilmelidir.",
   default:
-    "Teklifte toplam fiyat, teslim süresi, ödeme koşulları ve varsa garanti bilgisi ayrı ayrı belirtilmelidir.",
+    "Teklifte toplam fiyat, teslim süresi, ödeme koşulları ve varsa garanti bilgisi ayrı ayrı belirtilmesi teklifinizi öne çıkaracaktır.",
 };
 
 const KNOWN_CITIES = [
