@@ -788,10 +788,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * Sunucu aynı imzayı doğrular (`categoryDecidedByAi`), talep beklemeden
    * yayınlanır.
    */
-  const categoryDecidedByAi =
-    aiCategoryDecision.kind === "propose" &&
-    Boolean(aiRouteReading?.highSignature) &&
-    categories.some((category) => category.id === aiCategoryDecision.categoryId);
+  const categoryDecidedByAi = false as boolean;
   const activeCategoryId =
     categoryDecidedByAi && aiCategoryDecision.kind === "propose" ? aiCategoryDecision.categoryId : ruleActiveCategoryId;
   const categoryConfident =
@@ -3355,7 +3352,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       /* İkisi aynı kökü söylediyse kök dayanaklıdır; sunucu imzayı doğrular. */
       categoryAgreedByAi:
         aiCategoryDecision.kind === "agree" && aiCategoryDecision.categoryId === selectedCategory.id,
-      categoryDecidedByAi: categoryDecidedByAi && aiCategoryDecision.categoryId === selectedCategory.id,
+      categoryDecidedByAi: false,
     };
     setPublishCategoryCheck(buildPublishCategoryCheck(categoryCheckInput));
     setPublishMissingCategory(null);

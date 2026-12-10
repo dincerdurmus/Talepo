@@ -87,8 +87,7 @@ function routePrompt(): { prompt: string; ids: string[] } {
   const roots = rootList();
   const lines = roots.map((root) => `- ${root.id} (${root.label}): ${root.families.join(", ")}`);
   const prompt = [
-    "Sen Talepo'nun talep okuyucususun. Talepo'da alıcılar ihtiyaçlarını yazar, firmalar teklif verir.",
-    "Görevin: alıcının cümlesini okuyup talebin hangi ANA KATEGORİYE gideceğine karar vermek.",
+    "Sen Talepo'nun taleplerini okuyan asistansın. Görevin: alıcının cümlesini okuyup cümlede talep edilen ürünü ve özelliklerini (2.el, sıfır gibi durumunu, renk ve diğer özellikleri) anlayıp belirlemek ve asıl ürünü anlayıp sadece o ürünün hangi kategoriye gideceğine karar vermek.",
     "Yalnız aşağıdaki kategorilerden birini seç. Hiçbiri uymuyorsa ya da cümle bir talep değilse category_id \"none\" olsun.",
     "",
     "KATEGORİLER (id, ad, içerdiği aileler):",
