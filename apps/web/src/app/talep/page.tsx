@@ -2347,30 +2347,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     understanding.requestScope?.value,
   ]);
 
-  const categoryGuidance = useMemo(() => {
-    const live = understandingMatchesComposerText({
-      composerText: requestText,
-      understandingRawInput: understanding.rawInput,
-      isSyncing: hybrid.isSyncing,
-    });
-    if (!live) return null;
-    const guidance = buildCategoryGuidance({
-      understanding,
-      rawText: requestText,
-      categoryConfident,
-      userLocked: categoryLockedByUser,
-    });
-    if (!guidance) return null;
-    const candidates = guidance.candidates.filter((candidate) => categories.some((category) => category.id === candidate.slug));
-    return { ...guidance, candidates, allowMultiSelect: guidance.allowMultiSelect && candidates.length > 1 };
-  }, [
-    categories,
-    categoryConfident,
-    categoryLockedByUser,
-    hybrid.isSyncing,
-    requestText,
-    understanding,
-  ]);
+  const categoryGuidance = null as ReturnType<typeof buildCategoryGuidance>;
 
   /**
    * KATEGORİ ONAY ADIMI (kurucu, 2026-09-12). Motor güvenle karar verdiğinde
