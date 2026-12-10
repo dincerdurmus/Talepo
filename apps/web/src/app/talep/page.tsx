@@ -2390,86 +2390,14 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     PRODUCT_IDENTITY_KEY,
   );
 
-  const categoryConfirmation = useMemo(() => {
-    if (productIdentityPending) return null;
-    /* Kural motoru eminse adım davetsiz sorulmaz; kart "Değiştir" ile açar. */
-    if (!shouldAskCategoryUnprompted({ ruleConfident: schemaCategory.confident, aiAgrees: categoryAgreedByAi, aiDecides: categoryDecidedByAi })) return null;
-    const live = understandingMatchesComposerText({
-      composerText: requestText,
-      understandingRawInput: understanding.rawInput,
-      isSyncing: hybrid.isSyncing,
-    });
-    if (!live) return null;
-    const subLabel = displaySubcategoryLabel({
-      categoryId: activeCategoryId,
-      subcategorySlug: hybrid.state?.subcategorySlug,
-      subcategories: selectedCategory.subcategories,
-      browsePath: hybrid.browsePath,
-    });
-    return buildCategoryConfirmation({
-      rawText: requestText,
-      isSyncing: hybrid.isSyncing,
-      categoryConfident: schemaCategory.confident || aiCategoryLeads,
-      categoryLockedByUser,
-      categoryUserChoice,
-      /* Yapay zekâ önerdiyse "doğru mu?" onun kökünü sorar; onay o kökü seçer. */
-      categoryId: aiCategoryDecision.kind === "propose" ? aiCategoryDecision.categoryId : activeCategoryId,
-      displayLabelSafe: aiCategoryLeads ? true : schemaCategory.displayLabelSafe,
-      subcategoryLabel: aiCategoryDecision.kind === "propose" ? null : subLabel,
-    });
-  }, [
-    productIdentityPending,
-    aiCategoryDecision,
-    aiCategoryLeads,
-    activeCategoryId,
-    categoryLockedByUser,
-    categoryUserChoice,
-    hybrid.browsePath,
-    hybrid.isSyncing,
-    hybrid.state?.subcategorySlug,
-    requestText,
-    schemaCategory.confident,
-    schemaCategory.displayLabelSafe,
-    selectedCategory.subcategories,
-    understanding.rawInput,
-  ]);
+  const categoryConfirmation = null as ReturnType<typeof buildCategoryConfirmation>;
   /**
    * MAIRA'DA BELİRSİZ DURUM (kurucu, 2026-09-12). Standart form kanonik
    * rehberlik kartını çizer; Maira aynı kararı kendi sahnesinde gösterir —
    * "Maira başka bir şey değil". Adaylar `categoryGuidance`'tan taşınır,
    * ikinci bir aday üretimi yoktur.
    */
-  const categoryChoice = useMemo(() => {
-    if (productIdentityPending) return null;
-    if (categoryConfirmation) return null;
-    if (categoryUserChoice) return null;
-    if (assistantProductQuestions) return null;
-    /* Yapay zekânın daha az emin önerisi de aday olur; kural motorunun adayları kalır. */
-    const aiCandidate =
-      aiCategoryDecision.kind === "candidate" ? getCategoryById(aiCategoryDecision.categoryId) : null;
-    if (!aiCandidate && categoryGuidance?.mode === "roots") return null;
-    const guidance = aiCandidate
-      ? {
-          candidates: [
-            { slug: aiCandidate.id, label: aiCandidate.label, description: aiCandidate.description },
-            ...(categoryGuidance?.candidates ?? []),
-          ],
-        }
-      : categoryGuidance;
-    if (!guidance) return null;
-    return buildCategoryChoice({
-      guidance,
-      categoryId: activeCategoryId,
-    });
-  }, [
-    productIdentityPending,
-    aiCategoryDecision,
-    activeCategoryId,
-    assistantProductQuestions,
-    categoryConfirmation,
-    categoryGuidance,
-    categoryUserChoice,
-  ]);
+  const categoryChoice = null as ReturnType<typeof buildCategoryChoice>;
   /**
    * GERİ AÇILAN KATEGORİ ADIMI (kurucu, 2026-09-26).
    *
