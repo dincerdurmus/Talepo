@@ -1017,9 +1017,18 @@ function useTypewriterPlaceholder(words: readonly string[], active: boolean): st
   const [caretOn, setCaretOn] = useState(true);
   const wordsKey = words.join("\0");
 
-  useEffect(() => {
+  /*
+    KELİME LİSTESİ DEĞİŞİNCE BAŞA DÖN — EFFECT İÇİNDE DEĞİL (2026-12-12).
+    Sıfırlama eskiden bir effect'te yapılıyordu; lint bunu hata sayıyor
+    ("setState synchronously within an effect") ve o tek hata Doğrulama
+    işinde Lint adımını kırdığı için batarya adımı hiç koşmuyordu. Aynı
+    sıfırlama artık render sırasında, görülen anahtar değiştiğinde yapılır.
+  */
+  const [seenWordsKey, setSeenWordsKey] = useState(wordsKey);
+  if (seenWordsKey !== wordsKey) {
+    setSeenWordsKey(wordsKey);
     setState({ wordIdx: 0, charIdx: 0, deleting: false });
-  }, [wordsKey]);
+  }
 
   useEffect(() => {
     if (!active || words.length === 0 || typeof window === "undefined") return;
