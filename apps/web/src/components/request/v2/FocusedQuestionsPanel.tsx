@@ -170,6 +170,38 @@ function OptionRow(props: {
 }
 
 /**
+ * KUTU SEÇENEK (kurucu, 2026-12-12; yatırım filmindeki soru kartı).
+ *
+ * Kurucu filmdeki soru sorma biçimini siteye istedi: kısa listelerde
+ * seçenekler alt alta satır değil, yan yana sarılan kutulardır. Uzun
+ * listeler (10'dan fazla seçenek) `OptionRow` listesinde kalır; kutular
+ * orada ekranı boğardı. Seçenek yine ÜRETİLMEZ: liste kanonik kontrolün
+ * `options`/`softOptions` alanlarından gelir, dokunuş aynı işleyiciye gider.
+ */
+function OptionPill(props: {
+  label: string;
+  onClick: () => void;
+  soft?: boolean;
+  describedBy?: string;
+}) {
+  return (
+    <button
+      type="button"
+      data-testid="choice-pill"
+      aria-describedby={props.describedBy}
+      onClick={props.onClick}
+      className={`inline-flex min-h-11 max-w-full items-center rounded-[14px] border-[1.5px] bg-white px-4 py-2 text-left text-[15px] font-semibold leading-snug transition-colors hover:border-[#0f766e] hover:bg-[#f0fdfa] active:border-[#0f766e] active:bg-[#0f766e] active:text-white ${
+        props.soft
+          ? "border-[#0b1917]/10 text-[#0f1f1d]/65"
+          : "border-[#c5dbd6] text-[#0f1f1d]"
+      }`}
+    >
+      <span className="min-w-0 whitespace-normal break-words">{props.label}</span>
+    </button>
+  );
+}
+
+/**
  * YARIM KALAN GİRDİ SORU DEĞİŞİMİNDE KAYBOLMAZ (D2 blokeri B3, 2026-08-26).
  *
  * Kontroller her soru değişiminde `key={active.fieldKey}` ile yeniden kurulur
@@ -1114,6 +1146,86 @@ function ChoiceControl(props: {
     setCustomOpen(false);
   };
 
+  /**
+   * KISA LİSTE KUTU, UZUN LİSTE SATIR (kurucu, 2026-12-12). Eşik, aşağıdaki
+   * "Tümünü göster" kapağıyla AYNI sayıdır: 10 seçeneğe kadar hepsi kutu
+   * olarak görünür; daha uzunu eski liste satırlarında ve kapağıyla kalır.
+   */
+  const pillLayout = allPrimary.length <= 10;
+
+  /* Dokunuş TEK yerde çözülür; iki yerleşim de aynı işleyiciyi çağırır. */
+  const pickPrimary = (opt: (typeof allPrimary)[number]) => {
+    if (opt.opensCustom || opt.value === "__custom__") {
+      setCustomOpen(true);
+      setDateOpen(false);
+      return;
+    }
+    if (opt.value === "__date__") {
+      setDateOpen(true);
+      setCustomOpen(false);
+      return;
+    }
+    props.onAnswer(opt.value);
+  };
+  const pickSoft = (opt: (typeof soft)[number]) => {
+    if (opt.opensCustom) {
+      setCustomOpen(true);
+      return;
+    }
+    props.onAnswer(opt.value);
+  };
+
+  /**
+   * "KENDİN YAZ" SATIRI TEK YERDE KURULUR. Kurucu (2026-12-12): "isterse
+   * elle de yazabilsin." Satırın NE ZAMAN görüneceği değişmedi
+   * (`showFreeTextRow`, kanonik `allowCustom`); yalnız iki yerleşimde aynı
+   * alan çizilsin diye buraya alındı. Kutu yerleşiminde kendi beyaz
+   * satırında, kutuların hemen altında durur.
+   */
+  const freeTextRow = (rowClassName: string) => (
+    <div className={rowClassName} data-testid="choice-free-text">
+      <label htmlFor={`${props.baseId}-custom`} className="sr-only">
+        {props.control.customLabel ?? "Özel değer"}
+      </label>
+      <input
+        id={`${props.baseId}-custom`}
+        value={props.draft}
+        onFocus={() => setInputFocused(true)}
+        onBlur={() => setInputFocused(false)}
+        onChange={(e) => props.onDraftChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commitFreeText();
+          }
+        }}
+        placeholder={
+          typewriterActive && typewriterText
+            ? typewriterText
+            : props.control.placeholder ??
+              props.control.customLabel ??
+              "Kendin yaz"
+        }
+        inputMode={
+          props.control.controlType === "number_presets" ||
+          props.control.unit === "adet"
+            ? "numeric"
+            : "text"
+        }
+        className="min-w-0 flex-1 bg-transparent text-[16px] text-[#0f1f1d] outline-none placeholder:text-[#a0afac]"
+      />
+      <button
+        type="button"
+        aria-label="Kaydet"
+        disabled={!props.draft.trim()}
+        onClick={commitFreeText}
+        className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-[#0f766e] text-white transition disabled:opacity-30"
+      >
+        <ArrowUp className="h-[19px] w-[19px]" aria-hidden />
+      </button>
+    </div>
+  );
+
   return (
     <div className="mt-3 space-y-3" data-testid={`control-${props.control.controlType}`}>
       <SuggestionBadge
@@ -1122,7 +1234,35 @@ function ChoiceControl(props: {
         value={props.suggestedValue}
         label={suggestionLabel}
       />
-      {primary.length > 0 || soft.length > 0 || showFreeTextRow ? (
+      {pillLayout && (primary.length > 0 || soft.length > 0 || showFreeTextRow) ? (
+        <div className="grid gap-2.5" data-testid="choice-pills">
+          {primary.length > 0 || soft.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {primary.map((opt) => (
+                <OptionPill
+                  key={opt.value}
+                  label={opt.label}
+                  describedBy={describedBy}
+                  onClick={() => pickPrimary(opt)}
+                />
+              ))}
+              {soft.map((opt) => (
+                <OptionPill
+                  key={`soft-${opt.value}`}
+                  label={opt.label}
+                  soft
+                  onClick={() => pickSoft(opt)}
+                />
+              ))}
+            </div>
+          ) : null}
+          {showFreeTextRow
+            ? freeTextRow(
+                "flex items-center gap-2 rounded-[18px] bg-white py-2 pl-[18px] pr-2 shadow-[0_0_0_1px_rgba(11,25,23,0.07)]",
+              )
+            : null}
+        </div>
+      ) : primary.length > 0 || soft.length > 0 || showFreeTextRow ? (
         <div className="overflow-hidden rounded-[22px] bg-white shadow-[0_0_0_1px_rgba(11,25,23,0.07)]">
           {primary.map((opt, index) => (
             <OptionRow
@@ -1130,19 +1270,7 @@ function ChoiceControl(props: {
               label={opt.label}
               first={index === 0}
               describedBy={describedBy}
-              onClick={() => {
-                if (opt.opensCustom || opt.value === "__custom__") {
-                  setCustomOpen(true);
-                  setDateOpen(false);
-                  return;
-                }
-                if (opt.value === "__date__") {
-                  setDateOpen(true);
-                  setCustomOpen(false);
-                  return;
-                }
-                props.onAnswer(opt.value);
-              }}
+              onClick={() => pickPrimary(opt)}
             />
           ))}
           {soft.map((opt) => (
@@ -1151,58 +1279,14 @@ function ChoiceControl(props: {
               label={opt.label}
               soft
               first={false}
-              onClick={() => {
-                if (opt.opensCustom) {
-                  setCustomOpen(true);
-                  return;
-                }
-                props.onAnswer(opt.value);
-              }}
+              onClick={() => pickSoft(opt)}
             />
           ))}
-          {showFreeTextRow ? (
-            <div className="flex items-center gap-2 border-t border-[#0b1917]/[0.08] py-2.5 pl-[18px] pr-2.5">
-              <label htmlFor={`${props.baseId}-custom`} className="sr-only">
-                {props.control.customLabel ?? "Özel değer"}
-              </label>
-              <input
-                id={`${props.baseId}-custom`}
-                value={props.draft}
-                onFocus={() => setInputFocused(true)}
-                onBlur={() => setInputFocused(false)}
-                onChange={(e) => props.onDraftChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    commitFreeText();
-                  }
-                }}
-                placeholder={
-                  typewriterActive && typewriterText
-                    ? typewriterText
-                    : props.control.placeholder ??
-                      props.control.customLabel ??
-                      "Kendin yaz"
-                }
-                inputMode={
-                  props.control.controlType === "number_presets" ||
-                  props.control.unit === "adet"
-                    ? "numeric"
-                    : "text"
-                }
-                className="min-w-0 flex-1 bg-transparent text-[16px] text-[#0f1f1d] outline-none placeholder:text-[#a0afac]"
-              />
-              <button
-                type="button"
-                aria-label="Kaydet"
-                disabled={!props.draft.trim()}
-                onClick={commitFreeText}
-                className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-[#0f766e] text-white transition disabled:opacity-30"
-              >
-                <ArrowUp className="h-[19px] w-[19px]" aria-hidden />
-              </button>
-            </div>
-          ) : null}
+          {showFreeTextRow
+            ? freeTextRow(
+                "flex items-center gap-2 border-t border-[#0b1917]/[0.08] py-2.5 pl-[18px] pr-2.5",
+              )
+            : null}
           {allPrimary.length > 10 ? (
             <button
               type="button"
@@ -1373,6 +1457,13 @@ export function FocusedQuestionsPanel({
         data-testid={`composer-question-${active.fieldKey}`}
         data-field-key={active.fieldKey}
         data-control-type={control?.controlType ?? "text_fallback"}
+        /*
+          SORU KENDİ YUMUŞAK PANELİNDE DURUR (kurucu, 2026-12-12; yatırım
+          filmindeki "Maira soruyor" bloğu). Yalnız zemin: başlık, rozet ve
+          kontroller aynıdır. "Maira" ve durumu zaten sayfanın üstündeki
+          `MairaStatusLine`'da yazar; panel ikinci kez yazmaz.
+        */
+        className="rounded-[24px] bg-[#e6f4f0] p-[18px] sm:p-6"
       >
         {/*
           İSTEĞE BAĞLI SORU KENDİNİ SÖYLER. Kullanıcı bu soruyu cevaplamadan
@@ -1381,7 +1472,7 @@ export function FocusedQuestionsPanel({
         {requiredFieldKeys && !requiredFieldKeys.includes(active.fieldKey) ? (
           <span
             data-testid="composer-question-optional"
-            className="mb-1.5 inline-flex items-center rounded-full bg-[#f0fdfa] px-2.5 py-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#0f766e]"
+            className="mb-2 inline-flex items-center rounded-full bg-white px-2.5 py-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#0f766e]"
           >
             Zorunlu değil
           </span>
