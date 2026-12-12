@@ -16,6 +16,8 @@
  *
  * Model çağrısı yoktur. Bu doğrulayıcı gerçek modelin ne sorduğunu ÖLÇMEZ;
  * yalnız model kuralı çiğnediğinde sorunun ekrana çıkmadığını ölçer.
+ * Gerçek modelin bir günlük cevabı LIVE listesinde kayıtlıdır (A6); o liste
+ * bekçinin iyi soruyu kesmediğini ölçer, modelin yarın ne soracağını değil.
  * Satırlar kategorisi belli olan ve olmayan talepleri birlikte taşır.
  */
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -95,6 +97,45 @@ const BAD: Row[] = [
   { t: "el yapımı sabun arıyorum", key: "koku", q: "Hangi kokuyu tercih edersiniz?", o: ["Lavanta", "Gül", "El yapımı", "Zeytinyağlı"], want: "already_stated" },
 ];
 
+/**
+ * CANLI ÖRNEK (2026-12-13, talepo.online, kurucu onayıyla). 42 cümle canlı
+ * asistana soruldu; 15'inde asistan soru sordu, kalanında soruları uygulama
+ * yönetti. Aşağıdaki 28 soru modelin o gün gerçekten sorduğu sorulardır ve
+ * göz denetiminde hepsi ürüne uygun bulundu. Bekçi bunların hiçbirini
+ * kesmemeli ve seçeneklerini eksiltmemelidir; keserse asistan yerinde soruda
+ * susar. Satırlar ölçümün kaydıdır, elle güzelleştirilmez.
+ */
+const LIVE: Row[] = [
+  { t: "araba arıyorum", key: "c1", q: "Hangi kasa tipinde bir araba arıyorsunuz?", o: ["Sedan", "Hatchback", "SUV", "Station wagon", "Coupe"], want: "ok" },
+  { t: "ikinci el motosiklet arıyorum", key: "c2", q: "Nasıl bir motosiklet tipi arıyorsunuz?", o: ["Scooter", "Naked", "Touring", "Enduro"], want: "ok" },
+  { t: "kiralık araç arıyorum", key: "c3", q: "Aracı ne kadar süreyle kiralamayı düşünüyorsunuz?", o: ["1 gün", "2–3 gün", "1 hafta", "1 ay veya daha uzun"], want: "ok" },
+  { t: "kiralık araç arıyorum", key: "c4", q: "Hangi araç sınıfını tercih edersiniz?", o: ["Ekonomik", "Orta sınıf", "SUV", "Lüks"], want: "ok" },
+  { t: "bilgisayar arıyorum", key: "c5", q: "Bilgisayarı ağırlıklı olarak ne için kullanacaksınız?", o: ["Ofis ve eğitim", "Oyun", "Tasarım ve video", "Günlük kullanım"], want: "ok" },
+  { t: "bilgisayar arıyorum", key: "c6", q: "Taşınabilir dizüstü bilgisayar mı, masaüstü bilgisayar mı arıyorsunuz?", o: ["Dizüstü bilgisayar", "Masaüstü bilgisayar", "Mini bilgisayar"], want: "ok" },
+  { t: "hoparlör arıyorum", key: "c7", q: "Hoparlörü en çok nerede kullanmayı düşünüyorsunuz?", o: ["Evde", "Araçta", "Açık alanda", "Bilgisayar veya TV ile"], want: "ok" },
+  { t: "hoparlör arıyorum", key: "c8", q: "Hoparlör için hangi bağlantı türünü tercih edersiniz?", o: ["Bluetooth", "Wi-Fi", "Kablolu", "USB"], want: "ok" },
+  { t: "5000 adet karton çanta", key: "c9", q: "Çantanın hangi ölçülerde olmasını istersiniz?", o: ["18 × 8 × 22 cm", "22 × 10 × 30 cm", "26 × 12 × 35 cm"], want: "ok" },
+  { t: "5000 adet karton çanta", key: "c10", q: "Çantanın sapı nasıl olsun?", o: ["Burgu saplı", "Yassı saplı", "İp saplı", "Sapsız"], want: "ok" },
+  { t: "kesim makinesi arıyorum", key: "c11", q: "Makineyle hangi malzemeyi kesmeyi planlıyorsunuz?", o: ["Ahşap", "Metal", "Kumaş", "Plastik", "Taş"], want: "ok" },
+  { t: "kesim makinesi arıyorum", key: "c12", q: "Makineyi hangi ölçekte kullanmayı planlıyorsunuz?", o: ["Hobi/ev kullanımı", "Küçük atölye", "Yoğun üretim"], want: "ok" },
+  { t: "kiralık vinç arıyorum", key: "c13", q: "Kaldırılacak yük yaklaşık kaç ton?", o: ["5 ton", "10 ton", "25 ton", "50 ton", "100 ton"], want: "ok" },
+  { t: "kiralık vinç arıyorum", key: "c14", q: "Vinç kiralama süresi yaklaşık ne kadar olacak?", o: ["1 gün", "2–3 gün", "1 hafta", "1 ay"], want: "ok" },
+  { t: "çaydanlık arıyorum", key: "c15", q: "Yaklaşık kaç kişilik bir çaydanlık arıyorsunuz?", o: ["2–3 kişilik", "4–5 kişilik", "6–8 kişilik"], want: "ok" },
+  { t: "çaydanlık arıyorum", key: "c16", q: "Çaydanlığın malzemesi için bir tercihiniz var mı?", o: ["Paslanmaz çelik", "Cam", "Emaye", "Döküm"], want: "ok" },
+  { t: "toptan bardak arıyorum 500 adet", key: "c17", q: "Hangi tür bardak arıyorsunuz?", o: ["Cam", "Plastik", "Karton", "Seramik"], want: "ok" },
+  { t: "toptan bardak arıyorum 500 adet", key: "c18", q: "Bardakların yaklaşık kapasitesi ne olsun?", o: ["200 ml", "250 ml", "300 ml", "400 ml"], want: "ok" },
+  { t: "nikah şekeri arıyorum", key: "c19", q: "Nikah şekeri olarak hangi türü tercih edersiniz?", o: ["Badem şekeri", "Draje", "Lokum", "Kolonya", "Sabun"], want: "ok" },
+  { t: "nikah şekeri arıyorum", key: "c20", q: "Nikah şekerinin ambalajı nasıl olsun?", o: ["Karton kutu", "Tül kese", "Cam kavanoz", "Organze kese"], want: "ok" },
+  { t: "akvaryum arıyorum", key: "c21", q: "Yaklaşık kaç litrelik bir akvaryum arıyorsunuz?", o: ["20–40 litre", "40–80 litre", "80–150 litre", "150 litreden fazla"], want: "ok" },
+  { t: "akvaryum arıyorum", key: "c22", q: "Akvaryumu hangi tür su için kullanmayı düşünüyorsunuz?", o: ["Tatlı su", "Tuzlu su", "Acı su"], want: "ok" },
+  { t: "gözlük arıyorum", key: "c23", q: "Nasıl bir gözlük arıyorsunuz?", o: ["Numaralı gözlük", "Güneş gözlüğü", "Bilgisayar gözlüğü", "Spor gözlüğü"], want: "ok" },
+  { t: "gözlük arıyorum", key: "c24", q: "Çerçeve şekli tercihiniz var mı?", o: ["Yuvarlak", "Kare", "Dikdörtgen", "Aviator"], want: "ok" },
+  { t: "olta yemi arıyorum", key: "c25", q: "Hangi balığı hedefliyorsunuz?", o: ["Sazan", "Levrek", "Çipura", "Alabalık"], want: "ok" },
+  { t: "olta yemi arıyorum", key: "c26", q: "Ne tür olta yemi arıyorsunuz?", o: ["Canlı yem", "Doğal yem", "Yapay yem", "Hamur yem"], want: "ok" },
+  { t: "el yapımı sabun arıyorum", key: "c27", q: "Sabunu hangi amaçla kullanmayı düşünüyorsunuz?", o: ["Yüz için", "Vücut için", "El yıkamak için", "Saç için"], want: "ok" },
+  { t: "el yapımı sabun arıyorum", key: "c28", q: "Sabunda nasıl bir koku tercih edersiniz?", o: ["Kokusuz", "Lavanta", "Gül", "Narenciye"], want: "ok" },
+];
+
 let total = 0;
 const failures: string[] = [];
 function check(name: string, ok: boolean, detail = ""): void {
@@ -120,6 +161,11 @@ async function main(): Promise<void> {
   check("A4 kaçış seçenekleri ve tekrarlar düğme olmaz", cleaned.ok && (cleaned.options ?? []).join("|") === "8 inç|10 inç|11 inç", JSON.stringify(cleaned));
   const lone = reviewAssistantQuestion({ question: { key: "renk", text: "Hangi renk olsun?", options: ["Fark etmez", "Siyah"] }, buyerText: "çanta arıyorum" });
   check("A5 tek seçenek kalırsa düğme çizilmez, soru yine sorulur", lone.ok && lone.options === undefined, JSON.stringify(lone));
+  const liveMiss = LIVE.filter((row) => {
+    const verdict = reviewAssistantQuestion({ question: { key: row.key, text: row.q, reason: "", example: "", options: row.o }, buyerText: row.t });
+    return !verdict.ok || (verdict.options ?? []).join("|") !== (row.o ?? []).join("|");
+  }).map((row) => `"${row.t}" → "${row.q}" (${verdictOf(row)})`);
+  check(`A6 canlıda ölçülen gerçek soru kesilmez, seçeneği eksilmez (${LIVE.length} satır)`, LIVE.length === 28 && liveMiss.length === 0, liveMiss.join(" | "));
 
   /* B — bağlantı: konuşma servisi bekçiyi dinler */
   const root = await mkdtemp(path.join(tmpdir(), "question-guard-"));
