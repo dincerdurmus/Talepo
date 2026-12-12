@@ -395,9 +395,18 @@ export function RequestCardPanel({
             durur ve boş satır "Ekle" der. İkon kalabalığı geri gelmez:
             satır başına tek bir ok vardır.
           */}
-          <div className="grid gap-1.5 px-[16px] pb-3 pt-1">
+          {/*
+            SATIRLAR ETİKETE DÖNDÜ (kurucu, 2026-12-12; yatırım filmindeki
+            talep kartı). Bilgi artık alt alta satır değil, onay işaretli
+            etikettir. Yukarıdaki kuralların hiçbiri gevşemedi: etiket yine
+            bir düğmedir, değiştirilebilen her etikette ok her zaman görünür,
+            boş alan "Ekle" der ve o an sorulan alan amber durur. Satırları,
+            sıralarını ve durumlarını yine `buildRequestCardModel` üretir.
+          */}
+          <div className="flex flex-wrap gap-2 px-[18px] pb-3 pt-1">
             {model.rows.map((row, index) => {
               const editable = !locked && row.askable;
+              const asking = row.state === "asking";
               return (
                 <button
                   key={row.key}
@@ -419,35 +428,47 @@ export function RequestCardPanel({
                           animation: `talep-row-in ${REVEAL_MS}ms ${EASE_REVEAL} ${index * ROW_STEP_MS}ms both`,
                         }
                   }
-                  className={`group flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-colors duration-150 disabled:cursor-default ${
-                    editable
-                      ? row.state === "asking"
-                        ? "bg-[#fff7ed] shadow-[inset_0_0_0_1px_rgba(161,92,7,0.25)]"
-                        : "bg-[#f5f8f7] hover:bg-[#ecfdf5] hover:shadow-[inset_0_0_0_1px_rgba(15,118,110,0.25)] active:bg-[#e0f5ef]"
-                      : "bg-transparent"
+                  className={`group inline-flex min-h-11 max-w-full items-center gap-2 rounded-[22px] border-[1.5px] py-1.5 pl-2.5 pr-3 text-left transition-colors duration-150 disabled:cursor-default ${
+                    asking && editable
+                      ? "border-[#a15c07]/30 bg-[#fff7ed]"
+                      : row.value
+                        ? editable
+                          ? "border-[#a7e3d8] bg-[#f0fdfa] hover:border-[#0f766e]/60 active:bg-[#e0f5ef]"
+                          : "border-[#0b1917]/10 bg-[#f5f8f7]"
+                        : editable
+                          ? "border-dashed border-[#8fa8a2] bg-white hover:border-[#0f766e]/60 hover:bg-[#f0fdfa]"
+                          : "border-[#0b1917]/10 bg-transparent"
                   }`}
                 >
+                  {row.value ? (
+                    <span
+                      aria-hidden
+                      className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#0f766e] text-white"
+                    >
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    </span>
+                  ) : editable && !asking ? (
+                    <Plus className="h-4 w-4 shrink-0 text-[#0f766e]" aria-hidden />
+                  ) : null}
                   <span
-                    className={`min-w-[80px] text-sm ${
-                      row.state === "asking"
-                        ? "text-[#3a4c49]"
-                        : "text-[#0f1f1d]/45"
+                    className={`shrink-0 text-sm ${
+                      asking ? "text-[#3a4c49]" : "text-[#4a625e]"
                     }`}
                   >
                     {row.label}
                   </span>
-                  <span className="ml-auto text-right text-[15.5px] font-medium text-[#0f1f1d]">
+                  <span className="min-w-0 break-words text-[15px] font-semibold text-[#0f1f1d]">
                     {row.value ? (
                       row.value
                     ) : (
                       <em
                         className={`not-italic text-[14.5px] ${
-                          row.state === "asking"
+                          asking
                             ? "font-medium text-[#a15c07]"
-                            : "font-normal text-[#0f1f1d]/38"
+                            : "font-normal text-[#4a625e]"
                         }`}
                       >
-                        {row.state === "asking"
+                        {asking
                           ? "şimdi soruluyor"
                           : editable
                             ? "Ekle"
@@ -458,7 +479,7 @@ export function RequestCardPanel({
                   {editable ? (
                     <ChevronRight
                       data-testid="talep-card-row-chevron"
-                      className="h-4 w-4 shrink-0 text-[#0f766e]/55 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#0f766e]"
+                      className="h-3.5 w-3.5 shrink-0 text-[#0f766e]/55 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#0f766e]"
                       aria-hidden
                     />
                   ) : null}
