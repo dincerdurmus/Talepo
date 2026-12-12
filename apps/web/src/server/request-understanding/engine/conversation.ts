@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { AssistantView } from "@/lib/request-assistant-contract";
+import { QUESTION_GUARD_MESSAGE, reviewAssistantQuestion } from "@/lib/request-assistant-question-guard";
 import type { Json } from "./contracts";
 import { ConversationError, type ConversationRepository } from "./conversation-store";
 
@@ -101,9 +102,18 @@ export function createConversationService(store: ConversationRepository<Conversa
         else {
           const q = output.question as unknown as Question;
           if (!q || c.topics.some((t) => t.topic.toLocaleLowerCase("tr-TR") === q.key.toLocaleLowerCase("tr-TR")) || c.turns.length >= 2) throw new Error("repeated_question");
-          c.pending = { id: randomUUID(), question: q };
-          c.history.push({ role: "assistant", content: JSON.stringify(result.output) });
-          c.status = "ready"; c.message = "";
+          // SORU BEKÇİSİ (kurucu, 2026-12-13). Model istemdeki soru kurallarını
+          // çiğnediyse soru gösterilmez ve geçmişe yazılmaz; asistan bu adımda
+          // soru sormamış sayılır. Hangi kuralın tuttuğu denetim için saklanır.
+          const verdict = reviewAssistantQuestion({ question: q, buyerText: c.buyerText });
+          if (!verdict.ok) {
+            c.calls.push({ stage: `question_rejected:${verdict.rule}`, usage: null });
+            c.pending = null; c.status = "done"; c.message = QUESTION_GUARD_MESSAGE;
+          } else {
+            c.pending = { id: randomUUID(), question: { ...q, options: verdict.options } };
+            c.history.push({ role: "assistant", content: JSON.stringify(result.output) });
+            c.status = "ready"; c.message = "";
+          }
         }
       }
     } catch {
