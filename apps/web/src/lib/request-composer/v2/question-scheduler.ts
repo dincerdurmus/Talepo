@@ -626,7 +626,9 @@ function isLogicallyContradictedQuestion(input: {
       okunmuşken de sıraya giriyordu ve seçeneği yoktu: "boya badana" yazan
       kişi bütçe ve konumdan sonra boş bir soru görüyordu (canlıda "Sıradaki
       sorular: Talep türü"). Değer okunmuşsa soru sıraya girmez; karttaki
-      "Talep türü" satırından yine açılabilir.
+      "Talep türü" satırından serbest cevapla yine açılabilir. Soruya seçenek
+      eklenmedi: tek seçenek serbest cevap yolunu kapatıyordu
+      (verify-request-composer-v2-controls, verify-maira-answer-contract-v1).
     */
     if (fieldKey === "needType" && input.categoryId === "services" && String(currentValue("needType") ?? "").trim()) continue;
     if (isLogicallyContradictedQuestion({
