@@ -121,11 +121,23 @@
  * varsayılan UNKNOWN 974 aynı.
  */
 
+/**
+ * TABAN TAZELENDİ (2026-12-13) — tek satır, 6 Aralık kurucu kararının
+ * yazılmamış izi. 81e06ff ("beyaz eşya tamiri ve montajı Hizmet'e gitsin")
+ * appl-09 "Buzdolabı tamiri arıyorum" satırında `applianceType` alanını
+ * VALUE "Buzdolabı"dan UNKNOWN'a çevirdi (ürün adı `productType`'ta duruyor)
+ * ve appl-08 "Klima montajı" needType'ını "installation"dan "service"e
+ * taşıdı (sayıyı değiştirmez). 108 senaryo 4 Aralık (8860f51), 7 Aralık,
+ * 10 Aralık ve bugünkü kodla alan alan döküldü; bugünkü kodla 4 Aralık
+ * arasında başka satır değişmedi. Varsayılan UNKNOWN 974 → 975,
+ * attributes/constraints 322 → 321, kanonik alan 1332 aynı. Dört doğrulayıcı
+ * 6 Aralık'tan beri bu yüzden kırmızıydı.
+ */
 /** `CATEGORY_COVERAGE_V1` korpusunda kurulan kanonik alan sayısı. */
 export const CANONICAL_FIELD_UNIVERSE = 1332;
 
 /** Aynı evrende varsayılan olarak UNKNOWN kalan alan sayısı. */
-export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 974;
+export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 975;
 
 /** Aynı evrende projeksiyonun attributes ve constraints kayıt sayısı. */
-export const CANONICAL_PROJECTION_ROWS = 322;
+export const CANONICAL_PROJECTION_ROWS = 321;

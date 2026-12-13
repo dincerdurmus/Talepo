@@ -130,10 +130,12 @@ check("a retail brand does not move a product outside retail either", nonRetailW
 /* 6b — ürün adı kök göstermiyorsa markanın alanı eskisi gibi belirler; marka ile aynı adı taşıyan araç modeli kazanamaz. */
 check("a brand that shares its name with a vehicle model still decides when the product names no category", card("corsair kamera arıyorum").root === "technology", show("corsair kamera arıyorum"));
 
-/* 6d — hizmet talebinde markanın alanı uzmanlığı adlandırmaya devam eder. */
+/* 6d — hizmet talebinde markanın alanı uzmanlığı adlandırmaya devam eder.
+   Beyaz eşya servisi 2026-12-06 kurucu kararıyla (81e06ff) Hizmetler'dedir;
+   "arçelik servisi" beklentisi o tarihten beri eskiydi. */
 check(
   "a service request with a brand still takes the brand's field",
-  card("arçelik servisi").root === "appliances" && card("samsung ekran değişimi").root === "technology" && card("hp danışmanlık").root === "technology",
+  card("arçelik servisi").root === "services" && card("samsung ekran değişimi").root === "technology" && card("hp danışmanlık").root === "technology",
   `${show("arçelik servisi")} | ${show("samsung ekran değişimi")} | ${show("hp danışmanlık")}`,
 );
 

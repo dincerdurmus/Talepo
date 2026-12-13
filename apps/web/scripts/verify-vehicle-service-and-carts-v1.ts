@@ -68,7 +68,8 @@ check(
 );
 check("a verb next to the service is not part of its name", view("arabamın kliması soğutmuyor gaz dolumu").fields.serviceType === "kliması gaz dolumu", String(view("arabamın kliması soğutmuyor gaz dolumu").fields.serviceType ?? "-"));
 check("a gas refill is read as the service", view("araba için klima gazı dolumu").fields.serviceType === "klima gazı dolumu", String(view("araba için klima gazı dolumu").fields.serviceType ?? "-"));
-check("a service with no vehicle stays where it was", view("ev için klima bakımı").root === "appliances", view("ev için klima bakımı").root || "-");
+/* Araç olmayan hizmet otomotive gitmez. Beyaz eşya bakımı 2026-12-06 kurucu kararıyla (81e06ff) Hizmetler'dedir; beklenti o tarihten beri eskiydi. */
+check("a service with no vehicle stays where it was", view("ev için klima bakımı").root === "services", view("ev için klima bakımı").root || "-");
 
 const CARTS = ["market arabası", "el arabası", "pazar arabası", "alışveriş arabası", "çay arabası", "temizlik arabası", "çocuk arabası", "kahve arabası", "takım arabası", "ilaç arabası", "at arabası"];
 const carted: string[] = [];
