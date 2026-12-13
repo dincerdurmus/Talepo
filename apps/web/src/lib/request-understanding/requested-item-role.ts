@@ -429,6 +429,12 @@ const TAIL_TOKENS: ReadonlySet<string> = new Set([
   "ariyorum",
   "arıyorum",
   "ariyoruz",
+  /* Sık yazım hataları (ölçüldü 2026-12-13, açık küme): "tamircisi arıyrum"
+   * cümlesinde baş isim fiilde kalıyor ve hizmet okunmuyordu. */
+  "ariyrum",
+  "ariyom",
+  "ariorum",
+  "ariyorm",
   "lazim",
   "istiyorum",
   "istiyoruz",
@@ -473,6 +479,31 @@ const TAIL_TOKENS: ReadonlySet<string> = new Set([
   "ile",
   "ya",
 ]);
+
+/**
+ * İSTEK FİİLLERİNDE BİR HARF HATA PAYI (ölçüldü 2026-12-13, açık küme).
+ * "arıyoum", "yapırmak" gibi tek harflik yazım hataları baş taramasını fiilde
+ * durduruyor ve hizmet cümlesi ürün köküne gidiyordu. Pay yalnız uzun istek
+ * fiillerine tanınır; ürün sözcükleri bu listede olmadığı için etkilenmez.
+ */
+const FUZZY_TAIL_VERBS = ["ariyorum", "ariyoruz", "istiyorum", "istiyoruz", "yaptirmak", "gerekiyor"] as const;
+function withinOneEdit(a: string, b: string): boolean {
+  if (a === b) return true;
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < la && j < lb) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (la > lb) i++; else if (lb > la) j++; else { i++; j++; }
+  }
+  return edits + (la - i) + (lb - j) <= 1;
+}
+function isTailToken(form: string): boolean {
+  if (TAIL_TOKENS.has(form)) return true;
+  return form.length >= 7 && FUZZY_TAIL_VERBS.some((verb) => withinOneEdit(form, verb));
+}
+
 
 const ROLE_BY_HEAD: ReadonlyMap<string, RequestedTargetRole> = new Map([
   ...HEAD_ROLE_VOCABULARY.map(([h, r]) => [h, r] as const),
@@ -603,7 +634,7 @@ export function classifyRequestedTargetRole(
     }
     const forms = headForms(tokens[i] ?? "");
     if (!forms.length) continue;
-    if (forms.some((f) => TAIL_TOKENS.has(f))) continue;
+    if (forms.some((f) => isTailToken(f))) continue;
     if (forms.some((f) => PROVIDER_HEADS.has(f))) continue;
     /**
      * FİİL SONRASI HİZMET BAŞI SEÇİLMEZ (98+ Part IV): istek fiilinin
@@ -704,7 +735,7 @@ export function classifyRequestedTargetRole(
       }
     }
     const forms = headForms(tokens[coreEnd - 1] ?? "");
-    if (forms.length && forms.some((f) => TAIL_TOKENS.has(f))) {
+    if (forms.length && forms.some((f) => isTailToken(f))) {
       coreEnd--;
       continue;
     }
@@ -729,7 +760,7 @@ export function classifyRequestedTargetRole(
     while (end > 0) {
       const w = lt[end - 1] ?? "";
       const forms = headForms(w);
-      if (/\d/.test(w) || (forms.length && forms.some((f) => TAIL_TOKENS.has(f)))) {
+      if (/\d/.test(w) || (forms.length && forms.some((f) => isTailToken(f)))) {
         end--;
         continue;
       }
@@ -865,6 +896,6 @@ export function serviceLemmaIsPhraseHead(
   if (/[,;:.!?()/\n]/u.test(rest.slice(0, next.index))) return true;
   const forms = headForms(next[0]);
   if (!forms.length) return true;
-  if (forms.some((f) => TAIL_TOKENS.has(f) || PROVIDER_HEADS.has(f))) return true;
+  if (forms.some((f) => isTailToken(f) || PROVIDER_HEADS.has(f))) return true;
   return forms.some((f) => ROLE_BY_HEAD.get(f) === "SERVICE");
 }
