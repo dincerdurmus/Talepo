@@ -170,6 +170,7 @@
     "verify-request-composer-v2-slice1",
     "verify-request-contact-notice-v1",
     "verify-request-intelligence-p1-closure-v1",
+    "verify-request-media-v1",
     "verify-request-preview",
     "verify-request-routing-matrix-v1",
     "verify-request-routing-safety-v1",
@@ -360,5 +361,6 @@
   "_eklendi_2026_12_05_gundelik": "verify-everyday-products-v1: üç değişmez ölçer, tek tek cümle değil: 247 gündelik ürün adı tek başına kendi köküne gider, önüne niteleyici gelince kök değişmez (1.165 cümle), kurucunun kök dışı bıraktığı 15 ad kategorisiz kalır. Ayrıca marka içindeki yer adı, parça markası ve araç bağlamı kuralları. Model ve veritabanı çağrılmaz.",
   "_eklendi_2026_12_05_butce_sehir_adet": "verify-budget-city-quantity-invariants-v1: 40 ürün 18 bütçe, şehir ve adet biçimiyle çaprazlanır (720 cümle); kategori ve ürün adı değişmez, bütçe, şehir ve adet doğru okunur, hiçbiri uydurulmaz, başlık bütçeyi ve şehri iki kez taşımaz. Model ve veritabanı çağrılmaz.",
   "_eklendi_2026_12_13_soru_bekcisi": "verify-assistant-question-guard-v1: yapay zekânın ürün sorusu ekrana çıkmadan önce bekçiden geçer. 23 yerinde soru geçer, 28 saçma soru on kuraldan biriyle tutulur (bütçe, konum, adet, iletişim, genel soru, satıcıya sorulacak soru, istenmemiş hizmet, alıcının zaten yazdığı, çift soru, boş soru); satırlar kategorisi belli olan ve olmayan talepleri birlikte taşır. Servis bağlantısı ve kaynak kapısı da ölçülür (13 kontrol, 3 mutasyon). Gerçek model cevabı ölçülmez.",
-  "_eklendi_2026_12_13_hizmet_sorusu": "verify-service-question-owner-v1: hazır soru kümesi olan hizmette (ev temizliği, nakliyat, elektrikçi, boya badana, halı yıkama, direksiyon dersi, parça eşya taşıma) sorular uygulamada kalır; kümesi olmayan hizmette (web sitesi, fotoğrafçı, tamir, muhasebeci, çeviri, özel ders, kombi bakımı, klima montajı, logo tasarımı) ürün sorusunu asistan seçer. Sayfa ile sunucu 29 cümlede aynı kararı verir, öteki on kök değişmez. Asistanın hizmette ne sorduğunu ölçmez; o ölçüm canlı modelle yapılır."
+  "_eklendi_2026_12_13_hizmet_sorusu": "verify-service-question-owner-v1: hazır soru kümesi olan hizmette (ev temizliği, nakliyat, elektrikçi, boya badana, halı yıkama, direksiyon dersi, parça eşya taşıma) sorular uygulamada kalır; kümesi olmayan hizmette (web sitesi, fotoğrafçı, tamir, muhasebeci, çeviri, özel ders, kombi bakımı, klima montajı, logo tasarımı) ürün sorusunu asistan seçer. Sayfa ile sunucu 29 cümlede aynı kararı verir, öteki on kök değişmez. Asistanın hizmette ne sorduğunu ölçmez; o ölçüm canlı modelle yapılır.",
+  "_eklendi_2026_12_13_talep_gorseli": "verify-request-media-v1: talebe örnek görsel ve talep fotosu kuralları (kurucu, 2026-12-13). Yalnız sahibi ekler, siler, kapak yapar; en fazla 5 görsel ve bir kapak; kapanan talepte değişmez; denetim reddi ve denetim arızası görseli saklamaz; açık talepte kapak herkese, örnek görsel yalnız detayı görebilene açılır. Sahte depo ve sahte denetimle koşar; gerçek veritabanını, denetim modelinin kararını ve arayüzü ölçmez."
 }
