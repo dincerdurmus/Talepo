@@ -2065,6 +2065,58 @@ export function canApplyField(
 const STALE_FOLD: Record<string, string> = {
   ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i", û: "u",
 };
+/**
+ * YENİ CÜMLE ESKİ TALEBİ SÜRDÜRÜYOR MU? (ölçüldü 2026-12-13)
+ *
+ * Yeni metinden kategori çıkmadığında önceki talebin kategori düğümü
+ * devralınıyordu. Kural tarayarak seçilmiş düğümü korumak için yazılmıştı ama
+ * yazıyla gelen düğüme de uygulanıyordu: "mobil uygulama yaptırmak
+ * istiyorum" yazılıp sonra kutuya "avukat arıyorum" yazılınca talep
+ * Teknoloji'de kalıyordu (canlıda görüldü), "buzdolabı arıyorum" sonrası
+ * Beyaz Eşya'da.
+ *
+ * Düğüm iki durumda devralınır: önceki talepte tarayarak verilmiş bir cevap
+ * varsa (kişi kategoriyi kendisi seçti) ya da yeni metin önceki metinle en az
+ * bir içerik sözcüğünü paylaşıyorsa (aynı talebin düzeltmesi). İkisi de
+ * yoksa bu yeni bir taleptir; kategori boş kalır ve karar anlama katmanına
+ * ya da asistana kalır.
+ */
+const CONTINUITY_STOP_WORDS = new Set([
+  "ariyorum", "ariyoruz", "istiyorum", "istiyoruz", "lazim", "gerek",
+  "gerekiyor", "ihtiyacim", "ihtiyacimiz", "yaptirmak", "yaptirmak",
+  "almak", "satin", "icin", "olsun", "olmasin", "bir", "var", "yok",
+  "hizmet", "hizmeti", "firma", "firmasi", "usta", "ustasi", "acil",
+  "uygun", "fiyat", "fiyatli", "ucuz", "kaliteli", "tane", "adet",
+]);
+
+function continuityTokens(value: string | undefined | null): string[] {
+  if (!value) return [];
+  return foldForStaleCheck(value)
+    .split(/[^a-z0-9]+/u)
+    .filter((t) => t.length >= 3 && !CONTINUITY_STOP_WORDS.has(t))
+    .map((t) => t.slice(0, 5));
+}
+
+function textContinuesPreviousRequest(
+  previous: CanonicalRequestState,
+  currentRaw: string | undefined | null,
+): boolean {
+  if (
+    Object.values(previous.fields).some(
+      (field) => field?.provenance === "EXPLICIT_BROWSE",
+    )
+  ) {
+    return true;
+  }
+  const current = new Set(continuityTokens(currentRaw));
+  if (current.size === 0) return true;
+  const before = [
+    ...continuityTokens(String(previous.understanding?.rawInput ?? "")),
+    ...continuityTokens(previous.lastComposedText),
+  ];
+  return before.some((t) => current.has(t));
+}
+
 function foldForStaleCheck(value: string): string {
   let out = "";
   for (const ch of value.toLocaleLowerCase("tr-TR")) out += STALE_FOLD[ch] ?? ch;
@@ -2321,9 +2373,9 @@ export function buildCanonicalRequestState(input: {
     input.progressiveReset &&
     input.previous?.taxonomyNodeId &&
     !taxonomyNodeId &&
-    (!tax.categoryId ||
-      !input.previous.categoryId ||
-      tax.categoryId === input.previous.categoryId)
+    (tax.categoryId
+      ? !input.previous.categoryId || tax.categoryId === input.previous.categoryId
+      : textContinuesPreviousRequest(input.previous, input.understanding.rawInput))
   ) {
     taxonomyNodeId = input.previous.taxonomyNodeId;
     subcategorySlug = subcategorySlug ?? input.previous.subcategorySlug;
