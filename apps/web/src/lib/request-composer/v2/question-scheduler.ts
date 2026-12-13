@@ -630,7 +630,8 @@ function isLogicallyContradictedQuestion(input: {
       eklenmedi: tek seçenek serbest cevap yolunu kapatıyordu
       (verify-request-composer-v2-controls, verify-maira-answer-contract-v1).
     */
-    if (fieldKey === "needType" && input.categoryId === "services" && String(currentValue("needType") ?? "").trim()) continue;
+    /* Sayfa talep türünü alan listesinde değil `needType` parametresinde verir; ikisi de okunur (canlıda ölçüldü). */
+    if (fieldKey === "needType" && input.categoryId === "services" && String(currentValue("needType") ?? input.needType ?? "").trim()) continue;
     if (isLogicallyContradictedQuestion({
       fieldKey,
       categoryId: input.categoryId,
