@@ -620,6 +620,15 @@ function isLogicallyContradictedQuestion(input: {
     if (isGeneratedCommonField(fieldKey)) continue;
     /* Kiralanan ürünün sıfırı ikinci eli sorulmaz (application-fields.ts isRentalRequest). */
     if (fieldKey === "condition" && isRentalRequest({ needType: needTypeContext, rawText: input.rawText })) continue;
+    /*
+      HİZMETTE TALEP TÜRÜ BİLİNİYORSA SORULMAZ (ölçüldü 2026-12-13). 7 Aralık'ta
+      eklenen "Ne tür bir hizmet arıyorsunuz?" sorusu, cümleden zaten "hizmet"
+      okunmuşken de sıraya giriyordu ve seçeneği yoktu: "boya badana" yazan
+      kişi bütçe ve konumdan sonra boş bir soru görüyordu (canlıda "Sıradaki
+      sorular: Talep türü"). Değer okunmuşsa soru sıraya girmez; karttaki
+      "Talep türü" satırından yine açılabilir.
+    */
+    if (fieldKey === "needType" && input.categoryId === "services" && String(currentValue("needType") ?? "").trim()) continue;
     if (isLogicallyContradictedQuestion({
       fieldKey,
       categoryId: input.categoryId,

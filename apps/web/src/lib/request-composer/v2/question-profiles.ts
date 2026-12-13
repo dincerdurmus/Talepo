@@ -162,6 +162,8 @@ const STANDARD: QuestionProfileDef[] = [
     allowDontCare: false,
     allowUnknown: false,
     inputHint: "select",
+    /* Seçeneksiz soruydu; hizmet şemasında talep türünün tek değeri "service". */
+    quickChoices: [{ label: "Hizmet", value: "service" }],
   },
   {
     fieldKey: "listingType",
