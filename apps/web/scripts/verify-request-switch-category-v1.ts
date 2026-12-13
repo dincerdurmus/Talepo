@@ -27,6 +27,8 @@
  */
 import { syncFromBrowse, syncFromText } from "../src/lib/request-composer/sync";
 import { composerFieldDisplayValue } from "../src/lib/request-composer/v2/display-format";
+import { resolveHybridQuestions } from "../src/lib/request-composer/questions";
+import { scheduleComposerQuestions } from "../src/lib/request-composer/v2/focused-questions";
 
 let total = 0;
 const failures: string[] = [];
@@ -135,6 +137,21 @@ const MODES: Array<[string, string]> = [
 for (const [value, label] of MODES) {
   const shown = composerFieldDisplayValue({ key: "locationMode", value, categoryId: "services" });
   check(`C6 konum kipi "${value}" kartta "${label}"`, shown === label, shown);
+}
+
+/* C7 — hizmet talebinde bilinen talep türü sıraya girmez. Sayfa talep türünü
+   alan listesinde değil `needType` parametresinde verir; iki yol da ölçülür
+   (2026-12-13: düzeltme yalnız alan listesine bakıyordu, canlıda "Sıradaki
+   sorular: Talep türü" kaldı). */
+{
+  const text = "İstanbul Kadıköy boya badana yaptırmak istiyorum bütçem 25000 TL";
+  const state = syncFromText(null, text).state;
+  const candidates = resolveHybridQuestions(state).candidates;
+  const pageWay = scheduleComposerQuestions({ categoryId: "services", needType: "service", rawText: text, candidates, values: { budget: "25000", city: "İstanbul / Kadıköy" } });
+  const fieldWay = scheduleComposerQuestions({ categoryId: "services", rawText: text, candidates, values: { budget: "25000", city: "İstanbul / Kadıköy", needType: "service" } });
+  const keys = (r: { visible: Array<{ fieldKey: string }>; recommended?: Array<{ fieldKey: string }> }) => [...r.visible, ...(r.recommended ?? [])].map((q) => q.fieldKey);
+  check("C7 sayfa yolunda bilinen hizmet talep türü sorulmaz", !keys(pageWay).includes("needType"), keys(pageWay).join(","));
+  check("C7 alan yolunda bilinen hizmet talep türü sorulmaz", !keys(fieldWay).includes("needType"), keys(fieldWay).join(","));
 }
 
 console.log(`\n${total - failures.length} passed / ${failures.length} failed`);
