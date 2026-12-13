@@ -249,6 +249,88 @@ export const SERVICE_LEMMAS = [
   "degisim",
   "emlakçı",
   "emlakci",
+  /**
+   * MESLEK ADLARI DA HİZMETTİR (ölçüldü 2026-12-13). 87 meslek ve hizmet
+   * cümlesinin 68'i hizmet sayılmıyordu: "avukat arıyorum", "tesisatçı
+   * arıyorum", "kuaför arıyorum" kategorisiz kalıyor, metin önceki bir
+   * talepten geliyorsa o talebin kategorisini devralıyordu (canlıda görüldü:
+   * yazılım talebinden sonra "avukat arıyorum" Teknoloji'de kaldı).
+   *
+   * Yalnız hizmeti VEREN kişiyi adlandıran ve ürün adına önek olmayan
+   * sözcükler eklendi. Bilerek dışarıda kalanlar: sağlık meslekleri (kendi
+   * kökleri var, karar asistana kalır), zaten doğru köke giden "yazılımcı",
+   * "lastikçi", "marangoz", "tornacı", ve ürün adına önek olan "garson"
+   * ("garsoniyer" bir dairedir).
+   */
+  "avukat",
+  "hukuk bürosu",
+  "hukuk burosu",
+  "mali müşavir",
+  "mali musavir",
+  "noter",
+  "tercüman",
+  "tercuman",
+  "çevirmen",
+  "cevirmen",
+  "mimar",
+  "mühendis",
+  "muhendis",
+  "grafiker",
+  "tasarımcı",
+  "tasarimci",
+  "programcı",
+  "programci",
+  "danışman",
+  "danisman",
+  "sigortacı",
+  "sigortaci",
+  "temizlikçi",
+  "temizlikci",
+  "nakliyeci",
+  "boyacı",
+  "boyaci",
+  "tesisatçı",
+  "tesisatci",
+  "çilingir",
+  "cilingir",
+  "bahçıvan",
+  "bahcivan",
+  "aşçı",
+  "asci",
+  "şoför",
+  "sofor",
+  "kuaför",
+  "kuafor",
+  "berber",
+  "terzi",
+  "kurye",
+  "fayansçı",
+  "fayansci",
+  "sıvacı",
+  "sivaci",
+  "parkeci",
+  "camcı",
+  "camci",
+  "kameraman",
+  "güvenlik görevlisi",
+  "guvenlik gorevlisi",
+  "bekçi",
+  "bekci",
+  "ilaçlama",
+  "ilaclama",
+  "kaynakçı",
+  "kaynakci",
+  "catering",
+  "acente",
+  "ajans",
+  /* "bebek bakıcısı" bebek ürünü, "sürücü kursu" teknoloji sanılıyordu (ölçüldü). */
+  "bakıcı",
+  "bakici",
+  "kurs",
+  "kaportacı",
+  "kaportaci",
+  "yıkama",
+  "yikama",
 ] as const;
 
 /* ------------------------------------------------------------------ *
