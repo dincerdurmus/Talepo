@@ -23,6 +23,11 @@
  *  G13 gerçek bağlama detay sayfasıyla aynı süzgeci ve gerçek denetimi kullanır.
  *  G14 şema ve migration aynı tabloyu anlatır.
  *  G15 kopyalanan talep kaynak talebin yüklenmiş kapağını taşımaz.
+ *  G16 iletişim bilgisi taşıyan görsel saklanmaz.
+ *  G17 gerçek denetim fonksiyonu iletişim bilgisini sorar ve cevapsızsa kapalı kalır.
+ *  G18 gerçek bağlama iletişim denetimini açar ve maliyeti ayrı adla kaydeder.
+ *  G19 tarayıcının sıkıştırma sınırı sunucunun sınırına sığar.
+ *  G20 arayüz görseli yayından sonra yükler; sayfalar tablo yokken de açılır.
  *
  * NEYİ ÖLÇMEZ: gerçek veritabanı sorgusunu, gerçek denetim modelinin kararını
  * ve arayüzü. Onlar canlı ortamda ayrıca görülür.
@@ -41,6 +46,7 @@ import {
   isRequestMediaCoverUrl,
   requestMediaSrc,
 } from "../src/lib/request/request-media";
+import { REQUEST_MEDIA_COMPRESSED_DATA_URL_MAX_CHARS } from "../src/lib/request/request-media-client";
 import { buildOfferMediaStorageKey } from "../src/server/offer/offer-media-store";
 import {
   createRequestMediaService,
@@ -70,6 +76,13 @@ const OTHER_REQ = "req_bbbbbbbbbbbb";
 function png(bytes = 256): Buffer {
   const buffer = Buffer.alloc(bytes, 0x20);
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buffer);
+  return buffer;
+}
+
+/** Boyut başlığı da geçerli olan 64x64 PNG gövdesi (denetim boyutu okur). */
+function realPng(): Buffer {
+  const buffer = png(256);
+  Buffer.from([0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x40, 0x08, 0x02, 0x00, 0x00, 0x00]).copy(buffer, 8);
   return buffer;
 }
 
@@ -308,6 +321,90 @@ async function main(): Promise<void> {
     model.length > 0 && columns.every((column) => new RegExp(`\\n\\s+${column}\\s`).test(model) && migration.includes(`"${column}"`)) &&
       model.includes("onDelete: Cascade") && migration.includes("ON DELETE CASCADE") && /media\s+RequestMedia\[\]/.test(schema) &&
       !/DROP TABLE|ALTER TABLE "Request"\s/i.test(migration));
+
+  {
+    const w = world();
+    w.moderation = { ok: false, reason: "contact", message: "Görselde iletişim bilgisi görünüyor." };
+    const contact = await rejected(() => service(w).attach(OWNER, REQ, { bytes: png() }));
+    check("G16 iletişim bilgisi taşıyan görsel saklanmaz",
+      contact?.code === "VALIDATION_FAILED" && w.media.length === 0 && w.files.size === 0, JSON.stringify(contact));
+  }
+
+  {
+    /* Gerçek denetim fonksiyonu, sahte sağlayıcı cevabıyla. Model çağrısı yoktur. */
+    const realFetch = globalThis.fetch;
+    const realKey = process.env.OPENAI_API_KEY;
+    process.env.OPENAI_API_KEY = "test-key-not-real";
+    let verdict: Record<string, unknown> = {};
+    let lastSystemPrompt = "";
+    let lastDetail = "";
+    globalThis.fetch = (async (input: unknown, init?: { body?: unknown }) => {
+      const url = String(input);
+      const body = JSON.parse(String(init?.body ?? "{}")) as { messages?: Array<{ role: string; content: unknown }> };
+      if (url.endsWith("/moderations")) {
+        return new Response(JSON.stringify({ results: [{ flagged: false, categories: {} }] }), { status: 200 });
+      }
+      lastSystemPrompt = String(body.messages?.find((message) => message.role === "system")?.content ?? "");
+      lastDetail = JSON.stringify(body.messages?.find((message) => message.role === "user")?.content ?? "");
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(verdict) } }] }), { status: 200 });
+    }) as typeof fetch;
+    try {
+      const { moderateMessageImage } = await import("../src/server/message/moderate-message-image");
+      const image = `data:image/png;base64,${realPng().toString("base64")}`;
+      const ctx = { requestTitle: "Gri koltuk takımı", screenContactInfo: true, usageFeature: "request_image_check" };
+
+      verdict = { safe: true, relevant: true, reason: "ok", detail: "", contact: true };
+      const withContact = await moderateMessageImage(image, ctx);
+      const promptAsks = lastSystemPrompt.includes("contact") && lastSystemPrompt.includes("telefon") && lastDetail.includes('"detail":"auto"');
+
+      verdict = { safe: true, relevant: true, reason: "ok", detail: "", contact: false };
+      const clean = await moderateMessageImage(image, ctx);
+
+      verdict = { safe: true, relevant: true, reason: "ok", detail: "" };
+      const unanswered = await moderateMessageImage(image, ctx);
+
+      /* Mesaj görseli bayrağı vermez: soru sorulmaz, cevabı da beklenmez. */
+      const message = await moderateMessageImage(image, { requestTitle: "Gri koltuk takımı" });
+      const messagePromptClean = !lastSystemPrompt.includes("contact") && lastDetail.includes('"detail":"low"');
+
+      const flags = {
+        contactRejected: !withContact.ok && withContact.reason === "contact",
+        promptAsks,
+        cleanAccepted: clean.ok,
+        unansweredFailsClosed: !unanswered.ok && unanswered.reason === "unavailable",
+        messageUnchanged: message.ok && messagePromptClean,
+      };
+      check("G17 denetim talep görselinde iletişim bilgisini sorar; varsa reddeder, cevapsızsa kapalı kalır; mesaj görseli değişmez",
+        Object.values(flags).every(Boolean), JSON.stringify(flags));
+    } finally {
+      globalThis.fetch = realFetch;
+      if (realKey === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = realKey;
+    }
+  }
+
+  const sendImage = read("src/server/message/send-image-message.ts");
+  check("G18 gerçek bağlama iletişim denetimini açar, maliyeti ayrı adla kaydeder; mesaj yolu bayrağı vermez",
+    wiring.includes("screenContactInfo: true") && wiring.includes('usageFeature: "request_image_check"') &&
+      upload.includes('import "@/server/ai/usage-log"') && !sendImage.includes("screenContactInfo"));
+
+  check("G19 tarayıcının sıkıştırma sınırı sunucunun ve denetimin sınırına sığar",
+    (REQUEST_MEDIA_COMPRESSED_DATA_URL_MAX_CHARS * 3) / 4 <= REQUEST_MEDIA_MAX_BYTES &&
+      REQUEST_MEDIA_COMPRESSED_DATA_URL_MAX_CHARS <= MESSAGE_IMAGE_DATA_URL_MAX_CHARS &&
+      REQUEST_MEDIA_COMPRESSED_DATA_URL_MAX_CHARS > 500_000,
+    String(REQUEST_MEDIA_COMPRESSED_DATA_URL_MAX_CHARS));
+
+  const talepPage = read("src/app/talep/page.tsx");
+  const ownerPage = read("src/app/panel/taleplerim/[id]/page.tsx");
+  const publishOk = talepPage.indexOf("setPublishSuccess({");
+  const uploadCall = talepPage.indexOf("void requestPhotos.uploadTo(requestId)");
+  const listHelper = wiring.slice(wiring.indexOf("export async function listRequestMediaForDisplay"));
+  check("G20 arayüz: görsel yayından SONRA yüklenir, seçici kartta durur, sayfalar tablo yokken de açılır, kilitli önizleme görsel okumaz",
+    publishOk > 0 && uploadCall > publishOk && uploadCall - publishOk < 400 &&
+      talepPage.includes("<RequestMediaPicker") && talepPage.includes("requestPhotos.reset()") &&
+      listHelper.includes("try {") && listHelper.includes("return [];") &&
+      detail.indexOf("if (isLocked)") > 0 && detail.indexOf("listRequestMediaForDisplay(request.id)") > detail.indexOf("if (isLocked)") &&
+      detail.includes("<RequestMediaGallery") && ownerPage.includes("<RequestMediaManager") && ownerPage.includes("REQUEST_MEDIA_WRITABLE_STATUSES.includes(request.status)"));
 
   const clone = read("src/server/request/clone-request-as-draft.ts");
   const cloneGuard = clone.slice(clone.indexOf("export function cloneSafeCoverImageUrl"), clone.indexOf("function composeCloneIdempotencyKey"));
