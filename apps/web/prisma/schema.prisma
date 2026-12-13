@@ -988,6 +988,8 @@ model Request {
   brief              RequestBrief?
   companyFits        CompanyRequestFit[]
   userFits           UserRequestFit[]
+  /// Alıcının eklediği örnek görseller; biri talep fotosu (kapak) olabilir.
+  media              RequestMedia[]
 
   @@index([createdById])
   @@index([companyId])
@@ -1150,6 +1152,29 @@ model OfferIntelligenceExposure {
   @@index([companyId])
   @@index([requestId])
   @@index([viewedAt])
+}
+
+/// Alıcının talebine eklediği örnek görseller (kurucu, 2026-12-13). Bayt özel
+/// depoda durur; bu satır dizindir. En fazla 5 görsel ve en fazla bir kapak
+/// kuralı serviste uygulanır (request-media-core).
+model RequestMedia {
+  id String @id @default(cuid())
+
+  requestId String
+  request   Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  storageKey   String
+  mimeType     String
+  byteLength   Int
+  sortOrder    Int     @default(0)
+  originalName String?
+
+  /// Talep fotosu. İşaretlenince Request.coverImageUrl bu görselin adresini taşır.
+  isCover Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([requestId, sortOrder])
 }
 
 /// Offer product photos. Bytes live in private storage; this row is the index.
