@@ -3720,9 +3720,12 @@
  "böcek ilaçlama": {
   "title": "Böcek ilaçlama",
   "opening": "Böcek ilaçlama arıyorum.",
-  "root": "",
-  "sure": false,
-  "fields": {}
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "ilaçlama"
+  }
  },
  "çilingir kapı açma": {
   "title": "Çilingir kapı açma",
@@ -3734,9 +3737,12 @@
  "mali müşavir şirket kuruluşu": {
   "title": "Mali müşavir şirket kuruluşu",
   "opening": "Mali müşavir şirket kuruluşu arıyorum.",
-  "root": "",
-  "sure": false,
-  "fields": {}
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "mali müşavir"
+  }
  },
  "doğum günü organizasyonu palyaço": {
   "title": "Doğum günü organizasyonu palyaço",
@@ -3822,9 +3828,12 @@
  "ingilizce kursu": {
   "title": "İngilizce kursu",
   "opening": "İngilizce kursu arıyorum.",
-  "root": "",
-  "sure": false,
-  "fields": {}
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "kurs"
+  }
  },
  "kışlık mont erkek xl": {
   "title": "Kışlık mont erkek xl",
@@ -5821,9 +5830,12 @@
  "su tesisatçısı": {
   "title": "Su tesisatçısı",
   "opening": "Su tesisatçısı arıyorum.",
-  "root": "",
-  "sure": false,
-  "fields": {}
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "tesisatçı"
+  }
  },
  "elektrik tesisatı yenileme": {
   "title": "Elektrik tesisatı yenileme",
@@ -5842,9 +5854,12 @@
  "haşere ilaçlama": {
   "title": "Haşere ilaçlama",
   "opening": "Haşere ilaçlama arıyorum.",
-  "root": "",
-  "sure": false,
-  "fields": {}
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "ilaçlama"
+  }
  },
  "kapı kilidi değişimi": {
   "title": "Kapı kilidi değişimi",
@@ -5872,25 +5887,32 @@
  "çocuk bakıcısı": {
   "title": "Çocuk bakıcısı",
   "opening": "Çocuk bakıcısı arıyorum.",
-  "root": "baby",
-  "sure": false,
+  "root": "services",
+  "sure": true,
   "fields": {
-   "productType": "çocuk bakıcısı"
+   "needType": "service",
+   "serviceType": "bakıcı"
   }
  },
  "tercüman": {
   "title": "Tercüman",
   "opening": "Tercüman arıyorum.",
-  "root": "",
-  "sure": false,
-  "fields": {}
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "tercüman"
+  }
  },
  "bahçıvan": {
   "title": "Bahçıvan",
   "opening": "Bahçıvan arıyorum.",
-  "root": "",
-  "sure": false,
-  "fields": {}
+  "root": "services",
+  "sure": true,
+  "fields": {
+   "needType": "service",
+   "serviceType": "bahçıvan"
+  }
  },
  "fotoğraf çekimi ürün": {
   "title": "Fotoğraf çekimi ürün",
