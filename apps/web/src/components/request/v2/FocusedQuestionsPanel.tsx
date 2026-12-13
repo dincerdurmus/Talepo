@@ -1244,7 +1244,7 @@ function ChoiceControl(props: {
         label={suggestionLabel}
       />
       {pillLayout && (primary.length > 0 || soft.length > 0 || showFreeTextRow) ? (
-        <div className="grid gap-2.5" data-testid="choice-pills">
+        <div className="grid grid-cols-1 gap-2.5" data-testid="choice-pills">
           {primary.length > 0 || soft.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {primary.map((opt) => (
@@ -1472,7 +1472,7 @@ export function FocusedQuestionsPanel({
           kontroller aynıdır. "Maira" ve durumu zaten sayfanın üstündeki
           `MairaStatusLine`'da yazar; panel ikinci kez yazmaz.
         */
-        className="rounded-[24px] bg-[#e6f4f0] p-[18px] sm:p-6"
+        className="min-w-0 rounded-[24px] bg-[#e6f4f0] p-[18px] sm:p-6"
       >
         {/*
           İSTEĞE BAĞLI SORU KENDİNİ SÖYLER. Kullanıcı bu soruyu cevaplamadan
