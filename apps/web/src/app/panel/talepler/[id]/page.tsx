@@ -37,6 +37,8 @@ import {
 import { prisma } from "@/lib/prisma";
 import { publicRequestExpiryFilter } from "@/server/request/public-visibility";
 import { requireUser } from "@/server/auth/require-user";
+import { listRequestMediaForDisplay } from "@/server/request/request-media-service";
+import { RequestMediaGallery } from "@/components/request/RequestMediaGallery";
 import { findSupplierOfferOnRequest } from "@/server/offer/offer-service";
 import { getRequestOfferIntelligence } from "@/server/monetization/offer-intelligence";
 import { matchCompanyToRequest } from "@/server/monetization/smart-matching";
@@ -147,6 +149,9 @@ export default async function ExploreRequestDetailPage({
   });
 
   if (!request) notFound();
+
+  /* Örnek görseller talebin DETAYIDIR; kilitli önizleme yukarıda döndüğü için buraya yalnız detayı görebilen gelir. */
+  const requestMedia = await listRequestMediaForDisplay(request.id);
 
   const categorySlug = request.category.slug;
   const categoryLook = getCategoryVisual(categorySlug);
@@ -473,6 +478,8 @@ export default async function ExploreRequestDetailPage({
           </div>
         </aside>
       </div>
+
+      <RequestMediaGallery requestId={request.id} items={requestMedia} />
 
       <section className="mt-5 sm:mt-6">
         {isRequestOwner ? (

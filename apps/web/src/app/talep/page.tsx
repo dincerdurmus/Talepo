@@ -54,6 +54,7 @@ import {
 } from "@/components/request/talep/MairaVoice";
 import { JourneySteps } from "@/components/request/talep/JourneySteps";
 import { RequestCardPanel } from "@/components/request/talep/RequestCardPanel";
+import { RequestMediaPicker } from "@/components/request/RequestMediaPicker";
 import { SoftExit } from "@/components/request/talep/SoftExit";
 import { StepTrail } from "@/components/request/talep/StepTrail";
 import { TalepStartPanel } from "@/components/request/talep/TalepStartPanel";
@@ -102,6 +103,7 @@ import { mergeAnswersIntoUnderstoodFacts } from "./ui-helpers";
 import { useAiRouteReading } from "@/hooks/useAiRouteReading";
 import { useProductGuide } from "@/hooks/useProductGuide";
 import { useHybridRequestComposer } from "@/hooks/useHybridRequestComposer";
+import { usePendingRequestPhotos } from "@/hooks/usePendingRequestPhotos";
 import { useRequestAssistant } from "@/hooks/useRequestAssistant";
 import { RequestAssistantStatus } from "@/components/request/RequestAssistantStatus";
 import type { FocusedQuestion } from "@/lib/request-composer/v2/focused-questions";
@@ -346,6 +348,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     requestId: string | null;
     viewHref: string;
   } | null>(null);
+  /**
+   * ÖRNEK GÖRSEL VE TALEP FOTOSU (kurucu, 2026-12-13). Görseller yayına kadar
+   * tarayıcıda bekler; yayın başarılı olunca yüklenir. Yayın kapısı değildir.
+   */
+  const requestPhotos = usePendingRequestPhotos();
   const [publishError, setPublishError] = useState<string | null>(null);
   /** Sunucu "e-posta doğrulanmadı" dediğinde yayın hatasının altında gönder düğmesi çıkar. */
   const [emailVerifyNeeded, setEmailVerifyNeeded] = useState(false);
@@ -3882,6 +3889,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         requestId,
         viewHref,
       });
+      /* Seçilmiş görseller yayından SONRA yüklenir; hatası yayını geri almaz. */
+      if (requestId) void requestPhotos.uploadTo(requestId);
       router.refresh();
     } catch (error) {
       surfacePublishFailure(
@@ -4896,6 +4905,32 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 {publishSuccess.title}
               </p>
             ) : null}
+            {/*
+              GÖRSEL YÜKLEME DURUMU (kurucu, 2026-12-13). Yalnız gerçek sonuç
+              yazılır: kaç görsel eklendi, hangisi neden eklenemedi. Bir görsel
+              reddedilse de talep yayındadır.
+            */}
+            {requestPhotos.upload.status === "uploading" ? (
+              <p data-testid="talep-published-media" data-media-state="uploading" className="m-0 mt-1 text-[13.5px] text-[#0f1f1d]/70">
+                Görseller ekleniyor ({requestPhotos.upload.done} / {requestPhotos.upload.total})
+              </p>
+            ) : requestPhotos.upload.status === "done" ? (
+              <div data-testid="talep-published-media" data-media-state="done" className="mt-1 grid max-w-[46ch] gap-1 text-[13.5px]">
+                {requestPhotos.upload.result.uploaded > 0 ? (
+                  <p className="m-0 text-[#0f1f1d]/70">
+                    {requestPhotos.upload.result.uploaded} görsel talebinize eklendi.
+                  </p>
+                ) : null}
+                {requestPhotos.upload.result.failed.map((failure, index) => (
+                  <p key={`${failure.name}-${index}`} role="alert" className="m-0 rounded-xl bg-[#fdecec] px-3 py-2 text-left text-[#8a1f1f]">
+                    {failure.name}: {failure.message}
+                  </p>
+                ))}
+                {requestPhotos.upload.result.failed.length > 0 ? (
+                  <p className="m-0 text-[#0f1f1d]/55">Talebiniz yayında. Görselleri talebinizin sayfasından yeniden ekleyebilirsiniz.</p>
+                ) : null}
+              </div>
+            ) : null}
             <div className="mt-4 flex flex-wrap gap-3">
               <Link
                 href={publishSuccess.viewHref}
@@ -4909,6 +4944,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 className="inline-flex h-[52px] items-center justify-center rounded-2xl px-4 text-sm font-medium text-[#0f766e]"
                 onClick={() => {
                   setPublishSuccess(null);
+                  requestPhotos.reset();
                   setPublishStatus(null);
                   setPublishedVersion(null);
                   setPublishError(null);
@@ -5163,6 +5199,17 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   onChangeRequest={editSentence}
                   note={userNote}
                   onNoteChange={setUserNote}
+                  mediaSlot={
+                    <RequestMediaPicker
+                      items={requestPhotos.items}
+                      coverId={requestPhotos.coverId}
+                      onAdd={requestPhotos.add}
+                      onRemove={requestPhotos.remove}
+                      onCoverChange={requestPhotos.setCover}
+                      disabled={isPublishing}
+                      compact
+                    />
+                  }
                 />
               ) : null}
               {/*

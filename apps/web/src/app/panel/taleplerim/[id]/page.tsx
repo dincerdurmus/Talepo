@@ -32,6 +32,9 @@ import { MY_REQUEST_CONCLUDED_STATUSES } from "@/lib/panel/my-requests-surface";
 import { formatListingBudget } from "@/lib/visuals/category-visuals";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth/require-user";
+import { listRequestMediaForDisplay } from "@/server/request/request-media-service";
+import { RequestMediaManager } from "@/components/request/RequestMediaManager";
+import { REQUEST_MEDIA_WRITABLE_STATUSES } from "@/lib/request/request-media";
 import { canCloneRequestAsDraft } from "@/server/request/clone-request-as-draft";
 import { canEditRequestStatus } from "@/server/request/update-request";
 import { canDeleteRequestStatus } from "@/server/request/delete-request";
@@ -125,6 +128,9 @@ export default async function RequestDetailPage({
   });
 
   if (!request) notFound();
+
+  /* Sahibin kendi talebi: örnek görseller ve talep fotosu burada yönetilir. */
+  const requestMedia = await listRequestMediaForDisplay(request.id);
 
   const publication = requestPublicationState(request);
   const effectiveStatus = publication.status;
@@ -334,6 +340,12 @@ export default async function RequestDetailPage({
               {request.professionalDescription || request.description}
             </p>
           </div>
+
+          <RequestMediaManager
+            requestId={request.id}
+            initial={requestMedia}
+            editable={REQUEST_MEDIA_WRITABLE_STATUSES.includes(request.status)}
+          />
 
           {!concluded ? (
             <IncomingOffersTransitionCard

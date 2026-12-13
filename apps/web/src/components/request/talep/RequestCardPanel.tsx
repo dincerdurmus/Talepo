@@ -16,7 +16,7 @@
  * değişti, kararı değil.
  */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, ChevronRight, Eye, PencilLine, Plus } from "lucide-react";
 
 import { normalizeUserNote, USER_NOTE_MAX_LENGTH } from "@/lib/request/user-note";
@@ -76,6 +76,11 @@ type Props = {
    */
   note?: string;
   onNoteChange?: (value: string) => void;
+  /**
+   * ÖRNEK GÖRSEL ALANI (kurucu, 2026-12-13). Kart görsel hakkında karar
+   * vermez; sayfanın verdiği seçiciyi notun altında gösterir.
+   */
+  mediaSlot?: ReactNode;
 };
 
 /**
@@ -276,6 +281,7 @@ export function RequestCardPanel({
   onChangeRequest,
   note = "",
   onNoteChange,
+  mediaSlot = null,
 }: Props) {
   /**
    * Hareket kararı BİR KEZ okunur. Azaltılmış hareket isteniyorsa yay girişi
@@ -466,6 +472,12 @@ export function RequestCardPanel({
 
       {onNoteChange || note ? (
         <CardNote note={note} locked={locked} onChange={onNoteChange} />
+      ) : null}
+
+      {mediaSlot ? (
+        <div data-testid="talep-card-media" className="border-t border-[#0b1917]/[0.08] px-[22px] py-3">
+          {mediaSlot}
+        </div>
       ) : null}
 
       {!locked && onChangeRequest ? (

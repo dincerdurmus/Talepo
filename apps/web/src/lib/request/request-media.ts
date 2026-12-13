@@ -44,7 +44,7 @@ export const REQUEST_MEDIA_NOT_FOUND_MESSAGE = "Görsel bulunamadı.";
 export const REQUEST_MEDIA_FORBIDDEN_WRITE_MESSAGE = "Bu talebe yalnızca talebi yazan kişi görsel ekleyebilir.";
 export const REQUEST_MEDIA_FORBIDDEN_READ_MESSAGE = "Bu görsele erişim yetkiniz yok.";
 export const REQUEST_MEDIA_LOCKED_MESSAGE = "Bu talep artık değiştirilemediği için görselleri de değiştirilemez.";
-export const REQUEST_MEDIA_COPY = "Aklındaki ürüne benzeyen en fazla 5 görsel ekleyebilirsin. Birini talep fotosu yapabilirsin.";
+export const REQUEST_MEDIA_COPY = "Aklınızdaki ürüne benzeyen en fazla 5 görsel ekleyebilirsiniz. Birini talep fotosu yapabilirsiniz.";
 
 export function requestMediaSrc(requestId: string, mediaId: string): string {
   return `/api/requests/${requestId}/media/${mediaId}`;

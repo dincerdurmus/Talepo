@@ -1,0 +1,198 @@
+"use client";
+
+/**
+ * TALEBE ÖRNEK GÖRSEL SEÇİCİ (kurucu, 2026-12-13).
+ *
+ * "İnsanlar taleplerinde örnek görsel yüklemek isterlerse yüklesinler.
+ * İsterlerse onu talep fotosu da yapabilsinler."
+ *
+ * İki yerde aynı görünümle çalışır:
+ *  - talep yazılırken: görseller tarayıcıda bekler (`pending`), talep
+ *    yayınlanınca sayfa onları yükler;
+ *  - yayınlanmış talepte: görseller sunucudadır (`saved`), ekleme, silme ve
+ *    talep fotosu seçimi hemen uygulanır.
+ * Bileşen karar vermez: listeyi ve seçimi dışarıdan alır, değişikliği
+ * dışarıya bildirir. Görsel isteğe bağlıdır; yayın kapısı değildir.
+ */
+import { useId, useRef, useState } from "react";
+import { ImagePlus, LoaderCircle, Star, X } from "lucide-react";
+
+import {
+  REQUEST_MEDIA_COPY,
+  REQUEST_MEDIA_LIMIT_MESSAGE,
+  REQUEST_MEDIA_MAX_COUNT,
+} from "@/lib/request/request-media";
+import {
+  REQUEST_MEDIA_TYPE_MESSAGE,
+  prepareRequestPhoto,
+} from "@/lib/request/request-media-client";
+
+export type RequestMediaPickerItem = {
+  /** Bekleyen görselde yerel kimlik, kayıtlı görselde sunucu kimliği. */
+  id: string;
+  src: string;
+  name: string;
+};
+
+type Props = {
+  items: RequestMediaPickerItem[];
+  coverId: string | null;
+  /** Hazırlanmış (türü ve boyutu uygun) dosyalar. Hata fırlatırsa mesajı gösterilir. */
+  onAdd: (files: File[]) => void | Promise<void>;
+  onRemove: (id: string) => void | Promise<void>;
+  /** `null` talep fotosunu kaldırır. */
+  onCoverChange: (id: string | null) => void | Promise<void>;
+  disabled?: boolean;
+  /** Kart içinde dar, sayfada geniş yerleşim. */
+  compact?: boolean;
+};
+
+export function RequestMediaPicker({
+  items,
+  coverId,
+  onAdd,
+  onRemove,
+  onCoverChange,
+  disabled = false,
+  compact = false,
+}: Props) {
+  const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const remaining = REQUEST_MEDIA_MAX_COUNT - items.length;
+  const canAdd = !disabled && !busy && remaining > 0;
+
+  async function run(action: () => void | Promise<void>, fallback: string) {
+    setError(null);
+    setBusy(true);
+    try {
+      await action();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : fallback);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0 || disabled) return;
+    const incoming = [...fileList].slice(0, Math.max(0, remaining));
+    const overflow = fileList.length > incoming.length;
+    await run(async () => {
+      const prepared: File[] = [];
+      let firstProblem: string | null = overflow ? REQUEST_MEDIA_LIMIT_MESSAGE : null;
+      for (const file of incoming) {
+        try {
+          prepared.push(await prepareRequestPhoto(file));
+        } catch (cause) {
+          firstProblem ??= `${file.name}: ${cause instanceof Error ? cause.message : REQUEST_MEDIA_TYPE_MESSAGE}`;
+        }
+      }
+      if (prepared.length > 0) await onAdd(prepared);
+      if (firstProblem) throw new Error(firstProblem);
+    }, "Görsel eklenemedi.");
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  return (
+    <div data-testid="request-media-picker" className="grid gap-3">
+      <div className="grid gap-0.5">
+        <span className="text-[14px] font-medium text-[#0f1f1d]">Örnek görsel eklemek ister misiniz?</span>
+        <span className="text-[12.5px] text-[#0f1f1d]/55">
+          Zorunlu değil ·{" "}
+          <span className="font-mono" data-testid="request-media-count">
+            {items.length} / {REQUEST_MEDIA_MAX_COUNT}
+          </span>
+        </span>
+      </div>
+
+      <ul className={`m-0 grid list-none gap-2.5 p-0 ${compact ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-5"}`}>
+        {items.map((item) => {
+          const isCover = item.id === coverId;
+          return (
+            <li
+              key={item.id}
+              data-testid="request-media-item"
+              data-cover={isCover ? "true" : "false"}
+              className={`relative aspect-square overflow-hidden rounded-2xl bg-[#eef3f2] ring-1 ${
+                isCover ? "ring-2 ring-[#0f766e]" : "ring-black/[0.08]"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- kişinin kendi seçtiği görsel; boyutu bilinmiyor */}
+              <img src={item.src} alt={item.name} className="absolute inset-0 h-full w-full object-cover" />
+              <button
+                type="button"
+                data-testid="request-media-cover-toggle"
+                aria-pressed={isCover}
+                aria-label={isCover ? "Talep fotosunu kaldır" : "Talep fotosu yap"}
+                title={isCover ? "Talep fotosu" : "Talep fotosu yap"}
+                disabled={disabled || busy}
+                onClick={() => run(() => onCoverChange(isCover ? null : item.id), "Talep fotosu değiştirilemedi.")}
+                className={`absolute bottom-1 left-1 inline-flex h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2.5 text-[12px] font-semibold ${
+                  isCover ? "bg-[#0f766e] text-white" : "bg-white/95 text-[#0f1f1d]"
+                }`}
+              >
+                <Star className="h-[15px] w-[15px]" aria-hidden fill={isCover ? "currentColor" : "none"} />
+                {isCover ? <span>Talep fotosu</span> : null}
+              </button>
+              <button
+                type="button"
+                data-testid="request-media-remove"
+                aria-label={`${item.name} görselini kaldır`}
+                disabled={disabled || busy}
+                onClick={() => run(() => onRemove(item.id), "Görsel kaldırılamadı.")}
+                className="absolute right-1 top-1 inline-flex h-11 w-11 items-center justify-center"
+              >
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-[#0f1f1d]/85 text-white">
+                  <X className="h-[14px] w-[14px]" aria-hidden />
+                </span>
+              </button>
+            </li>
+          );
+        })}
+        {remaining > 0 ? (
+          <li className={items.length === 0 ? "col-span-full" : "aspect-square"}>
+            <label
+              htmlFor={inputId}
+              data-testid="request-media-add"
+              aria-disabled={!canAdd}
+              className={`flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#0f1f1d]/20 bg-white text-center text-[13px] font-semibold text-[#0f1f1d] ${
+                items.length === 0 ? "min-h-12 flex-row" : "h-full flex-col"
+              } ${
+                canAdd ? "cursor-pointer hover:border-[#0f766e]/60" : "cursor-not-allowed opacity-60"
+              }`}
+            >
+              {busy ? (
+                <LoaderCircle className="h-5 w-5 animate-spin text-[#0f766e]" aria-hidden />
+              ) : (
+                <ImagePlus className="h-5 w-5 text-[#0f766e]" aria-hidden />
+              )}
+              Görsel ekle
+            </label>
+            <input
+              ref={inputRef}
+              id={inputId}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              disabled={!canAdd}
+              className="sr-only"
+              onChange={(event) => void addFiles(event.target.files)}
+            />
+          </li>
+        ) : null}
+      </ul>
+
+      <p className="m-0 text-[12.5px] leading-5 text-[#0f1f1d]/55">
+        {REQUEST_MEDIA_COPY} Talep fotosu, talebinizin kartında görünen ana görseldir; yıldıza dokunup seçersiniz.
+      </p>
+      {error ? (
+        <p role="alert" data-testid="request-media-error" className="m-0 rounded-xl bg-[#fdecec] px-3 py-2 text-[13px] text-[#8a1f1f]">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
