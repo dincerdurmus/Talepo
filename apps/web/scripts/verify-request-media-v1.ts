@@ -28,6 +28,7 @@
  *  G18 gerçek bağlama iletişim denetimini açar ve maliyeti ayrı adla kaydeder.
  *  G19 tarayıcının sıkıştırma sınırı sunucunun sınırına sığar.
  *  G20 arayüz görseli yayından sonra yükler; sayfalar tablo yokken de açılır.
+ *  G21 görsel veritabanında saklanır; liste sorgusu baytı okumaz.
  *
  * NEYİ ÖLÇMEZ: gerçek veritabanı sorgusunu, gerçek denetim modelinin kararını
  * ve arayüzü. Onlar canlı ortamda ayrıca görülür.
@@ -53,7 +54,7 @@ import {
   type RequestMediaDeps,
   type RequestMediaModeration,
   type RequestMediaRequestRow,
-  type RequestMediaRow,
+  type RequestMediaStoredRow,
 } from "../src/server/request/request-media-core";
 
 let total = 0;
@@ -88,7 +89,7 @@ function realPng(): Buffer {
 
 type World = {
   requests: Map<string, RequestMediaRequestRow>;
-  media: RequestMediaRow[];
+  media: RequestMediaStoredRow[];
   files: Map<string, Buffer>;
   moderation: RequestMediaModeration;
   moderationCalls: number;
@@ -405,6 +406,15 @@ async function main(): Promise<void> {
       listHelper.includes("try {") && listHelper.includes("return [];") &&
       detail.indexOf("if (isLocked)") > 0 && detail.indexOf("listRequestMediaForDisplay(request.id)") > detail.indexOf("if (isLocked)") &&
       detail.includes("<RequestMediaGallery") && ownerPage.includes("<RequestMediaManager") && ownerPage.includes("REQUEST_MEDIA_WRITABLE_STATUSES.includes(request.status)"));
+
+  const inlineKeyOk = (() => {
+    try { return parseImageDataUrl(`data:image/png;base64,${realPng().toString("base64")}`).byteLength === 256; } catch { return false; }
+  })();
+  const listSelect = wiring.slice(wiring.indexOf("const MEDIA_SELECT = {"), wiring.indexOf("} as const;"));
+  check("G21 talep görseli veritabanında saklanır, diske yazılmaz; liste sorgusu baytı okumaz",
+    inlineKeyOk && wiring.includes("return `data:${mimeForKey(storageKey)};base64,${bytes.toString(\"base64\")}`;") &&
+      !wiring.includes("writeOfferMediaFile") && wiring.includes("readFile: readOfferMediaFile") &&
+      listSelect.length > 0 && !listSelect.includes("storageKey") && wiring.includes("select: { ...MEDIA_SELECT, storageKey: true }"));
 
   const clone = read("src/server/request/clone-request-as-draft.ts");
   const cloneGuard = clone.slice(clone.indexOf("export function cloneSafeCoverImageUrl"), clone.indexOf("function composeCloneIdempotencyKey"));

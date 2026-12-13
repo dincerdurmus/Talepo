@@ -49,15 +49,18 @@ export type RequestMediaRequestRow = {
   listed: boolean;
 };
 
+/** Liste satırı. Baytı taşıyan `storageKey` listede OKUNMAZ: görsel veritabanında durur ve satır büyüktür. */
 export type RequestMediaRow = {
   id: string;
   requestId: string;
-  storageKey: string;
   mimeType: string;
   byteLength: number;
   sortOrder: number;
   isCover: boolean;
 };
+
+/** Tek görsel; baytın anahtarıyla birlikte. */
+export type RequestMediaStoredRow = RequestMediaRow & { storageKey: string };
 
 export type RequestMediaModeration =
   | { ok: true }
@@ -72,8 +75,8 @@ export type RequestMediaDeps = {
   /** Erken erişim kilidi: bu kullanıcı talebin detayını görebilir mi. */
   canAccessDetails(userId: string, request: RequestMediaRequestRow): Promise<boolean>;
   listMedia(requestId: string): Promise<RequestMediaRow[]>;
-  findMedia(requestId: string, mediaId: string): Promise<RequestMediaRow | null>;
-  createMedia(row: RequestMediaRow & { originalName: string | null }): Promise<void>;
+  findMedia(requestId: string, mediaId: string): Promise<RequestMediaStoredRow | null>;
+  createMedia(row: RequestMediaStoredRow & { originalName: string | null }): Promise<void>;
   deleteMedia(mediaId: string): Promise<void>;
   /**
    * Tek işlemde: talebin bütün görsellerinde kapak işaretini kaldırır,
@@ -178,7 +181,7 @@ export function createRequestMediaService(deps: RequestMediaDeps) {
       deps.buildStorageKey(request.id, mediaId, validated.mimeType),
       input.bytes,
     );
-    const row: RequestMediaRow = {
+    const row: RequestMediaStoredRow = {
       id: mediaId,
       requestId: request.id,
       storageKey,

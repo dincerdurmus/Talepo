@@ -1,10 +1,9 @@
 /**
  * TALEP GÖRSELİ — GERÇEK BAĞLAMA.
  *
- * Kurallar request-media-core içindedir; bu dosya onları veritabanına, özel
- * depoya, denetime ve üyelik kilidine bağlar. Bayt, teklif fotoğraflarıyla
- * aynı depoda saklanır (offer-media-store): anahtar `<talepId>/<görselId>.<uzantı>`
- * biçimindedir ve kip (`fs` ya da `inline`) aynı ortam değişkeninden okunur.
+ * Kurallar request-media-core içindedir; bu dosya onları veritabanına,
+ * denetime ve üyelik kilidine bağlar. Bayt veritabanında, satırın kendi
+ * kolonunda saklanır (gerekçe aşağıda, `writeFile`).
  */
 import { randomBytes } from "node:crypto";
 
@@ -19,7 +18,6 @@ import {
   buildOfferMediaStorageKey,
   deleteOfferMediaFile,
   readOfferMediaFile,
-  writeOfferMediaFile,
 } from "@/server/offer/offer-media-store";
 import { publicRequestExpiryFilter } from "@/server/request/public-visibility";
 
@@ -29,15 +27,18 @@ import {
   type RequestMediaRow,
 } from "./request-media-core";
 
+/** Liste sorgusu baytı taşıyan `storageKey` kolonunu OKUMAZ. */
 const MEDIA_SELECT = {
   id: true,
   requestId: true,
-  storageKey: true,
   mimeType: true,
   byteLength: true,
   sortOrder: true,
   isCover: true,
 } as const;
+
+const mimeForKey = (storageKey: string) =>
+  storageKey.endsWith(".png") ? "image/png" : storageKey.endsWith(".webp") ? "image/webp" : "image/jpeg";
 
 const deps: RequestMediaDeps = {
   async loadRequest(requestId) {
@@ -97,7 +98,10 @@ const deps: RequestMediaDeps = {
     });
   },
   async findMedia(requestId, mediaId) {
-    return prisma.requestMedia.findFirst({ where: { id: mediaId, requestId }, select: MEDIA_SELECT });
+    return prisma.requestMedia.findFirst({
+      where: { id: mediaId, requestId },
+      select: { ...MEDIA_SELECT, storageKey: true },
+    });
   },
   async createMedia(row) {
     await prisma.requestMedia.create({ data: row });
@@ -115,7 +119,19 @@ const deps: RequestMediaDeps = {
     ]);
   },
   buildStorageKey: buildOfferMediaStorageKey,
-  writeFile: writeOfferMediaFile,
+  /**
+   * TALEP GÖRSELİ VERİTABANINDA SAKLANIR. Teklif fotoğrafları canlıda sunucu
+   * diskinde duruyor (ölçüldü, 2026-12-13: OfferMedia satırlarının hepsi dosya
+   * anahtarı). Barındırmanın her yayında o klasörü koruduğu doğrulanamadı;
+   * talep görseli firmaların önüne çıkan içeriktir ve bir yayında sessizce
+   * kaybolması kabul edilemez. Bu yüzden ortam kipine bakılmaz: bayt, mesaj
+   * görsellerinde olduğu gibi `data:` adresi olarak satırın kendi kolonunda
+   * taşınır. Okuma ve silme ortak depodan geçer; o depo `data:` anahtarını
+   * zaten çözer. Anahtar biçimi yine doğrulanır.
+   */
+  async writeFile(storageKey, bytes) {
+    return `data:${mimeForKey(storageKey)};base64,${bytes.toString("base64")}`;
+  },
   readFile: readOfferMediaFile,
   deleteFile: deleteOfferMediaFile,
   async moderate(dataUrl, context) {
