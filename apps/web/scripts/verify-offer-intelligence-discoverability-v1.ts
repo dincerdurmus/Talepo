@@ -137,8 +137,12 @@ console.log("\n=== SIDEBAR IA ===\n");
       shell.includes('return "Analiz"') &&
       shell.includes('label="Fırsatlar"'),
   );
-  /** Plan hâlâ ayrı bir kabuk girişi: rota-başlık haritası + doğrudan link. */
-  check("28 Plan separate", shell.includes('return "Plan"') && shell.includes('href="/panel/plan"'));
+  /** Plan hâlâ ayrı bir kabuk girişi: rota-başlık haritası + doğrudan link.
+   *  Doğrudan link 2026-12-06 panel yeniden tasarımıyla (9b6249a, eab488c)
+   *  kabuktan yüzen menüye taşındı; beklenti o tarihten beri eskiydi
+   *  (2026-12-13 kaydı). Menüdeki giriş canlıda "Hesap > Plan" olarak görüldü. */
+  const floating = read("src/components/panel/FloatingPanelSidebar.tsx");
+  check("28 Plan separate", shell.includes('return "Plan"') && /["']\/panel\/plan["']/.test(floating));
   check(
     "deep-link /panel/asistan still exists as route file",
     read("src/app/panel/asistan/page.tsx").length > 0,

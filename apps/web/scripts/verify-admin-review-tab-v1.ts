@@ -63,8 +63,12 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
   const blocks = /engel değil/u.test(OUT_OF_CATEGORY_NOTICE.text);
   const shown = /!activeCategoryId && requestSubject\.named \? \(\s*<div\s+data-testid="composer-out-of-category"/u.test(talep);
   const gatesPublish = /composer-out-of-category[\s\S]{0,400}disabled/u.test(talep);
+  /* Sarı kategori dışı uyarısı b043aff (2026-12-06) ile sayfadan bilerek kaldırıldı;
+     kural yalnız uyarı sayfadaysa uygulanır: o zaman yalnız kök yokken görünür ve yayını tutmaz.
+     Beklenti o tarihten beri eskiydi (2026-12-13 kaydı). */
+  const present = /data-testid="composer-out-of-category"/u.test(talep);
   check("A4 the out of category notice shows only without any category and does not stop publishing",
-    blocks && shown && !gatesPublish, `metin ${blocks} koşul ${shown} yayını tutuyor ${gatesPublish}`);
+    !present || (blocks && shown && !gatesPublish), `sayfada ${present} metin ${blocks} koşul ${shown} yayını tutuyor ${gatesPublish}`);
 }
 
 if (failures.length) {

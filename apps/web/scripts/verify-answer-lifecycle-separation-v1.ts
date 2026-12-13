@@ -711,10 +711,16 @@ function confirmedFor(input: string[]): string[] {
    *   + condition ev ve mutfak (yalnız dayanıklı ürün): "ürün talebinde sıfır
    *               mı ikinci el mi sorulur"
    */
+  /*
+   * 513 → 514 (2026-12-13 kaydı). c83c63c (2026-12-07) Hizmetler'e "Talep
+   * türü" sorusunu ekledi; yeni kimlik tek: services/needType. 4 Aralık
+   * kodunda 513, 7 Aralık'tan beri 514 (kimlik listesi iki ağaçta dökülüp
+   * karşılaştırıldı, başka fark yok). Doğrulayıcı o tarihten beri kırmızıydı.
+   */
   ok(
     "P:kimlik-sayisi",
-    identities === 513,
-    `beklenen 513 kimlik, ölçülen ${identities}`,
+    identities === 514,
+    `beklenen 514 kimlik, ölçülen ${identities}`,
   );
   ok(
     "P:kimlik-taban-korunur",

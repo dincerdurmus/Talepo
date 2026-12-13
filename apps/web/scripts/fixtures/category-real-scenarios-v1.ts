@@ -27,12 +27,18 @@ export const categoryScenarios: CategoryScenario[] = [
    * sütunu iki sınıfı birlikte taşır: (a) o alt türe ait olmayan soru,
    * (b) kullanıcının METİNDE ZATEN YAZDIĞI bilgi (marka, model, yıl, bütçe,
    * konum) — yazılan şey ikinci kez sorulmaz.
+   *
+   * 2026-12-13: üç satırda "condition" beklentisi kaldırıldı. Kurucu kararı
+   * (2026-12-06, cb31dc6): model yılı geçmiş araca "sıfır mı ikinci el mi"
+   * sorulmaz. "2019 Renault Clio" satırlarında condition artık YASAK sütununda;
+   * Mercedes satırında harness model yılına geçmiş bir yıl verdiği için soru
+   * zaten çelişkili olur. Satırlar o tarihten beri kırmızıydı.
    */
   ...cases("automotive", `
-2019 Renault Clio arıyorum|condition,driveType,warranty|brand,model,modelYear,quantity,part,partPreference,tireSize,area
+2019 Renault Clio arıyorum|driveType,warranty|brand,model,modelYear,condition,quantity,part,partPreference,tireSize,area
 Hatasız ikinci el SUV arıyorum 800 bine kadar|modelYear|condition,budget,quantity,bodyType,part,tireSize
-Mercedes C180 veya C200 otomatik olsun|modelYear,condition|brand,transmission,quantity,part,tireSize
-2019 Renault Clio arıyorum, İzmir Bornova, bütçem 700 bin|condition|brand,model,modelYear,city,budget,quantity
+Mercedes C180 veya C200 otomatik olsun|modelYear|brand,transmission,quantity,part,tireSize
+2019 Renault Clio arıyorum, İzmir Bornova, bütçem 700 bin|driveType|brand,model,modelYear,condition,city,budget,quantity
 Renault Clio 2015 arka tampon arıyorum|partPreference|brand,model,part,partVehicleYear,modelYear,condition,fuel,transmission,quantity,tireSize
 Passat için far arıyorum|partVehicleYear,partPreference|model,part,modelYear,condition,tireSize
 Araba lastiği arıyorum|tireSize,tireSeason,tireQuantity|modelYear,condition,model,partPreference,part,fuel,transmission
