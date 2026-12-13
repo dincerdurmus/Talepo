@@ -51,6 +51,9 @@ export function cloneSafeCoverImageUrl(
   if (!safe) return null;
   if (SIGNED_COVER_RE.test(safe)) return null;
   if (safe.includes("/api/offers/")) return null;
+  /* Yüklenmiş talep fotosu kaynak talebe aittir; kopya onun adresini taşırsa
+     kaynak kapandığında kopyanın kapağı kırık kalır (request-media-core). */
+  if (safe.includes("/api/requests/")) return null;
   return safe;
 }
 
