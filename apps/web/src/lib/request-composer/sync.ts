@@ -16,6 +16,7 @@ import {
   preserveValidCommonBrowseAnswers,
   buildCanonicalRequestState } from "./build-state";
 import { composeNaturalRequestText } from "./compose-text";
+import { dropStaleRemoteLocation } from "./remote-location";
 import {
   resolveTextSyncAuthority,
   shouldCarryBrowseNeedPin,
@@ -274,6 +275,17 @@ export function syncFromText(
         previous.categoryId,
       ),
     };
+  }
+
+  /* Önceki talepten taşınan "Uzaktan" cevabı, yeni talep uzaktan verilemiyorsa
+     düşer; gerçek il adına dokunulmaz. Kategori değişse de değişmese de
+     çalışır, çünkü taşıma iki ayrı yoldan olur (remote-location.ts). */
+  if (previous?.fields) {
+    const fields = dropStaleRemoteLocation(state.fields, {
+      categoryId: state.categoryId,
+      understanding: state.understanding,
+    });
+    if (fields !== state.fields) state = { ...state, fields };
   }
 
   state = withoutStaleNeighborhoods(previous, state);

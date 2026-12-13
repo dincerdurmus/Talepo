@@ -141,6 +141,7 @@ import {
 import { enrichUnderstoodFacts } from "@/lib/request-composer/v2/understood-facts";
 import { understandingMatchesComposerText } from "@/lib/request-composer/v2/text-match";
 import { assistantQuestionStage, catalogQuestionsManagedByApp } from "@/lib/request-composer/product-question-routing";
+import { isRemoteLocationAnswer, remoteLocationAllowed } from "@/lib/request-composer/remote-location";
 import {
   applyResumePublishAction,
   decideResumePublishAction,
@@ -803,6 +804,31 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     understandingRawInput: understanding.rawInput,
     isSyncing: hybrid.isSyncing,
   });
+  /*
+    "UZAKTAN" CEVABI TALEBE AİTTİR (kurucu, 2026-12-13). Şehir ve bütçe talep
+    metni değişince de saklanır; "Uzaktan" ise yalnız uzaktan verilebilen işte
+    geçerlidir. Canlıda ölçüldü: web sitesi talebinde seçilen "Uzaktan", metin
+    "araba arıyorum" yapılınca kartta kaldı ve konum sorulmadan talep yayına
+    hazır sayıldı. Anlama güncel metni okuduktan sonra, yeni talep uzaktan
+    verilemiyorsa sayfadaki taslak cevap da düşer; kullanıcıya konum yeniden
+    sorulur. Kural remote-location.ts içindedir, kanonik durumla ortaktır.
+  */
+  if (
+    questionRoutingReady &&
+    hybrid.state &&
+    (isRemoteLocationAnswer(commonDraft.city) || isRemoteLocationAnswer(manualValues.locationMode)) &&
+    !remoteLocationAllowed({ categoryId: activeCategoryId, understanding, fields: hybrid.state.fields }) &&
+    !remoteLocationAllowed({ categoryId: hybrid.state.categoryId, understanding, fields: hybrid.state.fields })
+  ) {
+    setCommonDraft((current) => (isRemoteLocationAnswer(current.city) ? { ...current, city: "" } : current));
+    setManualValues((current) => {
+      if (!isRemoteLocationAnswer(current.locationMode)) return current;
+      const rest = { ...current };
+      delete rest.locationMode;
+      return rest;
+    });
+    setCityTouched(false);
+  }
   const catalogProductQuestions = assistant.current?.questionsManagedByApp === true ||
     (questionRoutingReady && catalogQuestionsManagedByApp(understanding, categoryLockedByUser ? activeCategoryId : null));
   const assistantProductQuestions = assistant.enabled && !catalogProductQuestions;
