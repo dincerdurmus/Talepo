@@ -323,14 +323,14 @@ export const SERVICE_LEMMAS = [
   "catering",
   "acente",
   "ajans",
-  /* "bebek bakıcısı" bebek ürünü, "sürücü kursu" teknoloji sanılıyordu (ölçüldü). */
+  /* "bebek bakıcısı" bebek ürünü sanılıyordu, "ingilizce kursu" kategorisizdi (ölçüldü). */
   "bakıcı",
   "bakici",
   "kurs",
   "kaportacı",
   "kaportaci",
-  "yıkama",
-  "yikama",
+  /* "yıkama" bilerek yok: "Kärcher halı yıkama" ve "Kärcher basınçlı yıkama"
+   * birer makinedir; sözcük eklenince ikisi de hizmete kaydı (ölçüldü). */
 ] as const;
 
 /* ------------------------------------------------------------------ *
