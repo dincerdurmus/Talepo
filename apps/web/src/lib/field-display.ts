@@ -95,8 +95,27 @@ export function resolveFieldOptionLabel(input: {
     return SERVICE_AS_MAINTENANCE_ROOTS.has(input.categoryId) ? "Bakım / servis" : "Hizmet";
   }
 
+  /*
+    HİZMET ŞEKLİ İNGİLİZCE GÖRÜNÜYORDU (canlıda görüldü, 2026-12-13). Kartta
+    "Hizmet şekli: remote" yazıyordu: soru "Uzaktan uygun / Yerinde olsun"
+    seçeneklerini sunuyor ama saklanan değerin Türkçe karşılığı hiçbir yerde
+    yoktu. Konum kipinin bütün değerleri burada karşılanır.
+  */
+  if (input.fieldKey === "locationMode") {
+    const mode = LOCATION_MODE_LABELS[value.toLocaleLowerCase("tr-TR")];
+    if (mode) return mode;
+  }
+
   return FIELD_ENUM_LABELS[value] || FIELD_ENUM_LABELS[value.toLocaleLowerCase("tr-TR")] || value;
 }
+
+const LOCATION_MODE_LABELS: Record<string, string> = {
+  remote: "Uzaktan",
+  onsite: "Yerinde",
+  city: "Yerinde",
+  nationwide: "Türkiye geneli",
+  no_preference: "Fark etmez",
+};
 
 /**
  * Screen-size display: keep the user's unit when present (inç vs ekran).
