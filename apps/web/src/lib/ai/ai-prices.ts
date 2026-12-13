@@ -40,6 +40,7 @@ export const AI_FEATURE_LABELS: Readonly<Record<string, string>> = {
   talepo_smart_match: "Akıllı eşleştirme",
   talepo_product_guide: "Ürün rehberi",
   message_image_check: "Mesaj görseli denetimi",
+  request_image_check: "Talep görseli denetimi",
 };
 
 export function aiFeatureLabel(feature: string): string {

@@ -61,7 +61,7 @@ export type RequestMediaRow = {
 
 export type RequestMediaModeration =
   | { ok: true }
-  | { ok: false; reason: "invalid" | "obscene" | "irrelevant" | "unavailable"; message: string };
+  | { ok: false; reason: "invalid" | "obscene" | "irrelevant" | "contact" | "unavailable"; message: string };
 
 export type RequestMediaDeps = {
   /** Silinmiş talep için null döner. */

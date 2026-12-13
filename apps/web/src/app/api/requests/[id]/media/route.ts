@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+/* Denetim ücretli bir model çağrısıdır; bu içe aktarma çağrının maliyet kaydına düşmesini sağlar. */
+import "@/server/ai/usage-log";
 
 import {
   bindCorrelationFromRequest,

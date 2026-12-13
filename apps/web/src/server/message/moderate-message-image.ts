@@ -12,13 +12,23 @@ export type ImageModerationContext = {
   city?: string | null;
   caption?: string | null;
   fileName?: string | null;
+  /**
+   * TALEP GÖRSELİ (kurucu, 2026-12-13). Talebe eklenen örnek görsel firmaların
+   * önüne çıkar; alıcının iletişim bilgisi ise teklif kabul edilene kadar
+   * açılmaz. Bu bayrak açıkken denetçiye görselde okunabilir iletişim bilgisi
+   * olup olmadığı da sorulur ve varsa görsel reddedilir. Mesaj görselleri bu
+   * bayrağı vermez; onların davranışı değişmez.
+   */
+  screenContactInfo?: boolean;
+  /** Maliyet kaydında görünecek araç adı; verilmezse mesaj görseli sayılır. */
+  usageFeature?: string;
 };
 
 export type ImageModerationResult =
   | { ok: true; mimeType: ParsedImageDataUrl["mimeType"]; byteLength: number; dataUrl: string }
   | {
       ok: false;
-      reason: "invalid" | "obscene" | "irrelevant" | "unavailable";
+      reason: "invalid" | "obscene" | "irrelevant" | "contact" | "unavailable";
       message: string;
     };
 
@@ -235,7 +245,10 @@ async function moderateWithOpenAI(
             {
               role: "system",
               content:
-                "Sen B2B talep platformu görsel denetçisisin. JSON döndür: {\"safe\":boolean,\"relevant\":boolean,\"reason\":\"obscene\"|\"irrelevant\"|\"ok\",\"detail\":string}. safe=false müstehcen/uygunsuz; relevant=false talep konusuyla alakasız (meme, rastgele selfie, reklam vb.).",
+                "Sen B2B talep platformu görsel denetçisisin. JSON döndür: {\"safe\":boolean,\"relevant\":boolean,\"reason\":\"obscene\"|\"irrelevant\"|\"ok\",\"detail\":string}. safe=false müstehcen/uygunsuz; relevant=false talep konusuyla alakasız (meme, rastgele selfie, reklam vb.)." +
+                (context.screenContactInfo
+                  ? " JSON'a ayrıca \"contact\":boolean alanını ekle: görselde okunabilir bir telefon numarası, e-posta adresi, açık adres, web sitesi adresi, sosyal medya hesabı ya da QR kod varsa contact=true, yoksa contact=false. Ürünün üstündeki marka adı ve model yazısı iletişim bilgisi değildir."
+                  : ""),
             },
             {
               role: "user",
@@ -246,7 +259,8 @@ async function moderateWithOpenAI(
                 },
                 {
                   type: "image_url",
-                  image_url: { url: dataUrl, detail: "low" },
+                  /* İletişim bilgisi küçük yazıdır; düşük ayrıntıda okunmaz. */
+                  image_url: { url: dataUrl, detail: context.screenContactInfo ? "auto" : "low" },
                 },
               ],
             },
@@ -273,6 +287,7 @@ async function moderateWithOpenAI(
       ...readOpenAiUsage(visionJson),
       ok: true,
       durationMs: Date.now() - visionStartedAt,
+      ...(context.usageFeature ? { feature: context.usageFeature } : {}),
     });
 
     const raw = visionJson.choices?.[0]?.message?.content;
@@ -285,6 +300,7 @@ async function moderateWithOpenAI(
       relevant?: boolean;
       reason?: string;
       detail?: string;
+      contact?: boolean;
     };
 
     try {
@@ -314,6 +330,21 @@ async function moderateWithOpenAI(
           context.requestTitle ? ` (“${context.requestTitle}”)` : ""
         }. Lütfen talebe ait ürün / iş fotoğrafı gönderin.`,
       };
+    }
+
+    if (context.screenContactInfo) {
+      if (parsed.contact === true) {
+        return {
+          ok: false,
+          reason: "contact",
+          message:
+            "Görselde telefon, adres ya da benzeri bir iletişim bilgisi görünüyor. Lütfen iletişim bilgisi içermeyen bir görsel ekleyin.",
+        };
+      }
+      // İletişim sorusu cevapsız kaldıysa görsel denetlenmemiştir.
+      if (parsed.contact !== false) {
+        return moderationUnavailable("vision_incomplete_contact_verdict");
+      }
     }
 
     // Olumlu karar AÇIK olmak zorundadır. Eksik alan "uygun" demek değildir:

@@ -119,8 +119,21 @@ const deps: RequestMediaDeps = {
   readFile: readOfferMediaFile,
   deleteFile: deleteOfferMediaFile,
   async moderate(dataUrl, context) {
-    const result = await moderateMessageImage(dataUrl, context);
-    return result.ok ? { ok: true } : { ok: false, reason: result.reason, message: result.message };
+    /* Talep görseli firmaların önüne çıkar: iletişim bilgisi de sorulur. */
+    const result = await moderateMessageImage(dataUrl, {
+      ...context,
+      screenContactInfo: true,
+      usageFeature: "request_image_check",
+    });
+    if (result.ok) return { ok: true };
+    /* Denetimin hazır cümleleri mesaj içindir ("mesaj olarak iletilmedi"); talep görseli kendi cümlesini taşır. */
+    const message =
+      result.reason === "obscene"
+        ? "Görsel uygun bulunmadı (müstehcen veya sakıncalı içerik). Talebe eklenmedi."
+        : result.reason === "irrelevant"
+          ? "Görsel taleple ilgili görünmüyor. Lütfen aradığınız ürüne benzeyen bir görsel ekleyin."
+          : result.message;
+    return { ok: false, reason: result.reason, message };
   },
   newMediaId: () => `rm_${randomBytes(12).toString("hex")}`,
 };
@@ -132,5 +145,27 @@ export const listRequestMedia = service.list;
 export const setRequestMediaCover = service.setCover;
 export const removeRequestMedia = service.remove;
 export const readRequestMediaBytes = service.read;
+
+/**
+ * SAYFA İÇİN GÖRSEL LİSTESİ. Yetkiyi ÇAĞIRAN sayfa verir: talep detayını zaten
+ * yetki süzgecinden geçirmiş olan sunucu bileşenleri kullanır; bir rota
+ * doğrudan çağırmaz.
+ *
+ * Okuma hatası sayfayı düşürmez. RequestMedia tablosu yeni bir tablodur; kod
+ * migration'dan önce yayına çıkarsa sorgu hata verir. O durumda talep sayfası
+ * görselsiz açılır, kapanmaz.
+ */
+export async function listRequestMediaForDisplay(requestId: string): Promise<Array<{ id: string; isCover: boolean }>> {
+  try {
+    return await prisma.requestMedia.findMany({
+      where: { requestId },
+      orderBy: { sortOrder: "asc" },
+      select: { id: true, isCover: true },
+    });
+  } catch (error) {
+    console.warn(`[request-media] görsel listesi okunamadı (${error instanceof Error ? error.name : "bilinmeyen hata"})`);
+    return [];
+  }
+}
 
 export type { RequestMediaRow };
