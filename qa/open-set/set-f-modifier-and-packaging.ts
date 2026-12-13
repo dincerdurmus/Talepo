@@ -111,11 +111,13 @@ export const SET_F: readonly ScopedClaimCase[] = [
   { id: "f-mc-003", text: "Buzdolabı arıyorum, no frost 500 litre", mustClaim: "appliances", klass: "modifier-control", why: "bütün ürün" },
   { id: "f-mc-004", text: "Çamaşır makinesi pompası arıyorum, orijinal", mustClaim: "appliances", klass: "modifier-control", why: "parça talebi, alan korunur" },
   { id: "f-mc-005", text: "Buzdolabı rafı arıyorum, orta cam raf", mustClaim: "appliances", klass: "modifier-control", why: "parça talebi" },
-  { id: "f-mc-006", text: "Çamaşır makinesi tamircisi arıyorum, Kadıköy", mustClaim: "appliances", klass: "modifier-control", why: "hizmet, alan korunur" },
-  { id: "f-mc-007", text: "Bulaşık makinesi bakımı yaptırmak istiyorum", mustClaim: "appliances", klass: "modifier-control", why: "hizmet" },
+  /* 2026-12-13: beklenti appliances → services. Kurucu kararı 2026-12-06 (81e06ff): beyaz eşya tamiri Hizmetler'e gider.
+     Bu tohumun 39 yazım çeşitlemesi o tarihten beri "kontrol kaybı" sayılıyor ve kapı 6'yı 36'dan 75'e çıkarıyordu. */
+  { id: "f-mc-006", text: "Çamaşır makinesi tamircisi arıyorum, Kadıköy", mustClaim: "services", klass: "modifier-control", why: "beyaz eşya tamiri hizmettir" },
+  { id: "f-mc-007", text: "Bulaşık makinesi bakımı yaptırmak istiyorum", mustClaim: "services", klass: "modifier-control", why: "beyaz eşya bakımı hizmettir (81e06ff, 2026-12-06)" },
   { id: "f-mc-008", text: "Çamaşır makinesi kapak kilidi arıyorum", mustClaim: "appliances", klass: "modifier-control", why: "parça talebi" },
   { id: "f-mc-009", text: "Kurutma makinesi arıyorum, ısı pompalı 8 kg", mustClaim: "appliances", klass: "modifier-control", why: "bütün ürün" },
-  { id: "f-mc-010", text: "Çamaşır makinesi için servis arıyorum, su almıyor", mustClaim: "appliances", klass: "modifier-control", why: "bağlaçlı hizmet cümlesi" },
+  { id: "f-mc-010", text: "Çamaşır makinesi için servis arıyorum, su almıyor", mustClaim: "services", klass: "modifier-control", why: "bağlaçlı hizmet cümlesi; beyaz eşya servisi hizmettir (81e06ff, 2026-12-06)" },
   { id: "f-mc-011", text: "Bulaşık makinesi rezistansı arıyorum, Bosch", mustClaim: "appliances", klass: "modifier-control", why: "parça + marka" },
   { id: "f-mc-012", text: "Televizyon ayağı arıyorum, duvar aparatı 55 inç", mustClaim: "technology", klass: "modifier-control", why: "parça talebi, teknoloji alanı korunur" },
   { id: "f-mc-013", text: "Klima bakımı yaptırmak istiyorum, 2 adet split", mustClaim: "appliances", klass: "modifier-control", why: "hizmet, beyaz eşya alanı" },
