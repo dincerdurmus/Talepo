@@ -1,8 +1,24 @@
 name: Sync Hostinger deployment repository
 
+# YAYIN TESTLERİ BEKLER (2026-12-13). Bu iş eskiden integration/talepo-dev'e
+# her push'ta hemen koşuyordu; site testlerden önce güncelleniyor, kırmızı
+# test yayını durdurmuyordu. 10 Aralık değişiklikleri bu yoldan testsiz
+# yayına çıktı. Artık iki yol var:
+#   1. Doğrulama iş akışı (verify.yml) bataryası yeşil bitince bu işi
+#      çağırır; iş ayrıca aynı commit'in Build koşusunun başarılı bittiğini
+#      doğrular ve YALNIZ o commit'i yayına iter.
+#   2. workflow_dispatch: elle acil yayın. Dalın o anki ucunu iter; testleri
+#      beklemez, bilerek kullanılır.
+# workflow_run tetikleyicisi kullanılamaz: GitHub onu yalnız varsayılan
+# daldaki (main) dosyadan okur ve main'e yazılmaz.
+
 on:
-  push:
-    branches: [integration/talepo-dev]
+  workflow_call:
+    inputs:
+      sha:
+        description: Yayına itilecek, testleri geçmiş commit
+        required: true
+        type: string
   workflow_dispatch:
 
 permissions: {}
@@ -13,14 +29,39 @@ concurrency:
 
 jobs:
   sync:
-    if: github.repository == 'dincerdurmus/Talepo' && github.ref == 'refs/heads/integration/talepo-dev' && !github.event.deleted
+    if: github.repository == 'dincerdurmus/Talepo' && github.ref == 'refs/heads/integration/talepo-dev'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
+    permissions:
+      actions: read
     steps:
+      - name: Wait for the Build run of the same commit
+        if: inputs.sha != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            conclusion="$(gh api "repos/$REPO/actions/workflows/build.yml/runs?head_sha=$SHA&event=push&per_page=5" \
+              --jq '[.workflow_runs[] | select(.head_branch == "integration/talepo-dev")][0] | (.status + ":" + (.conclusion // ""))' || true)"
+            echo "Build $SHA: ${conclusion:-bulunamadı}"
+            case "$conclusion" in
+              completed:success) exit 0 ;;
+              completed:*) echo "Build başarısız; yayın yapılmaz." >&2; exit 1 ;;
+            esac
+            sleep 30
+          done
+          echo "Build 30 dakikada bitmedi; yayın yapılmaz." >&2
+          exit 1
+
       - name: Fast-forward the private deployment branch
         shell: bash
         env:
           MIRROR_DEPLOY_KEY: ${{ secrets.TALEPO_DEPLOY_MIRROR_SSH_KEY }}
+          VERIFIED_SHA: ${{ inputs.sha }}
         run: |
           set -euo pipefail
           umask 077
@@ -36,6 +77,9 @@ jobs:
             https://github.com/dincerdurmus/Talepo.git "$scratch/source.git"
 
           export GIT_SSH_COMMAND="ssh -F /dev/null -i '$scratch/key' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$scratch/known_hosts'"
+          # Testten geçen commit itilir; elle tetiklenirse dalın ucu.
+          target="${VERIFIED_SHA:-refs/heads/$branch}"
+          git -C "$scratch/source.git" cat-file -e "$target^{commit}"
           git -C "$scratch/source.git" push git@github.com:ardakayacan/talepo-deploy.git \
-            "refs/heads/$branch:refs/heads/$branch"
-          git -C "$scratch/source.git" rev-parse "refs/heads/$branch"
+            "$target:refs/heads/$branch"
+          git -C "$scratch/source.git" rev-parse "$target"

@@ -7,8 +7,10 @@
 # fark edilmeden geçmişti. Kırmızı kalan bir kapı, kapı değildir.
 #
 # ÜÇÜNCÜ TARAF KOD ÇALIŞTIRMAZ. Yalnız GitHub'ın kendi resmi action'ları
-# (checkout, setup-node) ve deponun KENDİ script'leri koşar. Hiçbir sır
-# gerekmez, hiçbir kod dışarı gitmez, hiçbir LLM çağrılmaz.
+# (checkout, setup-node) ve deponun KENDİ script'leri koşar. Batarya için
+# hiçbir sır gerekmez, hiçbir kod dışarı gitmez, hiçbir LLM çağrılmaz. Tek
+# istisna en alttaki yayın işidir (2026-12-13): yalnız entegrasyon dalında,
+# batarya yeşil bittikten sonra koşar ve dağıtım anahtarını yalnız o kullanır.
 #
 # VERİTABANI GEREKMEZ. Cetveldeki doğrulayıcıların hepsi saf mantık ya da
 # kendi stub istemcisiyle koşar.
@@ -74,3 +76,18 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
           DIRECT_URL: postgresql://ci:ci@127.0.0.1:5432/ci
           NEXTAUTH_SECRET: ci-only-not-a-real-secret-0123456789
+
+  # YAYIN BU KAPIDAN GEÇER (2026-12-13). Entegrasyon dalında batarya yeşil
+  # bitmeden site güncellenmez; yayın işi aynı commit'in Build koşusunu da
+  # bekler ve yalnız bu commit'i iter. Bu iş bataryanın aksine dağıtım
+  # deposunun anahtarını kullanır; anahtar yalnız bu işe geçer, batarya
+  # adımları hâlâ sırsız koşar.
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/integration/talepo-dev'
+    permissions:
+      actions: read
+    uses: ./.github/workflows/sync-hostinger-deploy.yml
+    with:
+      sha: ${{ github.sha }}
+    secrets: inherit
