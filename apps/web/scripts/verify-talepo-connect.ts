@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TalepStartPanel } from "../src/components/request/talep/TalepStartPanel";
-import { reviewDraft } from "../src/lib/request/connect";
+import { readConnectFile, reviewDraft } from "../src/lib/request/connect";
 
 const need = "10.000 adet 33 × 48,7 cm kraft kutu";
 const data = { need, details: "Ofset baskı", location: "İstanbul", budget: "120.000 TL" };
@@ -35,4 +35,13 @@ for (const text of ["", "Önceden yazılmış talep"]) {
   assert.equal(html.includes("Taslak aktar"), !text);
   assert.ok(html.includes('id="talep-composer"'));
 }
-console.log("Talepo Connect kontrolleri geçti.");
+async function checkFiles() {
+  assert.deepEqual(await readConnectFile(new Blob([JSON.stringify(preview)])), read(preview));
+  for (const input of [need, "{}", "{", "x".repeat(24001), JSON.stringify({ ...preview, canPublish: true })]) {
+    assert.ok((await readConnectFile(new Blob([input]))).error);
+  }
+}
+checkFiles().then(() => console.log("Talepo Connect kontrolleri geçti.")).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
