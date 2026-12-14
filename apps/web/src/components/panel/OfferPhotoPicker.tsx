@@ -202,10 +202,7 @@ export function OfferPhotoPicker({
       <p className="mt-1 text-[13px] font-medium text-[#536b68]">
         Ürün fotoğrafları
       </p>
-      <p className="mt-0.5 text-[13px] leading-5 text-[#0f1f1d]/55">
-        Ürününüzü gösteren en fazla {OFFER_MEDIA_MAX_COUNT} görsel ekleyin.
-      </p>
-      <p className="mt-0.5 text-[12px] text-[#0f1f1d]/48">{OFFER_MEDIA_COPY}</p>
+      <p className="mt-1 text-[13px] leading-5 text-[#0f1f1d]/70">{OFFER_MEDIA_COPY}</p>
 
       {lockedMediaIds.length > 0 && offerId ? (
         <p className="mt-2 inline-flex items-center gap-1 text-[11px] text-teal-950/50">

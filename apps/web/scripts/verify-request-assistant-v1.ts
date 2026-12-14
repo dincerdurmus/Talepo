@@ -19,7 +19,7 @@ async function main() {
       trustedContext: () => ({ context: {}, blocked: false }),
       extract: async () => { calls.extract++; return { output: { product: "Bardak", attributes: {} }, usage: {} }; },
       analyze: async ({ buyer_text }) => { calls.analyze++; return { output: { product: "Bardak", product_understood: true, topics: buyer_text.includes("iki tercih") ? ["iki", "tercih"].map((t) => ({ id: t, topic: t, source_text: t, classification: "counted", reason: "test" })) : [] }, usage: {} }; },
-      question: async () => { calls.question++; if (failQuestion) throw new Error("private upstream error"); return { output: { question: { key: `topic${calls.question}`, text: "Nasıl olsun?", example: "Örnek", reason: "Uygun teklif için." }, reason: "Uygun teklif için." }, usage: {} }; },
+      question: async () => { calls.question++; if (failQuestion) throw new Error("private upstream error"); return { output: { question: { key: `topic${calls.question}`, text: calls.question === 2 ? "Hangi malzemeden olsun?" : "Hangi renk olsun?", example: "Örnek", reason: "Uygun teklif için." }, reason: "Uygun teklif için." }, usage: {} }; },
       interpret: async (input) => { calls.reply++; const reply = (input as Record<string, Json>).reply; return { output: { closed: reply !== "Başka soru istemiyorum", reason: "test", extra_topics: reply === "Kırmızı, ısıya dayanıklı" ? [{ topic: "dayanıklılık", source_text: "ısıya dayanıklı" }] : [] }, usage: {} }; },
     };
     const store = new ConversationStore<Conversation>(root);
@@ -74,7 +74,12 @@ async function main() {
     const original = scheduleComposerQuestions({ categoryId: "furniture", candidates: [], values: {} });
     const external = scheduleComposerQuestions({ categoryId: "furniture", candidates: [], values: {}, optionalProductQuestionsManagedExternally: true });
     check(external.visible.every((q) => !q.consumesProductTopic));
-    check(external.blockingFieldKeys.includes("quantity") && external.blockingFieldKeys.includes("city"));
+    // 2 Aralık kararı: adet bu akışta yayın kilidi değil. Form bütçe ve konumu yönetir.
+    check(!external.blockingFieldKeys.includes("quantity"));
+    for (const field of ["budget", "city"]) {
+      check(external.blockingFieldKeys.includes(field));
+      check(external.visible.some(question => question.fieldKey === field));
+    }
     check(original.remainingCriticalCount >= external.remainingCriticalCount);
     const blocked = createConversationService(store, { ...deps, trustedContext: () => ({ context: {}, blocked: true }) });
     const beforeBlocked = calls.extract + calls.analyze + calls.question;

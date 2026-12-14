@@ -1,5 +1,6 @@
 import { isNegatedMention, withoutRejectedRequestClauses } from "@/lib/ai/parser/negation";
 import { classifyTaxonomyPhrase } from "@/lib/taxonomy/phrase-classification";
+import { foldTr } from "./tr-fold";
 import { classifyRequestedTargetRole } from "./requested-item-role";
 import { readRequestedTarget } from "./part-relation";
 
@@ -20,6 +21,11 @@ export function withoutRejectedTireMentions(text: string): string {
   );
 }
 
+/** Jant çapı bisikleti niteliyorsa “jant” tek başına parça adı olamaz. */
+export function hasBicycleWheelSize(text: string): boolean {
+  return /\b(?:bisikleti?\s+\d{2}\s*jant|\d{2}\s*jant\b(?:\s+[a-z]+){0,3}\s+bisikleti?)\b/u.test(foldTr(text));
+}
+
 export function readTireRequestContext(text: string) {
   const affirmedText = withoutRejectedTireMentions(withoutRejectedRequestClauses(text));
   const mentions = [...affirmedText.matchAll(TIRE_NOUN)];
@@ -31,6 +37,8 @@ export function readTireRequestContext(text: string) {
         : /rot/iu.test(affirmedText) ? "Rot balans" : "Balans"
     : null;
   if (!mentions.length && !service) return null;
+  // Bisiklet ölçüsü tek başına otomobil jantı talebi değildir.
+  if (!serviceType && mentions.length === 1 && hasBicycleWheelSize(affirmedText)) return null;
   const fullRole = classifyRequestedTargetRole(affirmedText);
   const role = fullRole.role === "UNKNOWN"
     ? classifyRequestedTargetRole(readRequestedTarget(affirmedText).value ?? affirmedText) : fullRole;

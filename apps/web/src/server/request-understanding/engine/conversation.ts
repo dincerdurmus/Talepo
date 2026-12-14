@@ -101,14 +101,18 @@ export function createConversationService(store: ConversationRepository<Conversa
         if (output.question === null) { c.status = "done"; c.message = String(output.reason); }
         else {
           const q = output.question as unknown as Question;
-          if (!q || c.topics.some((t) => t.topic.toLocaleLowerCase("tr-TR") === q.key.toLocaleLowerCase("tr-TR")) || c.turns.length >= 2) throw new Error("repeated_question");
+          if (!q || typeof q.key !== "string" || c.turns.length >= 2) throw new Error("invalid_question");
           // SORU BEKÇİSİ (kurucu, 2026-12-13). Model istemdeki soru kurallarını
           // çiğnediyse soru gösterilmez ve geçmişe yazılmaz; asistan bu adımda
           // soru sormamış sayılır. Hangi kuralın tuttuğu denetim için saklanır.
-          const verdict = reviewAssistantQuestion({ question: q, buyerText: c.buyerText });
+          const verdict = reviewAssistantQuestion({ question: q, buyerText: c.buyerText,
+            closedKeys: c.topics.map(t => t.topic),
+            previousQuestions: c.turns.map(t => t.question),
+          });
           if (!verdict.ok) {
             c.calls.push({ stage: `question_rejected:${verdict.rule}`, usage: null });
-            c.pending = null; c.status = "done"; c.message = QUESTION_GUARD_MESSAGE;
+            c.pending = null; c.status = "done";
+            c.message = verdict.rule === "repeated_question" ? "Talebini kontrol edip devam edebilirsin." : QUESTION_GUARD_MESSAGE;
           } else {
             c.pending = { id: randomUUID(), question: { ...q, options: verdict.options } };
             c.history.push({ role: "assistant", content: JSON.stringify(result.output) });

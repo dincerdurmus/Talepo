@@ -101,18 +101,18 @@ export function CompanyCreateForm({
       className={`border border-black/[0.06] bg-white shadow-sm ${
         compact
           ? "rounded-[24px] p-5"
-          : "rounded-[28px] p-6 sm:p-8 shadow-[0_18px_60px_rgba(0,0,0,0.04)]"
+          : "rounded-[28px] p-4 sm:p-8 shadow-[0_18px_60px_rgba(0,0,0,0.04)]"
       }`}
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-800/10 text-teal-800">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal-800/10 text-teal-800">
           <Building2 className="h-5 w-5" />
         </div>
         <div>
           <h2 className="text-xl font-semibold tracking-tight">
             Firma oluştur
           </h2>
-          <p className="mt-1 text-sm leading-6 text-black/45">
+          <p className="mt-1 text-sm leading-6 text-black/65">
             Firmanızı oluşturduğunuzda ekip daveti, envanter ve kurumsal panel
             araçları açılır. Plan varsayılanı Standart’tır.
           </p>
@@ -131,11 +131,11 @@ export function CompanyCreateForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Örn. Anadolu Ambalaj"
-            className="h-12 w-full rounded-2xl border border-black/10 bg-[#f8f8f6] px-4 text-sm outline-none transition focus:border-black/35 focus:ring-4 focus:ring-black/5"
+            className="h-12 min-w-0 w-full rounded-2xl border border-black/10 bg-[#f8f8f6] px-4 text-base sm:text-sm outline-none transition focus:border-black/35 focus:ring-4 focus:ring-black/5"
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <div>
             <label htmlFor="company-city" className="mb-2 block text-sm font-medium">
               Şehir
@@ -145,7 +145,7 @@ export function CompanyCreateForm({
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="İstanbul"
-              className="h-12 w-full rounded-2xl border border-black/10 bg-[#f8f8f6] px-4 text-sm outline-none transition focus:border-black/35 focus:ring-4 focus:ring-black/5"
+              className="h-12 min-w-0 w-full rounded-2xl border border-black/10 bg-[#f8f8f6] px-4 text-base sm:text-sm outline-none transition focus:border-black/35 focus:ring-4 focus:ring-black/5"
             />
           </div>
           <div>
@@ -161,15 +161,15 @@ export function CompanyCreateForm({
               value={taxNumber}
               onChange={(e) => setTaxNumber(e.target.value)}
               placeholder="Vergi numarası"
-              className="h-12 w-full rounded-2xl border border-black/10 bg-[#f8f8f6] px-4 text-sm outline-none transition focus:border-black/35 focus:ring-4 focus:ring-black/5"
+              className="h-12 min-w-0 w-full rounded-2xl border border-black/10 bg-[#f8f8f6] px-4 text-base sm:text-sm outline-none transition focus:border-black/35 focus:ring-4 focus:ring-black/5"
             />
           </div>
         </div>
 
         <div>
           <p className="mb-2 text-sm font-medium">Hizmet kategorileri</p>
-          <p className="mb-3 text-xs leading-5 text-black/40">
-            Talepler bu kategorilere göre firmanıza iletilir. En az birini seçin.
+          <p className="mb-3 text-xs leading-5 text-black/65">
+            İlgili talepleri görmek için en az bir kategori seçin.
           </p>
           <CompanyCategoryPicker
             value={categorySlugs}
@@ -183,7 +183,7 @@ export function CompanyCreateForm({
       <button
         type="submit"
         disabled={busy}
-        className="mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#0f1f1d] px-5 text-sm font-semibold text-white transition hover:bg-black disabled:opacity-60"
+        className="mt-6 inline-flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-[#0f1f1d] px-5 text-sm font-semibold text-white transition hover:bg-black disabled:opacity-60"
       >
         {busy ? (
           <>

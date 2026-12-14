@@ -1,0 +1,31 @@
+{
+  "Klima için dış ünite fan motoru arıyorum": {
+    "before": {
+      "title": "Fan motoru",
+      "opening": "Fan motoru arıyorum.",
+      "root": "appliances",
+      "sure": true,
+      "fields": {
+        "productType": "Fan motoru",
+        "needType": "part",
+        "part": "dış ünite fan motoru",
+        "partPosition": "dış",
+        "partSystem": "Soğutma"
+      }
+    },
+    "after": {
+      "title": "Klima için dış ünite fan motoru",
+      "opening": "Klima için dış ünite fan motoru arıyorum.",
+      "root": "appliances",
+      "sure": true,
+      "fields": {
+        "productType": "Klima",
+        "applianceType": "Klima",
+        "needType": "part",
+        "part": "dış ünite fan motoru",
+        "partPosition": "dış",
+        "partSystem": "Soğutma"
+      }
+    }
+  }
+}

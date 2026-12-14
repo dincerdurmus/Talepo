@@ -23,6 +23,7 @@
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { join } from "node:path";
 import { produceRequestView, REQUEST_VIEW_CORPUS, type RequestView } from "./lib/request-view-v1";
 
@@ -49,6 +50,19 @@ try {
 } catch {
   console.error("KIRMIZI: taban dosyası yok; --write-baseline ile üretin.");
   process.exit(1);
+}
+
+// Tarihli düzeltmeler yalnız incelenen eski satıra uygulanır. Ana kayıt
+// yenilendiğinde farklı bir sonucu sessizce geçersiz kılamazlar.
+const updates: Record<string, { before: Row; after: Row }> = JSON.parse(
+  readFileSync(join(__dirname, "fixtures", "request-card-changes-2026-12-15.json"), "utf8"),
+);
+for (const [text, { before, after }] of Object.entries(updates)) {
+  if (isDeepStrictEqual(baseline[text], after)) continue;
+  if (!isDeepStrictEqual(baseline[text], before)) {
+    throw new Error("Kart düzeltmesi için eski kayıt eşleşmedi: " + text);
+  }
+  baseline[text] = after;
 }
 
 const changes: string[] = [];

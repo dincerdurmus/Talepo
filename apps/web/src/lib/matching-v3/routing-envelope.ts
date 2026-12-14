@@ -230,9 +230,15 @@ export function buildRequestRoutingEnvelope(
     input.title?.trim() ||
     "";
 
+  const productType = attrValue(snap, projection, "productType");
+  // Aynı oturma grubunun iki gösterim etiketi yalnız harf boyutunda ayrışabilir.
+  // Kullanıcının doğruladığı ürün veya daha özel bir ad varsa ona dokunma.
+  const seating = primarySlug === "furniture" ? attrValue(snap, projection, "seatingType") : null;
+  const sameSeatingType = seating && !snap?.attributes?.productType?.value &&
+    seating.toLocaleLowerCase("tr-TR") === productType?.toLocaleLowerCase("tr-TR");
   const product =
     entityValue(snap, "product") ||
-    attrValue(snap, projection, "productType") ||
+    (sameSeatingType ? seating.toLocaleLowerCase("tr-TR") : productType) ||
     attrValue(snap, projection, "product") ||
     null;
 

@@ -656,8 +656,11 @@ function composeFurniture(state: CanonicalRequestState): string {
   const material = explicitModifier("material");
   if (material) bits.push(material.toLocaleLowerCase("tr-TR"));
 
-  if (furnitureType) bits.push(furnitureType);
-  else if (product) bits.push(product);
+  const item = furnitureType ?? product;
+  // Yalnız bilinen bileşen adını ekle. Serbest metin ve iletişim bilgisi taşınmaz.
+  const support = item?.toLocaleLowerCase("tr-TR") === "koltuk" &&
+    /(?:^|[^\p{L}\d])koltuk\s+destek\s+mekanizmas[ıi](?![\p{L}\d])/iu.test(affirmativeText(state));
+  if (item) bits.push(support ? `${item} destek mekanizması` : item);
   else if (state.subcategorySlug === "ev-mobilyasi") bits.push("ev mobilyası");
   else if (state.subcategorySlug === "ofis-mobilyalari") {
     bits.push("ofis mobilyası");

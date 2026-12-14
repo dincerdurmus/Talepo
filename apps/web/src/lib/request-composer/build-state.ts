@@ -57,13 +57,14 @@ import {
   isRequestedItemNotModel,
 } from "@/lib/request-understanding/requested-item-role";
 import {
+  canonicalParentProductSpan,
   isConsumedAsParentProduct,
   isUnspecifiedSparePartTarget,
   readRequestedTarget,
   readUsageContextSplit,
   splitCompatibilityPhrase,
 } from "@/lib/request-understanding/part-relation";
-import { readCompoundHead, readCompoundHeadElsewhere } from "@/lib/request-understanding/category-gate";
+import { MISSING_PRODUCT_CONTEXT, readCompoundHead, readCompoundHeadElsewhere } from "@/lib/request-understanding/category-gate";
 import { classifyNumbers } from "@/lib/request-understanding/number-role";
 import {
   classifyAnswerAuthority,
@@ -447,6 +448,7 @@ function bindWrittenOptionValues(
   fields: Record<string, CanonicalFieldState>,
   categoryId: string,
   raw: string,
+  manufacturingTarget?: string,
 ): void {
   raw = withoutRejectedRequestClauses(raw);
   const text = foldPartToken(String(raw ?? ""));
@@ -606,7 +608,28 @@ function bindWrittenOptionValues(
 
   for (const def of optionDefs) {
     const current = fields[def.key];
-    if (current && current.kind !== "UNKNOWN") continue;
+    if (current && current.kind !== "UNKNOWN") {
+      // Katalog ipucunu yalnız aynı matbaa seçeneğinin kayıt değeriyle tamamla.
+      // Elle seçilmiş alanlar ve daha ayrıntılı ürün adları korunur.
+      if (categoryId === "printing" && def.key === "productType" &&
+          current.kind === "VALUE" && current.provenance === "EXPLICIT_TEXT" &&
+          current.evidence?.includes("product-hint") && !current.canonicalValue) {
+        const name = String(current.value ?? "").toLocaleLowerCase("tr-TR");
+        const option = def.options.find(o => o.label?.toLocaleLowerCase("tr-TR") === name);
+        if (option?.label && option.value && !OPTION_ESCAPE_RE.test(foldPartToken(name)) &&
+            foldedHasWord(textLoose, foldPartToken(name)) && !qualifierNear(raw, name)) {
+          // Üretilecek nesne açıkça belirtilmişse formun etiketini kullan.
+          // Katalog üzerinden gelen ürünün gösterim adını değiştirme.
+          const explicit = manufacturingTarget?.toLocaleLowerCase("tr-TR") === name;
+          fields[def.key] = {
+            ...current,
+            value: explicit ? option.label : current.value,
+            canonicalValue: option.value,
+          };
+        }
+      }
+      continue;
+    }
 
     let value: string | null = null;
     let canonicalSlug: string | null = null;
@@ -823,9 +846,19 @@ function isCleanEnrichedPartLabel(
  * sol taraf gerçek üst üründür ve ipucu üretmesi DOĞRUdur.
  */
 function resolveProductHint(
-  input: string,
+  result: RequestUnderstandingResult,
 ): ReturnType<typeof extractProductTypeHint> {
-  const raw = withoutRejectedTireMentions(withoutRejectedRequestClauses(input));
+  const raw = withoutRejectedTireMentions(withoutRejectedRequestClauses(result.rawInput));
+  // Parçanın katalog adı (fan motoru) uyumlu olduğu cihazı (klima) ezmesin.
+  const kind = result.requestSubject?.kind;
+  if (result.category.value === "appliances" && kind?.value === "PART" && kind.status === "CONFIDENT") {
+    const parent = canonicalParentProductSpan(raw)?.node;
+    if (parent?.categoryId === "appliances" && !isUnspecifiedSparePartTarget(
+      String(result.requestSubject.name?.value ?? ""),
+    )) {
+      return { productType: parent.canonicalName, taxonomyNodeId: parent.id, categoryId: parent.categoryId };
+    }
+  }
   const usage = readUsageContextSplit(raw);
   if (!usage) return extractProductTypeHint(raw);
   const hint = extractProductTypeHint(usage.target);
@@ -853,7 +886,7 @@ export function mapUnderstandingToFields(
 
   const screenSize = extractScreenSize(raw);
   const resolution = extractResolution(raw);
-  const productHint = resolveProductHint(raw);
+  const productHint = requiresProductContext(result) ? null : resolveProductHint(result);
 
   let brandRaw = cleanBrandToken(
     result.identity.brand?.value
@@ -1126,7 +1159,12 @@ export function mapUnderstandingToFields(
     ? String(result.category.value)
     : null;
   if (optionCategoryId) {
-    bindWrittenOptionValues(fields, optionCategoryId, raw);
+    bindWrittenOptionValues(
+      fields, optionCategoryId, raw,
+      result.requestSubject.kind.value === "MANUFACTURED_ITEM"
+        ? result.requestSubject.name?.value ?? undefined
+        : undefined,
+    );
   }
 
   // part / position only for spare-part subjects — never dump vehicle name into part
@@ -1667,10 +1705,18 @@ export function mapUnderstandingToFields(
   return withAny;
 }
 
+function requiresProductContext(result: RequestUnderstandingResult): boolean {
+  return result.category.value == null && (result.category.evidence ?? []).includes(MISSING_PRODUCT_CONTEXT);
+}
+
 function taxonomyFromUnderstanding(
   result: RequestUnderstandingResult,
   fields: Record<string, CanonicalFieldState>,
 ): { categoryId: string | null; subcategorySlug: string | null; taxonomyNodeId: string | null } {
+  // Örneğin "priz anahtar" için tek başına "anahtar" otomotiv kanıtı değildir.
+  if (requiresProductContext(result)) {
+    return { categoryId: null, subcategorySlug: null, taxonomyNodeId: null };
+  }
   const schema = resolveSchemaCategory(result);
   let categoryId =
     result.category.status !== "UNKNOWN" && result.category.value
@@ -1679,7 +1725,7 @@ function taxonomyFromUnderstanding(
         ? schema.categoryId
         : null;
 
-  const productHint = resolveProductHint(result.rawInput);
+  const productHint = resolveProductHint(result);
   let taxonomyNodeId = productHint?.taxonomyNodeId ?? null;
   let subcategorySlug: string | null = null;
 

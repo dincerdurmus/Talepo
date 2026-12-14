@@ -305,8 +305,12 @@ function hasNearMissContainerHead(words: string[]): boolean {
 
 /** Metinde ilaç adına BİR HARF uzaklıkta bir sözcük var mı? */
 function hasNearMissMedicineName(words: string[]): boolean {
-  for (const w of words) {
+  for (const [i, w] of words.entries()) {
     if (w.length < 5) continue;
+    // “Sürücü kursu” içindeki sürücü, katlamadan sonra şurubu ile tek harf farklı.
+    // Yalnızca bu sözcüğü atla. Diğer ilaç ve doz sinyallerini koru.
+    if (w === "surucu" && (words[i + 1] === "kursu" ||
+        (words[i + 1] === "kursuna" && words[i + 2] === "kayit"))) continue;
     for (const root of NEAR_MISS_SINGLE) {
       if (w !== root && withinOneEdit(w, root)) return true;
     }

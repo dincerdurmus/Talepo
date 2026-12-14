@@ -103,7 +103,7 @@ export function Header({ tone = "default", variant = "default" }: HeaderProps) {
     >
       <div
         className={`mx-auto flex items-center justify-between gap-6 px-5 sm:px-6 lg:px-8 ${
-          home1 ? "h-14 max-w-[76rem]" : "h-16 max-w-6xl"
+          home1 ? "h-14 max-w-[76rem] max-sm:gap-2 max-sm:px-3" : "h-16 max-w-6xl"
         }`}
       >
         <div className="flex min-w-0 items-center gap-8 lg:gap-10">
@@ -223,9 +223,9 @@ export function Header({ tone = "default", variant = "default" }: HeaderProps) {
             <>
               <Link
                 href="/giris"
-                className={`hidden rounded-full px-4 py-2.5 text-sm font-medium transition sm:block ${
+                className={`${home1 ? "inline-flex min-h-11 items-center px-1 text-[13px] sm:px-4 sm:text-sm" : "hidden px-4 text-sm sm:block"} rounded-full py-2.5 font-medium transition ${
                   ink
-                    ? "text-white/55 hover:bg-white/[0.06] hover:text-white"
+                    ? "text-white/80 hover:bg-white/[0.06] hover:text-white"
                     : "text-teal-950/60 hover:bg-teal-900/[0.04] hover:text-[#0f1f1d]"
                 }`}
               >
@@ -249,7 +249,7 @@ export function Header({ tone = "default", variant = "default" }: HeaderProps) {
             href="/talep"
             className={`font-semibold transition ${
               home1
-                ? "rounded-full bg-white px-4 py-2 text-[13px] text-[#070c0b] hover:bg-white/92"
+                ? "inline-flex min-h-11 items-center rounded-full bg-white px-3 py-2 text-[13px] sm:px-4 text-[#070c0b] hover:bg-white/92"
                 : ink
                   ? "rounded-xl px-5 py-2.5 text-sm bg-white text-[#070c0b] shadow-[0_8px_24px_rgba(0,0,0,0.25)] hover:bg-white/92"
                   : "rounded-xl px-5 py-2.5 text-sm bg-[#0f766e] text-white shadow-[0_8px_20px_rgba(15,118,110,0.18)] hover:bg-[#115e59]"

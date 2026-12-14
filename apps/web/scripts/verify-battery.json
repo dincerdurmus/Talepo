@@ -1,6 +1,7 @@
 {
   "_not": "Bu dosya Talepo'nun DOĞRULAMA CETVELİDİR. CI bunu okur. Bir doğrulayıcı buraya yazılmadıysa hiç koşmaz; yeşil sanılan şey ölçülmemiş şeydir.",
   "_ratchet": "Bilinen kırmızılar SİLİNMEZ, SAYIYLA tutulur. Sayı artarsa CI kırmızı verir (yeni regresyon). Sayı azalırsa CI yine uyarır — cetvel güncellenmeli, yoksa kazanılan zemin sessizce geri verilebilir.",
+  "_not_2026_12_15": "Anlama kontrolü 5 hatadan sıfıra indi ve zorunlu gruba geçti. I21, I29, I31 için cihaz ve aksesuar ayrımı, I50h için kutu seçenekleri, I51a için oturma grubu adı doğrulandı. I25d artık zorunlu kontrol.",
   "green": [
     "audit-review-hold-v1",
     "verify-acceptance-cleanup-safety-v1",
@@ -228,16 +229,13 @@
     "verify-vehicle-service-and-carts-v1",
     "verify-description-quantity-once-v1",
     "verify-buyer-name-after-accept-v1",
+    "verify-understanding-invariants-v1",
+    "verify-appliance-parent",
+    "verify-routing-context-v1",
+    "verify-request-detail-preservation",
     "verify-planet-cover-v1"
   ],
   "knownRed": [
-    {
-      "script": "verify-understanding-invariants-v1",
-      "maxFailures": 5,
-      "pattern": "(\\d+) passed, (\\d+) failed",
-      "group": 2,
-      "why": "Parça/katalog kaynaklı 6 açık invariant. Ölçüldü 2026-09-15; parça yapraklarının %92'si otomotivde olduğu için kapanmadı. 2026-12-03 cetvel 6 → 5: I49b (kategori kaydındaki seçeneği yazan kullanıcı) ürün ailesi alanı kayıttaki seçeneğe bağlanınca kapandı; kalanlar I21, I29, I31, I50h, I51a."
-    },
     {
       "script": "verify-category-coverage-v1",
       "maxFailures": 6,

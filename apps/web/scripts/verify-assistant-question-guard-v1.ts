@@ -205,6 +205,21 @@ async function main(): Promise<void> {
     const sanitized = await service.start("owner", randomUUID(), next.t);
     check("B3 gösterilen soruda kaçış seçeneği düğme olarak gelmez", (sanitized.question?.options ?? []).join("|") === "8 inç|10 inç", JSON.stringify(sanitized.question?.options));
 
+    for (const [key, q, skipped, repeat] of [
+      ["boyut", "EKRAN   BOYUTU ne olsun ?", false, true],
+      ["boyut", "Ekran boyutu ne olsun", true, true],
+      ["ekran", "Ekranın ölçüsü nedir?", false, true],
+      ["renk", "Hangi renk olsun?", false, false],
+    ] as const) {
+      next = { t: "tablet arıyorum", key: "ekran", q: "Ekran boyutu ne olsun?", want: "ok" };
+      const first = await service.start("owner", randomUUID(), next.t);
+      next = { ...next, key, q };
+      const result = await service.answer("owner", first.id, first.revision, first.question!.id, randomUUID(), skipped ? "Geç" : "10 inç", skipped);
+      check("B7 kapatılan konu ve yeni soru: " + q, result.turns.length === 1 && (repeat
+        ? result.status === "done" && result.question === null
+        : result.status === "ready" && result.question?.text === q), result.status);
+    }
+
     const before = questionCalls;
     next = BAD[0]!;
     const blockedId = randomUUID();
