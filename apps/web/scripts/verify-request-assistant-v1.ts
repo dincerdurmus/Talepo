@@ -74,7 +74,12 @@ async function main() {
     const original = scheduleComposerQuestions({ categoryId: "furniture", candidates: [], values: {} });
     const external = scheduleComposerQuestions({ categoryId: "furniture", candidates: [], values: {}, optionalProductQuestionsManagedExternally: true });
     check(external.visible.every((q) => !q.consumesProductTopic));
-    check(external.blockingFieldKeys.includes("quantity") && external.blockingFieldKeys.includes("city"));
+    // 2 Aralık kararı: adet bu akışta yayın kilidi değil. Form bütçe ve konumu yönetir.
+    check(!external.blockingFieldKeys.includes("quantity"));
+    for (const field of ["budget", "city"]) {
+      check(external.blockingFieldKeys.includes(field));
+      check(external.visible.some(question => question.fieldKey === field));
+    }
     check(original.remainingCriticalCount >= external.remainingCriticalCount);
     const blocked = createConversationService(store, { ...deps, trustedContext: () => ({ context: {}, blocked: true }) });
     const beforeBlocked = calls.extract + calls.analyze + calls.question;
