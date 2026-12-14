@@ -31,6 +31,7 @@ export type AssistantQuestionDraft = {
 };
 
 export type QuestionGuardRule =
+  | "repeated_question"
   | "empty"
   | "not_single_question"
   | "app_owned_budget"
@@ -161,6 +162,8 @@ function statedOption(options: string[], buyerText: string): string | null {
 export function reviewAssistantQuestion(input: {
   question: AssistantQuestionDraft | null | undefined;
   buyerText: string;
+  closedKeys?: readonly string[];
+  previousQuestions?: readonly string[];
 }): QuestionGuardVerdict {
   const question = input.question;
   const rawText = typeof question?.text === "string" ? question.text.trim() : "";
@@ -172,6 +175,13 @@ export function reviewAssistantQuestion(input: {
   }
 
   const key = typeof question.key === "string" ? norm(question.key.replace(/_/g, " ")) : "";
+  // Only closed turns count. Keep numbers, units and symbols inside the question.
+  const sameTopic = key && input.closedKeys?.some(previous => norm(previous) === key);
+  const comparable = (value: string) => value.normalize("NFC").toLocaleLowerCase("tr-TR")
+    .trim().replace(/[?!.…]+$/u, "").trim().replace(/\s+/gu, " ");
+  if (sameTopic || input.previousQuestions?.some(previous => comparable(previous) === comparable(rawText))) {
+    return { ok: false, rule: "repeated_question", detail: "kapanmış konu" };
+  }
   for (const [pattern, rule] of KEY_RULES) {
     if (key && pattern.test(key)) return { ok: false, rule, detail: `anahtar: ${key}` };
   }
