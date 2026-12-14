@@ -118,6 +118,7 @@ export function HomeComposer({ onInk = false, variant = "default" }: HomeCompose
             ref={textareaRef}
             id={fieldId}
             name="query"
+            aria-label={home1 ? "Ne arıyorsunuz?" : undefined}
             rows={home1 ? 1 : 2}
             value={text}
             onFocus={() => setFocused(true)}
@@ -138,7 +139,7 @@ export function HomeComposer({ onInk = false, variant = "default" }: HomeCompose
               }
             }}
             placeholder="Ne arıyorsunuz?"
-            className={`relative z-10 max-h-[140px] min-h-[56px] flex-1 resize-none bg-transparent px-2 py-2.5 text-[15px] leading-6 outline-none sm:text-[16px] sm:leading-7 ${
+            className={`relative z-10 max-h-[140px] min-h-[56px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-[16px] leading-6 outline-none sm:leading-7 ${
               onInk
                 ? "text-white/92 placeholder:text-white/28"
                 : "text-[#0a1210] placeholder:text-[#0a1210]/28"
@@ -147,7 +148,7 @@ export function HomeComposer({ onInk = false, variant = "default" }: HomeCompose
 
           <button
             type="submit"
-            className={`relative z-10 inline-flex h-10 shrink-0 items-center justify-center gap-1.5 px-4 text-[13px] font-medium tracking-[0.01em] transition sm:h-11 sm:px-5 ${
+            className={`relative z-10 inline-flex h-11 shrink-0 items-center justify-center gap-1.5 px-2 text-[13px] font-medium tracking-[0.01em] transition sm:px-5 ${
               home1
                 ? canSubmit
                   ? "border-l border-white/12 text-teal-100 hover:text-white"
@@ -161,7 +162,7 @@ export function HomeComposer({ onInk = false, variant = "default" }: HomeCompose
                   : "rounded-full bg-[#0a1210]/70 text-white/90 hover:bg-[#0a1210]/82"
             }`}
           >
-            {home1 ? "Talebi yayınla" : "Devam"}
+            {home1 ? "Devam et" : "Devam"}
             <ArrowRight className="h-3.5 w-3.5 opacity-70" />
           </button>
         </div>
