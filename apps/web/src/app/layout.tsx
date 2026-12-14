@@ -1,23 +1,39 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 
-const geistSans = Geist({
+/*
+ * FONTLAR DEPODAN YÜKLENİR (2026-12-14). Üç font next/font/google ile
+ * derleme sırasında Google'dan indiriliyordu. 13 Aralık'ta Hostinger'de iki
+ * derleme ("TypeError: Cannot read properties of null (reading '1')",
+ * @next/font/dist/google/loader.js) ve CI'da bir derleme aynı indirme
+ * yüzünden düştü; site testten geçmiş sürüme geçemedi. Dosyalar artık
+ * depoda, derleme ağa çıkmaz. Kaynak: vercel/geist-font ve
+ * floriankarsten/space-grotesk resmi depoları, lisans OFL (yanlarında).
+ * Değişken fontlar alt kümelenmeden konuldu: Türkçe harflerin hepsi (ş ğ ı İ
+ * ç ö ü) üç dosyada da var.
+ */
+const geistSans = localFont({
+  src: "./fonts/Geist-Variable.woff2",
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  weight: "100 900",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "./fonts/GeistMono-Variable.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: "100 900",
+  display: "swap",
 });
 
 /* Firma paneli başlıkları (kurucu, 2026-12-06: "teknoloji firmasına yakışır"). */
-const spaceGrotesk = Space_Grotesk({
+const spaceGrotesk = localFont({
+  src: "./fonts/SpaceGrotesk-Variable.woff2",
   variable: "--font-display",
-  subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700"],
+  weight: "300 700",
+  display: "swap",
 });
 
 export const viewport: Viewport = {
