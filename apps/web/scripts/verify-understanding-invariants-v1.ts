@@ -128,30 +128,6 @@ import {
 
 let passed = 0;
 let failed = 0;
-/**
- * BİLİNEN AÇIKLAR — PASS sayısına dahil EDİLMEZ (1I).
- *
- * Bozuk davranışı doğrulayan ters assertion bir anti-pattern'dir: hata
- * düzeldiğinde test kırmızıya döner ve düzeltmeyi cezalandırır. Bunun
- * yerine DOĞRU davranış yazılır; henüz gerçekleşmiyorsa KNOWN_FAIL olarak
- * ayrı sayılır, bataryayı kırmızıya çevirmez ve gerçekleştiğinde kendi
- * kendine PASS'e döner.
- */
-let knownFail = 0;
-const knownFailNotes: string[] = [];
-function knownGap(name: string, fn: () => void) {
-  try {
-    fn();
-    console.log(
-      `PASS  ${name}  (BİLİNEN AÇIK KAPANDI — knownGap yerine check kullanılmalı)`,
-    );
-    passed += 1;
-  } catch (err) {
-    knownFail += 1;
-    knownFailNotes.push(`${name} → ${(err as Error).message}`);
-    console.warn(`KNOWN_FAIL  ${name}`);
-  }
-}
 function check(name: string, fn: () => void) {
   try {
     fn();
@@ -1842,6 +1818,7 @@ check("I20: kullanıcının yazmadığı marka başlıkta kesin gerçek gibi gö
  *
  * verdict:
  *   PART      — kanonik üst ürün kanıtlı; kesin parça talebi beklenir.
+ *   ACCESSORY — doğrulanmış üst ürüne uyumlu aksesuar.
  *   NOT_PART  — üst ürün kanonik olarak "parça taşımaz" ya da hedef bütün bir
  *               üründür; parça ilişkisi kurulamaz.
  *   TENTATIVE — fiziksel ürün ama yetkinlik kürasyonu YOK. Kesin PART
@@ -1849,7 +1826,7 @@ check("I20: kullanıcının yazmadığı marka başlıkta kesin gerçek gibi gö
  * ------------------------------------------------------------------------ */
 type CompatCase = {
   raw: string;
-  verdict: "PART" | "NOT_PART" | "TENTATIVE";
+  verdict: "PART" | "ACCESSORY" | "NOT_PART" | "TENTATIVE";
   /** Kanonik üst ürünün alanı — bildirilmişse birebir eşleşmeli. */
   categoryId?: string;
   /** null = alan BOŞ olmalı (uydurma yasak). Bildirilmezse sınanmaz. */
@@ -2083,7 +2060,7 @@ const COMPAT_CASES: CompatCase[] = [
   {
     // Televizyon KANONİK part-bearing → kesinlik üretilebilir.
     raw: "Televizyon için duvar askı aparatı arıyorum",
-    verdict: "PART",
+    verdict: "ACCESSORY",
     categoryId: "technology",
     brand: null,
     model: null,
@@ -2134,7 +2111,10 @@ function assertCompatCase(c: CompatCase): void {
   const s = surfacesFor(c.raw);
   const at = (msg: string) => `${c.raw}: ${msg}`;
 
-  if (c.verdict === "PART") {
+  if (c.verdict === "ACCESSORY") {
+    assert.equal(s.subjectKind, "ACCESSORY", at("aksesuar rolü korunmalı"));
+    assert.equal(s.subjectStatus, "CONFIDENT", at("üst ürün doğrulanmalı"));
+  } else if (c.verdict === "PART") {
     assert.equal(s.subjectKind, "PART", at(`kesin PART olmalı (${s.subjectKind})`));
   } else if (c.verdict === "NOT_PART") {
     assert.notEqual(s.subjectKind, "PART", at("parça ilişkisi kurulamaz"));
@@ -2480,32 +2460,10 @@ check("I25c: bileşen talebinde sol taraf gerçek üst üründür", () => {
   }
 });
 
-knownGap(
+check(
   "I25d: bağlaçsız serbest metinde kullanıcı ifadesi profesyonel metinde durur",
   () => {
-    /**
-     * DOĞRU davranış yazılır, bozuk olan değil (1I).
-     *
-     * Uyumluluk bağlacı OLMAYAN cümlelerde profesyonel metin kullanıcının
-     * ifadesini taşımıyor; besteci genel kategori diline düşüyor:
-     *   "destek ayağı arıyorum"              → "arıyorum."
-     *   "koltuk destek mekanizması arıyorum" → "mobilya arıyorum."
-     *
-     * `preserveRequestedTarget` bilerek genişletilmedi: bağlaçsız serbest
-     * metnin tamamını taşımak bütçe/telefon/adres sızıntısı riski taşır
-     * (bkz. I42). Bu satır açığı GÖRÜNÜR tutar ve PASS sayısına girmez;
-     * davranış düzeldiğinde kendi kendine PASS'e döner.
-     */
-    /**
-     * DÜRÜSTLÜK DÜZELTMESİ (2026-08-25).
-     *
-     * Bu satır önce yalnız BAŞ SÖZCÜĞÜ arıyordu. KB-15 dilimi `productType`
-     * bağlamasını eklediğinde "koltuk destek mekanizması arıyorum" cümlesi
-     * "koltuk arıyorum."a düştüğü hâlde baş sözcük ("koltuk") bulunduğu için
-     * satır PASS'e döndü — yani açık kapanmadan yeşile döndü. Sözleşme baş
-     * sözcük değil, istenen şeyin ANLAMLI TAM ifadesidir; beklenti ona
-     * çekildi ve satır KNOWN_FAIL olarak kalmaya devam ediyor.
-     */
+    // Serbest metni bütünüyle kopyalamadan istenen bileşeni koru.
     const CASES: Array<{ raw: string; phrase: string }> = [
       { raw: "destek ayağı arıyorum", phrase: "destek ayagi" },
       { raw: "koltuk destek mekanizması arıyorum", phrase: "destek mekanizmasi" },
@@ -3574,7 +3532,9 @@ check("I29: kanonik üst üründe parça adı EKSİKSİZ korunur", () => {
    */
   const parts = byVerdict("PART");
   assert.ok(parts.length >= 7, "PART sınıfı boşaltılamaz");
-  for (const c of parts) assertCompatCase(c);
+  const accessories = byVerdict("ACCESSORY");
+  assert.ok(accessories.length > 0, "ACCESSORY sınıfı boşaltılamaz");
+  for (const c of [...parts, ...accessories]) assertCompatCase(c);
 });
 
 check("I30: kısa/çakışabilir alias yüksek güvenli üst ürün kanıtı üretmez", () => {
@@ -6051,7 +6011,7 @@ check("I50e: malzeme kanonik karşılığı varsa tekrar sorulmaz, yoksa uydurul
 
 /**
  * İstenen parçanın TAM ifadesinin korunması sözleşmesi bilerek burada
- * TEKRARLANMAZ: tek yeri güçlendirilmiş **I25d** (`knownGap`) satırıdır.
+ * TEKRARLANMAZ: tek yeri güçlendirilmiş **I25d** satırıdır.
  * Aynı sözleşme için ikinci bir satır açmak, açığın bir yerde yeşil
  * görünmesine yol açar.
  */
@@ -6456,9 +6416,5 @@ check("I56: yalnız modeli yazan kişinin modeli korunur (katalog doğrularsa)",
   assert.notEqual(baby.model?.kind, "VALUE", "'bebek arabası' model olmamalı");
 });
 
-if (knownFailNotes.length) {
-  console.log(`\nKNOWN_FAIL (bilinen açık — PASS sayılmaz, bataryayı kırmızıya çevirmez):`);
-  for (const n of knownFailNotes) console.log(`  - ${n}`);
-}
-console.log(`\n${passed} passed, ${failed} failed, ${knownFail} known_fail`);
+console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
