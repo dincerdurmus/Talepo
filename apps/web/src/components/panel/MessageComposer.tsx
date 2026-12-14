@@ -3,7 +3,7 @@
 import { useCompanyCanWrite, CompanyReadOnlyNotice } from "@/components/panel/CompanyWriteScope";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImagePlus, LoaderCircle, Send, X } from "lucide-react";
 
 import { MAX_MESSAGE_IMAGES } from "@/lib/message/limits";
@@ -36,11 +36,24 @@ export function MessageComposer({
   const canWrite = useCompanyCanWrite();
   const canSend = canWrite && suppliedCanSend;
   const router = useRouter();
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [content, setContent] = useState("");
   const [images, setImages] = useState<PendingImage[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
+
+  useEffect(() => {
+    const field = textRef.current;
+    if (!field) return;
+    const fit = () => {
+      field.style.height = "auto";
+      field.style.height = Math.min(168, field.scrollHeight + 2) + "px";
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [content]);
 
   async function onPickImages(fileList: FileList | null) {
     if (!fileList || !canSendImages) return;
@@ -138,8 +151,9 @@ export function MessageComposer({
         throw new Error(result.message || "Mesaj gönderilemedi.");
       }
 
-      setContent("");
-      setImages([]);
+      // Preserve edits and image selections made while the request was in flight.
+      setContent(current => current === content ? "" : current);
+      setImages(current => current.filter(item => !images.some(sent => sent.id === item.id)));
       router.refresh();
     } catch (sendError) {
       setError(
@@ -196,7 +210,7 @@ export function MessageComposer({
         </div>
       )}
 
-      <div className="flex items-end gap-2.5">
+      <div className="flex items-end gap-2 sm:gap-2.5">
         {canSendImages && (
           <>
             <input
@@ -221,6 +235,14 @@ export function MessageComposer({
         )}
 
         <textarea
+          ref={textRef}
+          rows={1}
+          aria-label="Mesajınız"
+          onKeyDown={event => {
+            if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            if (canSubmit && !event.repeat) event.currentTarget.form?.requestSubmit();
+          }}
           value={content}
           onChange={(event) => setContent(event.target.value)}
           placeholder={
@@ -229,13 +251,15 @@ export function MessageComposer({
               : "Mesajınızı yazın..."
           }
           disabled={!canSend}
-          className="min-h-[48px] flex-1 resize-none rounded-xl border border-[#0f1f1d]/10 bg-white px-4 py-3 text-sm text-[#0f1f1d]/85 outline-none transition placeholder:text-[#0f1f1d]/32 focus:border-[#0f4a43]/30 focus:ring-2 focus:ring-[#0f1f1d]/20 disabled:opacity-50"
+          className="min-h-[48px] min-w-0 flex-1 resize-none rounded-xl border border-[#0f1f1d]/10 bg-white px-3 py-3 text-base leading-[22px] text-[#0f1f1d]/95 sm:px-4 outline-none transition placeholder:text-[#0f1f1d]/60 focus:border-[#0f4a43]/30 focus:ring-2 focus:ring-[#0f1f1d]/20 disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={!canSubmit}
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0f1f1d] text-[#f4fbf9] transition hover:bg-[#16302c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/40 disabled:opacity-40"
           aria-label="Mesaj gönder"
+          aria-keyshortcuts="Control+Enter Meta+Enter"
+          title="Gönder (Ctrl + Enter veya ⌘ + Enter)"
         >
           {isSending ? (
             <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -244,8 +268,13 @@ export function MessageComposer({
           )}
         </button>
       </div>
+      {canSend && (
+        <p className="mt-2 hidden text-xs leading-5 text-[#0f1f1d]/65 md:block">
+          Enter ile alt satıra geçin. Göndermek için Ctrl + Enter veya ⌘ + Enter kullanın.
+        </p>
+      )}
       {canSendImages ? (
-        <p className="mt-2.5 text-[11px] leading-5 text-[#0f1f1d]/38">
+        <p className="mt-2.5 text-xs leading-5 text-[#0f1f1d]/65">
           Mesaj başına en fazla 3 fotoğraf. Görseller otomatik denetlenir.
         </p>
       ) : null}

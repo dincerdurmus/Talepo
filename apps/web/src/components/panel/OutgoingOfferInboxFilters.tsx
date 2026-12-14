@@ -45,7 +45,7 @@ export function OutgoingOfferInboxFilters({
             className={offerInboxFilterChipClass(selected)}
           >
             <span>{OUTGOING_OFFER_INBOX_LABELS[filter]}</span>
-            <span className={selected ? "text-white/75" : "text-[#0f1f1d]/40"}>
+            <span className={selected ? "text-white/75" : "text-[#0f1f1d]/65"}>
               {counts[filter]}
             </span>
           </Link>
@@ -64,7 +64,7 @@ export function OutgoingOfferInboxFilters({
         className={offerInboxFilterChipClass(archiveView)}
       >
         <span>Arşiv</span>
-        <span className={archiveView ? "text-white/75" : "text-[#0f1f1d]/40"}>
+        <span className={archiveView ? "text-white/75" : "text-[#0f1f1d]/65"}>
           {archiveCount}
         </span>
       </Link>
@@ -81,11 +81,17 @@ export function OutgoingOfferInboxEmpty({
 }) {
   return (
     <div className="rounded-[1.35rem] border border-[#0f1f1d]/8 bg-white px-6 py-10 text-center sm:px-8 sm:text-left">
-      <p className="text-sm leading-6 text-[#0f1f1d]/55">
+      <p className="text-base font-medium leading-6 text-[#0f1f1d]/85">
         {archiveView
           ? "Arşivde teklif yok."
           : OUTGOING_OFFER_INBOX_EMPTY[filter]}
       </p>
+      <Link
+        href={archiveView || filter !== "all" ? "/panel/teklifler" : "/panel/talepler"}
+        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-teal-50 px-4 text-sm font-semibold text-teal-900 transition hover:bg-teal-100 focus-visible:ring-2 focus-visible:ring-teal-700"
+      >
+        {archiveView || filter !== "all" ? "Tüm tekliflerimi göster" : "Talepleri keşfet"}
+      </Link>
     </div>
   );
 }

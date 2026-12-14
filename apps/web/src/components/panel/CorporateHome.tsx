@@ -82,27 +82,27 @@ export function CorporateHome({
 
       <div className="flex flex-wrap items-end justify-between gap-3 px-1 pt-1">
         <div className="min-w-0">
-          <h1 className="tp-display text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#0b2522] sm:text-[30px]">
+          <h1 className="tp-display [overflow-wrap:anywhere] text-[28px] font-bold leading-tight tracking-[-0.02em] text-[#0b2522] sm:text-[30px]">
             {greetingName ? `Merhaba, ${greetingName}` : name}
           </h1>
-          <p className="mt-1.5 text-sm text-[#4b635f]">
+          <p className="mt-1.5 text-sm text-[#4b635f] [overflow-wrap:anywhere]">
             {metrics && metrics.matchedOpen > 0
               ? `Kategorilerine uyan ${metrics.matchedOpen} açık talep var.`
-              : "Firmanın panelde olup bitenler burada."}
+              : "Talepleri, teklifleri ve mesajları buradan takip edebilirsin."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           {company ? (
             <Link
               href={`/panel/firma`}
-              className="inline-flex min-h-11 items-center rounded-xl border border-teal-950/15 bg-white px-4 text-sm font-semibold text-[#0b2522] transition hover:border-teal-950/30"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-teal-950/15 bg-white px-2 max-sm:grow sm:px-4 text-sm font-semibold text-[#0b2522] transition hover:border-teal-950/30"
             >
               Firma profili
             </Link>
           ) : null}
           <Link
             href="/panel/talepler"
-            className="inline-flex min-h-11 items-center rounded-xl bg-[#0b2522] px-[18px] text-sm font-semibold text-white transition hover:bg-black"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0b2522] px-2 max-sm:grow sm:px-[18px] text-sm font-semibold text-white transition hover:bg-black"
           >
             Talepleri keşfet
           </Link>
@@ -117,7 +117,7 @@ export function CorporateHome({
           {!company?.coverUrl && canManageProfile ? (
             <Link
               href="/panel/firma"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 text-[13px] font-semibold text-white transition hover:bg-white/20"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 text-[13px] font-semibold text-white transition hover:bg-white/20"
             >
               <ImagePlus className="h-4 w-4" aria-hidden />
               Kapak görseli ekle
@@ -137,7 +137,7 @@ export function CorporateHome({
             </div>
             <div className="min-w-0 pt-3">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="tp-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0b2522] sm:text-[28px]">
+                <p className="tp-display min-w-0 [overflow-wrap:anywhere] text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0b2522] sm:text-[28px]">
                   {name}
                 </p>
                 {company?.isVerified ? (
@@ -150,7 +150,7 @@ export function CorporateHome({
                   {planLabel}
                 </span>
               </div>
-              <p className="mt-1.5 text-sm text-[#4b635f]">
+              <p className="mt-1.5 text-sm text-[#4b635f] [overflow-wrap:anywhere]">
                 {[
                   company?.location,
                   company && company.categoryNames.length > 0 ? company.categoryNames.slice(0, 3).join(", ") : null,
@@ -188,12 +188,12 @@ export function CorporateHome({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3.5">
         {kpis.map((kpi) => (
-          <Link key={kpi.label} href={kpi.href} className={`${CARD} block p-4 transition hover:-translate-y-0.5 sm:p-[18px]`}>
-            <p className="text-[13px] text-[#4b635f]">{kpi.label}</p>
-            <p className="tp-display mt-2 text-[30px] font-bold leading-none tracking-[-0.02em] text-[#0b2522] sm:text-[34px]">
+          <Link key={kpi.label} href={kpi.href} className={`${CARD} flex min-w-0 flex-col p-3 transition hover:-translate-y-0.5 sm:p-[18px]`}>
+            <p className="min-h-10 text-[13px] leading-5 text-[#4b635f]">{kpi.label}</p>
+            <p className="tp-display mt-1 text-[28px] [overflow-wrap:anywhere] font-bold leading-none tracking-[-0.02em] text-[#0b2522] sm:text-[34px]">
               {kpi.value}
             </p>
-            <p className="mt-2 text-xs font-semibold text-[#0f766e]">{kpi.note}</p>
+            <p className="mt-auto pt-3 text-[13px] font-semibold text-[#0f766e]">{kpi.note}</p>
           </Link>
         ))}
       </div>
@@ -202,7 +202,7 @@ export function CorporateHome({
         <section className={`${CARD} min-w-0 flex-[999_1_520px] p-5 sm:p-[22px]`}>
           <div className="flex items-center justify-between gap-3">
             <h2 className="tp-display text-[19px] font-semibold text-[#0b2522]">Sana uygun yeni talepler</h2>
-            <Link href="/panel/talepler" className="text-[13px] font-semibold text-[#0f766e]">
+            <Link href="/panel/talepler" className="inline-flex min-h-11 shrink-0 items-center text-[13px] font-semibold text-[#0f766e]">
               Tümünü gör
             </Link>
           </div>
@@ -227,9 +227,11 @@ export function CorporateHome({
             <div className="mt-4 rounded-2xl bg-[#f3f8f6] px-4 py-5">
               <p className="text-sm font-semibold text-[#0b2522]">Şu an sana düşen açık talep yok.</p>
               <p className="mt-1 text-[13px] leading-5 text-[#4b635f]">
-                Hizmet kategorilerini eklersen uyan talepler burada görünür.
+                {company?.categoryNames.length
+                  ? "Yeni bir talep kategorilerinle eşleştiğinde burada görünür."
+                  : "İlgili talepleri görmek için hizmet kategorilerini ekle."}
               </p>
-              <Link href="/panel/firma" className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-[#0f766e]">
+              <Link href="/panel/firma" className="mt-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-[#0f766e]">
                 Kategorileri düzenle
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
@@ -277,7 +279,7 @@ export function CorporateHome({
                 <span className="ml-1.5 text-[15px] font-medium text-[#b5d4ce]">teklif hakkı kaldı</span>
               </p>
             )}
-            <Link href="/panel/plan" className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-[#5eead4]">
+            <Link href="/panel/plan" className="mt-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-[#5eead4]">
               Planı gör
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
