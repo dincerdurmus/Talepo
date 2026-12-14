@@ -57,15 +57,15 @@ type StoredDraft = {
 };
 
 const fieldClass =
-  "h-12 w-full rounded-[14px] border border-teal-900/[0.11] bg-[#fcfdfc] px-3.5 text-[15px] text-[#0f1f1d] outline-none transition placeholder:text-[#0f1f1d]/38 focus:border-teal-700/35 focus:bg-white focus:ring-2 focus:ring-teal-700/12";
+  "h-12 min-w-0 w-full rounded-[14px] border border-teal-900/[0.11] bg-[#fcfdfc] px-3.5 text-base sm:text-[15px] text-[#0f1f1d] outline-none transition placeholder:text-[#0f1f1d]/60 focus:border-teal-700/35 focus:bg-white focus:ring-2 focus:ring-teal-700/12";
 
 const areaClass =
-  "min-h-[118px] w-full resize-y rounded-[14px] border border-teal-900/[0.11] bg-[#fcfdfc] px-3.5 py-3 text-[15px] leading-6 text-[#0f1f1d] outline-none transition placeholder:text-[#0f1f1d]/38 focus:border-teal-700/35 focus:bg-white focus:ring-2 focus:ring-teal-700/12";
+  "min-h-[118px] w-full resize-y rounded-[14px] border border-teal-900/[0.11] bg-[#fcfdfc] px-3.5 py-3 text-base sm:text-[15px] leading-6 text-[#0f1f1d] outline-none transition placeholder:text-[#0f1f1d]/60 focus:border-teal-700/35 focus:bg-white focus:ring-2 focus:ring-teal-700/12";
 
 const labelClass = "mb-1.5 block text-[13px] font-medium text-[#536b68]";
 const eyebrowClass =
   "text-[11px] font-semibold uppercase tracking-[0.12em] text-[#3d5c58]/90";
-const helperClass = "text-[12px] leading-5 text-[#0f1f1d]/52";
+const helperClass = "text-[13px] leading-5 text-[#0f1f1d]/70";
 
 function readPendingDraft(requestId: string): StoredDraft | null {
   if (typeof window === "undefined") return null;

@@ -7,7 +7,7 @@ import { isPurchaseQuantityComplete, normalizePurchaseQuantity, purchaseQuantity
 import { formatBudgetDigits } from "@/lib/request-composer/v2/answer-apply-plan";
 
 import {
-  signalInput,
+  signalInput as baseSignalInput,
   signalLabel,
 } from "@/components/panel/profile/ProfileSignal";
 import { formatNeighborhoodsLabel, parseNeighborhoods } from "@/lib/geo/neighborhoods";
@@ -221,6 +221,8 @@ function OptionPill(props: {
  * alana yazılır; yalnız sayı yazan "adet" demiştir, birim yazan (5 paket,
  * 20 metre) olduğu gibi kalır. Matbaada kutucuklar baskı adetleridir.
  */
+const signalInput = baseSignalInput + " min-h-11 min-w-0 max-sm:text-base";
+
 export function PurchaseQuantityControl(props: {
   value: string;
   onAnswer: (value: string) => void;
@@ -233,11 +235,11 @@ export function PurchaseQuantityControl(props: {
   const value = text.trim();
   const nineGrid = options.length === 9;
   return (
-    <div className="grid gap-4" data-testid="purchase-quantity-control">
+    <div className="@container grid min-w-0 gap-4" data-testid="purchase-quantity-control">
       <div
         role="group"
         aria-label="Adet seç"
-        className={nineGrid ? "grid grid-cols-9 gap-1.5 sm:gap-2" : "flex flex-wrap gap-2"}
+        className={nineGrid ? "grid grid-cols-3 gap-2 @min-[460px]:grid-cols-9" : "flex flex-wrap gap-2"}
       >
         {options.map((option) => {
           const selected = option.value === current;
@@ -248,7 +250,7 @@ export function PurchaseQuantityControl(props: {
               data-testid="purchase-quantity-preset"
               aria-pressed={selected}
               onClick={() => props.onAnswer(option.value)}
-              className={`${nineGrid ? "aspect-square w-full" : "min-h-12 px-4"} min-w-0 rounded-xl border text-base font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]/40 ${
+              className={`${nineGrid ? "min-h-11 w-full" : "min-h-12 px-4"} min-w-0 rounded-xl border text-base font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]/40 ${
                 selected
                   ? "border-[#0f766e] bg-[#0f766e] text-white"
                   : "border-[#0f1f1d]/15 bg-white text-[#0f1f1d] hover:border-[#0f766e] hover:bg-[#0f766e]/5"
