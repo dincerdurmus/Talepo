@@ -20,13 +20,14 @@ export default function SifremiUnuttumPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
     setError(null);
     setLoading(true);
     try {
       const response = await fetch("/api/auth/password/forgot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: email.trim() }),
       });
       const data = (await response.json()) as { ok?: boolean; message?: string };
       if (!response.ok) {
@@ -54,12 +55,14 @@ export default function SifremiUnuttumPage() {
       {sent ? (
         <div className="rounded-[24px] border border-[#0f1f1d]/8 bg-white p-7 shadow-[0_12px_35px_rgba(0,0,0,0.035)]">
           <CircleCheck className="h-8 w-8 text-teal-600" aria-hidden />
-          <h1 className="mt-4 text-xl font-semibold text-[#0f1f1d]">
-            Bağlantı gönderildi
+          <h1 role="status" className="mt-4 text-xl font-semibold text-[#0f1f1d]">
+            E-postanızı kontrol edin
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#0f1f1d]/65">
-            Bu adres kayıtlıysa şifre sıfırlama bağlantısı gönderildi. Gelen
-            kutunuzu ve spam klasörünü kontrol edin. Bağlantı 1 saat geçerlidir.
+            Bu adresle bir şifre oluşturduysanız gelen kutunuza ve spam klasörüne bakın. Sıfırlama bağlantısı bir saat geçerlidir.
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-[#0f1f1d]/75">
+            Google ile kayıt olduysanız giriş ekranında Google ile devam edin.
           </p>
           <Link
             href="/giris"
@@ -67,6 +70,10 @@ export default function SifremiUnuttumPage() {
           >
             Giriş ekranına dön
           </Link>
+          <button type="button" className="mt-2 min-h-11 w-full text-sm font-semibold text-teal-800 hover:underline"
+            onClick={() => { setSent(false); setError(null); }}>
+            E-posta adresini düzelt
+          </button>
         </div>
       ) : (
         <div className="rounded-[24px] border border-[#0f1f1d]/8 bg-white p-7 shadow-[0_12px_35px_rgba(0,0,0,0.035)]">
@@ -75,8 +82,7 @@ export default function SifremiUnuttumPage() {
             Şifrenizi mi unuttunuz?
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#0f1f1d]/65">
-            Hesabınızın e-posta adresini yazın; size sıfırlama bağlantısı
-            gönderelim.
+            Şifrenizi yenilemek için hesabınızın e-posta adresini yazın.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-3">
@@ -93,10 +99,10 @@ export default function SifremiUnuttumPage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="E-posta adresiniz"
-                className="h-12 w-full rounded-2xl bg-transparent px-3 text-base outline-none placeholder:text-[#0f1f1d]/25"
+                className="h-12 w-full rounded-2xl bg-transparent px-3 text-base outline-none placeholder:text-[#0f1f1d]/60"
               />
             </div>
-            {error && <p className="text-sm text-[#8b352b]">{error}</p>}
+            {error && <p role="alert" className="text-sm text-[#8b352b]">{error}</p>}
             <button
               type="submit"
               disabled={loading}

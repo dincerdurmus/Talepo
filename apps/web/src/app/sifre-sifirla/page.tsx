@@ -45,6 +45,11 @@ function SifreSifirlaContent() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
+    if (newPassword !== confirmPassword) {
+      setError("Şifreler eşleşmiyor. İkinci şifreyi kontrol edin.");
+      return;
+    }
     setError(null);
     setLoading(true);
     try {
@@ -130,7 +135,7 @@ function SifreSifirlaContent() {
             onChange={(event) => setNewPassword(event.target.value)}
             placeholder="Yeni şifreniz"
             wrapClassName="relative"
-            inputClassName="h-12 w-full rounded-2xl bg-transparent px-3 pr-12 text-base outline-none placeholder:text-[#0f1f1d]/25"
+            inputClassName="h-12 w-full rounded-2xl bg-transparent px-3 pr-12 text-base outline-none placeholder:text-[#0f1f1d]/60"
           />
         </div>
         <label htmlFor="confirmPassword" className="sr-only">
@@ -147,10 +152,17 @@ function SifreSifirlaContent() {
             onChange={(event) => setConfirmPassword(event.target.value)}
             placeholder="Yeni şifreniz (tekrar)"
             wrapClassName="relative"
-            inputClassName="h-12 w-full rounded-2xl bg-transparent px-3 pr-12 text-base outline-none placeholder:text-[#0f1f1d]/25"
+            inputClassName="h-12 w-full rounded-2xl bg-transparent px-3 pr-12 text-base outline-none placeholder:text-[#0f1f1d]/60"
           />
         </div>
-        {error && <p className="text-sm text-[#8b352b]">{error}</p>}
+        {error && (
+          <div role="alert" className="text-sm text-[#8b352b]">
+            <p>{error}</p>
+            <Link href="/sifremi-unuttum" className="inline-flex min-h-11 items-center font-semibold text-teal-800 hover:underline">
+              Yeni sıfırlama bağlantısı iste
+            </Link>
+          </div>
+        )}
         <button
           type="submit"
           disabled={loading}

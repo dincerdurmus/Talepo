@@ -35,7 +35,7 @@ function GirisPageFallback() {
   return (
     <main className="min-h-screen bg-[#f4f7f6]">
       <div className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-5">
-        <p className="text-sm text-[#0f1f1d]/45">Giriş ekranı yükleniyor...</p>
+        <p className="text-sm text-[#0f1f1d]/65">Giriş ekranı yükleniyor...</p>
       </div>
     </main>
   );
@@ -57,6 +57,7 @@ function GirisPageContent() {
 
   async function onEmailSignIn(event: FormEvent) {
     event.preventDefault();
+    if (emailBusy) return;
     setEmailBusy(true);
     setEmailError(null);
 
@@ -126,14 +127,14 @@ function GirisPageContent() {
 
             <Link
               href="/"
-              className="group flex items-center gap-2 rounded-full border border-[#0f1f1d]/8 bg-white/80 px-4 py-2 text-sm font-medium text-[#0f1f1d]/50 shadow-sm backdrop-blur-xl transition hover:bg-white hover:text-[#0f1f1d]"
+              className="group flex items-center gap-2 rounded-full border border-[#0f1f1d]/8 bg-white/80 px-4 py-2 text-sm font-medium text-[#0f1f1d]/70 shadow-sm backdrop-blur-xl transition hover:bg-white hover:text-[#0f1f1d]"
             >
               <ArrowLeft className="h-4 w-4 transition group-hover:-translate-x-1" />
               Ana sayfa
             </Link>
           </div>
 
-          <div className="relative z-10 mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center py-12 lg:py-14">
+          <div className="relative z-10 mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center py-6 sm:py-12 lg:py-14">
             <div className="flex w-fit items-center gap-2 rounded-full bg-[#e3f1f2] px-4 py-2 text-sm font-medium text-[#0f5f59]">
               <Sparkles className="h-4 w-4 text-[#0f766e]" />
               Tek hesap · alıcı ve firma
@@ -146,13 +147,12 @@ function GirisPageContent() {
               </span>
             </h1>
 
-            <p className="mt-4 max-w-md text-base leading-7 text-[#0f1f1d]/50 sm:text-[17px]">
-              Talebinizi oluşturun, teklifleri karşılaştırın veya firmanız için
-              iş fırsatlarını görün — hepsi aynı hesapta.
+            <p className="mt-4 max-w-md text-base leading-7 text-[#0f1f1d]/70 sm:text-[17px]">
+              Taleplerinize, tekliflerinize ve mesajlarınıza kaldığınız yerden devam edin.
             </p>
 
             {authError && (
-              <div className="mt-6 flex items-start gap-3 rounded-[20px] border border-[#efb8b0] bg-[#fff1ee] px-4 py-4 text-sm leading-6 text-[#8b352b]">
+              <div role="alert" className="mt-6 flex items-start gap-3 rounded-[20px] border border-[#efb8b0] bg-[#fff1ee] px-4 py-4 text-sm leading-6 text-[#8b352b]">
                 <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
                 <div>
                   <p className="font-semibold">Giriş başarısız</p>
@@ -177,43 +177,42 @@ function GirisPageContent() {
                     Google ile devam et
                   </span>
                   <span className="block text-xs text-[#0f1f1d]/40">
-                    Tek hesapla paneline devam et
+                    Google hesabınızı kullanın
                   </span>
                 </span>
               </span>
               <ArrowRight className="h-4 w-4 text-teal-700 transition group-hover:translate-x-1" />
             </button>
 
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <SocialButton
-                enabled={social.facebook}
-                label="Facebook"
-                icon={<FacebookMark />}
-                onClick={() => signIn("facebook", { callbackUrl })}
-              />
-              <SocialButton
-                enabled={social.twitter}
-                label="X"
-                icon={<XMark />}
-                onClick={() => signIn("twitter", { callbackUrl })}
-              />
-            </div>
-            {!social.facebook && !social.twitter && (
-              <p className="mt-2 text-center text-[11px] text-[#0f1f1d]/35">
-                Facebook ve X girişi için uygulama anahtarları eklenince açılır
-              </p>
+            {(social.facebook || social.twitter) && (
+              <div className={`mt-3 grid gap-3 ${social.facebook && social.twitter ? "grid-cols-2" : ""}`}>
+                {social.facebook && (
+                  <SocialButton
+                    label="Facebook"
+                    icon={<FacebookMark />}
+                    onClick={() => signIn("facebook", { callbackUrl })}
+                  />
+                )}
+                {social.twitter && (
+                  <SocialButton
+                    label="X"
+                    icon={<XMark />}
+                    onClick={() => signIn("twitter", { callbackUrl })}
+                  />
+                )}
+              </div>
             )}
 
             <div className="my-6 flex items-center gap-4">
               <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
-              <span className="text-xs font-medium text-[#0f1f1d]/35">
+              <span className="text-xs font-medium text-[#0f1f1d]/65">
                 veya e-posta ile
               </span>
               <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
             </div>
 
-            <form className="space-y-3" onSubmit={onEmailSignIn}>
-              <label htmlFor="email" className="sr-only">
+            <form aria-busy={emailBusy} className="space-y-3" onSubmit={onEmailSignIn}>
+              <label htmlFor="email" className="block text-sm font-medium text-[#294c46]">
                 E-posta adresi
               </label>
               <div className="rounded-[20px] border border-[#0f1f1d]/8 bg-white p-2 shadow-[0_12px_35px_rgba(0,0,0,0.035)] transition focus-within:border-teal-600/35 focus-within:shadow-[0_16px_50px_rgba(13,148,136,0.1)]">
@@ -226,10 +225,10 @@ function GirisPageContent() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="E-posta adresiniz"
-                  className="h-12 w-full rounded-2xl bg-transparent px-3 text-base outline-none placeholder:text-[#0f1f1d]/25"
+                  className="h-12 w-full rounded-2xl bg-transparent px-3 text-base outline-none placeholder:text-[#0f1f1d]/60"
                 />
               </div>
-              <label htmlFor="password" className="sr-only">
+              <label htmlFor="password" className="block text-sm font-medium text-[#294c46]">
                 Şifre
               </label>
               <div className="rounded-[20px] border border-[#0f1f1d]/8 bg-white p-2 shadow-[0_12px_35px_rgba(0,0,0,0.035)] transition focus-within:border-teal-600/35 focus-within:shadow-[0_16px_50px_rgba(13,148,136,0.1)]">
@@ -243,11 +242,11 @@ function GirisPageContent() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Şifreniz"
                   wrapClassName="relative"
-                  inputClassName="h-12 w-full rounded-2xl bg-transparent px-3 pr-12 text-base outline-none placeholder:text-[#0f1f1d]/25"
+                  inputClassName="h-12 w-full rounded-2xl bg-transparent px-3 pr-12 text-base outline-none placeholder:text-[#0f1f1d]/60"
                 />
               </div>
               {(emailError || authError) && (
-                <p className="text-sm text-[#8b352b]">
+                <p role="alert" className="text-sm text-[#8b352b]">
                   {emailError || authError}
                 </p>
               )}
@@ -255,7 +254,7 @@ function GirisPageContent() {
               <div className="flex justify-end">
                 <Link
                   href="/sifremi-unuttum"
-                  className="text-[11px] font-medium text-teal-800 transition hover:text-teal-950"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-800 underline-offset-4 hover:underline transition hover:text-teal-950"
                 >
                   Şifremi unuttum
                 </Link>
@@ -268,7 +267,7 @@ function GirisPageContent() {
                 {emailBusy ? "Giriş yapılıyor…" : "E-posta ile giriş yap"}
                 <ArrowRight className="h-4 w-4" />
               </button>
-              <p className="text-center text-[11px] text-[#0f1f1d]/35">
+              <p className="text-center text-[11px] text-[#0f1f1d]/65">
                 Hesabınız yok mu?{" "}
                 <Link
                   href={`/kayit?callbackUrl=${encodeURIComponent(callbackUrl)}`}
@@ -296,7 +295,7 @@ function GirisPageContent() {
               </div>
             </div>
 
-            <p className="mt-6 text-center text-xs leading-5 text-[#0f1f1d]/35">
+            <p className="mt-6 text-center text-xs leading-5 text-[#0f1f1d]/65">
               Devam ederek Talepo’nun{" "}
               <Link
                 href="/kullanim-kosullari"
@@ -315,7 +314,7 @@ function GirisPageContent() {
             </p>
           </div>
 
-          <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pb-1 text-xs text-[#0f1f1d]/35">
+          <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pb-1 text-xs text-[#0f1f1d]/65">
             <span className="flex items-center gap-2">
               <LockKeyhole className="h-3.5 w-3.5 text-teal-700" />
               Güvenli giriş
@@ -467,32 +466,14 @@ function GirisPageContent() {
 }
 
 function SocialButton({
-  enabled,
   label,
   icon,
   onClick,
 }: {
-  enabled: boolean;
   label: string;
   icon: React.ReactNode;
   onClick: () => void;
 }) {
-  if (!enabled) {
-    return (
-      <button
-        type="button"
-        disabled
-        title={`${label} ile giriş yakında`}
-        className="flex h-12 cursor-not-allowed items-center justify-center gap-2.5 rounded-[17px] border border-[#0f1f1d]/6 bg-white/60 text-sm font-medium text-[#0f1f1d]/30"
-      >
-        {icon}
-        {label}
-        <span className="rounded-full bg-[#0f1f1d]/5 px-1.5 py-0.5 text-[10px]">
-          Yakında
-        </span>
-      </button>
-    );
-  }
 
   return (
     <button

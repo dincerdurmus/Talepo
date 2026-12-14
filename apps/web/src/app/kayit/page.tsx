@@ -14,7 +14,7 @@ import {
 import { PasswordInput } from "@/components/auth/PasswordInput";
 
 const inputClass =
-  "h-14 w-full rounded-2xl border border-[#0f1f1d]/10 bg-white/90 px-4 text-sm outline-none transition placeholder:text-[#0f1f1d]/30 focus:border-teal-600/40 focus:ring-4 focus:ring-teal-600/10";
+  "h-14 w-full rounded-2xl border border-[#0f1f1d]/10 bg-white/90 px-4 text-base outline-none transition placeholder:text-[#0f1f1d]/60 focus:border-teal-600/40 focus:ring-4 focus:ring-teal-600/10";
 
 function KayitPageInner() {
   const router = useRouter();
@@ -51,6 +51,7 @@ function KayitPageInner() {
 
   async function onEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setHint(null);
 
@@ -62,6 +63,10 @@ function KayitPageInner() {
     const confirmPassword = String(form.get("confirmPassword") ?? "");
 
     try {
+      if (password !== confirmPassword) {
+        setHint("Şifreler eşleşmiyor. İkinci şifreyi kontrol edin.");
+        return;
+      }
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -92,7 +97,7 @@ function KayitPageInner() {
 
       if (!result || result.error) {
         setHint(
-          "Hesap oluşturuldu ancak giriş yapılamadı. /giris sayfasından deneyin.",
+          "Hesabınız oluşturuldu. Aşağıdaki bağlantıdan giriş yapabilirsiniz.",
         );
         return;
       }
@@ -122,7 +127,7 @@ function KayitPageInner() {
 
             <Link
               href="/"
-              className="group flex items-center gap-2 rounded-full border border-[#0f1f1d]/8 bg-white/80 px-4 py-2 text-sm font-medium text-[#0f1f1d]/50 shadow-sm backdrop-blur-xl transition hover:bg-white hover:text-[#0f1f1d]"
+              className="group flex items-center gap-2 rounded-full border border-[#0f1f1d]/8 bg-white/80 px-4 py-2 text-sm font-medium text-[#0f1f1d]/70 shadow-sm backdrop-blur-xl transition hover:bg-white hover:text-[#0f1f1d]"
             >
               <ArrowLeft className="h-4 w-4 transition group-hover:-translate-x-1" />
               Ana sayfa
@@ -142,7 +147,7 @@ function KayitPageInner() {
               </span>
             </h1>
 
-            <p className="mt-4 max-w-md text-base leading-7 text-[#0f1f1d]/50">
+            <p className="mt-4 max-w-md text-base leading-7 text-[#0f1f1d]/70">
               Talebinizi yayınlayın, teklifleri karşılaştırın veya firmanız için
               fırsatları görün — hepsi aynı hesapta.
             </p>
@@ -168,46 +173,26 @@ function KayitPageInner() {
               <ArrowRight className="h-4 w-4 text-teal-700 transition group-hover:translate-x-1" />
             </button>
 
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                disabled={!social.facebook}
-                title={
-                  social.facebook
-                    ? "Facebook ile kayıt"
-                    : "Facebook girişi yakında"
-                }
-                onClick={() =>
-                  social.facebook && signIn("facebook", { callbackUrl })
-                }
-                className={`flex h-12 items-center justify-center rounded-2xl border text-sm font-medium ${
-                  social.facebook
-                    ? "border-[#0f1f1d]/10 bg-white hover:border-[#0f766e]/30"
-                    : "cursor-not-allowed border-black/8 bg-white/60 text-[#0f1f1d]/30"
-                }`}
-              >
-                Facebook{!social.facebook ? " · Yakında" : ""}
-              </button>
-              <button
-                type="button"
-                disabled={!social.twitter}
-                title={social.twitter ? "X ile kayıt" : "X girişi yakında"}
-                onClick={() =>
-                  social.twitter && signIn("twitter", { callbackUrl })
-                }
-                className={`flex h-12 items-center justify-center rounded-2xl border text-sm font-medium ${
-                  social.twitter
-                    ? "border-[#0f1f1d]/10 bg-white hover:border-[#0f766e]/30"
-                    : "cursor-not-allowed border-black/8 bg-white/60 text-[#0f1f1d]/30"
-                }`}
-              >
-                X{!social.twitter ? " · Yakında" : ""}
-              </button>
-            </div>
+            {(social.facebook || social.twitter) && (
+              <div className={`mt-3 grid gap-3 ${social.facebook && social.twitter ? "grid-cols-2" : ""}`}>
+                {social.facebook && (
+                  <button type="button" onClick={() => signIn("facebook", { callbackUrl })}
+                    className="h-12 rounded-2xl border border-[#0f1f1d]/10 bg-white text-sm font-medium hover:border-teal-700">
+                    Facebook ile kayıt
+                  </button>
+                )}
+                {social.twitter && (
+                  <button type="button" onClick={() => signIn("twitter", { callbackUrl })}
+                    className="h-12 rounded-2xl border border-[#0f1f1d]/10 bg-white text-sm font-medium hover:border-teal-700">
+                    X ile kayıt
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="my-7 flex items-center gap-4">
               <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
-              <span className="text-xs font-medium text-[#0f1f1d]/35">
+              <span className="text-xs font-medium text-[#0f1f1d]/65">
                 veya e-posta ile
               </span>
               <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
@@ -327,7 +312,7 @@ function KayitPageInner() {
               </label>
 
               {hint && (
-                <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950/80">
+                <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950/80">
                   {hint}
                 </p>
               )}
@@ -342,10 +327,10 @@ function KayitPageInner() {
               </button>
             </form>
 
-            <p className="mt-7 text-center text-sm text-[#0f1f1d]/45">
+            <p className="mt-7 text-center text-sm text-[#0f1f1d]/65">
               Zaten hesabınız var mı?{" "}
               <Link
-                href="/giris"
+                href={`/giris?callbackUrl=${encodeURIComponent(callbackUrl)}`}
                 className="font-semibold text-teal-800 transition hover:text-teal-950"
               >
                 Giriş yapın

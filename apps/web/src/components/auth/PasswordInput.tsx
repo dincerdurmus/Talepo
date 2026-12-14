@@ -28,7 +28,7 @@ export function PasswordInput({
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? "Şifreyi gizle" : "Şifreyi göster"}
         aria-pressed={visible}
-        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-black/40 transition hover:bg-black/[0.04] hover:text-black/70"
+        className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-black/65 focus-visible:ring-2 focus-visible:ring-teal-700 transition hover:bg-black/[0.04] hover:text-black/70"
       >
         {visible ? (
           <EyeOff className="h-4 w-4" strokeWidth={1.75} />
