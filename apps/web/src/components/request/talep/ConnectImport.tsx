@@ -2,9 +2,10 @@
 
 import { useRef, useState } from "react";
 import { X } from "lucide-react";
-import { assistantInstruction, reviewDraft } from "@/lib/request/connect";
+import { assistantInstruction, readConnectFile, reviewDraft } from "@/lib/request/connect";
 
 export function ConnectImport({ onAccept }: { onAccept: (text: string) => void }) {
+  const fileRead = useRef(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const [value, setValue] = useState("");
@@ -13,6 +14,7 @@ export function ConnectImport({ onAccept }: { onAccept: (text: string) => void }
   const [copyStatus, setCopyStatus] = useState("");
 
   function reset() {
+    fileRead.current++;
     setValue("");
     setPreview("");
     setError("");
@@ -34,7 +36,7 @@ export function ConnectImport({ onAccept }: { onAccept: (text: string) => void }
             aria-label="Kapat" onClick={() => dialog.current?.close()}><X size={20} /></button>
         </div>
         <h2 id="connect-heading" className="text-2xl font-semibold tracking-tight">
-          {preview ? "Talebini kontrol et" : "Taslağını yapıştır"}
+          {preview ? "Talebini kontrol et" : "Taslağını aktar"}
         </h2>
         {preview ? (
           <>
@@ -49,7 +51,26 @@ export function ConnectImport({ onAccept }: { onAccept: (text: string) => void }
             <textarea ref={input} id="connect-input" rows={5} value={value} autoComplete="off"
               aria-invalid={Boolean(error)} aria-describedby="connect-error"
               className="w-full rounded-2xl border border-[#0f1f1d]/20 p-3 text-base focus:outline-[#0f766e]"
-              onChange={event => { setValue(event.target.value); setError(""); }} />
+              onChange={event => { fileRead.current++; setValue(event.target.value); setError(""); }} />
+            {!value.trim() && (
+              <label className="my-2 inline-flex min-h-11 cursor-pointer items-center rounded-full bg-[#f4f7f6] px-4 text-sm font-semibold text-[#0f766e] focus-within:ring-2">
+                Taslak dosyası seç
+                <input type="file" accept=".json,application/json" className="sr-only"
+                  onChange={async event => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = "";
+                    if (!file) return;
+                    const attempt = ++fileRead.current;
+                    const result = await readConnectFile(file);
+                    if (attempt !== fileRead.current || !dialog.current?.open) return;
+                    setError(result.error);
+                    if (result.text) {
+                      setValue(result.text);
+                      input.current?.focus();
+                    }
+                  }} />
+              </label>
+            )}
             <p id="connect-error" role="alert" className="text-sm text-red-800">{error}</p>
             <details className="mt-3 text-sm">
               <summary className="cursor-pointer font-medium text-[#0f766e]">Asistanımdan nasıl taslak isterim?</summary>

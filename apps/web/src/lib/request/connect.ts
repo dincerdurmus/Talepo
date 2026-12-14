@@ -40,3 +40,16 @@ export function reviewDraft(input: string): { text: string; error: string } {
   }
   return { text, error: "" };
 }
+
+// Files must follow the Connect schema. Free text is accepted only by paste.
+export async function readConnectFile(file: Blob) {
+  const invalid = { text: "", error: "Talepo taslak dosyasını seç veya talep metnini yapıştır." };
+  if (file.size > 24000) return invalid;
+  try {
+    const raw = (await file.text()).trim();
+    if (!raw.startsWith("{")) return invalid;
+    return reviewDraft(raw);
+  } catch {
+    return invalid;
+  }
+}
