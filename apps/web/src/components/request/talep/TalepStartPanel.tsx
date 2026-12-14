@@ -14,6 +14,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
+import { ConnectImport } from "./ConnectImport";
 import { ArrowUp, ChevronRight } from "lucide-react";
 
 import type { BrowseNode } from "@/lib/knowledge/types";
@@ -250,6 +251,7 @@ export function TalepStartPanel({
           <h2 className="m-0 text-[17px] font-semibold tracking-[-0.02em] text-[#0f1f1d]">
             Örnekle dene
           </h2>
+          {!text.trim() && <ConnectImport onAccept={onPickExample} />}
         </div>
         <div className="grid">
           {examples.map((example, index) => (
