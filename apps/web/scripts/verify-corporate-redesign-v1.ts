@@ -92,7 +92,7 @@ ok("afiş yazıları değişkenle; kişiselde eski renkler", analysis.includes("
 /* 2026-12-14: Space Grotesk artık depodaki tam değişken dosyadan yüklenir (alt küme yok, Türkçe harfler
    dosyada). Derleme Google'dan font indirmez: 13 Aralık'ta iki Hostinger derlemesi bu indirmede düştü. */
 ok("başlık yazı tipi Türkçe harfli", /localFont\(\{\s*src:\s*"\.\/fonts\/SpaceGrotesk-Variable\.woff2"/.test(layout));
-ok("derleme Google'dan font indirmez", !/next\/font\/google/.test(layout));
+ok("derleme Google'dan font indirmez", !/["']next\/font\/google["']/.test(layout.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")) && layout.includes('from "next/font/local"'));
 
 console.log("E) Talepleri keşfet");
 ok("firma kendi kategorileriyle açılır", explore.includes("prisma.companyCategory.findMany({") && explore.includes("corporate={Boolean(companyId)}"));

@@ -303,6 +303,8 @@ console.log("\n=== WIRING ===\n");
   );
   const layout = read("src/app/panel/layout.tsx");
   const shell = read("src/components/panel/PanelShell.tsx");
+  const sidebar = read("src/components/panel/FloatingPanelSidebar.tsx");
+  const styles = read("src/app/globals.css");
   const panelData = read("src/lib/panel/get-panel-data.ts");
   const notify = read("src/server/offer/offer-negotiation-notifications.ts");
   const group = read("src/components/panel/OutgoingOfferCompareGroup.tsx");
@@ -325,27 +327,20 @@ console.log("\n=== WIRING ===\n");
   );
   check(
     "incoming badge still personal gelen-teklifler",
-    shell.includes('href === "/panel/gelen-teklifler"') &&
-      shell.includes("unreadIncomingOfferEvents"),
+    shell.includes("unreadIncomingOfferEvents={liveIncomingUnread}") &&
+      /href === "\/panel\/gelen-teklifler"\)\s*\{\s*const badge = formatPanelCountBadge\(unreadIncomingOfferEvents\)/.test(sidebar),
   );
   check(
     "seller badge on teklifler not notifications",
-    shell.includes('href === "/panel/teklifler"') &&
-      shell.includes("unreadOutgoingOfferEvents"),
+    shell.includes("unreadOutgoingOfferEvents={liveOutgoingUnread}") &&
+      /href === "\/panel\/teklifler"\)\s*\{\s*const badge = formatPanelCountBadge\(unreadOutgoingOfferEvents\)/.test(sidebar),
   );
-  /**
-   * DRIFT ONARIMI (Wave H, 2026-08-31). Eski beklenti `talepo-plan-dot`
-   * CSS sınıfını arıyordu; onaylı Signal PanelShell (temiz tabanda da)
-   * daraltılmış moddaki rozeti inline dot ile çizer — DAVRANIŞ yerinde,
-   * yalnız sınıf adı tarihe karıştı. Ölçülen kanonik sözleşme: rozet
-   * varken VE menü daraltılmışken dot-biçimli gösterge (h-2 w-2
-   * rounded-full) çizilir; açık modda sayısal rozet sürer.
-   */
   check(
-    "collapsed uses dot",
-    /hasBadge && collapsed/.test(shell) &&
-      /hasBadge && !collapsed/.test(shell) &&
-      shell.includes("h-2 w-2 rounded-full"),
+    "collapsed uses dot, expanded shows the count",
+    /row\.badge \? \([\s\S]{0,90}tp-fsb-dot/.test(sidebar) &&
+      sidebar.includes("h-2 w-2 rounded-full") &&
+      /tp-fsb-lbl[\s\S]{0,850}\{row\.badge\}/.test(sidebar) &&
+      /\.tp-fsb\.is-open \.tp-fsb-dot\s*\{\s*opacity: 0/.test(styles),
   );
   check(
     "professional bottom nav badges Tekliflerim",
