@@ -21,7 +21,7 @@ import {
 import { foldTr } from "./tr-fold";
 import { markOutOfTaxonomy } from "@/lib/request-decisions/out-of-taxonomy";
 import { BABY_BRANDS, FURNITURE_BRANDS } from "@/lib/ai/parser/brand-catalog";
-import { readTireRequestContext } from "./tire-request-context";
+import { hasBicycleWheelSize, readTireRequestContext } from "./tire-request-context";
 import { clamp01 } from "@/lib/request-understanding/provenance";
 import { detectCategoryResult } from "@/lib/ai/parser/category";
 import { CLAIM_TAIL, findCanonicalCategoryClaim, withoutListingWords, withoutPlaceAndBudget, withoutRetailBrands } from "@/lib/taxonomy/phrase-classification";
@@ -179,6 +179,9 @@ function detectedByNamedProduct(rawInput: string): ReturnType<typeof detectCateg
  */
 export const NAMED_PRODUCT_EVIDENCE = "named-product";
 
+// Katalog ipucu, özellikle belirsiz bırakılan bir ürünü tek başına kesinleştiremez.
+export const MISSING_PRODUCT_CONTEXT = "missing-product-context";
+
 /**
  * MARKA, KAPSAM DIŞI ÜRÜNE KÖK VERMEZ (2026-12-05, taramada ölçüldü).
  *
@@ -267,6 +270,30 @@ function gateCategoryCore(
   intent: RequestIntent,
 ): UnderstandingDecision<string> {
   const foldedInput = foldTr(rawInput);
+  // Dar bağlamlar için önce talep fiilini, yeri ve bütçeyi ayır. Ürün
+  // veya model belirtilmişse normal katalog kararı geçerli kalır.
+  if (/\b(?:bosch|samsung|inverter|bisiklet|bisikleti|priz|otel|surucu)\b/u.test(foldedInput)) {
+    const words = rawInput.toLocaleLowerCase("tr-TR").match(/[\p{L}\p{N}₺]+/gu) ?? [];
+    const core = foldTr(withoutPlaceAndBudget(words, rawInput)
+      .filter(w => !CLAIM_TAIL.has(w)).join(" "))
+      .replace(/\b\d+ (?:adet|tane)\b/gu, " ").replace(/\s+/gu, " ").trim();
+    if (/^(?:surucu (?:kursu(?: fiyatlari)?|kursuna kayit)|otel rezervasyon(?:u)?)$/u.test(core)) {
+      return { value: "services", status: "CONFIDENT", confidence: 0.9, evidence: ["explicit-service-phrase", core] };
+    }
+    if (/^(?:bosch|samsung)(?: marka)?$/u.test(core) ||
+        /^(?:(?:solar|gunes paneli|\d+\s*(?:v|volt|w|kw)) )?inverter$/u.test(core)) {
+      return { value: null, status: "UNKNOWN", confidence: 0, evidence: [MISSING_PRODUCT_CONTEXT] };
+    }
+    if (/^(?:priz (?:ve )?anahtar|anahtar (?:ve )?priz)$/u.test(core)) {
+      return { value: null, status: "UNKNOWN", confidence: 0, evidence: [MISSING_PRODUCT_CONTEXT, "electrical-accessories"] };
+    }
+    if (hasBicycleWheelSize(core) &&
+        /^(?:[a-z]+ ){0,3}bisikleti?$/u.test(core.replace(/\b\d{2}\s*jant\b/u, "").trim())) {
+      return /\bcocuk\b/u.test(core)
+        ? { value: "baby", status: "TENTATIVE", confidence: 0.5, evidence: ["child-bicycle"] }
+        : { value: null, status: "UNKNOWN", confidence: 0, evidence: [MISSING_PRODUCT_CONTEXT, "bicycle"] };
+    }
+  }
   const explicitHomeSupport = /ev\s+(?:de\s+)?yardimcisi|ev\s+(?:de\s+)?hizmetli|ev\s+isleri\s+yardimcisi|(?:yasli|hasta)\s+bak(?:im|ici)/.test(
     foldedInput,
   );
@@ -622,6 +649,14 @@ function gateCategoryCore(
         },
       ],
     };
+  }
+
+  // Ölçülü özel kesim kutu, ambalaj için ipucudur. Malzemeyi kullanıcı seçer.
+  if (detected.score <= 0 && !serviceIntentDetected &&
+      /\bozel kesim kutu\b/u.test(foldedInput) &&
+      /\d+\s*[x×*]\s*\d+\s*[x×*]\s*\d+\s*(?:cm|mm)\b/iu.test(rawInput)) {
+    return { value: "printing", confidence: 0.5, status: "TENTATIVE",
+      evidence: ["dimensioned-custom-box"], alternatives };
   }
 
   // NO DEFAULT SERVICES: score 0 / unconfident services → UNKNOWN
