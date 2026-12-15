@@ -50,6 +50,7 @@ type OfferFormProps = {
   requestExpiresAt: string | null;
   entitlements: EntitlementDTO;
   categorySlug?: string;
+  requestTitle?: string;
   budgetMin?: number | null;
   currency?: string;
   existingOffer?: ExistingOfferValues | null;
@@ -89,7 +90,7 @@ function readPendingDraft(requestId: string): StoredDraft | null {
   }
 }
 
-function getPlaceholders(categorySlug?: string, budgetMin?: number | null) {
+function getPlaceholders(categorySlug?: string, budgetMin?: number | null, requestTitle = "") {
   const budgetHint =
     budgetMin && budgetMin > 0
       ? `Örn. ${formatTrNumber(budgetMin)}`
@@ -100,7 +101,9 @@ function getPlaceholders(categorySlug?: string, budgetMin?: number | null) {
       amount: budgetHint,
       delivery: "Örn. 7",
       deliveryLabel: "Teslim (gün)",
-      title: "Örn. Tek renk baskılı kraft kutu",
+      title: /kraft çanta/i.test(requestTitle)
+        ? "Örn. Tek renk baskılı kraft çanta"
+        : "Örn. Tek renk baskılı kraft kutu",
       description: "Malzeme, baskı, numune onayı ve teslim koşullarını belirtin.",
     };
   }
@@ -223,6 +226,7 @@ export function OfferForm({
   requestExpiresAt,
   entitlements,
   categorySlug,
+  requestTitle,
   budgetMin,
   currency = "TRY",
   existingOffer = null,
@@ -271,8 +275,8 @@ export function OfferForm({
   );
 
   const placeholders = useMemo(
-    () => getPlaceholders(categorySlug, budgetMin),
-    [categorySlug, budgetMin],
+    () => getPlaceholders(categorySlug, budgetMin, requestTitle),
+    [categorySlug, budgetMin, requestTitle],
   );
   const remainingLabel = formatQuotaRemaining(entitlements.quota);
   const canSubmit =

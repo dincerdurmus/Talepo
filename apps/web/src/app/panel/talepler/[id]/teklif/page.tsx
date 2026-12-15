@@ -178,17 +178,17 @@ export default async function OfferRequestPage({
           </div>
         </div>
 
-        <section className="order-2 rounded-[20px] border border-teal-900/[0.08] bg-[linear-gradient(180deg,#fcfdfc_0%,#f6f9f8_100%)] p-5 shadow-[0_12px_36px_rgba(15,31,29,0.04)] sm:p-6 lg:sticky lg:top-6 lg:p-7">
+        <section className="order-2 rounded-[20px] border border-teal-900/[0.08] bg-[linear-gradient(180deg,#fcfdfc_0%,#f6f9f8_100%)] p-4 shadow-[0_12px_36px_rgba(15,31,29,0.04)] sm:p-6 lg:sticky lg:top-6 lg:p-7">
           <h1 className="text-[1.65rem] font-semibold tracking-[-0.03em] text-[#0f1f1d] sm:text-[1.85rem]">
             {isRevise ? "Teklif notunu güncelle" : "Teklifini yaz"}
           </h1>
-          <p className="mt-2 max-w-lg text-[14px] leading-6 text-[#536b68]">
+          <p className={`mt-2 max-w-lg text-[14px] leading-6 text-[#536b68] ${isRevise ? "" : "max-sm:sr-only"}`}>
             {isRevise
               ? "Açıklama ve geçerlilik tarihini güncelleyebilirsiniz. Değişiklik yaptığınızda açık karşı teklifler iptal edilir."
               : "Başlık, tutar ve temel bilgileri girin. Teslim süresi, açıklama ve görseller teklifinizi güçlendirir."}
           </p>
 
-          <div className="mt-7">
+          <div className="mt-3 sm:mt-7">
             <Suspense
               fallback={
                 <div className="rounded-2xl bg-[#f5f8f7] p-6 text-sm text-black/45">
@@ -204,6 +204,7 @@ export default async function OfferRequestPage({
                 requestId={request.id}
                 entitlements={entitlementDto}
                 categorySlug={categorySlug}
+                requestTitle={request.title}
                 attributionTouch={attributionTouch}
                 budgetMin={
                   request.budgetMin ? Number(request.budgetMin) : null
