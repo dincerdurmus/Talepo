@@ -269,16 +269,17 @@ function GirisPageContent() {
                 {emailBusy ? "Giriş yapılıyor…" : "E-posta ile giriş yap"}
                 <ArrowRight className="h-4 w-4" />
               </button>
-              <p className="text-center text-[11px] text-[#0f1f1d]/65">
-                Hesabınız yok mu?{" "}
-                <Link
-                  href={authPageHref("/kayit", callbackUrl)}
-                  className="font-semibold text-teal-800 hover:text-teal-950"
-                >
-                  Ücretsiz kayıt olun
-                </Link>
-              </p>
             </form>
+
+            <div className="mt-6 flex flex-col items-center justify-center gap-3 border-t border-teal-900/10 pt-5 sm:flex-row sm:flex-wrap">
+              <p className="text-sm text-[#0f1f1d]/75">Hesabınız yok mu?</p>
+              <Link
+                href={authPageHref("/kayit", callbackUrl)}
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-teal-700/25 bg-teal-50/60 px-5 text-[15px] font-semibold text-teal-800 transition hover:border-teal-700/50 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 active:scale-[0.98] active:bg-teal-100 sm:w-auto"
+              >
+                Ücretsiz kayıt olun
+              </Link>
+            </div>
 
             <div className="mt-6 rounded-[1.35rem] border border-[#0f1f1d]/8 bg-[#f7faf9] p-4">
               <div className="flex items-start gap-3">
