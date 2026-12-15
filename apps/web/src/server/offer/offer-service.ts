@@ -754,7 +754,7 @@ export async function updateOffer(
       type: "NEW_OFFER",
       title: "Teklif güncellendi",
       message: "Önceki kapsam\n" + previous,
-      actionUrl: `/panel/gelen-teklifler/${existing.requestId}?teklif=${existing.id}`,
+      actionUrl: `/panel/gelen-teklifler`,
       requestId: existing.requestId,
       offerId: existing.id,
       companyId: existing.companyId ?? undefined,
