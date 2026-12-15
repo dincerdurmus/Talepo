@@ -9,9 +9,9 @@ export function readTerms(form:HTMLFormElement){
   const data=new FormData(form);
   return {singleScope:data.has("singleScope"),details:Object.fromEntries(Array.from(data.entries()).filter(([k])=>k.startsWith("detail-")).map(([k,v])=>[k.slice(7),v])),autoOffer:data.has("autoOffer"),price:String(data.get("price")||""),days:Number(data.get("days")),photo:data.get("photo")|| (data.has("removePhoto")?null:undefined)};
 }
-export function StockTerms({item={},product=""}:{item?:Terms;product?:string}){
+export function StockTerms({item={},product="",creating=false}:{item?:Terms;product?:string;creating?:boolean}){
   const name=product.trim();
-  const [loaded,setLoaded]=useState<{categoryId?:string;name:string;list:StockQuestion[];guideNeeded:boolean;failed?:boolean}>();
+  const [loaded,setLoaded]=useState<{showBrandModel?:boolean;categoryId?:string;name:string;list:StockQuestion[];guideNeeded:boolean;failed?:boolean}>();
   const [generate,setGenerate]=useState("");
   const [retry,setRetry]=useState(0);
   useEffect(()=>{
@@ -46,6 +46,12 @@ export function StockTerms({item={},product=""}:{item?:Terms;product?:string}){
   const [error,setError]=useState("");
   const src=photo===undefined?item.photo:photo;
   return <>
+    {creating && current?.showBrandModel && <div key={name} className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {(["brand","model"] as const).map(key => <label key={key} className="block min-w-0">
+        <span className="text-xs font-medium text-slate-700">{key === "brand" ? "Marka" : "Model"}</span>
+        <input name={key} className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base" />
+      </label>)}
+    </div>}
     <section className="mt-6 rounded-[22px] border border-[#dce9e5] bg-[#f5faf8] p-4 text-[#143f39] sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Ürün özellikleri</h3>

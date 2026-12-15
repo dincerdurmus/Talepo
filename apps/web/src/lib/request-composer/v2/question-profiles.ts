@@ -485,7 +485,6 @@ const STANDARD: QuestionProfileDef[] = [
       "appliances",
       "home-kitchen",
       "furniture",
-      "printing",
       "baby",
       "automotive",
       "health",
@@ -1254,6 +1253,11 @@ function matchesNeedType(
   return def.whenNeedTypes.includes(needType);
 }
 
+// A print order specifies the work to produce. Artwork can still contain a logo.
+export function allowsBrandModel(categoryId: string) {
+  return categoryId !== "printing";
+}
+
 function matchesProfileContext(
   def: QuestionProfileDef,
   input: {
@@ -1264,6 +1268,7 @@ function matchesProfileContext(
   activeContract: ProductQuestionContract | null,
 ): boolean {
   if (!matchesCategory(def, input.categoryId)) return false;
+  if (!allowsBrandModel(input.categoryId) && ["brand", "model", "brandPreference"].includes(def.fieldKey)) return false;
   // Contract resolution already applies its product aliases and need gate.
   // Rechecking the raw spelling here can hide every question of that contract.
   if (def.contractScope) return def.contractScope === activeContract;

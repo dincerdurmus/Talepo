@@ -44,7 +44,7 @@ export function InventoryManager({
   const [saved, setSaved] = useState("");
   const [form, setForm] = useState({
     title: "",
-    categoryLabel: "", brand: "", model: "",
+    categoryLabel: "",
     quantity: "1",
     unit: "adet",
     city: "",
@@ -58,12 +58,13 @@ export function InventoryManager({
     setError(null);
 
     try {
+      const fields = new FormData(event.currentTarget);
       const response = await fetch("/api/company/inventory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...readTerms(event.currentTarget),
-          brand: form.brand, model: form.model,
+          brand: fields.get("brand") ?? "", model: fields.get("model") ?? "",
           title: form.title,
           categoryLabel: form.categoryLabel,
           quantity: Number(form.quantity),
@@ -89,7 +90,7 @@ export function InventoryManager({
       setItems((current) => [data.item!, ...current]);
       setForm({
         title: "",
-        categoryLabel: "", brand: "", model: "",
+        categoryLabel: "",
         quantity: "1",
         unit: "adet",
         city: "",
@@ -310,11 +311,6 @@ export function InventoryManager({
                 className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none"
               />
             </label>
-            {(["brand","model"] as const).map(key => <label key={key} className="block min-w-0">
-              <span className="text-xs font-medium text-slate-700">{key === "brand" ? "Marka" : "Model"}</span>
-              <input value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}
-                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base" />
-            </label>)}
             <label className="block min-w-0 sm:col-span-2">
               <span className="text-xs font-medium text-slate-700">Özel not</span>
               <textarea
@@ -326,7 +322,7 @@ export function InventoryManager({
               />
             </label>
           </div>
-          <StockTerms product={form.title}/>
+          <StockTerms creating product={form.title}/>
           {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
           <div className="mt-4 flex gap-2">
             <button

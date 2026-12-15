@@ -1,6 +1,6 @@
 import {conditionOptions} from "@/lib/request-composer/v2/option-providers";
 import {createTextOnlyState} from "@/lib/request-composer";
-import {listProfilesForCategory} from "@/lib/request-composer/v2/question-profiles";
+import {allowsBrandModel,listProfilesForCategory} from "@/lib/request-composer/v2/question-profiles";
 import {buildDiscoveryProjectionFromState} from "@/lib/discovery/build-projection";
 import {getCategoryById} from "@/lib/request-category-engine";
 import {getTaxonomyNode} from "@/lib/taxonomy";
@@ -34,5 +34,5 @@ export function stockQuestions(context:ReturnType<typeof stockContext>,guide?:Pr
   if(!["services","real-estate","printing"].includes(context.categoryId)){
     for(const key of ["condition","color","warranty"])add(key,questions[key][0],questions[key].slice(1));
   }
-  return {list,guideNeeded:!prepared&&!guide,categoryId:context.categoryId};
+  return {list,showBrandModel:allowsBrandModel(context.categoryId),guideNeeded:!prepared&&!guide,categoryId:context.categoryId};
 }

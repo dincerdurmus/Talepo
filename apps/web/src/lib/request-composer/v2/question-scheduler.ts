@@ -21,6 +21,7 @@ import {
 import type { FieldProvenance } from "../types";
 
 import {
+  allowsBrandModel,
   importanceRank,
   isRemoteEligibleService,
   listProfilesForCategory,
@@ -611,6 +612,8 @@ function isLogicallyContradictedQuestion(input: {
 }
 
   for (const fieldKey of keySet) {
+    // Hybrid candidates can arrive independently of the profile list.
+    if (!allowsBrandModel(input.categoryId) && ["brand", "model", "brandPreference"].includes(fieldKey)) continue;
     // One optional-question authority: keep only application/routing controls
     // when the persistent assistant owns product questions and their budget.
     if (input.optionalProductQuestionsManagedExternally &&
