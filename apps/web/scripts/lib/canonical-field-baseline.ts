@@ -134,7 +134,11 @@
  * 6 Aralık'tan beri bu yüzden kırmızıydı.
  */
 /** `CATEGORY_COVERAGE_V1` korpusunda kurulan kanonik alan sayısı. */
-export const CANONICAL_FIELD_UNIVERSE = 1332;
+// 2026-12-15 svc-01 homeCleaningFrequency eklendi. home-06 productType
+// bilinmeyenden açık değere geçti. İki alanda da kullanıcının metni esas.
+// 15.12.2026 • Beş yanlış alan çıkarıldı (iki marka adayı, depolama,
+// kredi, CNC kontrolü). Özel kesim kutu ürün adı artık bilinmektedir.
+export const CANONICAL_FIELD_UNIVERSE = 1328;
 
 /** Aynı evrende varsayılan olarak UNKNOWN kalan alan sayısı. */
 // 15.12.2026 · 6c94dd7 ile 108 giriş karşılaştırıldı. Yalnız auto-12 değişti.
@@ -144,7 +148,7 @@ export const CANONICAL_FIELD_UNIVERSE = 1332;
 // 2026-12-15 auto-05 ve auto-06 kiralama talebinde needType=vehicle
 // eklendi. health-04 steril eldiven part yerine productType, net sayı aynı.
 // 784 kartta bu üçü dışındaki girdiler değişmedi.
-export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 972;
+export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 970;
 
 /** Aynı evrende projeksiyonun attributes ve constraints kayıt sayısı. */
 export const CANONICAL_PROJECTION_ROWS = 324;

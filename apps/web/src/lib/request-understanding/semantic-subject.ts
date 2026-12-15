@@ -1159,7 +1159,8 @@ function resolveSemanticSubjectCore(
       requestedRole !== "SERVICE" && requestedRole !== "WHOLE_PRODUCT" &&
       // Named accessories have their own role below; the generic structural
       // part fallback must not consume them merely because they follow "için".
-      !findLemmaHit(requested, ACCESSORY_LEMMAS);
+      (!findLemmaHit(requested, ACCESSORY_LEMMAS) ||
+        /(?:^|\s)ba[ğg]lant[ıi]\s+aparat[ıi](?![\p{L}\p{N}])/iu.test(requestedLower));
     if (parentEvidence && looksLikePart && requestedIsCompatible) {
       const lemmaHit = findLemmaHit(requested, PART_LEMMAS);
       const name = lemmaHit?.lemma === "parça" || lemmaHit?.lemma === "parca"
@@ -1763,6 +1764,10 @@ function resolveSemanticSubjectCore(
     };
   }
 
+  // Ayrı satın alınan el aleti sapı tek başına marka ya da makine kanıtı değildir.
+  const toolHandle = !input.categoryId && (input.intent === "BUY" || input.intent === "UNKNOWN")
+    ? text.match(/^(?:ah[şs]ap\s+|tahta\s+)?(?:k[üu]rek|t[ıi]rm[ıi]k|[çc]apa|kazma|balta|[çc]eki[çc])\s+sap[ıi](?=\s*(?:$|[.,!?]|ar[ıi]yorum|laz[ıi]m|istiyorum|almak))/iu)?.[0]
+    : null;
   // --- PRODUCT (whole retail) ---
   if (
     /* 98+ Faz I (2026-09-01): hizmet pazarında (services) çıplak BUY niyeti
@@ -1790,7 +1795,7 @@ function resolveSemanticSubjectCore(
     hasFurnitureObjectNoun(text) ||
     // Kullanıcı bağlacın sağında bütün bir ürün adlandırdıysa bu bir ürün
     // talebidir; soldaki kullanım bağlamının kategorisi onu düşüremez (1H).
-    Boolean(wholeProductTarget)
+    Boolean(toolHandle || wholeProductTarget)
   ) {
     const parent = buildParentEntity(input.identity, "PRODUCT");
     // Kullanıcı bağlacın sağında bütün bir ürün adlandırdıysa ad ODUR; soldaki
@@ -1814,6 +1819,7 @@ function resolveSemanticSubjectCore(
           null
         : userPhrase;
     const label =
+      toolHandle ||
       wholeProductTarget ||
       canonicalHeadProductPhrase ||
       parentDisplay(parent) ||

@@ -75,17 +75,19 @@ export const BASELINE_INFERRED_IDENTITIES: readonly string[] = [
   "baby-08/needType",
   "furn-01/usageArea",
   "furn-03/brandCandidate",
-  "furn-03/needType",
   "furn-04/needType",
   "furn-04/usageArea",
   "furn-05/needType",
   "furn-07/usageArea",
   "furn-08/brandCandidate",
   "furn-08/needType",
-  "health-03/usageArea",
+  // 15.12.2026 • Dolap ürün olarak kalır, sandalye için kullanım yeri varsayılmaz.
+  // Teknik servis ve bakım türleri öneridir, cevapsız yayıma giremez.
   "health-06/needType",
   "home-04/brandCandidate",
   "home-07/brandCandidate",
+  "mach-02/needType",
+  "mach-03/needType",
   "print-04/brandCandidate",
   "print-11/needType",
   "print-12/brandCandidate",
@@ -127,7 +129,10 @@ export const BASELINE_UNCONFIRMED_PUBLISH_CANDIDATES: readonly string[] = [
   "furn-01/usageArea",
   "furn-04/needType",
   "furn-07/usageArea",
-  "health-03/usageArea",
+  // 15.12.2026 • Dolap ürün olarak kalır, sandalye için kullanım yeri varsayılmaz.
+  // Teknik servis ve bakım türleri öneridir, cevapsız yayıma giremez.
+  "mach-02/needType",
+  "mach-03/needType",
   "tech-08/needType",
   "tech-10/needType",
 ];

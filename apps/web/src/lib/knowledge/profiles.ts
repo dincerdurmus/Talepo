@@ -652,7 +652,11 @@ export const SUBCATEGORY_KNOWLEDGE_PROFILES: KnowledgeProfile[] = [
   ),
 
   // Services
-  ...["Danışmanlık", "Bakım ve Onarım", "Temizlik", "Nakliye", "Diğer"].map(
+  ...[
+    "Danışmanlık", "Bakım ve Onarım", "Temizlik", "Nakliye", "Diğer",
+    "Ev Tadilat ve Dekorasyon", "Teknik Servis", "Eğitim", "Grafik ve Tasarım",
+    "Evde Bakım ve Destek",
+  ].map(
     (label) =>
       override(
         "services",

@@ -12,8 +12,7 @@
 # istisna en alttaki yayın işidir (2026-12-13): yalnız entegrasyon dalında,
 # batarya yeşil bittikten sonra koşar ve dağıtım anahtarını yalnız o kullanır.
 #
-# VERİTABANI GEREKMEZ. Cetveldeki doğrulayıcıların hepsi saf mantık ya da
-# kendi stub istemcisiyle koşar.
+# Batarya veritabanı kullanmaz. Ayrı akış testi geçici PostgreSQL kullanır.
 
 name: Doğrulama
 
@@ -21,6 +20,8 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  schedule:
+    - cron: "17 2 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -77,13 +78,69 @@ jobs:
           DIRECT_URL: postgresql://ci:ci@127.0.0.1:5432/ci
           NEXTAUTH_SECRET: ci-only-not-a-real-secret-0123456789
 
+  journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: talepo_guard_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d talepo_guard_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: apps/web
+    env:
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/talepo_guard_test
+      DIRECT_URL: postgresql://ci:ci@127.0.0.1:5432/talepo_guard_test
+      NEXTAUTH_URL: http://127.0.0.1:3419
+      NEXTAUTH_SECRET: ci-only-not-a-real-secret-0123456789
+      NEXT_TELEMETRY_DISABLED: "1"
+      EMAIL_PROVIDER: none
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Geçici PostgreSQL üzerinde üyelik, envanter ve pazarlık
+        run: |
+          node_modules/.bin/prisma db push
+          NODE_ENV=test node --import tsx scripts/guard-stock-postgres.ts
+      - name: Tarayıcı bağımlılıkları
+        working-directory: qa/e2e
+        run: |
+          npm ci --ignore-scripts
+          node_modules/.bin/playwright install --with-deps chromium
+      - name: Talep ekranı ve yapay zekâ kesintisi
+        env:
+          TALEPO_LOCAL_REQUEST_PREVIEW: "true"
+          TALEPO_E2E_BASE_URL: http://127.0.0.1:3419
+        run: |
+          NODE_OPTIONS=--max-old-space-size=1792 node_modules/.bin/next dev --webpack -H 127.0.0.1 -p 3419 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 2 --max-time 90 "$TALEPO_E2E_BASE_URL/talep" -o /dev/null
+          cd ../../qa/e2e
+          node_modules/.bin/playwright test maira-layout-guard --project=masaustu --reporter=list
+
   # YAYIN BU KAPIDAN GEÇER (2026-12-13). Entegrasyon dalında batarya yeşil
   # bitmeden site güncellenmez; yayın işi aynı commit'in Build koşusunu da
   # bekler ve yalnız bu commit'i iter. Bu iş bataryanın aksine dağıtım
   # deposunun anahtarını kullanır; anahtar yalnız bu işe geçer, batarya
   # adımları hâlâ sırsız koşar.
   deploy:
-    needs: verify
+    needs: [verify, journey]
     if: github.event_name == 'push' && github.ref == 'refs/heads/integration/talepo-dev'
     permissions:
       actions: read

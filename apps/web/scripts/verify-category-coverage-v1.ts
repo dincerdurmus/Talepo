@@ -93,6 +93,7 @@ type Measured = {
   model: string | null;
   part: string | null;
   questions: string[];
+  answers: Record<string, string | null>;
   text: string;
   headline: string;
   snapAttrs: string[];
@@ -148,6 +149,7 @@ function measure(sc: CoverageScenario): Measured {
     brand: f("brand"),
     model: f("model"),
     part: f("part"),
+    answers: Object.fromEntries(Object.keys(state.fields).map(key => [key, f(key)])),
     questions: (qr.next ?? []).map((x) => x.key),
     text: composeNaturalRequestText(state),
     headline: String(
@@ -223,6 +225,9 @@ function evaluate(exp: CoverageExpectation, m: Measured): Failure[] {
   }
   for (const t of exp.forbiddenSurfaceTerms ?? []) {
     if (surface.includes(fold(t))) out.push({ dim: "durability", msg: `surfaceForbidden:${t}` });
+  }
+  for (const [key, value] of Object.entries(exp.requiredAnswers ?? {})) {
+    if (m.answers[key] !== value) out.push({ dim: "question", msg: `answerMismatch:${key}` });
   }
   for (const k of exp.requiredQuestionKeys ?? []) {
     if (!m.questions.includes(k)) out.push({ dim: "question", msg: `questionMissing:${k}` });

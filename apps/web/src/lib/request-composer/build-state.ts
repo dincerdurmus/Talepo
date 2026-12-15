@@ -550,6 +550,14 @@ function bindWrittenOptionValues(
     const key = dimensionKeys[0]!;
     if (!fields[key] || fields[key].kind === "UNKNOWN") fields[key] = { ...fields.dimensions };
   }
+  if (profileKeys.has("homeCleaningFrequency") &&
+      (!fields.homeCleaningFrequency || fields.homeCleaningFrequency.kind === "UNKNOWN")) {
+    const cadence = [...raw.matchAll(/(?<![\p{L}\p{N}])(?:haftada|ayda)\s+(?:bir|1)(?![\p{L}\p{N}]|[.,]\d|\s*[-–/])/giu)];
+    if (cadence.length === 1 && !/(?:veya|yahut|ya da|değil|degil|istemiyorum|olmasın|sonra)/iu.test(raw)) {
+      const phrase = cadence[0]![0];
+      fields.homeCleaningFrequency = valueField(/^haftada/iu.test(phrase) ? "Haftalık" : "Aylık", "EXPLICIT_TEXT", 0.95, [phrase]);
+    }
+  }
   if (profileKeys.has("publicationPageCount")) {
     const pages = [...raw.matchAll(/(?<!\d)(\d+)\s*sayfa(?![\p{L}])/giu)].at(-1);
     if (pages && !qualifierNear(raw, pages[0]) && (!fields.publicationPageCount || fields.publicationPageCount.kind === "UNKNOWN")) {
@@ -637,6 +645,10 @@ function bindWrittenOptionValues(
     const fieldText = def.key === "propertyType"
       ? foldPartToken(readUsageContextSplit(raw)?.target ?? raw) : text;
     const fieldTextLoose = fieldText.replace(/[^a-z0-9]+/g, " ");
+
+    // "Restoran olmaya uygun" kredi beyanı, "CNC marka" kontrol tipi değildir.
+    if (def.key === "loanEligibility" && !foldedHasWord(fieldTextLoose, "krediye uygun")) continue;
+    if (def.key === "machiningControl" && /\bcnc\s+marka\b/.test(fieldTextLoose)) continue;
 
     /* Ürün ailesi ya kayıttaki bir seçeneğe bağlanır ya da boş kalır; etiketin
        tek sözcüğü bağlanmaz (product-family-field.ts). Parça ve aksesuar
@@ -1044,6 +1056,14 @@ export function mapUnderstandingToFields(
     );
   } else {
     fields.productType = unknownField();
+  }
+
+  // Kullanım amacı ürünün önüne geçtiğinde yalnız açık baskı hedefini koru.
+  if (fields.productType.kind === "UNKNOWN" && result.category.value === "printing" &&
+      result.requestSubject.kind.value === "PRODUCT") {
+    const target = readUsageContextSplit(withoutRejectedRequestClauses(raw))?.target;
+    const box = target?.match(/^özel\s+kesim\s+kutu(?=$|[\s,.])/iu)?.[0];
+    if (box) fields.productType = valueField(box, "EXPLICIT_TEXT", 1, [box]);
   }
 
   // "Karton çanta baskı" can collapse to the textile alias "Çanta baskı".

@@ -306,7 +306,9 @@ export function withoutRejectedRequestClauses(text: string): string {
     if (/(?:şart|sart|önemli|onemli|zorunda)\s*$/iu.test(prefix)) continue;
     const boundaries = [...prefix.matchAll(/[;!?\n]|(?<!\d)[.,]|[.,](?!\d)|\b(?:ama|fakat|ancak)\b|(?<![\p{L}])(?:arıyorum|ariyorum|istiyorum|lazım|lazim)(?![\p{L}])/giu)];
     const boundary = boundaries.at(-1);
-    const start = boundary ? boundary.index + boundary[0].length : 0;
+    // “Ev temizliği haftada bir değil” yalnız sıklığı reddeder.
+    const frequency = /(?:^|\s)(?:haftada|ayda)\s+(?:bir|1)(?:\s+kez)?\s*$/iu.exec(prefix);
+    const start = frequency?.index ?? (boundary ? boundary.index + boundary[0].length : 0);
     const rejected = text.slice(start, match.index);
     if (!/[\p{L}\p{N}]/u.test(rejected)) continue;
     for (let i = start; i < match.index + match[0].length; i++) mask[i] = " ";

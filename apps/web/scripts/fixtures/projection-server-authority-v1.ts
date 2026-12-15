@@ -155,8 +155,8 @@ export const FROZEN_SERVER_AUTHORITY_IDENTITIES: readonly string[] = [
   "S06/model/constraints = USER_EXPLICIT",
   "S06/productType/attributes = USER_EXPLICIT",
   "S06/productType/constraints = USER_EXPLICIT",
-  "S06/needType/attributes = INFERRED",
-  "S06/needType/constraints = INFERRED",
+  "S06/needType/attributes = USER_EXPLICIT",
+  "S06/needType/constraints = USER_EXPLICIT",
   "S06/part/attributes = VERIFIED",
   "S06/part/constraints = VERIFIED",
   "S06/partPosition/attributes = USER_EXPLICIT",
@@ -171,8 +171,8 @@ export const FROZEN_SERVER_AUTHORITY_IDENTITIES: readonly string[] = [
   "S08/model/constraints = USER_EXPLICIT",
   "S08/productType/attributes = USER_EXPLICIT",
   "S08/productType/constraints = USER_EXPLICIT",
-  "S08/needType/attributes = INFERRED",
-  "S08/needType/constraints = INFERRED",
+  "S08/needType/attributes = USER_EXPLICIT",
+  "S08/needType/constraints = USER_EXPLICIT",
   "S08/part/attributes = VERIFIED",
   "S08/part/constraints = VERIFIED",
   "S08/partPosition/attributes = USER_EXPLICIT",
@@ -204,61 +204,77 @@ export const FROZEN_SERVER_AUTHORITY_IDENTITIES: readonly string[] = [
    * taşıyor. İstemcinin otorite haritası yine tamamen yok sayılıyor. */
   "S20/productType/attributes = USER_EXPLICIT",
   "S20/screenSize/attributes = USER_EXPLICIT",
-  "S20/needType/attributes = INFERRED",
-  "S20/solutionType/attributes = INFERRED",
+  "S20/needType/attributes = USER_EXPLICIT",
+  "S20/solutionType/attributes = USER_EXPLICIT",
   "S20/brand/constraints = USER_EXPLICIT",
   "S20/productType/constraints = USER_EXPLICIT",
   "S20/screenSize/constraints = USER_EXPLICIT",
-  "S20/needType/constraints = INFERRED",
-  "S20/solutionType/constraints = INFERRED",
+  "S20/needType/constraints = USER_EXPLICIT",
+  "S20/solutionType/constraints = USER_EXPLICIT",
 
   /* S21 — create: constraint ANY duruyor ama cevap kanalında karşılığı YOK;
    * istemci yalnız `fieldAuthority` etiketi eklemiş. Etiket kanıt değildir. */
   "S21/productType/attributes = USER_EXPLICIT",
   "S21/screenSize/attributes = USER_EXPLICIT",
-  "S21/needType/attributes = INFERRED",
-  "S21/solutionType/attributes = INFERRED",
+  "S21/needType/attributes = USER_EXPLICIT",
+  "S21/solutionType/attributes = USER_EXPLICIT",
   "S21/brand/constraints = UNKNOWN",
   "S21/productType/constraints = USER_EXPLICIT",
   "S21/screenSize/constraints = USER_EXPLICIT",
-  "S21/needType/constraints = INFERRED",
-  "S21/solutionType/constraints = INFERRED",
+  "S21/needType/constraints = USER_EXPLICIT",
+  "S21/solutionType/constraints = USER_EXPLICIT",
 
   /* S22 — update/edit: düzenleme ekranı ANY constraint'in KENDİSİNİ artık
    * kaybetmiyor ve tercih typed cevap olarak sunucuya ulaşıyor. */
   "S22/productType/attributes = USER_EXPLICIT",
   "S22/screenSize/attributes = USER_EXPLICIT",
-  "S22/needType/attributes = INFERRED",
-  "S22/solutionType/attributes = INFERRED",
+  "S22/needType/attributes = USER_EXPLICIT",
+  "S22/solutionType/attributes = USER_EXPLICIT",
   "S22/brand/constraints = USER_EXPLICIT",
   "S22/productType/constraints = USER_EXPLICIT",
   "S22/screenSize/constraints = USER_EXPLICIT",
-  "S22/needType/constraints = INFERRED",
-  "S22/solutionType/constraints = INFERRED",
+  "S22/needType/constraints = USER_EXPLICIT",
+  "S22/solutionType/constraints = USER_EXPLICIT",
 
   /* S27a — clone: kaynak browse-ANY taşıyor ama kaynağın `rawInput`unda
    * karşılığı yok. Clone yeni bir kullanıcı beyanı ÜRETMEZ. */
   "S27a/productType/attributes = USER_EXPLICIT",
   "S27a/screenSize/attributes = USER_EXPLICIT",
-  "S27a/needType/attributes = INFERRED",
-  "S27a/solutionType/attributes = INFERRED",
+  "S27a/needType/attributes = USER_EXPLICIT",
+  "S27a/solutionType/attributes = USER_EXPLICIT",
   "S27a/brand/constraints = UNKNOWN",
   "S27a/productType/constraints = USER_EXPLICIT",
   "S27a/screenSize/constraints = USER_EXPLICIT",
-  "S27a/needType/constraints = INFERRED",
-  "S27a/solutionType/constraints = INFERRED",
+  "S27a/needType/constraints = USER_EXPLICIT",
+  "S27a/solutionType/constraints = USER_EXPLICIT",
 
   /* S27b — clone: kaynağın metninde "marka fark etmez" YAZILI; otorite
    * kaynağın kendi metninden yeniden türetilir, uydurulmaz. */
   "S27b/productType/attributes = USER_EXPLICIT",
   "S27b/screenSize/attributes = USER_EXPLICIT",
-  "S27b/needType/attributes = INFERRED",
-  "S27b/solutionType/attributes = INFERRED",
+  "S27b/needType/attributes = USER_EXPLICIT",
+  "S27b/solutionType/attributes = USER_EXPLICIT",
   "S27b/brand/constraints = USER_EXPLICIT",
   "S27b/productType/constraints = USER_EXPLICIT",
   "S27b/screenSize/constraints = USER_EXPLICIT",
-  "S27b/needType/constraints = INFERRED",
-  "S27b/solutionType/constraints = INFERRED",
+  "S27b/needType/constraints = USER_EXPLICIT",
+  "S27b/solutionType/constraints = USER_EXPLICIT",
+  // 15.12.2026 • Sunucunun kendi metninde okuduğu ürün ve ihtiyaç türü.
+  // S10/S11 renk kanıtı ile ANY ve düzenleme kontrolleri değişmedi.
+  "S01/needType/attributes = USER_EXPLICIT",
+  "S01/needType/constraints = USER_EXPLICIT",
+  "S02/needType/attributes = USER_EXPLICIT",
+  "S02/needType/constraints = USER_EXPLICIT",
+  "S04/needType/attributes = USER_EXPLICIT",
+  "S04/needType/constraints = USER_EXPLICIT",
+  "S05/needType/attributes = USER_EXPLICIT",
+  "S05/needType/constraints = USER_EXPLICIT",
+  "S09/needType/attributes = USER_EXPLICIT",
+  "S09/needType/constraints = USER_EXPLICIT",
+  "S10/needType/attributes = USER_EXPLICIT",
+  "S10/needType/constraints = USER_EXPLICIT",
+  "S11/needType/attributes = USER_EXPLICIT",
+  "S11/needType/constraints = USER_EXPLICIT",
 ];
 
 /**
@@ -277,11 +293,11 @@ export const FROZEN_SERVER_AUTHORITY_IDENTITIES: readonly string[] = [
  * beklentisi değişmedi.
  */
 export const SERVER_AUTHORITY_BASELINE = {
-  identities: 135,
+  identities: 149,
   UNKNOWN: 14,
-  INFERRED: 28,
+  INFERRED: 4,
   VERIFIED: 12,
-  USER_EXPLICIT: 81,
+  USER_EXPLICIT: 119,
 } as const;
 
 /**

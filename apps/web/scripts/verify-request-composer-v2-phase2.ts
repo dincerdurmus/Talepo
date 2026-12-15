@@ -41,7 +41,7 @@ const cases: Case[] = [
     expect: {
       brand: "Arçelik",
       model: null,
-      productIncludes: "Televizyon",
+      productIncludes: "Smart TV",
       screenIncludes: "55",
       screenUnit: "inç",
     },

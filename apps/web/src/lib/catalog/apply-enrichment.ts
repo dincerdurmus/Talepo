@@ -123,6 +123,11 @@ export function applyCatalogEnrichment(
       result.subject.kind.value === "VEHICLE" ||
       result.subject.kind.value === "PART";
 
+    // Bilgisayar belleğindeki RAM, araç markası RAM için kanıt değildir.
+    if (!automotiveContext && result.category.value === "technology" &&
+        /(?:\d\s*(?:gb|tb)\s+ram\b|\bram\s*:?\s*\d+\s*(?:gb|tb)\b)/iu.test(result.rawInput)) {
+      return result;
+    }
     const enrichment = enrichAutomotiveSubject({
       rawText: withoutRejectedRequestClauses(result.rawInput),
       automotiveContext,

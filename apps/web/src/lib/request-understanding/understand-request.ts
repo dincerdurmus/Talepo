@@ -1273,6 +1273,12 @@ function understandRequestPass(
       );
     }
     if (n.role === "STORAGE" && n.value != null) {
+      // Yalnız RAM olarak nitelenen kapasiteyi ayır. Aynı cümlede SSD de olabilir.
+      const before = normalizedInput.slice(0, n.index);
+      const after = normalizedInput.slice(n.index + n.raw.length);
+      if (/^\s*(?:ram|bellek)\b/iu.test(after) ||
+          (/(?:^|\s)(?:ram|bellek)\s*:?\s*$/iu.test(before) &&
+           !/^\s*(?:ssd|hdd|depolama)\b/iu.test(after))) continue;
       attributes.storage = uv(
         { value: n.value, unit: n.unit },
         {

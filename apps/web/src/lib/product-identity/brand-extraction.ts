@@ -337,6 +337,13 @@ export function classifyBrandEvidence(
   const prev1 = idx >= 1 ? words[idx - 1] : undefined;
   const prev2 = idx >= 2 ? words[idx - 2] : undefined;
 
+  // Açık marka beyanı yukarıda işlendi. Tamlamanın ilk sözcüğü marka değildir.
+  if (next && (
+    (["kurek", "tirmik", "capa", "kazma", "balta", "cekic"].includes(foldTr(value)) &&
+      /^sapi(?:[.,]|$)/.test(foldTr(next))) ||
+    (foldTr(value) === "muhasebe" && /^yazilimi(?:[.,]|$)/.test(foldTr(next)))
+  )) return { status: "NONE", reason: "canonical-role" };
+
   // NONE (a): sayı komşuluğu — teknik özellik bağlamı.
   if ([prev1, prev2].some((w) => w && /\d/.test(w))) {
     return { status: "NONE", reason: "spec-context" };

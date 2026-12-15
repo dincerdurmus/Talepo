@@ -391,7 +391,7 @@ export function scheduleNextQuestions(input: {
   // Product context: explicit input wins; otherwise derive from the values /
   // field states every caller already passes — so TV gets its screen-size
   // question no matter which wrapper invoked the scheduler.
-  const productTypeContext =
+  const suppliedProduct =
     input.productType ??
     (input.categoryId === "automotive" &&
       ((input.needType ?? input.values.needType ?? input.fieldStates?.needType?.value) === "service" ||
@@ -424,6 +424,22 @@ export function scheduleNextQuestions(input: {
     input.values.needType ??
     input.fieldStates?.needType?.value ??
     null;
+
+  // Bare quantity + product often has no product field. Use only an exact
+  // print contract as a question hint. Never write an answer or change category.
+  let productTypeContext = suppliedProduct;
+  if (!suppliedProduct && input.categoryId === "printing" && input.rawText &&
+      (!input.fieldStates?.productType || input.fieldStates.productType.kind === "UNKNOWN")) {
+    const phrase = input.rawText.trim().toLocaleLowerCase("tr-TR")
+      .replace(/\s+(?:arıyorum|istiyorum)$/u, "");
+    const quantity = /^(?:\d{1,3}(?:\.\d{3})+|\d+)\s+adet\s+(.+)$/u.exec(phrase)
+      ?? /^(.+?)\s+(?:\d{1,3}(?:\.\d{3})+|\d+)\s+adet$/u.exec(phrase);
+    const name = quantity?.[1]?.trim();
+    if (name && category?.questionContracts?.some(contract =>
+      contract.whenProductTypes?.some(value => value.toLocaleLowerCase("tr-TR") === name))) {
+      productTypeContext = name;
+    }
+  }
 
   const categoryProfiles = listProfilesForCategory({
     categoryId: input.categoryId,

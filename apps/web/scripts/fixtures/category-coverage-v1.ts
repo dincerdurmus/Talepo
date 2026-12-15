@@ -59,6 +59,7 @@ export type CoverageExpectation = {
   requiredSurfaceTerms?: string[];
   forbiddenSurfaceTerms?: string[];
   requiredQuestionKeys?: string[];
+  requiredAnswers?: Record<string, string>;
   forbiddenQuestionKeys?: string[];
   forbidAnyQuestions?: boolean;
   requiredResolvedEntities?: Array<{ entityType: string; canonicalId?: string }>;
@@ -2435,9 +2436,8 @@ export const CATEGORY_COVERAGE_V1: readonly CoverageScenario[] = [
       "allowedKinds": [
         "SERVICE"
       ],
-      "requiredQuestionKeys": [
-        "homeCleaningFrequency"
-      ]
+      "requiredAnswers": { "homeCleaningFrequency": "Haftalık" },
+      "forbiddenQuestionKeys": ["homeCleaningFrequency"]
     },
     "notMeasured": [
       "supplier_capability",

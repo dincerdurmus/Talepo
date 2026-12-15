@@ -762,7 +762,6 @@
   "fields": {
    "listingType": "Kiralık",
    "brandCandidate": "Restoran",
-   "loanEligibility": "uygun",
    "propertyType": "dükkan"
   }
  },
@@ -938,7 +937,6 @@
   "sure": true,
   "fields": {
    "productType": "Dizüstü bilgisayar",
-   "storage": "16 gb",
    "needType": "hardware",
    "solutionType": "Dizüstü bilgisayar",
    "ram": "16 GB"
@@ -979,7 +977,6 @@
   "sure": false,
   "fields": {
    "productType": "muhasebe yazılımı lisansı",
-   "brandCandidate": "Muhasebe",
    "needType": "software"
   }
  },
@@ -1191,7 +1188,8 @@
   "sure": true,
   "fields": {
    "dimensions": "20x15x10",
-   "brandCandidate": "Ambalaj"
+   "brandCandidate": "Ambalaj",
+   "productType": "özel kesim kutu"
   }
  },
  "Klima arıyorum salon için, 25 m2": {
@@ -1401,8 +1399,7 @@
   "fields": {
    "productType": "cnc marka bir ürün",
    "needType": "machine",
-   "brandEvidence": "USER_ASSERTED",
-   "machiningControl": "CNC kontrollü"
+   "brandEvidence": "USER_ASSERTED"
   }
  },
  "Kompresör arıyorum atölye için": {
@@ -1736,7 +1733,7 @@
   "root": "",
   "sure": false,
   "fields": {
-   "brandCandidate": "Kürek"
+   "productType": "kürek sapı"
   }
  },
  "Çelik tencere kapağı arıyorum 24 cm": {
@@ -1771,7 +1768,8 @@
    "productType": "Ev temizliği",
    "needType": "service",
    "serviceType": "Ev temizliği",
-   "serviceTarget": "ev"
+   "serviceTarget": "ev",
+   "homeCleaningFrequency": "Haftalık"
   }
  },
  "Ofis taşıma hizmeti arıyorum": {
@@ -2143,7 +2141,6 @@
   "fields": {
    "roomCount": "1+1",
    "furnished": "Eşyalı",
-   "loanEligibility": "uygun",
    "city": "İzmir / Bornova"
   }
  },
@@ -3627,7 +3624,8 @@
   "fields": {
    "productType": "Ev temizliği",
    "needType": "service",
-   "serviceType": "Ev temizliği"
+   "serviceType": "Ev temizliği",
+   "homeCleaningFrequency": "Haftalık"
   }
  },
  "boya badana 3+1 daire": {
