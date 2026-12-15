@@ -617,6 +617,11 @@ function understandRequestPass(
     : getRequestDecisionProvider();
   const structured = typeof input === "string" ? undefined : input.structured;
   const normalizedInput = normalizeUnderstandingInput(withoutRejectedTireMentions(withoutRejectedRequestClauses(rawInput)));
+  const vehicleUpholstery =
+    /(?<![\p{L}\p{N}])(?:oto|araç|arac|araba|otomobil)(?![\p{L}\p{N}])/iu.test(normalizedInput) &&
+    /\b(?:koltuk|d[oö][sş]eme)/iu.test(normalizedInput) &&
+    /\bkaplama/iu.test(normalizedInput) &&
+    !/\b(?:ppf|koruma filmi|folyo|boya|kaporta)\b/iu.test(normalizedInput);
 
   const numbers = classifyNumbers(normalizedInput, { bareThousand });
   /**
@@ -1387,7 +1392,7 @@ function understandRequestPass(
     });
     const isAutomotivePpf =
       category.value === "automotive" &&
-      /\b(ppf|koruma filmi|kaplama)\b/iu.test(normalizedInput);
+      !vehicleUpholstery && /\b(ppf|koruma filmi|kaplama)\b/iu.test(normalizedInput);
     const popularService = extractPopularServiceType(normalizedInput);
     if (isAutomotivePpf) {
       attributes.serviceType = uv("Koruma filmi / kaplama", {
@@ -2493,7 +2498,7 @@ function understandRequestPass(
     }
     if (
       category.value === "automotive" &&
-      /\b(ppf|koruma filmi|kaplama)\b/iu.test(normalizedInput)
+      !vehicleUpholstery && /\b(ppf|koruma filmi|kaplama)\b/iu.test(normalizedInput)
     ) {
       // The semantic SERVICE pass can run after the initial category pass
       // (where PPF may still be classified as generic services). Re-assert
@@ -2547,14 +2552,11 @@ function understandRequestPass(
       aracı kendi sözcüğüyle adlandırıyorsa (oto, araç, araba, otomobil) hizmet
       talebi otomotive yazılır.
 
-      "Kaplama" geçen cümle bunun dışındadır: otomotiv her "kaplama"yı koruma
-      filmi (PPF) okur ve "oto döşeme deri koltuk kaplama" başlığı "PPF kaplama"
-      oluyordu (yayındaki kodla yan yana karşılaştırma, 2026-12-02). O cümle
-      eskisi gibi Hizmetler'de kalır; kök yanlışı ve PPF okuması KB-29'dadır.
+      Araç koltuğu ve döşemesinde kaplama, boya koruma filmi anlamına gelmez.
     */
     const namesVehicle =
       /(?<![\p{L}\p{N}])(?:oto|araç|arac|araba|otomobil)(?![\p{L}\p{N}])/iu.test(rawInput) &&
-      !/kaplama/iu.test(rawInput);
+      (vehicleUpholstery || !/kaplama/iu.test(rawInput));
     if (!relationDomain && !categoryFromCanonicalClaim() && category.value !== "automotive" && namesVehicle) {
       category = {
         value: "automotive",
@@ -2563,6 +2565,13 @@ function understandRequestPass(
         evidence: [...(category.evidence ?? []), "vehicle-service-stays-automotive"],
         alternatives: category.alternatives,
       };
+    }
+    if (vehicleUpholstery && category.value === "automotive") {
+      const upholstery = uv(/\bderi\b/iu.test(normalizedInput) ? "Oto deri koltuk döşeme" : "Oto koltuk döşeme", {
+        provenance: "EXPLICIT", source: "USER_EXPLICIT", evidence: ["vehicle-upholstery"],
+      });
+      attributes.serviceType = upholstery;
+      attributes.productType = upholstery;
     }
     /*
       ÜRÜNE UYGULANAN HİZMET HİZMETLER'E GİDER (kurucu, 2026-08-23; ölçüldü
@@ -3214,7 +3223,7 @@ function understandRequestPass(
                 },
               )
             : category.value === "automotive" &&
-                /\b(ppf|koruma filmi|kaplama)\b/iu.test(normalizedInput)
+                !vehicleUpholstery && /\b(ppf|koruma filmi|kaplama)\b/iu.test(normalizedInput)
               ? uv("Koruma filmi / kaplama", {
                   provenance: "EXPLICIT",
                   source: "USER_EXPLICIT",

@@ -98,23 +98,23 @@ check(
     normalizeLearnedPhrase("  Oto-Döşeme ") === "oto döşeme",
 );
 /*
- * Ölçümdeki tek "kural emin ama yanlış" cümlesi: kural hizmet diyor, doğrusu
- * otomotiv. Admin "oto döşeme → otomotiv" kalıbını onaylayınca aynı türden
- * talep yapay zekâya sorulmadan emin otomotive gider.
+ * Test için geçici öğrenme örneği. Araç belirtilmeyen kaplama talebi
+ * Hizmetler'de başlar, kayıtlı eşleme ve kullanıcı kararı ayrı sınanır.
  */
-const sample = "oto döşeme deri koltuk kaplama";
+const sample = "deri koltuk kaplama";
 setLearnedRoutes([]);
 const before = understandRequest({ rawInput: sample }).category;
-setLearnedRoutes([{ phrase: "oto döşeme", categoryId: "automotive" }]);
+setLearnedRoutes([{ phrase: "deri koltuk kaplama", categoryId: "automotive" }]);
 const after = understandRequest({ rawInput: sample }).category;
 const chosen = understandRequest({ rawInput: sample, structured: { categoryId: "services" } }).category;
 check(
   "an approved phrase routes the same kind of request with certainty, even over a sure rule",
-  before.value === "services" && after.value === "automotive" && after.status === "CONFIDENT" &&
+  before.value === "services" && before.status === "CONFIDENT" && after.value === "automotive" && after.status === "CONFIDENT" &&
     (after.evidence ?? []).some((item) => item.startsWith("learned-route:")) && after.alternatives?.[0]?.value === "services",
   `${before.value}/${before.status} → ${after.value}/${after.status}`,
 );
 check("the person's own category stays above a learned phrase", chosen.value === "services", String(chosen.value));
+setLearnedRoutes([{ phrase: "oto döşeme", categoryId: "automotive" }]);
 check(
   "a phrase does not match inside another word but allows a suffix",
   matchLearnedRoute("otodöşemeci") === null && matchLearnedRoute("foto döşeme albümü") === null && matchLearnedRoute("aracıma oto döşemesi yaptıracağım")?.categoryId === "automotive",

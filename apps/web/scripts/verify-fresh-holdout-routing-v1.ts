@@ -302,7 +302,7 @@ const violations =
   moved.length +
   unknownRows.length +
   missingRows.length +
-  unsureInstant.length;
+  unsureInstant.length + instantWrong.length;
 if (violations > 0) {
   console.error(
     `KIRMIZI — ${violations} ihlal (kötüleşen ${worse.length}, iyileşen ${better.length}, değişen ${moved.length}). ` +

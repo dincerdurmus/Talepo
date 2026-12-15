@@ -147,7 +147,11 @@ function read(typed: string, chosen?: string) {
     ["bebek arabası tamiri", "services"], ["ekspertiz yaptırmak istiyorum", "services"], ["ev temizliği yaptırmak istiyorum", "services"]];
   const wrong = stays.map(([text, root]) => [text, root, read(text)] as const).filter(([, root, r]) => r.root !== root);
   check("P4 a service on a named vehicle stays in automotive, other services do not move", wrong.length === 0, wrong.map(([t, root, r]) => `${t}: ${r.root} (beklenen ${root})`).join(" | "));
-  /* Otomotiv her "kaplama"yı koruma filmi okur; kural o cümleyi otomotive taşımaz ki başlık "PPF kaplama" olmasın. */
+  for (const text of ["oto döşeme deri koltuk kaplama", "araba koltuk kaplama", "oto koltuk deri kaplama"]) {
+    const row = read(text);
+    check("P4 upholstery " + text, row.root === "automotive" && row.values.needType === "service" &&
+      /döşeme/iu.test(row.values.serviceType ?? "") && !/ppf|koruma filmi/iu.test(JSON.stringify(row.values)), JSON.stringify(row.values));
+  }
   const seat = syncFromText(null, "oto döşeme deri koltuk kaplama").state;
   const seatValues = Object.values(seat.fields ?? {}).map((field) => String((field as { value?: unknown } | undefined)?.value ?? "")).join(" ");
   check("P4b seat upholstery is not turned into paint protection film", !/koruma filmi|ppf/iu.test(seatValues), seatValues);
@@ -333,7 +337,7 @@ function read(typed: string, chosen?: string) {
      tipi düz dikiş makinesi", "banyo paspas seti", "elektrik motoru 7.5 kw",
      "kapı kilidi değişimi") artık soruyor. Tavan ölçülen değerdir, hedef değil. */
   check("P5a the measurement met the sentences (floor 420 measured, 260 right)", measured >= 420 && right >= 260, `${measured}/${right}/${asks}`);
-  check("P5b certain and wrong stays at or under the measured 1 (was 5, before that 8)", sureWrong.length <= 1, `${sureWrong.length}\n    ${sureWrong.join("\n    ")}`);
+  check("P5b certain and wrong must stay at zero", sureWrong.length === 0, `${sureWrong.length}\n    ${sureWrong.join("\n    ")}`);
   check("P5c a spare part label without a root stays at or under the measured 3 (was 10)", orphanPart.length <= 3, `${orphanPart.length}\n    ${orphanPart.join("\n    ")}`);
   console.log(`taze cümle: ${measured} ölçüldü, ${right} doğru, ${asks} soruyor, ${sureWrong.length} EMİN yanlış, ${orphanPart.length} köksüz yedek parça`);
   for (const line of [...sureWrong, ...orphanPart]) console.log(`  kalan: ${line}`);
