@@ -153,13 +153,13 @@ console.log("\n=== UPDATE AUTHORITY / ATOMIC GUARD ===\n");
   );
   check(
     "updateOffer uses updateMany",
-    updateFn.includes("prisma.offer.updateMany"),
+    updateFn.includes("tx.offer.updateMany") && updateFn.includes("prisma.$transaction"),
   );
   check(
     "10 status-guarded write SUBMITTED|VIEWED",
     /status:\s*\{\s*in:\s*\[\.\.\.AWAITING_RESPONSE_STATUSES\]/.test(updateFn),
   );
-  const writeDataStart = updateFn.indexOf("const revised = await prisma.offer.updateMany");
+  const writeDataStart = updateFn.indexOf("const revised = await tx.offer.updateMany");
   const writeDataEnd = updateFn.indexOf("if (revised.count !== 1)");
   const writeBlock = updateFn.slice(writeDataStart, writeDataEnd);
   check(
@@ -172,7 +172,7 @@ console.log("\n=== UPDATE AUTHORITY / ATOMIC GUARD ===\n");
   );
   check(
     "no id-only prisma.offer.update in updateOffer",
-    !/prisma\.offer\.update\(\s*\{\s*where:\s*\{\s*id:/.test(updateFn),
+    !/(?:prisma|tx)\.offer\.update\(\s*\{\s*where:\s*\{\s*id:/.test(updateFn),
   );
   check(
     "11 affected 0 uses safe domain error",
@@ -243,11 +243,11 @@ console.log("\n=== REJECTED FRESH OFFER / WITHDRAW ===\n");
 
 console.log("\n=== OFFER FORM UX ===\n");
 {
+  const revision = form.slice(form.indexOf("const payload = {"), form.indexOf("const response = await fetch(`/api/offers/${existingOffer.id}"));
   check(
-    "revise PATCH omits amount",
-    form.includes("isRevise") &&
-      form.includes("? { description }") &&
-      !/isRevise \? payload/.test(form),
+    "revise PATCH carries both versions and validity, no price or delivery fields",
+    revision.includes("expectedOfferUpdatedAt") && revision.includes("expectedRequestUpdatedAt") &&
+      revision.includes("validUntil") && !/\b(amount|cost|deliveryDays|currency)\b/.test(revision),
   );
   check(
     "amount lock copy on form",

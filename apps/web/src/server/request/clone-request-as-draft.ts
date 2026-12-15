@@ -335,6 +335,11 @@ export async function cloneRequestAsDraft(
           });
         }
 
+        if (source.status === "CANCELLED") {
+          await tx.idempotencyRecord.create({
+            data: { userId, scope: "request.cancel.source.v1", key: created.id, resourceId: source.id },
+          });
+        }
         log.info("request.clone_draft.completed", {
           outcome: "success",
           requestId: created.id,

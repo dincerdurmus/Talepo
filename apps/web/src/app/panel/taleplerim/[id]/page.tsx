@@ -1,6 +1,7 @@
 import { BuyerRecovery } from "@/components/panel/my-requests/BuyerRecovery";
 import { BuyerReorder } from "@/components/panel/my-requests/BuyerReorder";
 import { PreviousPurchase } from "@/components/panel/my-requests/PreviousPurchase";
+import { RequoteInvitations } from "@/components/panel/my-requests/RequoteInvitations";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { loadReorderSettings } from "@/server/request/reorder";
 import { QuietHint } from "@/components/panel/QuietHint";
@@ -329,6 +330,7 @@ export default async function RequestDetailPage({
       </section>
 
       {reorder && <BuyerReorder data={reorder} key={request.id} />}
+      {published && <RequoteInvitations userId={user.id} requestId={request.id} />}
       {(published || request.status === "DRAFT") && (
         <PreviousPurchase userId={user.id} requestId={request.id}
           offers={published ? request.offers : undefined} offersHref={incomingOffersHref} />

@@ -21,6 +21,9 @@ import {
 
 import { RealEstateLocationFields } from "@/components/request/RealEstateLocationFields";
 import { TrMoneyInput } from "@/components/ui/TrMoneyInput";
+import { appendUserNote, splitUserNote, USER_NOTE_MAX_LENGTH } from "@/lib/request/user-note";
+import { editProductAnswerLines } from "@/lib/request-composer/v2/edit-product-answers";
+import { isBudgetSatisfiedForPublish, isLocationSatisfiedForPublish } from "@/lib/request-composer/v2/global-core-profile";
 import {
   composeProfessionalDescription,
   composeRequestTitle,
@@ -77,6 +80,7 @@ import {
 
 export type EditRequestInitial = {
   id: string;
+  updatedAt: string;
   title: string;
   description: string;
   rawInput: string | null;
@@ -95,6 +99,7 @@ export type EditRequestInitial = {
    * durumunu kurmakta TEK kaynaktır. İstemci bunu üretemez.
    */
   fieldAnswers?: Record<string, PublishFieldAnswer>;
+  productAnswers?: Record<string, PublishFieldAnswer>;
   /**
    * TAZELİK BAĞLAMI (D3f Dilim 3e) — sunucudan gelir, istemci üretemez.
    * `status` talebin kendi kaydından, `fieldConfirmations` sunucunun yazdığı
@@ -133,12 +138,12 @@ export function EditRequestForm({
 }) {
   const canWrite = useCompanyCanWrite();
   const router = useRouter();
-  const [requestText, setRequestText] = useState(
-    initial.rawInput ||
-      initial.description ||
-      initial.professionalDescription ||
-      "",
-  );
+  const savedDescription = splitUserNote(initial.description);
+  const savedSummary = splitUserNote(initial.professionalDescription);
+  const [userNote, setUserNote] = useState(savedDescription.note || savedSummary.note);
+  const [stale, setStale] = useState(false);
+  const originalText = initial.rawInput || savedDescription.body || savedSummary.body;
+  const [requestText, setRequestText] = useState(originalText);
   const [manualValues, setManualValues] = useState<Record<string, string>>(
     initial.fieldValues,
   );
@@ -155,13 +160,15 @@ export function EditRequestForm({
     const answer = initial.fieldAnswers?.[key];
     return answer?.mode === "VALUE" ? answer.value : "";
   };
-  const [commonDraft, setCommonDraft] = useState<CommonDraft>({
+  const originalCommon: CommonDraft = {
     title: initial.title,
     quantity: restoredCommonValue("quantity"),
     city: initial.city ?? restoredCommonValue("city"),
     delivery: restoredCommonValue("delivery"),
-    budget: initial.budget ?? restoredCommonValue("budget"),
-  });
+    budget: initial.budget ?? (initial.fieldAnswers?.budget?.mode === "ANY"
+      ? "Teklifleri görmek istiyorum" : restoredCommonValue("budget")),
+  };
+  const [commonDraft, setCommonDraft] = useState<CommonDraft>(originalCommon);
   /**
    * "Aynı kalsın" ya da "Değiştir" ile bu oturumda çözülen miras cevaplar.
    * Çözülmemiş bir miras cevap varken kaydetme kapısı açılmaz.
@@ -181,6 +188,7 @@ export function EditRequestForm({
 
   function updateRealEstateLocation(next: RealEstateLocation) {
     setRealEstateLocation(next);
+    setCommonValue("city", realEstateLocationToCity(next) ?? "");
     setManualValues((current) => ({
       ...current,
       neighborhoods: neighborhoodsFieldValue(next),
@@ -314,13 +322,13 @@ export function EditRequestForm({
         fields: selectedCategory.fields,
         fieldValues: dynamicValues,
       }),
-    quantity: visibleCommonFieldKeys.has("quantity")
+    quantity: changingKeys.includes("quantity") ? commonDraft.quantity : visibleCommonFieldKeys.has("quantity")
       ? commonDraft.quantity ||
         (understanding.quantity?.value?.value != null
           ? statedQuantityText(understanding.rawInput, understanding.quantity.value)
           : "")
       : "",
-    city: isRealEstate
+    city: changingKeys.includes("city") ? commonDraft.city : isRealEstate
       ? realEstateLocationToCity(realEstateLocation) ||
         commonDraft.city ||
         understandingCity ||
@@ -331,7 +339,7 @@ export function EditRequestForm({
     delivery: visibleCommonFieldKeys.has("delivery")
       ? commonDraft.delivery
       : "",
-    budget: visibleCommonFieldKeys.has("budget")
+    budget: changingKeys.includes("budget") ? commonDraft.budget : visibleCommonFieldKeys.has("budget")
       ? commonDraft.budget || understandingBudgetDisplay
       : "",
   };
@@ -352,6 +360,29 @@ export function EditRequestForm({
     ? Boolean(realEstateLocationError(realEstateLocation))
     : false;
 
+  const missingLabels = [
+    ...missingFields.map((field) => field.label),
+    ...(realEstateLocationMissing ? [realEstateLocationError(realEstateLocation) ?? "İl / İlçe"] : []),
+    ...(!isRealEstate && !isLocationSatisfiedForPublish({ cityValue: mergedCommonDraft.city, categoryId: activeCategoryId }) ? ["Konum"] : []),
+    ...(!isBudgetSatisfiedForPublish(mergedCommonDraft.budget) ? ["Bütçe"] : []),
+    ...(mergedCommonDraft.title.trim().length < 3 ? ["Talep başlığı"] : []),
+  ];
+  const canSave = !stale && !isSaving && !missingLabels.length && !unresolvedReconfirmKeys.length;
+
+  const userConfirmedFieldKeys = Object.keys(manualValues).filter(
+    (key) => (manualValues[key] ?? "").trim().length > 0,
+  );
+  const editCanonicalState = useMemo(() => applyPublishAnswersToState(
+    createTextOnlyState(requestText.trim()),
+    {
+      ...(requestText === initial.rawInput ? initial.productAnswers : {}),
+      ...Object.fromEntries(Object.entries(initial.fieldAnswers ?? {}).filter(([key]) => !changingKeys.includes(key))),
+      ...Object.fromEntries(Object.entries(manualValues)
+        .filter(([, value]) => value.trim())
+        .map(([key, value]) => [key, { mode: "VALUE" as const, value }])),
+    },
+  ), [requestText, initial.rawInput, initial.productAnswers, initial.fieldAnswers, changingKeys, manualValues]);
+
   const professionalText = composeProfessionalDescription({
     categoryId: activeCategoryId,
     rawText: requestText,
@@ -365,7 +396,20 @@ export function EditRequestForm({
     fieldValues: dynamicValues,
     commonDraft: mergedCommonDraft,
     commonFields: visibleCommonFields,
+    answerLines: editProductAnswerLines(activeCategoryId, editCanonicalState.fields, visibleDynamicFields.map((field) => field.key)),
   });
+
+  // An urgency toggle or reconfirmation must not replace existing supplier copy
+  // with a newly generated summary and consequently invalidate a live quote.
+  const regenerateText = initial.status === "DRAFT" || requestText !== originalText ||
+    (Object.keys(originalCommon) as (keyof CommonDraft)[]).some((key) => commonDraft[key] !== originalCommon[key]) ||
+    visibleDynamicFields.some(({ key }) => (manualValues[key] ?? "") !== (initial.fieldValues[key] ?? "")) ||
+    (manualValues.neighborhoods ?? "") !== (initial.fieldValues.neighborhoods ?? "");
+  const summaryToSave = appendUserNote(regenerateText ? professionalText : savedSummary.body || savedDescription.body, userNote);
+  const extraInformation = savedDescription.body.match(/\n\nVerdiğim ek bilgiler:\n[\s\S]*$/u)?.[0] ?? "";
+  const bodyToSave = regenerateText
+    ? professionalText + (professionalText.includes(extraInformation) ? "" : extraInformation)
+    : savedDescription.body;
 
   /**
    * "EVET, AYNI KALSIN" — eski cevap YENİ ve açık bir onay kazanır.
@@ -396,83 +440,33 @@ export function EditRequestForm({
    * bir cevap seçmedikçe hiçbir VALUE / ANY / UNKNOWN / NOT_APPLICABLE
    * üretilmez ve eski cevap Matching'e güncel cevap gibi gönderilmez.
    */
-  function changePreviousAnswer(key: string) {
-    setCommonDraft((current) => ({ ...current, [key]: "" }));
+  function setCommonValue(key: string, value: string) {
+    setCommonDraft((current) => ({ ...current, [key]: value }));
     setManualValues((current) => {
       const next = { ...current };
-      delete next[key];
+      if (value.trim()) next[key] = value;
+      else delete next[key];
       return next;
     });
+    setReconfirmedKeys((current) => current.filter((entry) => entry !== key));
     setChangingKeys((current) =>
       current.includes(key) ? current : [...current, key],
     );
   }
 
-  async function saveRequest() {
-    if (
-      isSaving ||
-      missingFields.length > 0 ||
-      realEstateLocationMissing ||
-      /**
-       * ÇÖZÜLMEMİŞ MİRAS CEVAP KAYDETMEYİ DURDURUR (D3f Dilim 3e).
-       *
-       * Başka bir alanı değiştirip kaydetmek, eski bir bütçeyi ya da teslim
-       * tarihini sessizce TAZE yapamaz: kullanıcı her miras cevap için ya
-       * "aynı kalsın" demeli ya da yeni bir cevap vermelidir. Aynı taslağın
-       * yenilenmesinde geçerli damga varsa bu liste zaten boştur.
-       */
-      unresolvedReconfirmKeys.length > 0
-    ) {
-      return;
+  function changePreviousAnswer(key: string) {
+    setCommonValue(key, "");
+    if (isRealEstate && key === "city") {
+      updateRealEstateLocation({ il: "", ilce: "", mahalleler: [] });
     }
+    document.getElementById("edit-common-fields")?.scrollIntoView({ block: "center" });
+  }
+
+  async function saveRequest(offerVersion?: string) {
+    if (!canSave) return;
     setIsSaving(true);
     setSaveError(null);
 
-    /**
-     * KULLANICI DOKUNUŞUNUN TEK LİSTESİ — `/talep` İLE AYNI SÖZLEŞME (D3d).
-     *
-     * Düzenlemede `manualValues` hem kaydedilmiş eski cevapları hem bu
-     * oturumdaki değişiklikleri taşır; ikisi de kullanıcıya aittir. Aynı
-     * liste hem understanding snapshot'ının `confirmedFieldKeys` girdisini
-     * hem yayın torbasını besler — iki ayrı dokunuş kaydı tutulmaz.
-     */
-    const userConfirmedFieldKeys = Object.keys(manualValues).filter(
-      (key) => (manualValues[key] ?? "").trim().length > 0,
-    );
-    /**
-     * DÜZENLEME KANONİK DURUMU — METİN + KULLANICININ KENDİ CEVAPLARI (D3e).
-     *
-     * Bu durum eskiden YALNIZ metinden kuruluyordu; kullanıcının form
-     * cevapları projection'a hiç ulaşmıyor ve değer taşımayan bir
-     * "Fark etmez" tercihi kaydedildiği anda `mode:"ANY"` constraint'iyle
-     * birlikte tamamen kayboluyordu. Cevaplar üretimin kendi yolundan
-     * (`syncFromBrowse`) uygulanır; kanonik tanıyıcı yerelleştirilmiş
-     * "Fark etmez" etiketini `kind:"ANY"`ye burada çevirir, kategoriye ya da
-     * alana özel hiçbir dal eklenmez.
-     *
-     * `rawInput` DEĞİŞMEZ: metne hiçbir sentetik ifade yazılmaz.
-     */
-    /**
-     * KALICI CEVAPLAR ÖNCE, OTURUM DEĞİŞİKLİKLERİ SONRA (D3f Dilim 3c).
-     *
-     * Veritabanından geri yüklenen bilinçli "Bilmiyorum" / "Uygulanamaz" /
-     * "Fark etmez" cevapları kanonik duruma önce uygulanır; kullanıcının bu
-     * oturumda gerçekten dokunduğu alanlar üstüne yazar. Böylece hiçbir şey
-     * değiştirmeden kaydetmek cevabı KAYBETMEZ. Etiket taşınmaz — mod taşınır
-     * ve karar `answer-authority` merdiveninden gelir.
-     */
-    const editCanonicalState = applyPublishAnswersToState(
-      createTextOnlyState(requestText.trim() || professionalText),
-      {
-        ...(initial.fieldAnswers ?? {}),
-        ...Object.fromEntries(
-          userConfirmedFieldKeys.map((key) => [
-            key,
-            { mode: "VALUE" as const, value: manualValues[key] ?? "" },
-          ]),
-        ),
-      },
-    );
     /**
      * ONAYSIZ TAHMİN CEVAP KANALINA GİREMEZ (D3d).
      *
@@ -511,10 +505,13 @@ export function EditRequestForm({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          expectedUpdatedAt: initial.updatedAt,
+          offerVersion,
           title: mergedCommonDraft.title,
-          description: requestText.trim() || professionalText,
+          description: appendUserNote(bodyToSave, userNote),
+          clearUserNote: !userNote.trim(),
           rawInput: sanitizeRawInput(requestText),
-          professionalDescription: professionalText,
+          professionalDescription: summaryToSave,
           category: {
             slug: selectedCategory.id?.trim()
               ? selectedCategory.id
@@ -582,9 +579,17 @@ export function EditRequestForm({
 
       const result = (await response.json()) as {
         message?: string;
+        code?: string;
+        offerVersion?: string;
         redirectTo?: string;
       };
 
+      if (response.status === 409 && result.code === "CONFIRM_OFFER_EXPIRY" && result.offerVersion && !offerVersion) {
+        if (window.confirm(result.message)) await saveRequest(result.offerVersion);
+        else setIsSaving(false);
+        return;
+      }
+      if (response.status === 409 && result.code === "STALE_REQUEST") setStale(true);
       if (!response.ok) {
         throw new Error(result.message || "Talep güncellenemedi.");
       }
@@ -667,6 +672,17 @@ export function EditRequestForm({
           />
         </label>
 
+        <label className="relative mt-5 block">
+          <span className="text-sm font-semibold text-teal-950">Alıcının notu</span>
+          <textarea
+            value={userNote}
+            onChange={(event) => setUserNote(event.target.value)}
+            maxLength={USER_NOTE_MAX_LENGTH}
+            placeholder="Örneğin baskıya geçmeden önce numune onayı istiyorum."
+            className="mt-2 min-h-24 w-full rounded-xl border border-teal-900/20 p-3 text-sm focus:outline-teal-600"
+          />
+        </label>
+
         <div className="relative mt-6">
           <p className="mb-2 text-xs font-medium text-black/40">Kategori</p>
           <div className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-teal-100 to-sky-100 px-3.5 py-2 text-xs font-semibold text-teal-950 shadow-sm">
@@ -677,7 +693,7 @@ export function EditRequestForm({
           </div>
         </div>
 
-        <div className="relative mt-6 grid gap-4 sm:grid-cols-2">
+        <div id="edit-common-fields" className="relative mt-6 grid gap-4 sm:grid-cols-2">
           {visibleCommonFields.map((field) => {
             if (isRealEstate && field.key === "city") {
               return (
@@ -718,11 +734,7 @@ export function EditRequestForm({
             const fieldClassName =
               "h-12 w-full rounded-[17px] border border-teal-900/10 bg-[#f7faf9] px-4 text-sm font-medium outline-none transition focus:border-teal-500/40 focus:bg-white focus:shadow-[0_0_0_3px_rgba(20,184,166,0.12)]";
 
-            const setFieldValue = (next: string) =>
-              setCommonDraft((current) => ({
-                ...current,
-                [field.key]: next,
-              }));
+            const setFieldValue = (next: string) => setCommonValue(field.key, next);
 
             if (field.key === "quantity") return (
               <div key={field.key}>
@@ -817,7 +829,7 @@ export function EditRequestForm({
                       <p className="mt-1 text-xs text-amber-800">
                         {reconfirmedKeys.includes(item.key)
                           ? "Aynı kalacak."
-                          : "Yeni cevabınızı aşağıdan girebilirsiniz."}
+                          : manualValues[item.key]?.trim() ? "Yeni cevabınız kayda hazır." : "Yeni cevabınızı yukarıdan girebilirsiniz."}
                       </p>
                     ) : (
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -844,15 +856,14 @@ export function EditRequestForm({
           </div>
         )}
 
-        {(missingFields.length > 0 || realEstateLocationMissing) && (
+        {unresolvedReconfirmKeys.length > 0 && (
+          <p role="status" className="mt-3 text-sm text-amber-900">
+            Kaydetmeden önce {inheritedCommonAnswers.filter((item) => unresolvedReconfirmKeys.includes(item.key)).map((item) => item.label).join(", ")} için önceki cevabı onaylayın veya yeni bir cevap girin.
+          </p>
+        )}
+        {missingLabels.length > 0 && (
           <div className="relative mt-4 rounded-[18px] border border-[#efb8b0] bg-[#fff1ee] px-4 py-3 text-sm text-[#8b352b]">
-            Eksik zorunlu alanlar:{" "}
-            {[
-              ...(realEstateLocationMissing
-                ? [realEstateLocationError(realEstateLocation) ?? "İl / İlçe / Mahalle"]
-                : []),
-              ...missingFields.map((field) => field.label),
-            ].join(", ")}
+            Eksik zorunlu alanlar: {missingLabels.join(", ")}
           </div>
         )}
 
@@ -860,15 +871,14 @@ export function EditRequestForm({
           <div className="relative mt-4 flex items-start gap-2 rounded-[18px] border border-[#efb8b0] bg-[#fff1ee] px-4 py-3 text-sm text-[#8b352b]">
             <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
             {saveError}
+            {stale && <button type="button" className="underline" onClick={() => window.location.reload()}>Güncel talebi yükle</button>}
           </div>
         )}
 
         <div className="relative mt-6 flex flex-wrap gap-3">
           <button
             type="button"
-            disabled={
-              isSaving || missingFields.length > 0 || realEstateLocationMissing
-            }
+            disabled={!canSave}
             onClick={() => void saveRequest()}
             className="inline-flex items-center gap-2 rounded-xl bg-[#0f766e] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-40"
           >
@@ -895,9 +905,9 @@ export function EditRequestForm({
           Güncel AI özeti
         </div>
         <p className="relative mt-4 whitespace-pre-line text-sm leading-7 text-white/75">
-          {professionalText}
+          {summaryToSave}
         </p>
-        {missingFields.length === 0 && !realEstateLocationMissing ? (
+        {canSave ? (
           <div className="relative mt-4 flex items-center gap-2 text-sm text-emerald-200">
             <Check className="h-4 w-4" />
             Kaydetmeye hazır

@@ -13,20 +13,34 @@ export type EditorialRequestParts = {
 const EXPECTATION_RE =
   /^(teklifte|teklifinizde|teklifte beklenen|lütfen teklifte|teklif metninde)/i;
 
+// Compare complete values only. A qualifier such as “tek renk, mat” must
+// survive even when “tek renk” is already displayed as a field.
+function criterionKey(value: string) {
+  return value.normalize("NFC").toLocaleLowerCase("tr-TR").trim()
+    .replace(/[:：]/g, " ").replace(/\s+/g, " ").replace(/[.;]$/, "")
+    .replace(/^(konum|teslimat yeri|şehir) /, "yer ");
+}
+
 export function splitEditorialRequestDescription(
   text: string,
+  shown: readonly { label: string; value: string }[] = [],
 ): EditorialRequestParts {
   const lines = text
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean);
 
+  const seen = new Set(shown.flatMap(({ label, value }) =>
+    [criterionKey(value), criterionKey(`${label} ${value}`)]));
   const textCriteria: string[] = [];
   const paragraphs: string[] = [];
 
   for (const line of lines) {
     if (/^([•\-–*]|\d+[.)])\s+/.test(line)) {
-      textCriteria.push(line.replace(/^([•\-–*]|\d+[.)])\s+/, ""));
+      const item = line.replace(/^([•\-–*]|\d+[.)])\s+/, "");
+      const key = criterionKey(item);
+      if (!seen.has(key)) textCriteria.push(item);
+      seen.add(key);
       continue;
     }
     paragraphs.push(line);
@@ -34,7 +48,7 @@ export function splitEditorialRequestDescription(
 
   if (paragraphs.length === 0) {
     return {
-      lead: text.trim(),
+      lead: "",
       body: "",
       textCriteria,
       expectations: null,

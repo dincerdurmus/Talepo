@@ -22,13 +22,16 @@ const activeWriter = (now: Date) => ({
 } satisfies Prisma.CompanyMemberWhereInput);
 
 export function recoveryRequest(
-  db: DB, id: string, now: Date, options: { ownerId?: string; preferredCompanyId?: string } = {},
+  db: DB, id: string, now: Date,
+  options: { ownerId?: string; preferredCompanyId?: string; listRequoteCandidates?: boolean } = {},
 ) {
   return db.request.findFirst({
     where: {
       ...publicRequestWhere(now), id, publishedAt: { lte: now }, completedAt: null, cancelledAt: null,
       createdById: options.ownerId, createdBy: available(now),
-      offers: { none: { OR: [
+      // Candidate lists exclude each existing bidder through recoveryCompanies.
+      // Delivery still requires the selected firm to have no active offer.
+      offers: { none: options.listRequoteCandidates ? { status: "ACCEPTED" } : { OR: [
         { status: "ACCEPTED" },
         options.preferredCompanyId
           ? { companyId: options.preferredCompanyId, status: { not: "DRAFT" } }
@@ -79,14 +82,14 @@ function invitationId(requestId: string, companyId: string) {
  * Reuse this predicate for suggestions AND immediately before each write.
  */
 export async function recoveryCompanies(
-  db: DB, request: RecoveryRequest, now: Date, options: { companyId?: string; newOnly?: boolean } = {},
+  db: DB, request: RecoveryRequest, now: Date, options: { companyId?: string; newOnly?: boolean; companyIds?: string[] } = {},
 ) {
   if (!isReviewCategory(request.category)) return [];
   const requestId = request.id;
   const writer = activeWriter(now);
   const rows = await db.company.findMany({
     where: {
-      id: { equals: options.companyId, not: request.companyId ?? undefined },
+      id: { equals: options.companyId, in: options.companyIds, not: request.companyId ?? undefined },
       status: "ACTIVE", deletedAt: null, country: request.country,
       createdById: { not: request.createdById },
       categories: { some: { categoryId: request.categoryId } },

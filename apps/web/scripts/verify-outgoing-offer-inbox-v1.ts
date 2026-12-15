@@ -4,6 +4,8 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { mock } from "node:test";
+import nextHeaders from "next/headers";
 
 import {
   buildOutgoingOffersPath,
@@ -392,6 +394,7 @@ async function liveFixture() {
     return;
   }
 
+  mock.method(nextHeaders, "cookies", async () => ({ get: () => undefined }));
   const { prisma } = await import("../src/lib/prisma");
   const { hashPassword } = await import("../src/lib/auth/password");
   const { createRequest } = await import("../src/server/request/create-request");
@@ -497,10 +500,10 @@ async function liveFixture() {
         "QA_OUTGOING_INBOX — pazarlık kovası ve satıcı rozetinin canlı ölçümü için sentetik talep.",
       category: { slug: "furniture", name: "Mobilya ve Ofis" },
       city: "İstanbul",
-      budget: 5000,
+      budget: "5000",
       fields: [],
-      fieldValues: {},
-    } as never);
+      publishVersion: "manual",
+    });
     createdRequestIds.push(request.id);
 
     const offer = await submitOfferCookieFree(sellerId, {

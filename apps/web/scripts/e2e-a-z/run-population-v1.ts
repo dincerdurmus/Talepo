@@ -964,8 +964,10 @@ function actorByKey(key: string): Actor {
 }
 
 async function submitOffer(by: Actor, requestId: string, amount: number, note: string): Promise<ApiResult> {
+  const row = await P.prisma.request.findUniqueOrThrow({ where: { id: requestId }, select: { updatedAt: true } });
   return call(by, "offers", "POST", "/api/offers", {
     requestId,
+    expectedRequestUpdatedAt: row.updatedAt.toISOString(),
     description: `${note} Teslimat ve garanti koşulları teklif ekinde belirtilmiştir.`,
     amount,
     deliveryDays: 7,
@@ -1197,11 +1199,18 @@ async function phaseNegotiationAndAccept(): Promise<void> {
     const thread = threads[i];
     if (thread.offers.length === 0) continue;
     const chosen = thread.offers[0];
+    const decision = async () => {
+      const row = await P.prisma.offer.findUniqueOrThrow({
+        where: { id: chosen.id },
+        select: { updatedAt: true, negotiations: { where: { status: "PENDING" }, select: { id: true } } },
+      });
+      return { expectedUpdatedAt: row.updatedAt.toISOString(), expectedPendingId: row.negotiations[0]?.id ?? null };
+    };
     if (i % 2 === 0) {
-      const p1 = await call(thread.buyer, "negotiations", "POST", `/api/offers/${chosen.id}/negotiations`, { action: "propose", amount: 15000 }, { id: chosen.id });
-      const r1 = await call(chosen.by, "negotiations", "POST", `/api/offers/${chosen.id}/negotiations`, { action: "reject" }, { id: chosen.id });
-      const p2 = await call(thread.buyer, "negotiations", "POST", `/api/offers/${chosen.id}/negotiations`, { action: "propose", amount: 16500 }, { id: chosen.id });
-      const a2 = await call(chosen.by, "negotiations", "POST", `/api/offers/${chosen.id}/negotiations`, { action: "accept" }, { id: chosen.id });
+      const p1 = await call(thread.buyer, "negotiations", "POST", `/api/offers/${chosen.id}/negotiations`, { ...await decision(), action: "propose", amount: 15000 }, { id: chosen.id });
+      const r1 = await call(chosen.by, "negotiations", "POST", `/api/offers/${chosen.id}/negotiations`, { ...await decision(), action: "reject" }, { id: chosen.id });
+      const p2 = await call(thread.buyer, "negotiations", "POST", `/api/offers/${chosen.id}/negotiations`, { ...await decision(), action: "propose", amount: 16500 }, { id: chosen.id });
+      const a2 = await call(chosen.by, "negotiations", "POST", `/api/offers/${chosen.id}/negotiations`, { ...await decision(), action: "accept" }, { id: chosen.id });
       if (p1.status === 201 && r1.status === 200 && p2.status === 201 && a2.status === 200) {
         negotiated += 1;
         accepted += 1;
@@ -1212,7 +1221,7 @@ async function phaseNegotiationAndAccept(): Promise<void> {
         record("pazarlık", `zincir ${thread.requestId.slice(0, 8)}`, "FAIL", `öneri=${p1.status} ret=${r1.status} öneri2=${p2.status} kabul=${a2.status} ${messageOf(a2)}`);
       }
     } else {
-      const res = await call(thread.buyer, "offerById", "POST", `/api/offers/${chosen.id}`, { action: "accept" }, { id: chosen.id });
+      const res = await call(thread.buyer, "offerById", "POST", `/api/offers/${chosen.id}`, { ...await decision(), action: "accept" }, { id: chosen.id });
       if (res.status === 200) {
         accepted += 1;
         thread.acceptedOfferId = chosen.id;
@@ -1338,8 +1347,10 @@ async function phaseMessaging(): Promise<void> {
   );
   const proSolo = actors.filter((a) => a.kind === "pro-solo")[1];
   if (open && proSolo) {
+    const request = await P.prisma.request.findUniqueOrThrow({ where: { id: open.requestId! }, select: { updatedAt: true } });
     const res = await call(proSolo, "offers", "POST", "/api/offers", {
       requestId: open.requestId,
+      expectedRequestUpdatedAt: request.updatedAt.toISOString(),
       description: "Uygun fiyat veririz, beni 0532 111 22 33 numarasından arayın ya da satis@ornekfirma.com adresine yazın.",
       amount: 9900,
     });

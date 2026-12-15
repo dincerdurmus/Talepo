@@ -69,6 +69,7 @@ function citiesMatch(
 }
 
 export type DistributeOptions = {
+  alreadyNotifiedUserIds?: readonly string[];
   /**
    * Skip users who already have a NEW_REQUEST_MATCH for this request
    * (used when re-running match for brand-new companies only).
@@ -486,8 +487,14 @@ export async function distributeRequestToCompanies(
         },
         select: { userId: true },
       });
-      const alreadyIds = new Set(alreadyNotified.map((row) => row.userId));
-      recipients = members.filter((member) => !alreadyIds.has(member.userId));
+      const alreadyIds = new Set([
+        ...alreadyNotified.map((row) => row.userId), ...(options.alreadyNotifiedUserIds ?? []),
+      ]);
+      recipients = members.filter((member) => {
+        if (alreadyIds.has(member.userId)) return false;
+        alreadyIds.add(member.userId);
+        return true;
+      });
     }
 
     const notifications = recipients.map((member) => {
@@ -948,6 +955,7 @@ export async function backfillMatchesForAllCompanies(
 export async function countMatchingCompanies(input: {
   categorySlug: string;
   city?: string | null;
+  quantity?: string | null;
   excludeUserId?: string | null;
 }) {
   // Slice 2a telemetry only — never read by the estimate below.
@@ -992,7 +1000,7 @@ export async function countMatchingCompanies(input: {
 
     failureStage = "count_category";
     const now = new Date();
-    const byCategory = await prisma.company.count({
+    const linked = await prisma.company.findMany({
       where: {
         status: "ACTIVE",
         deletedAt: null,
@@ -1000,12 +1008,20 @@ export async function countMatchingCompanies(input: {
         categories: { some: { categoryId: category.id } },
         ...payingWorkspaceWhere(now),
       },
+      orderBy: { createdAt: "asc" },
+      take: 5000,
+      select: { id: true },
     });
+    const preferences = await readCompanyPreferences(prisma, linked.map(c => c.id), [category.id]);
+    const byCategory = linked.filter(company => !preferenceConflict(
+      preferences.get(preferenceKey(company.id, category.id)), input.city ?? null, input.quantity ?? null,
+    )).length;
 
     let byCity = 0;
     const city = normalizeCity(input.city);
     /* Şehir yalnız kurtarmadır: kategoride firma varsa şehir sayılmaz. */
-    if (city && byCategory === 0) {
+    // An opt-out is not a trigger for a wider city fallback.
+    if (city && linked.length === 0 && !isSystemCategorySlug(input.categorySlug)) {
       failureStage = "scan_city";
       const cityCandidates = await prisma.company.findMany({
         where: {
@@ -1017,12 +1033,12 @@ export async function countMatchingCompanies(input: {
           ...payingWorkspaceWhere(now),
         },
         select: { city: true },
-        take: 400,
+        take: 300,
       });
 
       cityScan = executedScan("estimate_city_scan", cityCandidates.length);
 
-      byCity = cityCandidates.filter((c) => citiesMatch(input.city, c.city)).length;
+      byCity = Math.min(40, cityCandidates.filter((c) => citiesMatch(input.city, c.city)).length);
     }
 
     logFanoutEstimated({

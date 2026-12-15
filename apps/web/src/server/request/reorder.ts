@@ -4,7 +4,10 @@ import { COMPANY_STORED_WRITE_ROLES } from "@/lib/membership/company-permissions
 import { BILATERAL_COMPLETED_WHERE } from "@/lib/offer/deal-completion";
 import { REVIEW_CATEGORY_WHERE } from "@/lib/request/review-correction";
 import { prisma } from "@/lib/prisma";
-import { getCategoryById } from "@/lib/request-category-engine";
+import { getCategoryById, resolveCategoryQuestionContract } from "@/lib/request-category-engine";
+import { parseDiscoveryProjection, projectionAuthorityOf } from "@/lib/discovery/validate-filter";
+import { mayCloseQuestion } from "@/lib/request-composer/answer-authority";
+import { resolveTaxonomyAlias } from "@/lib/taxonomy/registry";
 import {
   nextReorderDate, reorderInterval, reusableFields, REMINDER_SCOPE,
   type ReorderField, type ReorderInterval, type SavedPurchase,
@@ -38,7 +41,7 @@ function ownedBy({ userId, companyId }: BuyerWorkspace): Prisma.RequestWhereInpu
 }
 
 const sourceSelect = {
-  id: true, categoryId: true, formId: true, requestNumber: true,
+  id: true, categoryId: true, formId: true, requestNumber: true, discoveryProjection: true,
   category: { select: { slug: true } },
   fieldValues: {
     where: { field: { isActive: true, form: { isActive: true } } },
@@ -56,6 +59,54 @@ type Source = Prisma.RequestGetPayload<{ select: typeof sourceSelect }>;
 function technicalRows(source: Source) {
   return source.fieldValues.filter(({ field }) =>
     field.formId === source.formId && field.form.categoryId === source.categoryId);
+}
+
+// Product questions are not always form rows. For those selections, derive
+// the new draft exclusively from application-owned names and choice labels.
+// Never copy arbitrary text from an old projection into a new request.
+function reorderChoices(source: Source) {
+  const fields = reusableFields(technicalRows(source));
+  const projection = parseDiscoveryProjection(source.discoveryProjection);
+  const categoryId = source.category.slug;
+  if (!projection || categoryId !== projection.categoryId) return fields;
+  const selected = (key: string) => {
+    const value = projection.attributes?.[key];
+    return typeof value === "string" && value.length <= 64 &&
+      mayCloseQuestion(projectionAuthorityOf(projection, key, "attributes"))
+      ? value.trim().toLocaleLowerCase("tr-TR") : "";
+  };
+  const productType = selected("productType");
+  if (!productType) return fields;
+  const contract = resolveCategoryQuestionContract({ categoryId, productType });
+  const matches = (name: string) => name.toLocaleLowerCase("tr-TR") === productType;
+  const hit = resolveTaxonomyAlias(productType, categoryId);
+  const catalogName = hit?.node.categoryId === categoryId && hit.node.status === "active" &&
+    ["PRODUCT_TYPE", "SERVICE_TYPE", "COMMODITY_TYPE"].includes(hit.node.nodeType) &&
+    (!hit.ambiguous || hit.canonicalNameUnambiguous)
+    ? [hit.node.canonicalName, ...hit.node.aliases].find(matches) : undefined;
+  const name = contract?.whenProductTypes?.find(matches) ?? catalogName;
+  if (!name) return fields;
+  if (!fields.some((f) => f.key === "productName" || f.key === "productType")) {
+    fields.unshift({ key: "productName", label: "Ürün", value: name });
+  }
+  if (categoryId === "printing") {
+    for (const question of contract?.questions ?? []) {
+      const key = question.fieldKey;
+      if (!["bagPrint", "boxPrintCoverage"].includes(key) || fields.some((f) => f.key === key)) continue;
+      const value = selected(key);
+      const choice = question.quickChoices?.find((c) => c.value.toLocaleLowerCase("tr-TR") === value);
+      if (choice) fields.push({ key, label: question.summaryLabel, value: choice.label });
+    }
+  }
+  return fields;
+}
+
+function draftName(fields: ReorderField[], fallback: string) {
+  const product = fields.find((f) => f.key === "productName" || f.key === "productType")?.value || fallback;
+  const print = fields.find((f) => f.key === "boxPrintCoverage" || f.key === "bagPrint")?.value;
+  const style = print?.replace(/ baskı$/u, "");
+  const phrase = !style ? product : (style === "Baskısız" ? style : style + " baskılı") + " " + product;
+  return phrase.charAt(0).toLocaleUpperCase("tr-TR") + phrase.slice(1);
 }
 
 function categoryName(source: Source) {
@@ -99,7 +150,7 @@ export async function loadSavedPurchases(owner: BuyerWorkspace): Promise<SavedPu
     const reminder = settings.find((s) => s.scope === REMINDER_SCOPE && s.key === requestId);
     purchases.push({
       requestId, name: [categoryName(source), source.requestNumber && "#" + source.requestNumber].filter(Boolean).join(" · "),
-      fields: savedSelection(reusableFields(technicalRows(source)), memory?.resourceId),
+      fields: savedSelection(reorderChoices(source), memory?.resourceId),
       saved: Boolean(memory), days: reorderInterval(reminder?.resourceId),
     });
   }
@@ -116,7 +167,7 @@ export async function loadReorderSettings(owner: BuyerWorkspace, requestId: stri
   });
   const memory = records.find((s) => s.scope === MEMORY_SCOPE);
   const reminder = records.find((s) => s.scope === REMINDER_SCOPE);
-  const fields = reusableFields(technicalRows(source));
+  const fields = reorderChoices(source);
   const days = reorderInterval(reminder?.resourceId);
   return {
     requestId, fields, days, saved: Boolean(memory),
@@ -158,7 +209,7 @@ export async function changeReorder(
     }
     if (!("keys" in change)) throw new ReorderError();
     const rows = technicalRows(source);
-    const fields = reusableFields(rows).filter((f) => change.keys.includes(f.key));
+    const fields = reorderChoices(source).filter((f) => change.keys.includes(f.key));
     if (fields.length !== change.keys.length || (!fields.length && change.action !== "repeat")) {
       throw new ReorderError("Seçili özellikler değişti. Talebi yenileyip tekrar seçin.");
     }
@@ -188,14 +239,15 @@ export async function changeReorder(
     }
     // Build fresh. Never copy user prose, contact information, source prices,
     // deadlines, old AI metadata, location, attachments, supplier or urgency.
-    const name = fields.find((f) => f.key === "productName")?.value || categoryName(source);
+    const name = draftName(fields, categoryName(source));
     const created = await tx.request.create({
       data: {
         createdById: userId, companyId, categoryId: source.categoryId,
         formId: fields.length ? source.formId : null,
         title: name, description: name, status: "DRAFT",
-        fieldValues: { create: fields.map((field) => {
-          const row = rows.find((candidate) => candidate.field.key === field.key)!;
+        fieldValues: { create: fields.flatMap((field) => {
+          const row = rows.find((candidate) => candidate.field.key === field.key);
+          if (!row) return []; // Catalog choices are already in the new title.
           return row.numberValue != null
             ? { fieldId: row.fieldId, numberValue: row.numberValue }
             : { fieldId: row.fieldId, textValue: field.value };

@@ -25,10 +25,8 @@ import {
   OFFER_ATTRIBUTION_TOUCH_PARAM,
   readAttributionTouchFromSearchParams,
 } from "@/lib/offer/offer-attribution";
-import {
-  COMPOSER_COMPLETENESS_EXCLUDE,
-  scoreOfferCompleteness,
-} from "@/lib/offer/offer-completeness";
+import { scoreOfferCompleteness } from "@/lib/offer/offer-completeness";
+import { formatOfferValidity, offerValidityDay, parseOfferValidity } from "@/lib/offer/validity";
 import { isOfferDraftAssistantLive } from "@/lib/offer/offer-draft-assistant";
 import type { EntitlementDTO } from "@/lib/membership/serialize";
 import { formatQuotaRemaining } from "@/lib/membership/serialize";
@@ -40,12 +38,16 @@ type ExistingOfferValues = {
   cost?: OfferCost | null;
   currency?: string;
   deliveryDays: number | null;
+  validUntil: string | null;
+  updatedAt: string;
   title?: string | null;
   media?: { id: string }[];
 };
 
 type OfferFormProps = {
   requestId: string;
+  requestUpdatedAt: string;
+  requestExpiresAt: string | null;
   entitlements: EntitlementDTO;
   categorySlug?: string;
   budgetMin?: number | null;
@@ -57,6 +59,7 @@ type OfferFormProps = {
 
 type StoredDraft = {
   requestId: string;
+  requestUpdatedAt?: string;
   description: string;
   amount: number;
   deliveryDays: number;
@@ -92,6 +95,16 @@ function getPlaceholders(categorySlug?: string, budgetMin?: number | null) {
       ? `Örn. ${formatTrNumber(budgetMin)}`
       : "Örn. 15.000";
 
+  if (categorySlug === "printing") {
+    return {
+      amount: budgetHint,
+      delivery: "Örn. 7",
+      deliveryLabel: "Teslim (gün)",
+      title: "Örn. Tek renk baskılı kraft kutu",
+      description: "Malzeme, baskı, numune onayı ve teslim koşullarını belirtin.",
+    };
+  }
+
   if (categorySlug === "real-estate") {
     return {
       amount: budgetHint,
@@ -106,7 +119,7 @@ function getPlaceholders(categorySlug?: string, budgetMin?: number | null) {
     amount: budgetHint,
     delivery: "Örn. 7",
     deliveryLabel: "Teslim (gün)",
-    title: "Örn. 2 yıl garantili Dyson hava temizleme cihazı",
+    title: "Ürün veya hizmet ve teklifin öne çıkan özelliği",
     description: "Kapsam, garanti ve teslim koşullarınızı kısaca belirtin.",
   };
 }
@@ -115,6 +128,7 @@ function resolveInitialOfferFields(
   requestId: string,
   existingOffer: ExistingOfferValues | null,
   applyDraftFromQuery: boolean,
+  requestUpdatedAt: string,
 ) {
   if (existingOffer) {
     return {
@@ -130,7 +144,7 @@ function resolveInitialOfferFields(
 
   if (applyDraftFromQuery) {
     const draft = readPendingDraft(requestId);
-    if (draft) {
+    if (draft && draft.requestUpdatedAt === requestUpdatedAt) {
       return {
         title: draft.title?.trim() || "",
         description: draft.description,
@@ -205,6 +219,8 @@ async function uploadOfferPhotos(
 
 export function OfferForm({
   requestId,
+  requestUpdatedAt,
+  requestExpiresAt,
   entitlements,
   categorySlug,
   budgetMin,
@@ -223,8 +239,8 @@ export function OfferForm({
   const isRevise = Boolean(existingOffer);
   const initialFields = useMemo(
     () =>
-      resolveInitialOfferFields(requestId, existingOffer, applyDraftFromQuery),
-    [applyDraftFromQuery, existingOffer, requestId],
+      resolveInitialOfferFields(requestId, existingOffer, applyDraftFromQuery, requestUpdatedAt),
+    [applyDraftFromQuery, existingOffer, requestId, requestUpdatedAt],
   );
 
   const [step, setStep] = useState<"edit" | "preview">("edit");
@@ -236,6 +252,14 @@ export function OfferForm({
   const cost = existingOffer ? existingOffer.cost : parsedCost.cost;
   const parsedAmount = existingOffer?.amount ?? (cost ? cost.amountCents / 100 : NaN);
   const [deliveryDays, setDeliveryDays] = useState(initialFields.deliveryDays);
+  const [validUntil, setValidUntil] = useState(() =>
+    existingOffer?.validUntil ? offerValidityDay(existingOffer.validUntil) : "",
+  );
+  const [today] = useState(() => offerValidityDay(new Date()));
+  const lastDay = requestExpiresAt ? offerValidityDay(requestExpiresAt) : undefined;
+  const [expectedRequestUpdatedAt] = useState(requestUpdatedAt);
+  const [expectedOfferUpdatedAt] = useState(existingOffer?.updatedAt);
+  const [staleDraft] = useState(() => !isRevise && applyDraftFromQuery && !initialFields.draftApplied);
   const [error, setError] = useState<string | null>(null);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -278,17 +302,26 @@ export function OfferForm({
   }, [applyDraftFromQuery, attributionTouch, isRevise, requestId, router]);
 
   function validateFields(): string | null {
+    if (expectedRequestUpdatedAt !== requestUpdatedAt || expectedOfferUpdatedAt !== existingOffer?.updatedAt) {
+      return "Teklif veya talep değişti. Sayfayı yenileyip güncel koşulları inceleyin.";
+    }
+    if (parseOfferValidity(validUntil) === undefined) {
+      return "Geçerlilik için bugünü veya ileri bir tarihi seçin.";
+    }
+    if (lastDay && validUntil > lastDay) {
+      return "Teklifin geçerlilik tarihi talebin kapanışını geçemez.";
+    }
     if (!isRevise) {
       if (parsedCost.error) return parsedCost.error;
       if (deliveryDays) {
         const days = Number(deliveryDays);
-        if (!Number.isFinite(days) || days <= 0) {
+        if (!Number.isInteger(days) || days <= 0 || days > 2_147_483_647) {
           return "Yanıt / teslim süresi geçerli bir gün olmalı.";
         }
       }
     }
-    if (!description.trim()) {
-      return "Kısa açıklama gerekli.";
+    if (description.trim().length < 10) {
+      return "Teklif açıklaması en az 10 karakter olmalı.";
     }
     return null;
   }
@@ -324,10 +357,13 @@ export function OfferForm({
 
     try {
       if (isRevise && existingOffer) {
-        const payload = isRevise ? { description } : { description };
-        if (trimmedTitle) {
-          Object.assign(payload, { title: trimmedTitle });
-        }
+        const payload = {
+          description,
+          title: trimmedTitle || undefined,
+          expectedRequestUpdatedAt,
+          expectedOfferUpdatedAt,
+          validUntil: validUntil || null,
+        };
         const response = await fetch(`/api/offers/${existingOffer.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -355,6 +391,8 @@ export function OfferForm({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             requestId,
+            expectedRequestUpdatedAt,
+            validUntil: validUntil || null,
             description,
             amount: parsedAmount,
             cost: cost?.terms,
@@ -427,9 +465,8 @@ export function OfferForm({
           : null,
       description,
       title: title.trim() || null,
-      validUntil: null,
+      validUntil: validUntil || null,
     },
-    { excludeKeys: COMPOSER_COMPLETENESS_EXCLUDE },
   );
 
   const strengthenLabels = [
@@ -440,6 +477,9 @@ export function OfferForm({
   if (!canWrite) return <CompanyReadOnlyNotice />;
 
   if (step === "preview") {
+    const selectedExpiry = parseOfferValidity(validUntil);
+    const effectiveExpiry = selectedExpiry && (!requestExpiresAt || selectedExpiry < new Date(requestExpiresAt))
+      ? selectedExpiry : requestExpiresAt;
     return (
       <div className="space-y-6">
         <div>
@@ -482,6 +522,8 @@ export function OfferForm({
               <p className="mt-1 text-[17px] font-semibold text-[#0f1f1d]">
                 {deliveryDays ? `${deliveryDays} gün` : "Belirtilmedi"}
               </p>
+              <p className={`mt-3 ${labelClass}`}>Teklifin son geçerlilik zamanı</p>
+              <p className="font-semibold">{formatOfferValidity(effectiveExpiry)}</p>
             </div>
           </div>
 
@@ -587,7 +629,7 @@ export function OfferForm({
             onClick={() => void handleConfirmSend()}
             statusLabel={
               isRevise
-                ? "Not güncelleniyor…"
+                ? "Teklif güncelleniyor…"
                 : createdOfferId && photos.length > 0
                   ? "Fotoğraflar yükleniyor…"
                   : "Teklif gönderiliyor…"
@@ -598,7 +640,7 @@ export function OfferForm({
               <Send className="h-4 w-4 shrink-0" />
               <span className="text-base font-semibold">
                 {isRevise
-                  ? "Notu güncelle"
+                  ? "Notu güncelle ve geçerliliği kaydet"
                   : createdOfferId
                     ? "Fotoğrafları tamamla"
                     : "Teklifi gönder"}
@@ -622,10 +664,15 @@ export function OfferForm({
 
   return (
     <form onSubmit={handlePreview} className="space-y-8">
+      {staleDraft && (
+        <p role="status" className={helperClass}>
+          Talep değişmiş olabileceği için eski taslak aktarılmadı. Güncel koşulları kontrol edin.
+        </p>
+      )}
       {(isRevise || draftApplied || createdOfferId) && (
         <p className="rounded-[14px] bg-teal-50/80 px-3.5 py-2.5 text-sm text-teal-950/80">
           {isRevise
-            ? "Teklif tutarı gönderimden sonra değiştirilemez. Açıklamanızı güncelleyebilirsiniz."
+            ? "Teklif tutarı gönderimden sonra değiştirilemez. Açıklamanızı ve geçerlilik tarihini güncelleyebilirsiniz."
             : createdOfferId
               ? "Teklif kaydedildi. Fotoğraf yüklemesini tamamlayın; tutar artık değişmez."
               : "Taslak uygulandı. İstediğiniz alanları düzenleyin."}
@@ -701,6 +748,24 @@ export function OfferForm({
             </label>
           </div>
         )}
+        <label className="block">
+          <span className={labelClass}>Teklifin son geçerlilik tarihi (isteğe bağlı)</span>
+          <input
+            type="date"
+            name="validUntil"
+            min={today}
+            max={lastDay}
+            value={validUntil}
+            onChange={(event) => setValidUntil(event.target.value)}
+            disabled={Boolean(createdOfferId)}
+            className={fieldClass}
+          />
+          <span className={`mt-1.5 block ${helperClass}`}>
+            Seçilen günün sonunda veya talep daha erken kapanırsa kapanışta geçerlilik sona erer.
+            Tarih seçmezseniz teklif talep kapanana kadar geçerlidir.
+            {requestExpiresAt && ` Talep ${formatOfferValidity(requestExpiresAt)} itibarıyla kapanır.`}
+          </span>
+        </label>
       </section>
 
       <section className="space-y-3">

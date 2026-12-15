@@ -35,18 +35,6 @@ export async function sendImageMessages(
     );
   }
 
-  if (!access.offerAccepted) {
-    throw new MessageValidationError(
-      "Fotoğraf gönderme yalnızca teklif kabul edildikten sonra açılır.",
-    );
-  }
-
-  if (!access.isSupplier) {
-    throw new MessageValidationError(
-      "Fotoğraf gönderme yalnızca teklif veren firma tarafında kullanılabilir.",
-    );
-  }
-
   const captionRaw = input.caption?.trim() || "";
 
   const moderated: Array<{
@@ -113,10 +101,11 @@ export async function sendImageMessages(
       created.push(row);
     }
 
-    await tx.conversation.update({
-      where: { id: conversationId },
+    const active = await tx.conversation.updateMany({
+      where: { id: conversationId, status: { not: "CLOSED" } },
       data: { lastMessageAt: now },
     });
+    if (!active.count) throw new MessageValidationError("Bu yazışma kapalı.");
 
     await tx.conversationParticipant.update({
       where: { id: access.participant.id },

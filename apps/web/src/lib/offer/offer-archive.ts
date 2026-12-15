@@ -16,7 +16,7 @@ export type OfferArchiveScope = {
 };
 
 export function isArchivableOfferStatus(status: string): boolean {
-  return (ARCHIVABLE_OFFER_STATUSES as readonly string[]).includes(status);
+  return status === "CANCELLED" || (ARCHIVABLE_OFFER_STATUSES as readonly string[]).includes(status);
 }
 
 export function isActiveNegotiationOffer(offer: OutgoingOfferInboxInput): boolean {

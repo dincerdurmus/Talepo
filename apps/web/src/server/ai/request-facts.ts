@@ -79,7 +79,7 @@ export async function readSupplierVisibleRequest(requestId: string): Promise<Sup
     createdById: found.createdById,
     title: stripContactInfo(found.title),
     buyerSentence: stripContactInfo(found.rawInput?.trim() || found.description),
-    description: stripContactInfo([editorial.lead, editorial.body].filter(Boolean).join("\n")),
+    description: stripContactInfo([editorial.lead, editorial.body, ...editorial.textCriteria].filter(Boolean).join("\n")),
     categoryName: found.category.name,
     place: [found.district, found.city].filter(Boolean).join(", ") || null,
     quantity: quantity ? displayRequestFieldValue(quantity) : null,

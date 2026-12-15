@@ -21,6 +21,7 @@ import {
   clientKeyFromRequest,
   userKey,
 } from "@/lib/observability/rate-limit";
+import { readSubmissionTerms } from "@/server/offer/offer-submission";
 import { prisma } from "@/lib/prisma";
 import { AuthenticationError, requireUser } from "@/server/auth/require-user";
 import { assertUserCanAct } from "@/server/auth/assert-user-can-act";
@@ -91,6 +92,7 @@ export async function POST(request: Request) {
         throw new OfferValidationError(["Teklif tutarı geçersiz."]);
       }
       const offer = await createOffer(user.id, {
+        ...readSubmissionTerms(body),
         requestId: String(body.requestId ?? ""),
         description: String(body.description ?? ""),
         amount: Number(body.amount),

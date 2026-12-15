@@ -135,7 +135,10 @@ console.log("\n=== CONVERSATION ONLY AFTER ACCEPT ===\n");
   check(
     "conversation detail send only when accepted or pre-accept questions are open",
     mesajDetail.includes("canSend={offerAccepted || preAcceptQuestions}") &&
-      mesajDetail.includes("canSendImages={offerAccepted && isSupplier}"),
+      mesajDetail.includes("canSendImages={offerAccepted}") &&
+      mesajDetail.includes("!closed && <MessageComposer") &&
+      read("src/server/message/send-image-message.ts").includes("if (!access.offerAccepted)") &&
+      !read("src/server/message/send-image-message.ts").includes("if (!access.isSupplier)"),
   );
   check(
     "historical conversations stay readable",

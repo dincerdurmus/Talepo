@@ -1,8 +1,11 @@
+import { createHash } from "node:crypto";
+import type { Prisma } from "@/generated/prisma/client";
 import { COMPANY_STORED_WRITE_ROLES } from "@/lib/membership/company-permissions";
 import { prisma } from "@/lib/prisma";
 import { attributedRequestDetailHref } from "@/server/offer/attributed-request-href";
 
 import { matchRequestToAlertRules } from "./alert-matching";
+import { publicRequestWhere } from "@/server/request/public-visibility";
 import { REVIEW_HOLD_GUARD } from "@/lib/request/review-hold";
 
 const NOTIFY_ROLES = COMPANY_STORED_WRITE_ROLES;
@@ -22,7 +25,7 @@ export async function deliverAlertRuleNotifications(
   if (matches.length === 0) return { created: 0, skipped: 0 };
 
   const request = await prisma.request.findUnique({
-    where: { id: requestId, ...REVIEW_HOLD_GUARD },
+    where: { id: requestId, ...REVIEW_HOLD_GUARD, AND: [publicRequestWhere()] },
     select: {
       id: true,
       title: true,
@@ -38,98 +41,70 @@ export async function deliverAlertRuleNotifications(
   let created = 0;
   let skipped = 0;
 
-  for (const match of matches) {
-    if (match.ownerType === "USER" && match.userId) {
-      if (match.userId === request.createdById) {
-        skipped += 1;
-        continue;
-      }
-      const actionUrl = attributedRequestDetailHref({
-        userId: match.userId,
-        requestId: request.id,
-        source: "FOLLOW",
-        alertRuleId: match.alertRuleId,
-      });
-      const duplicate = await prisma.notification.findFirst({
-        where: {
-          userId: match.userId,
-          requestId: request.id,
-          companyId: null,
-          title: "Yeni talep alarmınızla eşleşti",
-          message: { contains: `(${match.alertRuleName})` },
-        },
-        select: { id: true },
-      });
-      if (duplicate) {
-        skipped += 1;
-        continue;
-      }
-      await prisma.notification.create({
-        data: {
-          userId: match.userId,
-          type: "GENERAL",
-          title: "Yeni talep alarmınızla eşleşti",
-          message: `${request.title}${location ? ` · ${location}` : ""} (${match.alertRuleName})`,
-          actionUrl,
-          requestId: request.id,
-          companyId: null,
-        },
-      });
-      created += 1;
-      continue;
-    }
-
-    if (match.ownerType !== "COMPANY" || !match.companyId) {
-      skipped += 1;
-      continue;
-    }
-
-    const members = await prisma.companyMember.findMany({
+  const title = "Yeni talep alarmınızla eşleşti";
+  const batchSize = 500;
+  for (let i = 0; i < matches.length; i += batchSize) {
+    const batch = matches.slice(i, i + batchSize);
+    const companyIds = [...new Set(batch.flatMap(m => m.companyId ? [m.companyId] : []))];
+    const members = companyIds.length ? await prisma.companyMember.findMany({
       where: {
-        companyId: match.companyId,
+        companyId: { in: companyIds },
         status: "ACTIVE",
         role: { in: [...NOTIFY_ROLES] },
       },
-      select: { userId: true },
+      select: { companyId: true, userId: true },
+    }) : [];
+    const recipients = new Map<string, string[]>();
+    for (const member of members) {
+      const ids = recipients.get(member.companyId) ?? [];
+      ids.push(member.userId);
+      recipients.set(member.companyId, ids);
+    }
+    const deliveries = batch.flatMap(match => {
+      if (match.ownerType === "USER" && match.userId) {
+        return [{ userId: match.userId, match }];
+      }
+      if (match.ownerType !== "COMPANY" || !match.companyId) {
+        skipped++;
+        return [];
+      }
+      return (recipients.get(match.companyId) ?? []).map(userId => ({ userId, match }));
     });
 
-    for (const member of members) {
-      if (member.userId === request.createdById) {
-        skipped += 1;
-        continue;
+    for (let start = 0; start < deliveries.length; start += batchSize) {
+      const slice = deliveries.slice(start, start + batchSize);
+      // Existing notifications predate deterministic ids. Keep the previous
+      // per-request, per-recipient, per-workspace and alert-name semantics.
+      const sent = await prisma.notification.findMany({
+        where: { requestId: request.id, title, userId: { in: slice.map(item => item.userId) } },
+        select: { userId: true, companyId: true, message: true },
+      });
+      const pending: Prisma.NotificationCreateManyInput[] = [];
+      for (const { userId, match } of slice) {
+        const companyId = match.companyId;
+        const suffix = `(${match.alertRuleName})`;
+        if (userId === request.createdById || sent.some(row =>
+          row.userId === userId && row.companyId === companyId && row.message.endsWith(suffix))) {
+          skipped++;
+          continue;
+        }
+        const key = JSON.stringify([request.id, userId, companyId, match.alertRuleName]);
+        pending.push({
+          id: "alert-" + createHash("sha256").update(key).digest("hex"),
+          userId, companyId, requestId: request.id,
+          type: "GENERAL", title,
+          message: `${request.title}${location ? ` · ${location}` : ""} ${suffix}`,
+          actionUrl: attributedRequestDetailHref({
+            userId, requestId: request.id, source: "FOLLOW", alertRuleId: match.alertRuleId,
+          }),
+        });
       }
-      const actionUrl = attributedRequestDetailHref({
-        userId: member.userId,
-        requestId: request.id,
-        source: "FOLLOW",
-        alertRuleId: match.alertRuleId,
-      });
-      const duplicate = await prisma.notification.findFirst({
-        where: {
-          userId: member.userId,
-          requestId: request.id,
-          companyId: match.companyId,
-          title: "Yeni talep alarmınızla eşleşti",
-          message: { contains: `(${match.alertRuleName})` },
-        },
-        select: { id: true },
-      });
-      if (duplicate) {
-        skipped += 1;
-        continue;
+      if (pending.length) {
+        // Concurrent publish/retry calls share the same notification primary key.
+        const written = await prisma.notification.createMany({ data: pending, skipDuplicates: true });
+        created += written.count;
+        skipped += pending.length - written.count;
       }
-      await prisma.notification.create({
-        data: {
-          userId: member.userId,
-          type: "GENERAL",
-          title: "Yeni talep alarmınızla eşleşti",
-          message: `${request.title}${location ? ` · ${location}` : ""} (${match.alertRuleName})`,
-          actionUrl,
-          requestId: request.id,
-          companyId: match.companyId,
-        },
-      });
-      created += 1;
     }
   }
 

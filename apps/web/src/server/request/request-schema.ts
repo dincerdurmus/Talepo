@@ -580,6 +580,7 @@ export function parseCreateRequestInput(
   // Otherwise direct API callers could validate one value and persist another.
   for (const [key, label, value] of [
     ["quantity", "Satın alma miktarı ve birimi", asCleanString(raw.quantity, 120)],
+    ["delivery", "Teslim süresi", asCleanString(raw.delivery, 120)],
     ["budget", "Bütçe", asCleanString(raw.budget, 120)],
     ["city", "Konum", city],
   ]) {

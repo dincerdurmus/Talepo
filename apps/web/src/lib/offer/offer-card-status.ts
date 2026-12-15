@@ -13,6 +13,7 @@ export type OfferCardStatusHeader =
   | "Satıcının yanıtı bekleniyor"
   | "Kabul edildi"
   | "Reddedildi"
+  | "İş iptal edildi"
   | "Sonuçlandı";
 
 export type OfferCardInput = {
@@ -45,6 +46,7 @@ export function resolveOfferCardStatusHeader(
   const pending = currentPendingNegotiation(input.negotiations);
   const actionRequired = isActionRequiredOffer(viewer, input);
 
+  if (input.status === "CANCELLED") return "İş iptal edildi";
   if (input.status === "ACCEPTED") return "Kabul edildi";
   if (input.status === "REJECTED") return "Reddedildi";
   if (
@@ -102,6 +104,7 @@ export function resolveOfferPriceCaption(
     acceptedNegotiationAmount: accepted?.amount ?? null,
   });
 
+  if (input.status === "CANCELLED") return "İptal edilen işin tutarı";
   if (pending) {
     const mine =
       viewer === "buyer"
@@ -146,7 +149,7 @@ export function shouldOfferGroupDefaultOpen(input: {
     return true;
   }
 
-  if (["ACCEPTED", "REJECTED", "WITHDRAWN", "EXPIRED"].includes(input.offer.status)) {
+  if (["ACCEPTED", "REJECTED", "WITHDRAWN", "EXPIRED", "CANCELLED"].includes(input.offer.status)) {
     return false;
   }
 

@@ -27,6 +27,15 @@ export async function recordRequestChanges(
   before: Record<string, unknown>,
   after: Record<string, unknown>,
 ): Promise<number> {
+  const rows = requestChangeRows(requestId, before, after);
+  if (rows.length) await prisma.requestChange.createMany({ data: rows });
+  await notifyRequestChanges(requestId, rows);
+  return rows.length;
+}
+
+export function requestChangeRows(
+  requestId: string, before: Record<string, unknown>, after: Record<string, unknown>,
+) {
   const rows: {
     requestId: string;
     field: string;
@@ -41,10 +50,13 @@ export async function recordRequestChanges(
     rows.push({ requestId, field, oldValue: oldVal, newValue: newVal });
   }
 
-  if (rows.length === 0) return 0;
+  return rows;
+}
 
-  await prisma.requestChange.createMany({ data: rows });
-
+// Keep watchlist delivery out of the locked update transaction.
+export async function notifyRequestChanges(
+  requestId: string, rows: ReturnType<typeof requestChangeRows>, alreadyNotified: readonly string[] = [],
+) {
   /**
    * BÜTÇE DEĞİŞİM ALARMI (budget_change_alerts, Wave L). Bildirim yalnız
    * bütçe alanları değiştiğinde ve yalnız talebi watchlist'ine almış,
@@ -56,13 +68,11 @@ export async function recordRequestChanges(
   );
   if (budgetRows.length > 0) {
     try {
-      await deliverBudgetChangeAlerts(requestId, budgetRows);
+      await deliverBudgetChangeAlerts(requestId, budgetRows, alreadyNotified);
     } catch (err) {
       console.error("[request-changes] budget alert delivery failed", err);
     }
   }
-
-  return rows.length;
 }
 
 const NOTIFY_ROLES = COMPANY_STORED_WRITE_ROLES;
@@ -94,6 +104,7 @@ export async function deliverBudgetChangeAlerts(
     oldValue: string | null;
     newValue: string | null;
   }>,
+  alreadyNotified: readonly string[] = [],
 ): Promise<{ created: number; skipped: number }> {
   const request = await prisma.request.findUnique({
     where: { id: requestId, ...REVIEW_HOLD_GUARD },
@@ -135,7 +146,7 @@ export async function deliverBudgetChangeAlerts(
       select: { userId: true },
     });
     for (const member of members) {
-      if (member.userId === request.createdById) {
+      if (member.userId === request.createdById || alreadyNotified.includes(member.userId)) {
         skipped += 1;
         continue;
       }

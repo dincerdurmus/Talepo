@@ -20,7 +20,7 @@ import {
   getCompanyTrustSummary,
   getUserTrustSummary,
 } from "@/server/offer/trust-summary";
-import { getDealOutcomeForConversation } from "@/server/price-intelligence/deal-outcome";
+import { getDealOutcomeForConversation, pendingCancellation } from "@/server/price-intelligence/deal-outcome";
 import {
   isPreAcceptOfferStatus,
   supplierHasPreOfferQuestions,
@@ -62,6 +62,7 @@ export default async function ConversationDetailPage({
                   createdBy: { select: { name: true } },
                   createdAt: true,
                   publishedAt: true,
+                  cancelledAt: true,
                   status: true,
                   expiresAt: true,
                   deletedAt: true,
@@ -158,6 +159,9 @@ export default async function ConversationDetailPage({
   const dealCompleted = dealOutcome
     ? isBilateralDealCompleted(dealOutcome)
     : false;
+  const cancellation = dealOutcome?.status === "PENDING" && dealRole
+    ? await pendingCancellation(dealOutcome)
+    : null;
   const providerTrust = isBuyer
     ? conversation.offer.company?.id
       ? await getCompanyTrustSummary(conversation.offer.company.id)
@@ -215,7 +219,7 @@ export default async function ConversationDetailPage({
     acceptedAmountLabel: agreedAmountLabel,
     offerAcceptedAt: conversation.offer.acceptedAt?.toISOString() ?? null,
     conversationOpened: true,
-    conversationOpenedAt: conversation.createdAt.toISOString(),
+    conversationOpenedAt: (conversation.offer.acceptedAt ?? conversation.createdAt).toISOString(),
     dealCompleted,
     dealCompletedAt: dealOutcome?.completedAt?.toISOString() ?? null,
     reviewSubmitted: Boolean(reviewState.ownReview),
@@ -223,6 +227,12 @@ export default async function ConversationDetailPage({
     reviewSubmittedAt: reviewState.ownReview?.createdAt ?? null,
   });
 
+  if (dealOutcome?.status === "CANCELLED") {
+    processSteps.push({
+      id: "cancelled", label: "Anlaşma iptal edildi", detail: "Karşılıklı onay",
+      at: request.cancelledAt?.toISOString() ?? null,
+    });
+  }
   return (
     <>
       <ConversationReadReceipt conversationId={conversation.id} />
@@ -253,7 +263,7 @@ export default async function ConversationDetailPage({
       isSupplier={isSupplier}
       providerTrust={providerTrust}
       processSteps={processSteps}
-      amountLabel={null}
+      amountLabel={agreedAmountLabel}
       messages={conversation.messages.map((message) => ({
         id: message.id,
         type: message.type,
@@ -284,6 +294,9 @@ export default async function ConversationDetailPage({
           : null
       }
       dealRole={dealRole}
+      cancellation={cancellation}
+      requestId={request.id}
+      closed={conversation.status === "CLOSED" || dealOutcome?.status === "CANCELLED"}
       dealCompleted={dealCompleted}
       reviewState={reviewState}
       />

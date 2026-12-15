@@ -62,11 +62,6 @@ const CHECKS = [
   },
 ] as const;
 
-/** Composer cannot set validUntil via create/update API — exclude from form guidance. */
-export const COMPOSER_COMPLETENESS_EXCLUDE: OfferCompletenessCheckKey[] = [
-  "validUntil",
-];
-
 export function scoreOfferCompleteness(
   offer: OfferCompletenessInput,
   options?: { excludeKeys?: readonly OfferCompletenessCheckKey[] },

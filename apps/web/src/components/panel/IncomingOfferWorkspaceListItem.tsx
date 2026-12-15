@@ -51,7 +51,7 @@ function statusTone(
   actionRequired: boolean,
 ): "action" | "new" | "waiting" | "accepted" | "closed" {
   if (statusLabel === "Kabul edildi") return "accepted";
-  if (statusLabel === "Reddedildi" || statusLabel === "Sonuçlandı") {
+  if (statusLabel === "Reddedildi" || statusLabel === "Sonuçlandı" || statusLabel === "İş iptal edildi") {
     return "closed";
   }
   if (actionRequired || statusLabel === "Yanıtınız bekleniyor") {

@@ -1,3 +1,5 @@
+import { readOfferDecision } from "@/server/offer/offer-decision";
+import { assertUserCanAct } from "@/server/auth/assert-user-can-act";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
@@ -28,6 +30,7 @@ export async function POST(
       windowMs: 60_000,
     });
     const user = await requireUser();
+    await assertUserCanAct(user.id);
     assertRateLimit({
       key: userKey("offer.negotiation", user.id),
       limit: 20,
@@ -45,6 +48,7 @@ export async function POST(
         user.id,
         id,
         Number(body.amount),
+        readOfferDecision(body),
       );
       revalidatePath("/panel/gelen-teklifler");
       revalidatePath("/panel/teklifler");
@@ -53,7 +57,7 @@ export async function POST(
     }
 
     if (body.action === "reject") {
-      const negotiation = await rejectPendingNegotiation(user.id, id);
+      const negotiation = await rejectPendingNegotiation(user.id, id, readOfferDecision(body, true));
       revalidatePath("/panel/gelen-teklifler");
       revalidatePath("/panel/teklifler");
       revalidatePath("/panel/taleplerim");
@@ -61,7 +65,7 @@ export async function POST(
     }
 
     if (body.action === "accept") {
-      const result = await acceptPendingNegotiation(user.id, id);
+      const result = await acceptPendingNegotiation(user.id, id, readOfferDecision(body, true));
       revalidatePath("/panel/gelen-teklifler");
       revalidatePath("/panel/mesajlar");
       revalidatePath("/panel/teklifler");

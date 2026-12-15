@@ -1,3 +1,4 @@
+import { offerDisplayState } from "@/server/offer/offer-display";
 import { offerCostObservation, readOfferCost } from "@/lib/offer/offer-cost";
 import { formatOfferMoney } from "@/lib/offer/budget-offer-compare";
 import { QuietHint } from "@/components/panel/QuietHint";
@@ -96,13 +97,21 @@ export default async function OffersPage({
     { submittedAt: "desc" }, { createdAt: "desc" }, { id: "desc" },
   ];
   // Filter and locate older deep links before loading the visible page's media and history.
-  const [offers, archivedOfferIds, unreadOfferIds] = await Promise.all([
+  const [inbox, archivedOfferIds, unreadOfferIds] = await Promise.all([
     prisma.offer.findMany({
       where: scope,
       orderBy,
       select: {
         id: true,
         status: true,
+        validUntil: true,
+        request: {
+          select: {
+            status: true, publishedAt: true, expiresAt: true,
+            deletedAt: true, categoryPausedAt: true, isModerationHidden: true,
+            category: { select: { isActive: true } },
+          },
+        },
         negotiations: {
           where: { status: "PENDING" },
           orderBy: { createdAt: "desc" },
@@ -115,6 +124,8 @@ export default async function OffersPage({
     listUnreadOutgoingOfferIds(user.id, workspace?.companyId ?? null),
   ]);
 
+  const now = new Date();
+  const offers = inbox.map((offer) => offerDisplayState(offer, now));
   const highlightOffer = highlightOfferId
     ? (offers.find((row) => row.id === highlightOfferId) ?? null)
     : null;
@@ -155,7 +166,7 @@ export default async function OffersPage({
   );
 
   const { page, pageCount, ids } = outgoingPage(matching, highlightOfferId, sayfa);
-  const listed = ids.length ? await prisma.offer.findMany({
+  const rows = ids.length ? await prisma.offer.findMany({
     where: { ...scope, id: { in: ids } },
     orderBy,
     include: {
@@ -192,6 +203,7 @@ export default async function OffersPage({
       negotiations: offerNegotiationListInclude,
     },
   }) : [];
+  const listed = rows.map((offer) => offerDisplayState(offer, now));
 
   /*
    * Firma hesabında Tekliflerim önce tablo olarak açılır (kurucu, 2026-12-06:
@@ -320,7 +332,7 @@ export default async function OffersPage({
       )}
 
       {workspace && offers.length > 0 ? (
-        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mb-3 grid grid-cols-2 gap-2 sm:mb-5 sm:gap-3 lg:grid-cols-4">
           {[
             { label: "Yanıt bekliyor", value: String(inboxCounts.sent), dot: "#ea580c" },
             { label: "Pazarlıkta", value: String(inboxCounts.negotiating), dot: "#7c3aed" },
@@ -331,12 +343,12 @@ export default async function OffersPage({
               dot: "#1e293b",
             },
           ].map((stat) => (
-            <div key={stat.label} className="rounded-[18px] border border-[#0f1f1d]/8 bg-white p-4">
-              <p className="flex items-center gap-2 text-[13px] text-[#4b635f]">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: stat.dot }} aria-hidden />
+            <div key={stat.label} className="flex min-w-0 items-center justify-between gap-1 rounded-xl border border-[#0f1f1d]/8 bg-white px-2.5 py-2 sm:block sm:rounded-[18px] sm:p-4">
+              <p className="flex items-center gap-1.5 text-xs text-[#4b635f] sm:gap-2 sm:text-[13px]">
+                <span className="h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5" style={{ background: stat.dot }} aria-hidden />
                 {stat.label}
               </p>
-              <p className="tp-display mt-2 text-[28px] font-bold leading-none text-[#0b2522]">{stat.value}</p>
+              <p className="tp-display text-base font-bold leading-none tabular-nums text-[#0b2522] sm:mt-2 sm:text-[28px]">{stat.value}</p>
             </div>
           ))}
         </div>
@@ -350,7 +362,8 @@ export default async function OffersPage({
               aria-current={showTable ? "page" : undefined}
               className={`inline-flex h-8 items-center rounded-[10px] px-3 text-xs font-semibold ${showTable ? "bg-white text-[#0b2522] shadow-sm" : "text-teal-900/60"}`}
             >
-              Tablo
+              <span className="md:hidden">Özet</span>
+              <span className="hidden md:inline">Tablo</span>
             </Link>
             <Link
               href={listToggleHref("kart")}
@@ -394,6 +407,7 @@ export default async function OffersPage({
               month: "short",
             }),
             bucket: classifyOutgoingOfferInbox(offer),
+            cancelled: offer.status === "CANCELLED",
             unread: unreadOfferIds.has(offer.id),
             href: buildOutgoingOffersPath({ filter: activeFilter, teklif: offer.id, archiveView }),
           }))}
@@ -446,6 +460,10 @@ export default async function OffersPage({
               description: offer.description,
               status: offer.status,
               createdAt: offer.createdAt.toISOString(),
+              updatedAt: offer.updatedAt.toISOString(),
+              validUntil: offer.validUntil?.toISOString() ?? null,
+              categorySlug: offer.request.category.slug,
+              closedReason: offer.closedReason,
               conversationId: offer.conversation?.id ?? null,
               mediaIds: offer.media.map((item) => item.id),
               negotiations: toOfferNegotiationDtos(offer.negotiations),

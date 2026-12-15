@@ -36,3 +36,13 @@ export function appendUserNote(description: string, note: string | null | undefi
   const body = description.trimEnd();
   return body ? `${body}\n\n${USER_NOTE_HEADING}\n${clean}` : `${USER_NOTE_HEADING}\n${clean}`;
 }
+
+/** Read the section written by appendUserNote without inserting it into rawInput. */
+export function splitUserNote(description: string | null | undefined) {
+  const text = (description ?? "").replace(/\r\n?/gu, "\n");
+  const marker = USER_NOTE_HEADING + "\n";
+  const index = text.startsWith(marker) ? 0 : text.indexOf("\n\n" + marker);
+  if (index < 0) return { body: text, note: "" };
+  const start = index + (index === 0 && text.startsWith(marker) ? 0 : 2);
+  return { body: text.slice(0, index), note: normalizeUserNote(text.slice(start + marker.length)) };
+}

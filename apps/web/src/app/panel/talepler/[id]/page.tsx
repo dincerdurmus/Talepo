@@ -232,7 +232,6 @@ export default async function ExploreRequestDetailPage({
   const description =
     request.professionalDescription || request.description;
   const matchedCompanyCount = request._count.matches;
-  const editorial = splitEditorialRequestDescription(description);
   const budgetLabel = formatListingBudget(
     request.budgetMin,
     request.budgetMax,
@@ -274,6 +273,8 @@ export default async function ExploreRequestDetailPage({
       }),
     });
   }
+
+  const editorial = splitEditorialRequestDescription(description, attributeRows);
 
   return (
     <>
@@ -437,7 +438,7 @@ export default async function ExploreRequestDetailPage({
             </dl>
           ) : null}
 
-          {editorial.textCriteria.length > 0 && attributeRows.length === 0 ? (
+          {editorial.textCriteria.length > 0 ? (
             <ul className="mt-4 space-y-1.5 border-t border-teal-900/[0.06] pt-4 text-[13px] leading-6 text-[#0f1f1d]/72">
               {editorial.textCriteria.map((item) => (
                 <li key={item} className="flex gap-2">

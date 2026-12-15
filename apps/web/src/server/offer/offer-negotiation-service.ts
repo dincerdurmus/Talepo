@@ -16,6 +16,8 @@ import {
 } from "@/lib/offer/offer-negotiation";
 import { DomainError, DomainErrorCode } from "@/lib/observability/errors";
 import { prisma } from "@/lib/prisma";
+import { assertOfferDecision, type OfferDecisionVersion } from "@/server/offer/offer-decision";
+import { requestPublicationState } from "@/server/request/public-visibility";
 import { acceptOffer, OfferValidationError } from "@/server/offer/offer-service";
 import { assertNegotiationWriteAccess, resolveNegotiationActorSide } from "@/server/offer/offer-negotiation-access";
 import {
@@ -40,8 +42,8 @@ function validateCounterAmount(amount: number) {
   return rounded;
 }
 
-async function loadNegotiableOffer(offerId: string) {
-  return prisma.offer.findFirst({
+async function loadNegotiableOffer(offerId: string, db: Tx = prisma) {
+  return db.offer.findFirst({
     where: { id: offerId },
     select: {
       id: true,
@@ -51,6 +53,9 @@ async function loadNegotiableOffer(offerId: string) {
       amount: true,
       currency: true,
       status: true,
+      updatedAt: true,
+      validUntil: true,
+      isModerationHidden: true,
       request: {
         select: {
           id: true,
@@ -58,6 +63,11 @@ async function loadNegotiableOffer(offerId: string) {
           createdById: true,
           companyId: true,
           deletedAt: true,
+          publishedAt: true,
+          expiresAt: true,
+          isModerationHidden: true,
+          categoryPausedAt: true,
+          category: { select: { isActive: true } },
           status: true,
         },
       },
@@ -75,22 +85,43 @@ function assertOfferOpenForNegotiation(
   ) {
     throw new OfferValidationError([OFFER_NEGOTIATION_CLOSED_MESSAGE]);
   }
-  if (offer.request.deletedAt) {
+  const now = new Date();
+  if (offer.validUntil && offer.validUntil <= now) {
+    throw new OfferValidationError(["Teklifin geçerlilik süresi doldu."]);
+  }
+  const publication = requestPublicationState(offer.request, now);
+  if (publication.status === "EXPIRED") {
+    throw new OfferValidationError(["Talebin süresi doldu. Pazarlık yapılamaz."]);
+  }
+  if (offer.isModerationHidden || !publication.isPublished ||
+      !OPEN_REQUEST_FOR_OFFER_STATUSES.some((status) => status === offer.request.status)) {
     throw new OfferValidationError([OFFER_NEGOTIATION_CLOSED_MESSAGE]);
   }
-  if (
-    !OPEN_REQUEST_FOR_OFFER_STATUSES.includes(
-      offer.request.status as (typeof OPEN_REQUEST_FOR_OFFER_STATUSES)[number],
-    )
-  ) {
-    throw new OfferValidationError([OFFER_NEGOTIATION_CLOSED_MESSAGE]);
-  }
+}
+
+// All offer decisions serialize with changes to the request and seller's terms.
+async function lockNegotiation(
+  tx: Tx,
+  offer: NonNullable<Awaited<ReturnType<typeof loadNegotiableOffer>>>,
+  expected?: OfferDecisionVersion,
+) {
+  await tx.$queryRaw`SELECT id FROM "Request" WHERE id = ${offer.requestId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "Offer" WHERE id = ${offer.id} FOR UPDATE`;
+  const fresh = await loadNegotiableOffer(offer.id, tx);
+  if (!fresh) throw new OfferValidationError([OFFER_NEGOTIATION_CLOSED_MESSAGE]);
+  assertOfferOpenForNegotiation(fresh);
+  const pending = await tx.offerNegotiation.findFirst({
+    where: { offerId: offer.id, status: "PENDING" },
+  });
+  assertOfferDecision(expected, fresh.updatedAt, pending?.id ?? null);
+  return pending;
 }
 
 export async function proposeOfferNegotiation(
   userId: string,
   offerId: string,
   rawAmount: number,
+  expected?: OfferDecisionVersion,
 ) {
   const amount = validateCounterAmount(rawAmount);
   const offer = await loadNegotiableOffer(offerId);
@@ -117,26 +148,7 @@ export async function proposeOfferNegotiation(
 
   try {
     const created = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Offer" WHERE id = ${offer.id} FOR UPDATE`;
-
-      const fresh = await tx.offer.findFirst({
-        where: {
-          id: offer.id,
-          status: { in: [...NEGOTIABLE_OFFER_STATUSES] },
-          request: {
-            deletedAt: null,
-            status: { in: [...OPEN_REQUEST_FOR_OFFER_STATUSES] },
-          },
-        },
-        select: { id: true, status: true, amount: true, currency: true },
-      });
-      if (!fresh) {
-        throw new OfferValidationError([OFFER_NEGOTIATION_CLOSED_MESSAGE]);
-      }
-
-      const pending = await tx.offerNegotiation.findFirst({
-        where: { offerId: offer.id, status: "PENDING" },
-      });
+      const pending = await lockNegotiation(tx, offer, expected);
 
       if (!pending && side !== "BUYER") {
         throw new OfferValidationError([OFFER_NEGOTIATION_PROVIDER_FIRST_MESSAGE]);
@@ -196,7 +208,11 @@ export async function proposeOfferNegotiation(
   }
 }
 
-export async function rejectPendingNegotiation(userId: string, offerId: string) {
+export async function rejectPendingNegotiation(
+  userId: string,
+  offerId: string,
+  expected?: OfferDecisionVersion,
+) {
   const offer = await loadNegotiableOffer(offerId);
   if (!offer) {
     throw new OfferValidationError(["Teklif bulunamadı."]);
@@ -215,10 +231,7 @@ export async function rejectPendingNegotiation(userId: string, offerId: string) 
   const now = new Date();
 
   const pending = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Offer" WHERE id = ${offer.id} FOR UPDATE`;
-    const row = await tx.offerNegotiation.findFirst({
-      where: { offerId: offer.id, status: "PENDING" },
-    });
+    const row = await lockNegotiation(tx, offer, expected);
     if (!row) {
       throw new OfferValidationError(["Yanıt bekleyen karşı teklif yok."]);
     }
@@ -248,7 +261,11 @@ export async function rejectPendingNegotiation(userId: string, offerId: string) 
   return { id: pending.id, status: "REJECTED" as const };
 }
 
-export async function acceptPendingNegotiation(userId: string, offerId: string) {
+export async function acceptPendingNegotiation(
+  userId: string,
+  offerId: string,
+  expected?: OfferDecisionVersion,
+) {
   const offer = await loadNegotiableOffer(offerId);
   if (!offer) {
     throw new OfferValidationError(["Teklif bulunamadı."]);
@@ -263,9 +280,11 @@ export async function acceptPendingNegotiation(userId: string, offerId: string) 
     });
   }
 
+  assertOfferOpenForNegotiation(offer);
   const pending = await prisma.offerNegotiation.findFirst({
     where: { offerId: offer.id, status: "PENDING" },
   });
+  assertOfferDecision(expected, offer.updatedAt, pending?.id ?? null);
   if (!pending) {
     throw new OfferValidationError(["Yanıt bekleyen karşı teklif yok."]);
   }
@@ -274,6 +293,8 @@ export async function acceptPendingNegotiation(userId: string, offerId: string) 
   }
 
   const result = await acceptOffer(userId, offerId, {
+    expectedUpdatedAt: expected?.expectedUpdatedAt ?? offer.updatedAt.toISOString(),
+    expectedPendingId: pending.id,
     negotiationId: pending.id,
   });
 

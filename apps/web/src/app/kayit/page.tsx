@@ -137,9 +137,13 @@ function KayitPageInner() {
             <p className="mt-4 max-w-md text-base leading-7 text-[#0f1f1d]/70">
               {callbackUrl === "/talep"
                 ? "Hesabınızı oluşturduktan sonra talebinize kaldığınız yerden devam edebilirsiniz."
-                : "Talebinizi yayınlayın, teklifleri karşılaştırın veya firmanız için fırsatları görün."}
+                : "Ücretsiz hesabınızla talep yayınlayabilir ve bireysel teklif verebilirsiniz."}
             </p>
 
+            <p className="mt-3 text-sm leading-6 text-[#3a5b54]">
+              Mevcut bir firmaya davetle katılabilirsiniz. Kendi firmanızı oluşturmak için
+              kişisel hesabınızda Profesyonel üyelik gerekir.
+            </p>
             <p className="mt-4 text-sm leading-6 text-[#3a5b54]">
               Hesap bilgilerinizin nasıl işlendiğini{" "}
               <Link href="/gizlilik-politikasi" target="_blank" rel="noopener noreferrer" className="font-medium text-teal-800 underline underline-offset-4">
@@ -359,7 +363,7 @@ function KayitPageInner() {
                   İhtiyacınızı paylaşın, doğru firmalar size ulaşsın.
                 </h2>
                 <p className="mt-5 max-w-sm text-base leading-7 text-white/65">
-                  Tek hesapla hem talep oluşturun hem firma olarak teklif verin.
+                  Tek hesapla talep oluşturun ve bireysel olarak ya da yetkili olduğunuz firma adına teklif verin.
                   İletişiminiz kabulden önce gizli kalır.
                 </p>
               </div>

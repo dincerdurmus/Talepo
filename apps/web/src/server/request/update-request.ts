@@ -9,7 +9,8 @@ import {
   UNRESOLVED_CATEGORY_NAME,
 } from "@/lib/request/raw-input";
 
-import { recordRequestChanges } from "@/server/monetization/request-changes";
+import { notifyRequestChanges, requestChangeRows } from "@/server/monetization/request-changes";
+import { expirePreviousOffers, RequestEditConflict, revisedTerms } from "./revise-request";
 import { distributeRequestToCompanies } from "@/server/request/distribute-request";
 
 import {
@@ -51,18 +52,35 @@ export async function updateRequest(
   userId: string,
   requestId: string,
   input: CreateRequestInput,
+  options: { expectedUpdatedAt: string; offerVersion?: string; clearUserNote?: boolean },
 ) {
   await assertSelectedCompanyWriteAccess(userId);
-  const { updated, shouldDistribute } = await prisma.$transaction(async (tx) => {
+  const target = await prisma.request.findFirst({
+    where: { id: requestId, createdById: userId, deletedAt: null }, select: { companyId: true },
+  });
+  if (!target) throw new RequestValidationError(["Talep bulunamadı."]);
+  await assertCompanyWriteAccess(userId, target.companyId);
+  const { updated, shouldDistribute, changes, notifiedSellers } = await prisma.$transaction(async (tx) => {
+    // Match offer submission/acceptance lock order. Read all decision inputs after locking.
+    await tx.$queryRaw`SELECT id FROM "Request" WHERE id = ${requestId} AND "createdById" = ${userId} FOR UPDATE`;
     const existing = await tx.request.findFirst({
       where: {
         id: requestId,
         createdById: userId,
+        companyId: target.companyId,
         deletedAt: null,
       },
       select: {
         id: true,
         status: true,
+        updatedAt: true,
+        description: true,
+        professionalDescription: true,
+        isModerationHidden: true,
+        categoryPausedAt: true,
+        fieldValues: {
+          select: { field: { select: { key: true } }, textValue: true, numberValue: true, booleanValue: true, jsonValue: true },
+        },
         /* Ürün DEĞİŞTİ Mİ — yayındaki talepte ürün değiştirilmez (aşağıya bak). */
         title: true,
         formId: true,
@@ -89,7 +107,13 @@ export async function updateRequest(
       throw new RequestValidationError(["Talep bulunamadı."]);
     }
 
-    await assertCompanyWriteAccess(userId, existing.companyId);
+    if (options?.expectedUpdatedAt !== existing.updatedAt.toISOString()) {
+      throw new RequestEditConflict("STALE_REQUEST",
+        "Talep siz düzenlerken güncellendi. Değişiklikleriniz kaydedilmedi. Güncel talebi yükleyip tekrar deneyin.");
+    }
+    if (existing.isModerationHidden || existing.categoryPausedAt) {
+      throw new RequestValidationError(["Yayını duraklatılan talep düzenlenemez."]);
+    }
 
     if (!canEditRequestStatus(existing.status)) {
       throw new RequestValidationError([
@@ -198,8 +222,11 @@ export async function updateRequest(
     });
 
     /* Dedicated kolon kararı structured cevaptan gelir (D3f Dilim 3a). */
-    const budget = resolveDedicatedBudget(input);
-    const deadlineAt = resolveDedicatedDeadline(input);
+    const terms = revisedTerms(existing, input, options.clearUserNote === true);
+    const parsedBudget = resolveDedicatedBudget(input);
+    const budget = { min: parsedBudget.min ?? null, max: parsedBudget.max ?? null };
+    const deadlineAt = existing.status === "DRAFT" || terms.deliveryChanged
+      ? resolveDedicatedDeadline(input) ?? null : existing.deadlineAt;
     /* Güven sınırı: istemcinin `fieldAuthority` haritası atılır, otorite
      * sunucunun metninden ve süzülmüş cevap kanalından yeniden türetilir. */
     const serverNormalizedProjection = resolveUpdateProjection(
@@ -212,19 +239,31 @@ export async function updateRequest(
     const nextCity = resolveDedicatedCity(input);
     const nextDistrict = input.district;
 
-    const draftPublishedAt = existing.status === "DRAFT" ? new Date() : null;
+    const publishedNow = existing.status === "DRAFT";
+    const categoryChanged = existing.categoryId !== category.id;
+    const effectiveCity = nextCity === undefined ? existing.city : nextCity;
+    const effectiveDistrict = nextDistrict === undefined ? existing.district : nextDistrict;
+    const locationChanged =
+      (existing.city ?? null) !== (effectiveCity ?? null) ||
+      (existing.district ?? null) !== (effectiveDistrict ?? null);
+    const budgetChanged = (existing.budgetMin?.toString() ?? null) !== (budget.min?.toString() ?? null) ||
+      (existing.budgetMax?.toString() ?? null) !== (budget.max?.toString() ?? null);
+    const scopeChanged = categoryChanged || locationChanged || budgetChanged || terms.changed;
+    const notifiedSellers = !publishedNow && scopeChanged
+      ? await expirePreviousOffers(tx, requestId, input.title, options.offerVersion)
+      : [];
+    const draftPublishedAt = publishedNow ? new Date() : null;
     const updated = await tx.request.update({
       where: { id: existing.id },
       data: {
         categoryId: category.id,
         formId: form.id,
         title: input.title,
-        description: input.description,
+        description: terms.description,
         ...(input.rawInput !== undefined
           ? { rawInput: input.rawInput }
           : {}),
-        professionalDescription:
-          input.professionalDescription || input.description,
+        professionalDescription: terms.professionalDescription,
         aiScore: input.aiScore,
         aiSummary: buildAiSummary(input),
         ...(serverNormalizedProjection
@@ -236,8 +275,9 @@ export async function updateRequest(
         budgetMax: budget.max,
         deadlineAt,
         isUrgent: input.isUrgent ?? false,
-        status:
-          existing.status === "DRAFT" ? "PUBLISHED" : existing.status,
+        status: publishedNow || scopeChanged ? "PUBLISHED" : existing.status,
+        updatedAt: new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1)),
+        offerCount: scopeChanged ? 0 : undefined,
         publishedAt:
           draftPublishedAt ?? undefined,
         expiresAt: draftPublishedAt ? addOneCalendarMonth(draftPublishedAt) : undefined,
@@ -257,7 +297,7 @@ export async function updateRequest(
       },
     });
 
-    await recordRequestChanges(
+    const changes = requestChangeRows(
       existing.id,
       {
         budgetMin: existing.budgetMin,
@@ -271,10 +311,11 @@ export async function updateRequest(
         budgetMax: budget.max,
         isUrgent: input.isUrgent ?? false,
         deadlineAt,
-        status: existing.status === "DRAFT" ? "PUBLISHED" : existing.status,
+        status: updated.status,
       },
     );
 
+    if (changes.length) await tx.requestChange.createMany({ data: changes });
     await tx.notification.create({
       data: {
         userId,
@@ -286,75 +327,20 @@ export async function updateRequest(
       },
     });
 
-    /**
-     * DAĞITIM KARARI İŞLEMİN İÇİNDE ALINIR, DIŞINDA KOŞAR (2026-09-15).
-     *
-     * Karar girdileri (`existing.status`, `existing.categoryId`) yalnız burada
-     * elde; dağıtımın KENDİSİ kendi yazımlarını yapar ve bu işlemi açık
-     * tutmamalıdır — `create-request` de aynı ayrımı kullanır.
-     */
-    const publishedNow = existing.status === "DRAFT";
-    const categoryChanged = existing.categoryId !== category.id;
-    /**
-     * KONUM DEĞİŞİMİ DE DAĞITIMI TETİKLER (2026-09-15).
-     *
-     * Ölçülen kusur: sıfır-ulaşım kurtarma bildirimi alıcıya "talebe şehir
-     * ekleyin, yakınınızdaki firmalara ulaştıralım" diyor. Alıcı tam olarak
-     * bunu yapıyordu ve HİÇBİR ŞEY OLMUYORDU: talep zaten PUBLISHED olduğu
-     * ve kategori değişmediği için dağıtım yeniden koşmuyordu. Şehir ise
-     * dağıtımın ikinci kanalının tek girdisidir. Yani sistem alıcıya
-     * tutulmayan bir söz veriyordu — kurtarmanın kapatmak istediği kusurun
-     * ta kendisi, başka kapıdan.
-     *
-     * Tedarikçiye tekrar bildirim riski yok: çağrı `skipAlreadyNotifiedUsers`
-     * ile koşuyor ve eşleşme yazımı `skipDuplicates` taşıyor.
-     */
-    /* `undefined` Prisma'da "dokunma" demektir; o alan değişmemiş sayılır. */
-    const effectiveCity = nextCity === undefined ? existing.city : nextCity;
-    const effectiveDistrict =
-      nextDistrict === undefined ? existing.district : nextDistrict;
-    const locationChanged =
-      (existing.city ?? null) !== (effectiveCity ?? null) ||
-      (existing.district ?? null) !== (effectiveDistrict ?? null);
-
     return {
-      updated,
-      shouldDistribute: publishedNow || categoryChanged || locationChanged,
+      updated, changes, notifiedSellers,
+      shouldDistribute: publishedNow || scopeChanged,
     };
   });
 
-  /**
-   * DÜZENLEME YOLUNDA FİRMA DAĞITIMI (ölçüldü 2026-09-15, sonda:
-   * `probe-update-fanout-v1`).
-   *
-   * Ölçülen kusur: `distributeRequestToCompanies` yalnız OLUŞTURMA yolundan ve
-   * acil hatırlatmadan çağrılıyordu. Düzenleme yolunda hiç koşmuyordu, bu
-   * yüzden iki durum sessizce kimseye ulaşmıyordu:
-   *
-   *   1. DRAFT bir talep DÜZENLEMEYLE yayınlanınca (`status` burada
-   *      `PUBLISHED` oluyor) hiçbir `RequestMatch` yazılmıyor, hiçbir
-   *      tedarikçi bildirimi çıkmıyordu. Talep canlıydı ve görünmezdi.
-   *   2. Kategorisi düzeltilen talep — özellikle motorun çözemeyip
-   *      `unresolved` bıraktığı ve şehir de girilmemiş talep — doğru
-   *      kategorideki tedarikçilere HİÇ ulaşmıyordu. Ölçümde ikisi de
-   *      0 eşleşme / 0 bildirim veriyordu.
-   *
-   * KAPSAM DAR TUTULUR: her düzenlemede değil, yalnız yayına geçişte ya da
-   * kategori gerçekten değiştiğinde koşar; başlık düzeltmesi tedarikçiye
-   * ikinci bir dalga göndermez.
-   *
-   * TEKRAR BİLDİRİM YOK: `skipAlreadyNotifiedUsers` sayesinde bu talep için
-   * zaten haber almış kullanıcı yeniden bildirilmez; `RequestMatch` yazımı
-   * `skipDuplicates` ile idempotenttir. Aynı düzenleme iki kez koşarsa ikinci
-   * tur yeni bildirim üretmez.
-   *
-   * DÜZENLEMEYİ DÜŞÜRMEZ: dağıtım yumuşak başarısız olur — kullanıcının
-   * kaydettiği değişiklik zaten işlenmiştir ve geri alınamaz.
-   */
+  await notifyRequestChanges(requestId, changes, notifiedSellers);
+  // Re-evaluate minimum quantities and matching terms after committing. A seller
+  // receiving a revision notice must not also receive a second new-match alert.
   if (shouldDistribute && DISTRIBUTABLE_STATUSES.has(updated.status)) {
     try {
       await distributeRequestToCompanies(updated.id, {
         skipAlreadyNotifiedUsers: true,
+        alreadyNotifiedUserIds: notifiedSellers,
       });
     } catch (error) {
       /**

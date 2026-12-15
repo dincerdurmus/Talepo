@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Clock, LoaderCircle, Scale } from "lucide-react";
 import type { ReactNode } from "react";
 
 export type OfferDecisionPhase =
   | "idle"
+  | "accept-confirm"
   | "accept-loading"
   | "accept-success"
   | "reject-confirm"
@@ -416,6 +417,8 @@ function RejectConfirm({
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const counter = variant === "counter";
+  const titleId = useId();
+  const bodyId = useId();
 
   useEffect(() => {
     cancelRef.current?.focus();
@@ -425,18 +428,18 @@ function RejectConfirm({
     <div
       className="rounded-xl border border-rose-200/70 bg-rose-50/50 px-4 py-3.5"
       role="alertdialog"
-      aria-labelledby="reject-confirm-title"
-      aria-describedby="reject-confirm-body"
+      aria-labelledby={titleId}
+      aria-describedby={bodyId}
     >
-      <p id="reject-confirm-title" className="text-sm font-semibold text-[#0f1f1d]">
+      <p id={titleId} className="text-sm font-semibold text-[#0f1f1d]">
         {counter
           ? "Bu pazarlık teklifini reddetmek istiyor musunuz?"
           : "Teklifi reddetmek istiyor musunuz?"}
       </p>
-      <p id="reject-confirm-body" className="mt-1 text-xs leading-5 text-black/55">
+      <p id={bodyId} className="mt-1 text-xs leading-5 text-black/55">
         {counter
-          ? "Bu fiyat önerisi reddedilecek. Önceki teklif ve pazarlık geçmişi silinmeyecek."
-          : "Bu teklif reddedilecek. Pazarlık geçmişi silinmeyecek."}
+          ? "Bu fiyat önerisi reddedilecek. İlk teklif açık kalacak. Pazarlık geçmişi silinmeyecek."
+          : "İlk teklif reddedilecek ve varsa bekleyen karşı teklif iptal edilecek. Pazarlık geçmişi silinmeyecek."}
       </p>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-end">
         <button

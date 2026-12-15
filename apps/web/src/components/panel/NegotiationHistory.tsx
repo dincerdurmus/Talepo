@@ -72,6 +72,7 @@ export function NegotiationHistory({
   negotiations,
   highlightNegotiationId,
   deliveryDays,
+  categorySlug,
   completeness,
 }: {
   viewer: NegotiationHistoryViewer;
@@ -82,6 +83,7 @@ export function NegotiationHistory({
   negotiations: OfferNegotiationDto[];
   highlightNegotiationId?: string | null;
   deliveryDays?: number | null;
+  categorySlug?: string;
   completeness?: OfferCompleteness;
 }) {
   const rounds = negotiationRoundCount(negotiations);
@@ -156,13 +158,13 @@ export function NegotiationHistory({
           onToggle={() => setDetailsOpen((value) => !value)}
           icon={<FileText className="h-3.5 w-3.5" aria-hidden />}
           title="Teklif ayrıntıları"
-          subtitle="Teslim, notlar ve diğer bilgiler"
+          subtitle={categorySlug === "real-estate" ? "Yanıt süresi, notlar ve diğer bilgiler" : "Teslim, notlar ve diğer bilgiler"}
         >
           <div className="space-y-2 text-sm text-black/55">
             {deliveryDays != null ? (
-              <p>Teslimat · {deliveryDays} gün</p>
+              <p>{categorySlug === "real-estate" ? "Yanıt süresi" : "Teslimat"} · {deliveryDays} gün</p>
             ) : (
-              <p>Teslimat süresi belirtilmedi</p>
+              <p>{categorySlug === "real-estate" ? "Yanıt süresi belirtilmedi" : "Teslimat süresi belirtilmedi"}</p>
             )}
             {completeness ? (
               <p className="text-[12px] leading-5 text-teal-900/60">

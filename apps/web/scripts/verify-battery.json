@@ -47,6 +47,7 @@
     "verify-common-field-persistence-v1",
     "verify-common-field-response-v1",
     "verify-company-setup-v1",
+    "verify-composer-continuity-v1",
     "verify-confidence-v2",
     "verify-context-vs-subject-v1",
     "verify-core",

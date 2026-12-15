@@ -135,6 +135,9 @@ export async function createRequest(userId: string, input: CreateRequestInput) {
     }
   }
 
+  // Build the text projection before reserving a connection and locking the
+  // category. A cold parser should not consume the transaction timeout.
+  const discoveryProjection = resolveDiscoveryProjection(input);
   return prisma.$transaction(async (tx) => {
     const categoryName = isSystemCategorySlug(input.category.slug)
       ? UNRESOLVED_CATEGORY_NAME
@@ -233,7 +236,6 @@ export async function createRequest(userId: string, input: CreateRequestInput) {
       featuredUntil = new Date(now.getTime() + boost.hours * 60 * 60 * 1000);
     }
 
-    const discoveryProjection = resolveDiscoveryProjection(input);
     // Create always stores a rawInput: explicit client value, else description fallback
     // (legacy clients). Never use professionalDescription as rawInput.
     const rawInputToStore =

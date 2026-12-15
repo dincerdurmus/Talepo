@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readSubmissionTerms, requireSubmissionVersion } from "@/server/offer/offer-submission";
+import { readOfferDecision } from "@/server/offer/offer-decision";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
@@ -49,7 +52,10 @@ export async function POST(
     };
 
     if (body.action === "accept") {
-      const idempotencyKey = readIdempotencyKeyFromRequest(request);
+      const expected = readOfferDecision(body);
+      const key = readIdempotencyKeyFromRequest(request);
+      const idempotencyKey = key && createHash("sha256")
+        .update(JSON.stringify([id, expected, key])).digest("hex");
       if (idempotencyKey) {
         const existing = await findIdempotentResource({
           userId: user.id,
@@ -66,7 +72,7 @@ export async function POST(
         }
       }
 
-      const result = await acceptOffer(user.id, id);
+      const result = await acceptOffer(user.id, id, expected);
 
       if (idempotencyKey) {
         await saveIdempotentResource({
@@ -89,7 +95,7 @@ export async function POST(
     }
 
     if (body.action === "reject") {
-      await rejectOffer(user.id, id);
+      await rejectOffer(user.id, id, readOfferDecision(body));
       revalidatePath("/panel/gelen-teklifler");
       revalidatePath("/panel/teklifler");
       revalidatePath("/panel/taleplerim");
@@ -143,6 +149,8 @@ export async function PATCH(
     );
 
     const offer = await updateOffer(user.id, id, {
+      ...readSubmissionTerms(body),
+      expectedOfferUpdatedAt: requireSubmissionVersion(body.expectedOfferUpdatedAt),
       description: String(body.description ?? ""),
       amount: amountProvided ? Number(body.amount) : undefined,
       amountProvided,

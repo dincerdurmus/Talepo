@@ -49,6 +49,9 @@ export async function getSendableConversation(userId: string, conversationId: st
   if (!participant) {
     throw new MessageValidationError("Bu sohbete erişiminiz yok.");
   }
+  if (participant.conversation.status === "CLOSED") {
+    throw new MessageValidationError("Bu yazışma kapalı.");
+  }
 
   const offer = participant.conversation.offer;
   const status = offer.status;
@@ -82,7 +85,7 @@ export async function getSendableConversation(userId: string, conversationId: st
   return {
     participant,
     workspace,
-    senderCompanyId: isSupplier ? (workspace?.companyId ?? offer.companyId) : null,
+    senderCompanyId: isSupplier ? offer.companyId : offer.request.companyId,
     isSupplier,
     request: offer.request,
     offerAccepted,

@@ -1,5 +1,7 @@
 "use client";
 
+import type { OfferReviewDetails } from "@/components/panel/OfferAcceptanceReview";
+import { OfferActions } from "@/components/panel/OfferActions";
 import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 
 import { useRouter } from "next/navigation";
@@ -25,6 +27,7 @@ import type { OfferNegotiationDto } from "@/lib/offer/offer-negotiation";
 
 type OfferNegotiationPanelProps = {
   offerId: string;
+  review: OfferReviewDetails;
   originalAmount: number;
   currency: string;
   offerStatus: string;
@@ -52,6 +55,7 @@ function sideLabel(
 
 export function OfferNegotiationPanel({
   offerId,
+  review,
   originalAmount,
   currency,
   offerStatus,
@@ -108,9 +112,12 @@ export function OfferNegotiationPanel({
       const response = await fetch(`/api/offers/${offerId}/negotiations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          action === "propose" ? { action, amount: nextAmount } : { action },
-        ),
+        body: JSON.stringify({
+          action,
+          amount: action === "propose" ? nextAmount : undefined,
+          expectedUpdatedAt: review.updatedAt,
+          expectedPendingId: pendingRow?.id ?? null,
+        }),
       });
       const result = (await response.json()) as {
         message?: string;
@@ -131,6 +138,7 @@ export function OfferNegotiationPanel({
       }
       router.refresh();
     } catch (err) {
+      if (action !== "propose") throw err;
       setError(err instanceof Error ? err.message : "İşlem başarısız.");
     } finally {
       setPending(null);
@@ -260,46 +268,26 @@ export function OfferNegotiationPanel({
         </div>
       ) : null}
 
-      {!hideTriggers && canRespond ? (
-        <div className="mt-2.5 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:justify-end">
-          <button
-            type="button"
-            disabled={Boolean(pending)}
-            onClick={() => void post("reject")}
-            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-rose-200/60 bg-white px-3 text-xs font-semibold text-rose-800/80 disabled:opacity-50 sm:order-1"
-          >
-            {pending === "reject" ? (
-              <LoaderCircle className="h-4 w-4 animate-spin" />
-            ) : viewer === "buyer" ? (
-              "Karşı teklifi reddet"
-            ) : (
-              "Reddet"
-            )}
-          </button>
-          <button
-            type="button"
-            disabled={Boolean(pending)}
-            onClick={() => setOpen(true)}
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-indigo-200/70 bg-indigo-50/60 px-3 text-xs font-semibold text-indigo-950 disabled:opacity-50 sm:order-2"
-          >
-            <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            {proposeCta}
-          </button>
-          <button
-            type="button"
-            disabled={Boolean(pending)}
-            onClick={() => void post("accept")}
-            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0f766e] px-3.5 text-xs font-semibold text-white disabled:opacity-50 sm:order-3"
-          >
-            {pending === "accept" ? (
-              <LoaderCircle className="h-4 w-4 animate-spin" />
-            ) : pendingRow ? (
-              `Kabul et · ${formatOfferMoney(pendingRow.amount, currency)}`
-            ) : (
-              "Kabul et"
-            )}
-          </button>
-        </div>
+      {!hideTriggers && canRespond && pendingRow ? (
+        <OfferActions
+          key={JSON.stringify([offerId, review.updatedAt, pendingRow.id])}
+          offerId={offerId}
+          review={review}
+          expectedPendingId={pendingRow.id}
+          hasPendingNegotiation
+          showBargain={canPropose}
+          locked={Boolean(pending)}
+          composerOpen={open}
+          onBargain={() => setOpen(true)}
+          originalAmountLabel={formatOfferMoney(originalAmount, currency)}
+          pendingCounter={{
+            amountLabel: formatOfferMoney(pendingRow.amount, currency),
+            acceptLabel: `Kabul et · ${formatOfferMoney(pendingRow.amount, currency)}`,
+            hideOfferLifecycle: viewer === "provider",
+            onAccept: () => post("accept"),
+            onReject: () => post("reject"),
+          }}
+        />
       ) : null}
 
       {!hideTriggers && canPropose && !canRespond ? (
@@ -329,7 +317,7 @@ export function OfferNegotiationPanel({
         <p className="mt-2 text-xs font-semibold text-[#8b352b]">{error}</p>
       ) : null}
 
-      {open ? (
+      {open && canPropose ? (
         <div className="mt-2.5 rounded-xl border border-teal-900/10 bg-[#f7faf9] p-3 motion-safe:animate-[txn-morph-in_280ms_cubic-bezier(0.22,1,0.36,1)_forwards]">
           <p className="text-sm font-medium text-[#0f1f1d]">{formTitle}</p>
           <p className="mt-1 text-[11px] leading-5 text-black/45">{formHelp}</p>

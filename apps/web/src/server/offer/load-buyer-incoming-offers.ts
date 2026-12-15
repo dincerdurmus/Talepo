@@ -1,3 +1,4 @@
+import { offerDisplayState } from "@/server/offer/offer-display";
 import { offerCostObservation } from "@/lib/offer/offer-cost";
 import { prisma } from "@/lib/prisma";
 import { listUnreadIncomingOfferIds } from "@/lib/offer/offer-event-unread";
@@ -13,6 +14,7 @@ export type BuyerIncomingOfferRow = {
   title: string | null;
   description: string;
   validUntil: Date | null;
+  closedReason?: string | null;
   status: string;
   createdAt: Date;
   updatedAt: Date;
@@ -22,6 +24,7 @@ export type BuyerIncomingOfferRow = {
     city: string | null;
     district: string | null;
     status: string;
+    isPublished?: boolean;
     coverImageUrl: string | null;
     budgetMin: unknown;
     budgetMax: unknown;
@@ -70,11 +73,14 @@ export async function loadBuyerIncomingOffers(userId: string) {
             city: true,
             district: true,
             status: true,
+            publishedAt: true,
+            expiresAt: true,
+            categoryPausedAt: true,
             coverImageUrl: true,
             budgetMin: true,
             budgetMax: true,
             currency: true,
-            category: { select: { name: true, slug: true } },
+            category: { select: { name: true, slug: true, isActive: true } },
             fieldValues: {
               where: { field: { key: { in: ["quantity", "commonQuantity"] } } },
               take: 1,
@@ -96,10 +102,11 @@ export async function loadBuyerIncomingOffers(userId: string) {
     listUnreadIncomingOfferIds(userId),
   ]);
 
+  const now = new Date();
   const visible: BuyerIncomingOfferRow[] = offers.map((offer) => {
     const { company } = offer;
     return {
-      ...offer,
+      ...offerDisplayState(offer, now),
       company: company && {
         id: company.id,
         name: company.name,

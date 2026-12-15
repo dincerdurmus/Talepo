@@ -47,6 +47,9 @@ export function mapIncomingOfferCardData(
     negotiations: mapNegotiations(offer.negotiations),
     createdAt: offer.createdAt.toISOString(),
     updatedAt: offer.updatedAt.toISOString(),
+    categorySlug: offer.request.category.slug,
+    validUntil: offer.validUntil?.toISOString() ?? null,
+    closedReason: offer.closedReason,
   };
 }
 
@@ -62,6 +65,7 @@ export function mapIncomingRequestSummary(
     city: request.city,
     district: request.district,
     status: request.status,
+    isPublished: request.isPublished,
     coverImageUrl: request.coverImageUrl,
     categorySlug: request.category.slug,
     categoryName: request.category.name,

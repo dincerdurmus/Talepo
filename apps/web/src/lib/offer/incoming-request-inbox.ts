@@ -66,7 +66,7 @@ function resolveOfferDisplayAmount(offer: IncomingRequestOfferRow): number | nul
   const accepted = offer.negotiations.find((row) => row.status === "ACCEPTED");
   const pending = offer.negotiations.find((row) => row.status === "PENDING");
   if (pending) return pending.amount;
-  if (offer.status === "ACCEPTED") {
+  if (offer.status === "ACCEPTED" || offer.status === "CANCELLED") {
     return resolveOfferCommercialAmount({
       offerAmount: offer.amount,
       acceptedNegotiationAmount: accepted?.amount ?? null,

@@ -110,6 +110,7 @@ export function classifyOutgoingOfferInbox(
   if (
     offer.status === "WITHDRAWN" ||
     offer.status === "EXPIRED" ||
+    offer.status === "CANCELLED" ||
     offer.status === "DRAFT"
   ) {
     return "closed";

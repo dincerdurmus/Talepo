@@ -8,6 +8,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth/require-user";
 import { parseDiscoveryProjection } from "@/lib/discovery";
+import { restoredProductAnswers } from "@/lib/request-composer/v2/edit-product-answers";
 import { restoredFieldAnswers } from "@/server/request/mapper";
 import { canEditRequestStatus } from "@/server/request/update-request";
 
@@ -68,16 +69,18 @@ export default async function EditMyRequestPage({
 
   const initial: EditRequestInitial = {
     id: request.id,
+    updatedAt: request.updatedAt.toISOString(),
     title: request.title,
     description: request.description,
     rawInput: request.rawInput,
     professionalDescription: request.professionalDescription,
     city: request.city,
-    budget: request.budgetMin ? String(Number(request.budgetMin)) : null,
+    budget: fieldValues.budget ?? request.budgetMin?.toString() ?? request.budgetMax?.toString() ?? null,
     isUrgent: request.isUrgent,
     categorySlug: request.category.slug,
     fieldValues,
     fieldAnswers,
+    productAnswers: restoredProductAnswers(request.discoveryProjection, request.category.slug),
     /**
      * TAZELİK BAĞLAMI — SUNUCUDAN GELİR (D3f Dilim 3e, 2026-08-28).
      *

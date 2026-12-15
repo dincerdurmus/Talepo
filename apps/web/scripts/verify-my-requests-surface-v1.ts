@@ -508,6 +508,8 @@ check(
     draftCard.canDelete === true &&
     waitingCard.canDelete === true &&
     canDeleteMyRequestStatus("COMPLETED") === false &&
+    canDeleteMyRequestStatus("IN_PROGRESS") === false &&
+    canDeleteMyRequestStatus("OFFER_SELECTED") === false &&
     canDeleteMyRequestStatus("CANCELLED") === false &&
     canDeleteMyRequestStatus("EXPIRED") === false &&
     canDeleteMyRequestStatus("DRAFT") === true &&

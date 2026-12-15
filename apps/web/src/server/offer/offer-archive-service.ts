@@ -12,6 +12,7 @@ import {
 import { isOfferUnreadForRole } from "@/lib/offer/offer-event-unread";
 import { prisma } from "@/lib/prisma";
 import type { OfferNegotiationDto } from "@/lib/offer/offer-negotiation";
+import { offerDisplayState } from "./offer-display";
 import { assertOfferSeenAuthority } from "@/server/notifications/mark-offer-notifications-read";
 
 function toNegotiationDtos(
@@ -99,6 +100,11 @@ export async function archiveOfferForUser(input: {
     select: {
       id: true,
       status: true,
+      validUntil: true,
+      request: { select: {
+        status: true, publishedAt: true, expiresAt: true, isModerationHidden: true,
+        categoryPausedAt: true, deletedAt: true, category: { select: { isActive: true } },
+      } },
       submittedById: true,
       companyId: true,
       negotiations: {
@@ -119,7 +125,7 @@ export async function archiveOfferForUser(input: {
   }
 
   const cardInput: OfferCardInput = {
-    status: offer.status,
+    status: offerDisplayState(offer, new Date()).status,
     negotiations: toNegotiationDtos(offer.negotiations),
   };
   const isUnread = isOfferUnreadForRole(input.offerId, input.unreadOfferIds);

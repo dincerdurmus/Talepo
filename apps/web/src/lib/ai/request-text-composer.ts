@@ -44,7 +44,13 @@ export type ComposeRequestTextInput = {
   answerLines?: Array<{ label: string; value: string }>;
 };
 
+// Keep a concrete deliverable count out of the title and in the service brief.
+// Only split a complete affirmative sentence; qualifiers and negations stay intact.
+const DESIGN_SCOPE = /(?:^|[.!?]\s+)(\d{1,3}\s+(?:taslak|revizyon)(?:\s*(?:,|ve)\s*\d{1,3}\s+(?:taslak|revizyon))*)(?:\s+(?:olsun|istiyorum))?\s*(?=[.!?]|$)/iu;
+
 const OFFER_INSTRUCTIONS: Record<string, string> = {
+  services:
+    "Teklifte işin kapsamını, toplam ücreti ve teslim süresini belirtin.",
   "real-estate":
     "Tekliflerde kira/satış bedeli, depozito, aidat ve taşınmazın genel durumu ayrı ayrı belirtilmelidir.",
   technology:
@@ -154,7 +160,7 @@ export function composeRequestTitle(input: ComposeRequestTextInput): string {
   }
 
   if (input.categoryId === "services") {
-    const rawSubject = cleanRaw
+    const rawSubject = withoutBudgetPhrase(cleanRaw).replace(DESIGN_SCOPE, " ")
       .replace(
         /\b(?:arıyorum|ariyorum|istiyorum|yaptıracağım|yaptiracagim|yaptırmak|yaptirmak|yaptırıyorum|yaptiriyorum)\b/giu,
         " ",
@@ -569,7 +575,9 @@ function resolveTitleSubject(
     Yazılanı adlandıran başlığa dokunulmaz; bu bir yama değil son emniyettir.
   */
   const place = input.resolvedPlace ?? "";
-  const ownWords = clean(rawTitleFallback(input.rawText));
+  const ownWords = clean(rawTitleFallback(
+    input.categoryId === "services" ? input.rawText.replace(DESIGN_SCOPE, " ") : input.rawText,
+  ));
   const ownWordsUsable =
     titleHasMeaningfulSubject(ownWords) && titleNamesWhatWasWritten(ownWords, input.rawText, place);
   const usableOwnWords = ownWordsUsable ? ownWords : "";
@@ -713,11 +721,10 @@ export function titleHasMeaningfulSubject(candidate: string): boolean {
 }
 
 function rawTitleFallback(rawText: string): string {
-  return rawText
-    .replace(/\s+/g, " ")
-    .replace(/[.!?]+$/u, "")
-    .trim()
-    .slice(0, 110);
+  const text = rawText.replace(/\s+/gu, " ").replace(/[.!?]+$/u, "").trim();
+  if (text.length <= 110) return text;
+  const boundary = text.lastIndexOf(" ", 110);
+  return boundary > 0 ? text.slice(0, boundary) : text.split(" ", 1)[0]!;
 }
 
 export function composeProfessionalDescription(
@@ -800,6 +807,9 @@ function composeOpeningSentence(
   const counted = amount && !subjectPhrase.replace(/[\s.]/gu, "").includes(amount)
     ? `${/\p{L}/u.test(quantity) ? quantity : `${quantity} adet`} ${subjectPhrase.charAt(0).toLocaleLowerCase("tr-TR")}${subjectPhrase.slice(1)}`
     : subjectPhrase;
+  if (input.categoryId === "services" && /(?:^|\s)yapt[ıi]rmak\s+istiyorum(?!\p{L})/iu.test(input.rawText) && !routeMatch) {
+    return capitalizeTurkish(counted) + " yaptırmak istiyorum.";
+  }
   return routeMatch
     ? `${routeMatch[1]} ${counted.charAt(0).toLocaleLowerCase("tr-TR")}${counted.slice(1)} arıyorum.`
     : `${capitalizeTurkish(counted)} arıyorum.`;
@@ -1327,6 +1337,14 @@ function collectDetailLines(
     seen.add(normalizeKey(label));
     seen.add(normalizeKey("Şehir / İlçe"));
     seen.add(normalizeKey("Konum / Adres"));
+  }
+
+  if (input.categoryId === "services") {
+    const scope = input.rawText.match(DESIGN_SCOPE)?.[1];
+    if (scope) {
+      lines.push("• Kapsam: " + scope);
+      seen.add(normalizeKey("Kapsam"));
+    }
   }
 
   if (input.categoryId === "furniture") {

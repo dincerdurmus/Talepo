@@ -1,3 +1,4 @@
+import { countBillableOffers } from "./billable-offer";
 import { prisma } from "@/lib/prisma";
 
 import { normalizeCompanyRole } from "./company-permissions";
@@ -200,13 +201,7 @@ export async function resolveEntitlements(
       hiddenInventoryAddonActive: hiddenInventoryActive,
     });
 
-    usedOffersThisMonth = await prisma.offer.count({
-      where: {
-        companyId: company.id,
-        submittedAt: { gte: monthStart },
-        status: { notIn: ["DRAFT", "WITHDRAWN"] },
-      },
-    });
+    usedOffersThisMonth = await countBillableOffers(prisma, subject, monthStart);
 
     const personalPlan = buildPersonalPlanSnapshot(
       resolveStoredPlanTier(user.planTier),
@@ -235,14 +230,7 @@ export async function resolveEntitlements(
   expiresAt = user.planExpiresAt;
   bonusCredits = user.bonusOfferCredits;
 
-  usedOffersThisMonth = await prisma.offer.count({
-    where: {
-      submittedById: userId,
-      companyId: null,
-      submittedAt: { gte: monthStart },
-      status: { notIn: ["DRAFT", "WITHDRAWN"] },
-    },
-  });
+  usedOffersThisMonth = await countBillableOffers(prisma, subject, monthStart);
 
   const { effectivePlanTier, isExpired } = resolveEffectivePlanTier(
     storedPlanTier,

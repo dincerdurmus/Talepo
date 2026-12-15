@@ -14,6 +14,8 @@ export const MY_REQUEST_EDITABLE_STATUSES = new Set([
 
 /** Mirrors `canDeleteRequestStatus` in delete-request.ts. Not a second authority. */
 export const MY_REQUEST_DELETE_BLOCKED_STATUSES = new Set([
+  "OFFER_SELECTED",
+  "IN_PROGRESS",
   "COMPLETED",
   "CANCELLED",
   "EXPIRED",

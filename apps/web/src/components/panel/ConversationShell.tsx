@@ -8,6 +8,9 @@ import { ConversationCategoryArt } from "@/components/panel/ConversationCategory
 import { ConversationMessageList } from "@/components/panel/ConversationMessageList";
 import { ConversationProcessRail } from "@/components/panel/ConversationProcessRail";
 import { DealOutcomePanel } from "@/components/panel/DealOutcomePanel";
+import { DealCancellation } from "@/components/panel/DealCancellation";
+import type { CancellationProposal } from "@/lib/offer/deal-cancellation";
+import { CloneRequestAsDraftControl } from "@/components/panel/my-requests/CloneRequestAsDraftControl";
 import { DealReviewPanel } from "@/components/panel/DealReviewPanel";
 import { MessageComposer } from "@/components/panel/MessageComposer";
 import { ParticipantProfileDrawer } from "@/components/panel/ParticipantProfileDrawer";
@@ -23,6 +26,9 @@ type ConversationShellProps = {
   counterpartLabel: string;
   counterpartUserId: string;
   requestTitle: string;
+  requestId: string;
+  closed: boolean;
+  cancellation: CancellationProposal | null;
   requestCity: string | null;
   requestHref: string | null;
   offerHref: string | null;
@@ -65,6 +71,9 @@ export function ConversationShell({
   counterpartLabel,
   counterpartUserId,
   requestTitle,
+  requestId,
+  closed,
+  cancellation,
   requestCity,
   requestHref,
   offerHref,
@@ -149,7 +158,7 @@ export function ConversationShell({
             Mesajlar
           </Link>
           <p className="talepo-conversation-header-status">
-            {offerAccepted ? "Yazışma açık" : preAcceptQuestions ? "Soru-cevap açık" : "Salt okunur"}
+            {closed ? "Yazışma kapalı" : offerAccepted ? "Yazışma açık" : preAcceptQuestions ? "Soru-cevap açık" : "Salt okunur"}
           </p>
           <div className="talepo-conversation-header-identity">
             <span className="talepo-conversation-header-mark" aria-hidden>
@@ -184,6 +193,9 @@ export function ConversationShell({
         </div>
       </header>
 
+      {amountLabel && <p className="mt-3 text-sm text-teal-950">
+        {closed ? "Önceki anlaşma tutarı" : "Anlaşma tutarı"} · <strong>{amountLabel}</strong>
+      </p>}
       {offerHref ? (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 text-sm">
           {!requestHref ? <span className="text-teal-950/70">Talep yayında değil</span> : null}
@@ -235,20 +247,32 @@ export function ConversationShell({
               />
             </div>
 
-            <MessageComposer
+            {!closed && <MessageComposer
               conversationId={conversationId}
               canSend={offerAccepted || preAcceptQuestions}
-              canSendImages={offerAccepted && isSupplier}
-            />
+              canSendImages={offerAccepted}
+            />}
           </section>
 
           {dealOutcome && dealRole ? (
             <div className="talepo-conversation-lifecycle">
-              <DealOutcomePanel
+              {closed ? (
+                <div className="mt-3 rounded-xl bg-slate-50 p-4 text-sm">
+                  <p>{dealOutcome.status === "CANCELLED" ? "Anlaşma karşılıklı iptal edildi." : "Bu yazışma kapalı."} Geçmişi okuyabilirsiniz.</p>
+                  {dealRole === "buyer" && dealOutcome.status === "CANCELLED" && <>
+                    <p className="my-2">Yeni teklif almak için taslağı gözden geçirip yayımlayın. Talep ayrıntısından uygun eski firmaları tek tek davet edebilirsiniz. Eski teklifler kapalı kalır.</p>
+                    <CloneRequestAsDraftControl requestId={requestId} variant="header" />
+                  </>}
+                </div>
+              ) : !cancellation && <DealOutcomePanel
+                key={dealOutcome.id + dealOutcome.confirmationLevel}
                 compact
                 dealOutcome={dealOutcome}
                 role={dealRole}
-              />
+              />}
+              {!closed && dealOutcome.status === "PENDING" && (
+                <DealCancellation key={cancellation?.id ?? "new"} proposal={cancellation} role={dealRole} dealId={dealOutcome.id} />
+              )}
               {dealCompleted ? (
                 <DealReviewPanel
                   key={dealOutcome.id}

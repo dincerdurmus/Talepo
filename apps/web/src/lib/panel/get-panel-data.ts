@@ -1,3 +1,4 @@
+import { publicRequestWhere } from "@/server/request/public-visibility";
 import { countUnreadIncomingOfferEvents } from "@/lib/offer/offer-event-unread";
 import { buyerActionableIncomingOffersWhere } from "@/lib/offer/incoming-offer-inbox";
 import { sellerActionableOutgoingOffersWhere } from "@/lib/offer/outgoing-offer-inbox";
@@ -12,11 +13,22 @@ const ACTIVE_REQUEST_STATUSES = [
   "IN_PROGRESS",
 ] as const;
 
+function actionableTerms() {
+  const now = new Date();
+  return {
+    isModerationHidden: false,
+    AND: [
+      { OR: [{ validUntil: null }, { validUntil: { gt: now } }] },
+      { request: publicRequestWhere(now) },
+    ],
+  };
+}
+
 /** Open incoming offers that still need a buyer response (card labels / dashboard). */
 export const NEW_INCOMING_OFFER_STATUSES = ["SUBMITTED", "VIEWED"] as const;
 
 export function buyerActionRequiredOffersWhere(userId: string) {
-  return buyerActionableIncomingOffersWhere(userId);
+  return { ...buyerActionableIncomingOffersWhere(userId), ...actionableTerms() };
 }
 
 export function newIncomingOffersWhere(userId: string) {
@@ -40,7 +52,7 @@ export async function countSellerActionRequiredOffersForScope(scope: {
   companyId: string | null;
 }) {
   return prisma.offer.count({
-    where: sellerActionableOutgoingOffersWhere(scope),
+    where: { ...sellerActionableOutgoingOffersWhere(scope), ...actionableTerms() },
   });
 }
 

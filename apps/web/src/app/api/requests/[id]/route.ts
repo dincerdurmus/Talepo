@@ -14,6 +14,7 @@ import {
 } from "@/server/request/request-schema";
 import { resolveJevBundle } from "@/server/request-decisions/resolve-jev-bundle";
 import { updateRequest } from "@/server/request/update-request";
+import { RequestEditConflict } from "@/server/request/revise-request";
 
 export async function PATCH(
   request: Request,
@@ -33,7 +34,11 @@ export async function PATCH(
         : null,
     );
     const input = await parseAvailableRequestInput(body, { decisionBundle });
-    const updated = await updateRequest(user.id, id, input);
+    const updated = await updateRequest(user.id, id, input, {
+      expectedUpdatedAt: body?.expectedUpdatedAt,
+      offerVersion: typeof body?.offerVersion === "string" ? body.offerVersion : undefined,
+      clearUserNote: body?.clearUserNote === true,
+    });
 
     return NextResponse.json({
       ok: true,
@@ -41,6 +46,9 @@ export async function PATCH(
       redirectTo: `/panel/taleplerim/${updated.id}`,
     });
   } catch (error) {
+    if (error instanceof RequestEditConflict) {
+      return NextResponse.json({ ok: false, code: error.code, message: error.message, offerVersion: error.offerVersion }, { status: 409 });
+    }
     const entitlementResponse = entitlementErrorResponse(error);
     if (entitlementResponse) return entitlementResponse;
     if (error instanceof DomainError) {

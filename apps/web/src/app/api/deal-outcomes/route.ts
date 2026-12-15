@@ -1,15 +1,18 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
-import { DomainError, safeErrorResponse } from "@/lib/observability/errors";
+import { safeErrorResponse } from "@/lib/observability/errors";
 import {
   assertRateLimit,
   clientKeyFromRequest,
   userKey,
 } from "@/lib/observability/rate-limit";
 import { AuthenticationError, requireUser } from "@/server/auth/require-user";
+import { assertUserCanAct } from "@/server/auth/assert-user-can-act";
+import { entitlementErrorResponse } from "@/lib/api/entitlement-response";
 import {
   assertCanAccessDealOutcome,
+  changeDealCancellation,
   confirmDealCompletion,
   getDealOutcomeForConversation,
 } from "@/server/price-intelligence/deal-outcome";
@@ -87,27 +90,30 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       dealOutcomeId?: string;
       response?: string;
+      reason?: string;
+      proposalId?: string;
     };
 
-    if (!body.dealOutcomeId) {
+    if (!body || typeof body.dealOutcomeId !== "string" || !body.dealOutcomeId) {
       return NextResponse.json(
         { ok: false, message: "dealOutcomeId gerekli." },
         { status: 400 },
       );
     }
 
-    if (body.response && body.response !== "COMPLETED") {
-      return NextResponse.json(
-        {
-          ok: false,
-          message: "Bu sürümde yalnız işlemin tamamlandığını onaylayabilirsiniz.",
-        },
-        { status: 400 },
-      );
+    await assertUserCanAct(user.id);
+    const action = body.response ?? "COMPLETED";
+    if (action !== "COMPLETED" && action !== "REQUEST_CANCEL" && action !== "WITHDRAW_CANCEL" &&
+        action !== "APPROVE_CANCEL" && action !== "OBJECT_CANCEL") {
+      return NextResponse.json({ ok: false, message: "Geçersiz işlem." }, { status: 400 });
     }
 
-    const updated = await confirmDealCompletion(user.id, body.dealOutcomeId);
+    const updated = action === "COMPLETED"
+      ? await confirmDealCompletion(user.id, body.dealOutcomeId)
+      : await changeDealCancellation(user.id, body.dealOutcomeId, action, body);
     revalidatePath("/panel/mesajlar");
+    revalidatePath("/panel/taleplerim");
+    if (updated.conversationId) revalidatePath("/panel/mesajlar/" + updated.conversationId);
     revalidatePath("/panel/profil");
     revalidatePath("/panel/analiz");
 
@@ -119,12 +125,8 @@ export async function POST(request: Request) {
     if (error instanceof AuthenticationError) {
       return NextResponse.json({ ok: false, message: error.message }, { status: 401 });
     }
-    if (error instanceof DomainError) {
-      return safeErrorResponse(error, {
-        service: "deal",
-        event: "deal.completion.failed",
-      });
-    }
+    const entitlement = entitlementErrorResponse(error);
+    if (entitlement) return entitlement;
     return safeErrorResponse(error, {
       service: "deal",
       event: "deal.completion.failed",

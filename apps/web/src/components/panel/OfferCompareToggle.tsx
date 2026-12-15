@@ -3,6 +3,8 @@
 import { ArrowUpRight, BadgeCheck } from "lucide-react";
 
 import { costComparisonWarning } from "@/lib/offer/offer-cost";
+import { offerTiming } from "@/components/panel/OfferAcceptanceReview";
+import { formatOfferValidity } from "@/lib/offer/validity";
 import { OfferCostSummary } from "@/components/panel/OfferCostSummary";
 import type { IncomingOfferCardData } from "@/components/panel/IncomingOfferCard";
 import { formatOfferMoney } from "@/lib/offer/budget-offer-compare";
@@ -93,7 +95,8 @@ export function OfferCompareToggle({
                   </span>
                 ) : null}
                 <OfferCostSummary cost={card.cost} negotiated={Boolean(pending || accepted)} />
-                <span className="text-xs text-slate-600">{card.deliveryDays == null ? "Teslim süresi belirtilmedi" : `${card.deliveryDays} günde teslim`}</span>
+                <span className="text-xs text-slate-600">{offerTiming(card)}</span>
+                <span className="block text-xs text-slate-600">Geçerlilik · {formatOfferValidity(card.validUntil)}</span>
               </div>
               <div>
                 {trust && trust.completedTransactions > 0 ? (

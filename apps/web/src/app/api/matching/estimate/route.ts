@@ -117,6 +117,7 @@ export async function GET(request: Request) {
     const counts = await countMatchingCompanies({
       categorySlug,
       city: cityParam,
+      quantity: searchParams.get("quantity")?.trim() || null,
       excludeUserId,
     });
 

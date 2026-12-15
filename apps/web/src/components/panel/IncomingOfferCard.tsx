@@ -1,5 +1,6 @@
 "use client";
 
+import { formatOfferValidity } from "@/lib/offer/validity";
 import { OfferCostSummary } from "@/components/panel/OfferCostSummary";
 import type { OfferCost } from "@/lib/offer/offer-cost";
 
@@ -44,6 +45,9 @@ export type IncomingOfferCardData = {
   status: string;
   createdAt?: string | null;
   updatedAt?: string | null;
+  validUntil?: string | null;
+  closedReason?: string | null;
+  categorySlug?: string;
   companyName: string | null;
   companyVerified: boolean;
   submittedByName: string | null;
@@ -140,7 +144,7 @@ export function IncomingOfferCard({
 
   const displayAmount = pendingNegotiation
     ? pendingNegotiation.amount
-    : offer.status === "ACCEPTED"
+    : offer.status === "ACCEPTED" || offer.status === "CANCELLED"
       ? commercialAmount
       : amount;
   const decisionAmountLabel = Number.isFinite(displayAmount)
@@ -169,7 +173,11 @@ export function IncomingOfferCard({
       const response = await fetch(`/api/offers/${offer.id}/negotiations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({
+          action,
+          expectedUpdatedAt: offer.updatedAt,
+          expectedPendingId: pendingNegotiation?.id,
+        }),
       });
       const result = (await response.json()) as {
         message?: string;
@@ -182,7 +190,7 @@ export function IncomingOfferCard({
         router.push(result.redirectTo);
       }
     },
-    [offer.id, panelBusy, router],
+    [offer.id, offer.updatedAt, pendingNegotiation?.id, panelBusy, router],
   );
 
   return (
@@ -284,6 +292,11 @@ export function IncomingOfferCard({
           cost={offer.cost}
           negotiated={Boolean(pendingNegotiation || acceptedNegotiation)}
         />
+        {offer.closedReason ? (
+          <p className="mt-2 text-xs font-medium text-amber-900">{offer.closedReason}</p>
+        ) : awaiting ? (
+          <p className="mt-2 text-xs text-slate-600">Geçerlilik · {formatOfferValidity(offer.validUntil)}</p>
+        ) : null}
       </div>
 
       <div className={sectionOrder}>
@@ -313,6 +326,7 @@ export function IncomingOfferCard({
           negotiations={offer.negotiations}
           highlightNegotiationId={highlightNegotiationId}
           deliveryDays={offer.deliveryDays}
+          categorySlug={offer.categorySlug}
           completeness={completeness}
         />
       </div>
@@ -320,6 +334,8 @@ export function IncomingOfferCard({
       {actionable || composerOpen ? (
         <div className={panelOrder}>
           <OfferNegotiationPanel
+            key={JSON.stringify([offer.id, offer.updatedAt, pendingNegotiation?.id])}
+            review={offer}
             offerId={offer.id}
             originalAmount={amount}
             currency={offer.currency}
@@ -340,7 +356,10 @@ export function IncomingOfferCard({
       {showActions ? (
         <div className={`${footerOrder} ${decisionDesk ? "mt-4" : ""}`}>
           <OfferActions
+            key={JSON.stringify([offer.id, offer.updatedAt, pendingNegotiation?.id])}
             offerId={offer.id}
+            review={offer}
+            expectedPendingId={pendingNegotiation?.id ?? null}
             hasPendingNegotiation={Boolean(pendingNegotiation)}
             originalAmountLabel={originalLabel}
             acceptAmountLabel={decisionAmountLabel}
@@ -381,14 +400,14 @@ export function IncomingOfferCard({
         </div>
       ) : null}
 
-      {offer.status === "ACCEPTED" && offer.conversationId ? (
+      {(offer.status === "ACCEPTED" || offer.status === "CANCELLED") && offer.conversationId ? (
         <Link
           href={`/panel/mesajlar/${offer.conversationId}`}
           prefetch={false}
           className={`${terminalOrder} mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0f1f1d] px-4 text-sm font-semibold text-white`}
         >
           <MessageCircle className="h-3.5 w-3.5" />
-          Mesajlara git
+          {offer.status === "CANCELLED" ? "Yazışmayı gör" : "Mesajlara git"}
         </Link>
       ) : null}
 

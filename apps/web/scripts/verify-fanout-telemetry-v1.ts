@@ -311,7 +311,7 @@ const EMITTERS: Record<string, () => void> = {
       byCategory: 12,
       byCity: 3,
       estimatedCompanyCount: 15,
-      scan: executedScan("estimate_city_scan", 400),
+      scan: executedScan("estimate_city_scan", 300),
       durationMs: 7,
       location: SAMPLE_LOCATION,
     }),
@@ -1037,12 +1037,12 @@ check("declared caps still match the caps in the source", () => {
   assert.equal(FANOUT_CAPS.city_scan, 300);
   assert.equal(FANOUT_CAPS.city_only_fallback, 40);
   assert.equal(FANOUT_CAPS.backfill_scan, 100);
-  assert.equal(FANOUT_CAPS.estimate_city_scan, 400);
+  assert.equal(FANOUT_CAPS.estimate_city_scan, 300);
   assert.ok(includesSquashed("take: 5000"));
   assert.ok(includesSquashed("take: 300"));
   assert.ok(includesSquashed("if (cityOnlyAdded >= 40) break;"));
   assert.ok(includesSquashed("take: 100"));
-  assert.ok(includesSquashed("take: 400"));
+  assert.equal(countSquashed("take: 300"), 2);
 });
 
 check("scores and ordering are untouched", () => {
@@ -1107,8 +1107,8 @@ check("the data-access surface is unchanged in shape and count", () => {
   assert.deepEqual(calls, [
     "category.findUnique",
     "category.findUnique",
-    "company.count",
     "company.findFirst",
+    "company.findMany",
     "company.findMany",
     "company.findMany",
     "company.findMany",

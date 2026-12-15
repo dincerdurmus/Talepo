@@ -82,7 +82,7 @@ export const FANOUT_CAPS = {
   city_scan: 300,
   city_only_fallback: 40,
   backfill_scan: 100,
-  estimate_city_scan: 400,
+  estimate_city_scan: 300,
 } as const;
 
 export type FanoutCapStage = keyof typeof FANOUT_CAPS;

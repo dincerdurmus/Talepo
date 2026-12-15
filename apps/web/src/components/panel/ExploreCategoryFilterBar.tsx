@@ -19,6 +19,7 @@ type InterestOption = {
 
 export function ExploreCategoryFilterBar({
   interestOptions,
+  allInterests = false,
   filters,
   /** Extra hidden fields (e.g. tab=all) */
   hiddenFields = {},
@@ -33,6 +34,7 @@ export function ExploreCategoryFilterBar({
   leafExact,
 }: {
   interestOptions: InterestOption[];
+  allInterests?: boolean;
   filters: ParsedExploreFilters;
   hiddenFields?: Record<string, string>;
   clearHref: string;
@@ -47,7 +49,7 @@ export function ExploreCategoryFilterBar({
   taxonomyNode?: string;
   leafExact?: boolean;
 }) {
-  const focus = filters.focus || interestOptions[0]?.slug || "";
+  const focus = allInterests ? "" : filters.focus || interestOptions[0]?.slug || "";
   const activeContext = Object.fromEntries(
     filters.fields.map(({ def, value }) => [def.fieldKey, value]),
   );
@@ -93,6 +95,7 @@ export function ExploreCategoryFilterBar({
                 defaultValue={focus}
                 className="mt-1 h-10 w-full rounded-xl border border-teal-900/10 bg-[#f7fbfa] px-3 text-sm outline-none focus:border-teal-600/50"
               >
+                <option value="">Tüm ilgi alanları</option>
                 {interestOptions.map((option) => (
                   <option key={option.slug} value={option.slug}>
                     {option.name}

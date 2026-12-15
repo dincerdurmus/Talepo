@@ -103,6 +103,8 @@ import { mergeAnswersIntoUnderstoodFacts } from "./ui-helpers";
 import { useAiRouteReading } from "@/hooks/useAiRouteReading";
 import { useProductGuide } from "@/hooks/useProductGuide";
 import { useHybridRequestComposer } from "@/hooks/useHybridRequestComposer";
+import { GuestPhotoLogin } from "@/components/request/GuestPhotoLogin";
+import { forgetLoginPhoto, takeLoginPhoto } from "@/lib/request/login-photo";
 import { usePendingRequestPhotos } from "@/hooks/usePendingRequestPhotos";
 import { useRequestAssistant } from "@/hooks/useRequestAssistant";
 import { RequestAssistantStatus } from "@/components/request/RequestAssistantStatus";
@@ -353,6 +355,20 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * tarayıcıda bekler; yayın başarılı olunca yüklenir. Yayın kapısı değildir.
    */
   const requestPhotos = usePendingRequestPhotos();
+  const [guestPhotoDraft, setGuestPhotoDraft] = useState<RequestDraftSnapshot | null>(null);
+  const [photoReview, setPhotoReview] = useState(false);
+  async function continueGuestLogin(keep: boolean) {
+    if (!guestPhotoDraft) return;
+    const savedAt = Date.now();
+    const photoTicket = keep ? await requestPhotos.keepForLogin(savedAt + PENDING_DRAFT_TTL_MS) : undefined;
+    try {
+      window.localStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify({ ...guestPhotoDraft, savedAt, photoTicket }));
+    } catch (error) {
+      if (photoTicket) forgetLoginPhoto(window.sessionStorage);
+      throw error;
+    }
+    router.push(`/giris?callbackUrl=${encodeURIComponent("/talep")}`);
+  }
   const illustrationDraft = useRef("");
   function illustrationDraftId() {
     if (!illustrationDraft.current) illustrationDraft.current = crypto.randomUUID();
@@ -1168,6 +1184,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           rawInput: requestText,
         });
         if (city) params.set("city", city);
+        if (mergedCommonDraft.quantity) params.set("quantity", mergedCommonDraft.quantity);
         if (categoryLockedByUser && categoryOverride) {
           params.set("category", categoryOverride);
           params.set("categoryLocked", "1");
@@ -1201,6 +1218,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     understandingCity,
     canFetchLiveMatching,
     commonDraft.city,
+    mergedCommonDraft.quantity,
     requestText,
   ]);
 
@@ -2182,6 +2200,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const pendingAnswerReplayRef = useRef<DraftCanonicalAnswer[] | null>(null);
   function restoreDraftSnapshot(draft: RequestDraftSnapshot) {
     setManualValues(draft.manualValues ?? {});
+    setPhotoReview(Boolean(draft.hadPhoto));
     setUserNote(typeof draft.userNote === "string" ? normalizeUserNote(draft.userNote) : "");
     if (draft.supplyAnswer === "BUYER") {
       setSupplyAnswerState({ answer: "BUYER", text: draft.text.trim() });
@@ -2229,6 +2248,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       const raw = window.localStorage.getItem(PENDING_DRAFT_KEY);
       if (raw) window.localStorage.removeItem(PENDING_DRAFT_KEY);
       const pending = parseRequestDraft(raw, Date.now(), PENDING_DRAFT_TTL_MS);
+      try {
+        const photo = takeLoginPhoto(window.sessionStorage, pending?.photoTicket);
+        if (photo) requestPhotos.restore(photo);
+      } catch {
+        // Private browsing or a tab change may leave only the text draft.
+      }
       // DIS SISTEM SENKRONIZASYONU. Kaynak React degil, tarayicinin
       // localStorage'idir: kullanici uye olmak icin sayfadan ayrildiginda
       // yazdigi metin ve verdigi cevaplar oraya birakilir. Bu effect onlari
@@ -2292,6 +2317,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         const snapshot: RequestDraftSnapshot = {
           v: 1,
           savedAt: Date.now(),
+          hadPhoto: requestPhotos.count > 0 || photoReview,
           text: requestText,
           manualValues,
           userNote,
@@ -2316,7 +2342,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     const timer = window.setTimeout(() => saveDraftNowRef.current(), 700);
     return () => window.clearTimeout(timer);
   }, [
-    publishSuccess, introDecided, requestText, manualValues, userNote, commonDraft, realEstateDraft,
+    publishSuccess, introDecided, requestText, manualValues, userNote, commonDraft, realEstateDraft, requestPhotos.count, photoReview,
     categoryOverride, categoryLockedByUser, categoryUserChoice, cityTouched, budgetTouched,
     questionDisplay, supplyAnswer, draftCanonicalAnswers, answeredQuestionKeys, skippedQuestionKeys,
   ]);
@@ -3833,36 +3859,38 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       if (!response.ok) {
         const emailNotVerified = response.status === 403 && result.code === "EMAIL_NOT_VERIFIED";
         if (response.status === 401 || emailNotVerified) {
-          // Kurucu (2026-08-23): üye olmadan doldurulan talep KAYBOLMAZ —
-          // taslağı sakla; giriş/kayıt sonrası geri yüklenip otomatik yayınlanır.
-          // E-posta doğrulanmamışsa da aynı taslak saklanır (2026-12-06): kişi
-          // bağlantıyı açıp döndüğünde talep geri gelir ve yayınlanır.
+          // Returning from login opens the preview. Files are never written to localStorage.
+          const pendingDraft = {
+            v: 1,
+            savedAt: Date.now(),
+            pendingPublish: true,
+            hadPhoto: requestPhotos.count > 0,
+            text: requestText,
+            manualValues,
+            userNote,
+            commonDraft,
+            realEstateDraft,
+            categoryOverride,
+            categoryLockedByUser,
+            categoryUserChoice: publishCategoryUserChoice,
+            cityTouched,
+            budgetTouched,
+            questionDisplay,
+            supplyAnswer: supplyAnswer === "BUYER" ? "BUYER" : undefined,
+            canonicalAnswers: draftCanonicalAnswers,
+            answeredQuestionKeys,
+            skippedQuestionKeys,
+          } satisfies RequestDraftSnapshot;
+          if (pendingDraft.hadPhoto && !emailNotVerified) {
+            setGuestPhotoDraft(pendingDraft);
+            setIsPublishing(false);
+            brain.setAnalysisStatus("READY_FOR_REVIEW");
+            return;
+          }
           try {
-            window.localStorage.setItem(
-              PENDING_DRAFT_KEY,
-              JSON.stringify({
-                v: 1,
-                savedAt: Date.now(),
-                pendingPublish: true,
-                text: requestText,
-                manualValues,
-                userNote,
-                commonDraft,
-                realEstateDraft,
-                categoryOverride,
-                categoryLockedByUser,
-                categoryUserChoice: publishCategoryUserChoice,
-                cityTouched,
-                budgetTouched,
-                questionDisplay,
-                supplyAnswer: supplyAnswer === "BUYER" ? "BUYER" : undefined,
-                canonicalAnswers: draftCanonicalAnswers,
-                answeredQuestionKeys,
-                skippedQuestionKeys,
-              } satisfies RequestDraftSnapshot),
-            );
+            window.localStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify(pendingDraft));
           } catch {
-            /* depolama kapalıysa akış eskisi gibi devam eder */
+            throw new Error("Taslak saklanamadı. Tarayıcıdaki site verisi ayarlarını kontrol et.");
           }
           if (emailNotVerified) {
             setEmailVerifyNeeded(true);
@@ -4955,6 +4983,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   setPublishSuccess(null);
                   illustrationDraft.current = "";
                   requestPhotos.reset();
+                  setPhotoReview(false);
                   setPublishStatus(null);
                   setPublishedVersion(null);
                   setPublishError(null);
@@ -5937,6 +5966,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       />
       ) : null}
 
+      {guestPhotoDraft && (
+        <GuestPhotoLogin onContinue={continueGuestLogin} onCancel={() => setGuestPhotoDraft(null)} />
+      )}
+
       {leaveGuard.confirmOpen ? (
         <div
           className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0f1f1d]/45 px-4 py-6 sm:items-center"
@@ -6007,6 +6040,25 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               Tedarikçiler talebini böyle görecek. Bir şey eksik ya da yanlışsa
               düzenlemeye dön.
             </p>
+
+            {photoReview && (
+              <div className="mt-4 rounded-2xl border border-teal-800/15 px-4 py-3">
+                <p role="status" className="mb-2 text-sm leading-5 text-teal-900">
+                  {requestPhotos.count > 0
+                    ? "Yayınlamadan önce görseli ve kapak seçimini kontrol et."
+                    : "Görsel ekli değil. Yeniden seçebilir veya görselsiz yayınlayabilirsin."}
+                </p>
+                <RequestMediaPicker
+                  items={requestPhotos.items}
+                  coverId={requestPhotos.coverId}
+                  onAdd={requestPhotos.add}
+                  onRemove={requestPhotos.remove}
+                  onCoverChange={requestPhotos.setCover}
+                  disabled={isPublishing}
+                  compact
+                />
+              </div>
+            )}
 
             {/*
               YAYIN ÖNİZLEMESİ (kurucu, 2026-11-30). "Talebi yayınla" doğrudan

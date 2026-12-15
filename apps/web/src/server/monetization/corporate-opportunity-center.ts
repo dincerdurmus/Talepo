@@ -11,6 +11,7 @@ import {
   type DiscoveryMatchBand,
 } from "@/lib/discovery";
 import { prisma } from "@/lib/prisma";
+import { publicRequestWhere } from "@/server/request/public-visibility";
 import {
   attributedOfferFormHref,
   attributedRequestDetailHref,
@@ -187,6 +188,7 @@ export async function buildCorporateOpportunityCenter(input: {
 }): Promise<CorporateOpportunityCenterData> {
   const limit = input.limit ?? 40;
   const filter = input.filter ?? "all";
+  const now = new Date();
 
   const currentMember = await prisma.companyMember.findFirst({
     where: {
@@ -209,6 +211,19 @@ export async function buildCorporateOpportunityCenter(input: {
       where: {
         companyId: input.companyId,
         status: { not: "DISMISSED" },
+        request: {
+          OR: [
+            publicRequestWhere(now),
+            // Keep accepted jobs accessible after publication ends. A mutually
+            // cancelled job still has an ACCEPTED offer in the audit history.
+            {
+              deletedAt: null,
+              isModerationHidden: false,
+              status: { not: "CANCELLED" },
+              offers: { some: { companyId: input.companyId, status: "ACCEPTED" } },
+            },
+          ],
+        },
       },
       orderBy: [{ createdAt: "desc" }, { score: "desc" }],
       take: 120,
@@ -246,7 +261,7 @@ export async function buildCorporateOpportunityCenter(input: {
         companyId: input.companyId,
         status: { notIn: ["DRAFT", "WITHDRAWN"] },
       },
-      select: { requestId: true, status: true, submittedAt: true },
+      select: { id: true, requestId: true, status: true, submittedAt: true, validUntil: true },
       orderBy: { submittedAt: "desc" },
     }),
     prisma.companyMember.findMany({
@@ -276,10 +291,10 @@ export async function buildCorporateOpportunityCenter(input: {
   ]);
 
   const watchSet = new Set(watchlist.map((w) => w.requestId));
-  const offerByRequest = new Map<string, string>();
+  const offerByRequest = new Map<string, (typeof offers)[number]>();
   for (const o of offers) {
     if (!offerByRequest.has(o.requestId)) {
-      offerByRequest.set(o.requestId, o.status);
+      offerByRequest.set(o.requestId, o);
     }
   }
 
@@ -312,7 +327,11 @@ export async function buildCorporateOpportunityCenter(input: {
       codes.push("LOCATION_MATCH");
     }
 
-    const offerStatus = offerByRequest.get(m.requestId) ?? null;
+    const latest = offerByRequest.get(m.requestId);
+    const expired = latest?.status === "EXPIRED" ||
+      (latest?.validUntil && latest.validUntil <= now && ["SUBMITTED", "VIEWED"].includes(latest.status));
+    // A quote invalidated by a buyer edit must not hide the new-offer action.
+    const offerStatus = expired ? null : latest?.status ?? null;
     const assigneeLabel = m.assignedToMember
       ? m.assignedToMember.user.name?.trim() ||
         m.assignedToMember.user.email ||
@@ -353,12 +372,14 @@ export async function buildCorporateOpportunityCenter(input: {
       ),
       publishedAt: m.request.publishedAt,
       createdAt: m.createdAt,
-      detailHref: attributedRequestDetailHref({
-        userId: input.userId,
-        requestId: m.requestId,
-        source: "OPPORTUNITY",
-        opportunityMatchId: m.id,
-      }),
+      detailHref: latest?.status === "ACCEPTED"
+        ? "/panel/teklifler?teklif=" + encodeURIComponent(latest.id)
+        : attributedRequestDetailHref({
+            userId: input.userId,
+            requestId: m.requestId,
+            source: "OPPORTUNITY",
+            opportunityMatchId: m.id,
+          }),
       offerHref: attributedOfferFormHref({
         userId: input.userId,
         requestId: m.requestId,

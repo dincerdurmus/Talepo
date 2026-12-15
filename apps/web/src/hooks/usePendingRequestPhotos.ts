@@ -8,12 +8,12 @@
  * onları sırayla yükler ve seçilmiş talep fotosunu işaretler. Görsel yayın
  * kapısı değildir: yükleme yayını beklemez, hatası talebi geri almaz.
  *
- * Bilinen sınır: giriş yapmamış kişi yayına bastığında giriş sayfasına gider
- * ve bellekteki görseller kaybolur; talep metni saklanır, görseller
- * saklanmaz. Kişi görselleri yayından sonra talebinin sayfasından ekler.
+ * Giriş için sayfadan ayrılırken kullanıcı isterse bir görsel aynı
+ * sekmede geçici olarak tutulur. Geri yüklemek yayına onay vermez.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { keepLoginPhoto } from "@/lib/request/login-photo";
 import type { RequestMediaPickerItem } from "@/components/request/RequestMediaPicker";
 import { REQUEST_MEDIA_MAX_COUNT } from "@/lib/request/request-media";
 import {
@@ -60,6 +60,18 @@ export function usePendingRequestPhotos() {
     });
   }, []);
 
+  const keepForLogin = useCallback(async (expiresAt: number) => {
+    const photo = photosRef.current[0];
+    if (!photo) throw new Error("Görsel bulunamadı.");
+    return keepLoginPhoto(photo.file, coverRef.current === photo.localId, window.sessionStorage, expiresAt);
+  }, []);
+
+  const restore = useCallback(({ file, cover }: { file: File; cover: boolean }) => {
+    const localId = crypto.randomUUID();
+    setPhotos([{ file, localId, name: file.name, previewUrl: URL.createObjectURL(file) }]);
+    setCoverId(cover ? localId : null);
+  }, []);
+
   const remove = useCallback((localId: string) => {
     setPhotos((current) => {
       const target = current.find((photo) => photo.localId === localId);
@@ -92,5 +104,5 @@ export function usePendingRequestPhotos() {
     [photos],
   );
 
-  return { items, coverId, setCover: setCoverId, add, remove, reset, uploadTo, upload, count: photos.length };
+  return { items, coverId, keepForLogin, restore, setCover: setCoverId, add, remove, reset, uploadTo, upload, count: photos.length };
 }

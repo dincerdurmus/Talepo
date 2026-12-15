@@ -56,10 +56,11 @@ export async function sendMessage(
       },
     });
 
-    await tx.conversation.update({
-      where: { id: conversationId },
+    const active = await tx.conversation.updateMany({
+      where: { id: conversationId, status: { not: "CLOSED" } },
       data: { lastMessageAt: now },
     });
+    if (!active.count) throw new MessageValidationError("Bu yazışma kapalı.");
 
     await tx.conversationParticipant.update({
       where: { id: access.participant.id },

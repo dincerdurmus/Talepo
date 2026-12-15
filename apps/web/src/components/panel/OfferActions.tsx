@@ -1,5 +1,6 @@
 "use client";
 
+import { OfferAcceptanceReview, type OfferReviewDetails } from "@/components/panel/OfferAcceptanceReview";
 import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 
 import { useRouter } from "next/navigation";
@@ -19,6 +20,8 @@ import {
 
 type OfferActionsProps = {
   offerId: string;
+  review: OfferReviewDetails;
+  expectedPendingId: string | null;
   hasPendingNegotiation?: boolean;
   originalAmountLabel?: string;
   acceptAmountLabel?: string;
@@ -230,6 +233,8 @@ function DecisionButtons({
 
 export function OfferActions({
   offerId,
+  review,
+  expectedPendingId,
   hasPendingNegotiation = false,
   originalAmountLabel,
   acceptAmountLabel,
@@ -249,6 +254,7 @@ export function OfferActions({
 }: OfferActionsProps) {
   const router = useRouter();
   const locked = !useCompanyCanWrite() || suppliedLocked;
+  const [target, setTarget] = useState<"offer" | "counter">("offer");
   const [phase, setPhase] = useState<OfferDecisionPhase>("idle");
   const [sentStage, setSentStage] = useState<"result" | "waiting">("result");
   const [error, setError] = useState<string | null>(null);
@@ -301,9 +307,8 @@ export function OfferActions({
   const runLifecycleAction = useCallback(
     async (action: "accept" | "reject") => {
       if (
-        resolvedPhase !== "idle" &&
-        resolvedPhase !== "error" &&
-        resolvedPhase !== "reject-confirm"
+        locked ||
+        resolvedPhase !== (action === "accept" ? "accept-confirm" : "reject-confirm")
       ) {
         return;
       }
@@ -315,7 +320,7 @@ export function OfferActions({
         const response = await fetch(`/api/offers/${offerId}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action }),
+          body: JSON.stringify({ action, expectedUpdatedAt: review.updatedAt, expectedPendingId }),
         });
 
         const result = (await response.json()) as {
@@ -345,16 +350,14 @@ export function OfferActions({
         );
       }
     },
-    [offerId, resolvedPhase, router, schedule],
+    [offerId, review.updatedAt, expectedPendingId, locked, resolvedPhase, router, schedule],
   );
 
   const runPendingAction = useCallback(
     async (action: "accept" | "reject") => {
       if (
-        !pendingCounter ||
-        (resolvedPhase !== "idle" &&
-          resolvedPhase !== "error" &&
-          resolvedPhase !== "reject-confirm")
+        locked || !pendingCounter ||
+        resolvedPhase !== (action === "accept" ? "accept-confirm" : "reject-confirm")
       ) {
         return;
       }
@@ -381,23 +384,18 @@ export function OfferActions({
         );
       }
     },
-    [pendingCounter, resolvedPhase, router, schedule],
+    [pendingCounter, locked, resolvedPhase, router, schedule],
   );
 
-  function requestReject() {
-    if (
-      locked ||
-      resolvedPhase === "accept-loading" ||
-      resolvedPhase === "reject-loading"
-    ) {
-      return;
-    }
+  function reviewDecision(action: "accept" | "reject", nextTarget: "offer" | "counter") {
+    if (locked || (resolvedPhase !== "idle" && resolvedPhase !== "error")) return;
+    setTarget(nextTarget);
     setError(null);
-    setPhase("reject-confirm");
+    setPhase(action === "accept" ? "accept-confirm" : "reject-confirm");
   }
 
-  function cancelReject() {
-    setPhase("idle");
+  function confirmDecision(action: "accept" | "reject") {
+    return target === "counter" ? runPendingAction(action) : runLifecycleAction(action);
   }
 
   async function handleBargain() {
@@ -497,19 +495,15 @@ export function OfferActions({
       showBargain={showBargain}
       bargainDisabled={bargainDisabled}
       pendingCounter={pendingCounter}
-      onAccept={() =>
-        void (counterMode
-          ? runPendingAction("accept")
-          : runLifecycleAction("accept"))
-      }
-      onReject={requestReject}
+      onAccept={() => reviewDecision("accept", counterMode ? "counter" : "offer")}
+      onReject={() => reviewDecision("reject", counterMode ? "counter" : "offer")}
       onBargain={() => void handleBargain()}
     />
   );
 
   const pendingHint = resolvePendingHint(
     hasPendingNegotiation,
-    originalAmountLabel,
+    pendingCounter?.hideOfferLifecycle ? undefined : originalAmountLabel,
     counterMode,
   );
 
@@ -519,7 +513,7 @@ export function OfferActions({
         <button
           type="button"
           disabled={busy}
-          onClick={() => void runLifecycleAction("accept")}
+          onClick={() => reviewDecision("accept", "offer")}
           className="inline-flex min-h-10 items-center text-left text-xs font-medium text-black/40 underline-offset-2 hover:text-black/60 hover:underline disabled:opacity-50"
         >
           {originalAmountLabel
@@ -529,7 +523,7 @@ export function OfferActions({
         <button
           type="button"
           disabled={busy}
-          onClick={requestReject}
+          onClick={() => reviewDecision("reject", "offer")}
           className="inline-flex min-h-10 items-center text-left text-xs font-medium text-black/40 underline-offset-2 hover:text-[#8b352b] hover:underline disabled:opacity-50"
           aria-label="Teklifi reddet"
         >
@@ -538,22 +532,33 @@ export function OfferActions({
       </div>
     ) : null;
 
-  if (isFooter || isCompact) {
+  const reviewedPrice = target === "counter" ? pendingCounter?.amountLabel : originalAmountLabel;
+  if (resolvedPhase === "accept-confirm") {
+    return (
+      <OfferAcceptanceReview
+        details={review}
+        price={reviewedPrice ?? "Tutar belirtilmedi"}
+        counter={target === "counter"}
+        discardCounter={target === "offer" && hasPendingNegotiation}
+        disabled={locked || !reviewedPrice || !review.updatedAt}
+        onConfirm={() => void confirmDecision("accept")}
+        onCancel={() => setPhase("idle")}
+      />
+    );
+  }
+
+  if (isFooter || isCompact || resolvedPhase !== "idle") {
     return (
       <OfferDecisionOutcome
         phase={resolvedPhase}
         error={error}
-        acceptAmountLabel={acceptAmountLabel ?? originalAmountLabel}
-        rejectVariant={counterMode ? "counter" : "offer"}
+        acceptAmountLabel={resolvedPhase.startsWith("accept-") ? reviewedPrice : acceptAmountLabel ?? originalAmountLabel}
+        rejectVariant={target}
         waitingMessage={waitingMessage}
         waitingHint={waitingHint}
-        onConfirmReject={() =>
-          void (counterMode
-            ? runPendingAction("reject")
-            : runLifecycleAction("reject"))
-        }
-        onCancelReject={cancelReject}
-        confirmRejectBusy={resolvedPhase === "reject-loading"}
+        onConfirmReject={() => void confirmDecision("reject")}
+        onCancelReject={() => setPhase("idle")}
+        confirmRejectBusy={locked || resolvedPhase === "reject-loading"}
       >
         {pendingHint ? (
           <p

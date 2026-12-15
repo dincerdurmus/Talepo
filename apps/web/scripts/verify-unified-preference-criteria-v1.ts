@@ -238,10 +238,11 @@ check("own-request skipped in notify", notify.includes("createdById"));
  * adı üçlüsüne anahtarlanır. Ölçülen, bu gerçek koruyucudur.
  */
 check(
-  "dedupe uses alertRuleId actionUrl",
+  "alert dedupe uses a stable user/workspace/request/name key and handles concurrent writes",
   notify.includes("do not key on full actionUrl") &&
     notify.includes("requestId: request.id") &&
-    notify.includes("message: { contains: `(${match.alertRuleName})` }"),
+    notify.includes("JSON.stringify([request.id, userId, companyId, match.alertRuleName])") &&
+    notify.includes("row.message.endsWith(suffix)") && notify.includes("skipDuplicates: true"),
 );
 check("alert create writes canonical envelope", alertRoute.includes("normalizePreferenceCriteria") && alertRoute.includes("createFromSavedSearch"));
 check("duplicate active alert blocked", alertRoute.includes("alreadyExists") && alertRoute.includes("setFromSavedSearch"));

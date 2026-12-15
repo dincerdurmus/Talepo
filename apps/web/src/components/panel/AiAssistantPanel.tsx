@@ -48,7 +48,7 @@ export function AiAssistantPanel({
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<
-    (OfferAssistantResult & { requestId?: string; requestTitle?: string }) | null
+    (OfferAssistantResult & { requestId?: string; requestTitle?: string; requestUpdatedAt?: string }) | null
   >(null);
   const [pricingOnly, setPricingOnly] = useState<{
     priceMin: number;
@@ -95,6 +95,7 @@ export function AiAssistantPanel({
         message?: string;
         requestId?: string;
         requestTitle?: string;
+        requestUpdatedAt?: string;
         draft?: OfferAssistantResult & {
           priceLabel?: string;
         };
@@ -120,7 +121,7 @@ export function AiAssistantPanel({
             `${formatTry(data.draft.priceMin)} – ${formatTry(data.draft.priceMax)}`,
         });
       } else {
-        setDraft({ ...data.draft, requestId: data.requestId, requestTitle: data.requestTitle });
+        setDraft({ ...data.draft, requestId: data.requestId, requestTitle: data.requestTitle, requestUpdatedAt: data.requestUpdatedAt });
       }
     } catch (generateError) {
       setError(
@@ -140,6 +141,7 @@ export function AiAssistantPanel({
       OFFER_DRAFT_STORAGE_KEY,
       JSON.stringify({
         requestId: selectedId,
+        requestUpdatedAt: draft.requestUpdatedAt,
         description: draft.description,
         amount: draft.suggestedAmount,
         deliveryDays: draft.deliveryDays,
@@ -163,6 +165,7 @@ export function AiAssistantPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           requestId: selectedId,
+          expectedRequestUpdatedAt: draft.requestUpdatedAt,
           description: draft.description,
           amount: draft.suggestedAmount,
           deliveryDays: draft.deliveryDays,

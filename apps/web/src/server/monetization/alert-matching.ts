@@ -5,6 +5,7 @@ import {
 } from "@/lib/monetization/preference-criteria";
 import { prisma } from "@/lib/prisma";
 import type { ResourceOwnerType } from "@/generated/prisma/client";
+import { publicRequestWhere } from "@/server/request/public-visibility";
 import { REVIEW_HOLD_GUARD } from "@/lib/request/review-hold";
 
 export type AlertRuleMatch = {
@@ -25,14 +26,14 @@ export type AlertRuleMatch = {
  * Production truth is evaluatePreferenceCriteria — same envelope as SavedSearch
  * and Opportunity personal matching. Downstream must branch on ownerType.
  *
- * Scan is bounded (take 500). Uncontrolled growth remains a known risk;
- * this milestone does not add a queue.
+ * Visit all rules in bounded keyset batches. A rule deactivated or removed
+ * between batches cannot move the remaining rows behind the cursor.
  */
 export async function matchRequestToAlertRules(
   requestId: string,
 ): Promise<AlertRuleMatch[]> {
   const request = await prisma.request.findUnique({
-    where: { id: requestId, ...REVIEW_HOLD_GUARD },
+    where: { id: requestId, ...REVIEW_HOLD_GUARD, AND: [publicRequestWhere()] },
     select: {
       id: true,
       title: true,
@@ -63,70 +64,77 @@ export async function matchRequestToAlertRules(
     companyId: request.companyId,
   };
 
-  const rules = await prisma.alertRule.findMany({
-    where: { isActive: true },
-    select: {
-      id: true,
-      name: true,
-      ownerType: true,
-      companyId: true,
-      userId: true,
-      city: true,
-      district: true,
-      minBudget: true,
-      maxBudget: true,
-      keywords: true,
-      attributes: true,
-      discoveryFilter: true,
-      category: { select: { slug: true } },
-    },
-    take: 500,
-  });
-
+  const batchSize = 500;
   const results: AlertRuleMatch[] = [];
-
-  for (const rule of rules) {
-    const ownerType = rule.ownerType;
-    const companyId = ownerType === "COMPANY" ? rule.companyId : null;
-    const userId = ownerType === "USER" ? rule.userId : null;
-    if (ownerType === "COMPANY" && !companyId) continue;
-    if (ownerType === "USER" && !userId) continue;
-
-    const criteria = criteriaFromAlertRule({
-      categorySlug: rule.category?.slug,
-      city: rule.city,
-      district: rule.district,
-      minBudget: rule.minBudget,
-      maxBudget: rule.maxBudget,
-      keywords: rule.keywords,
-      attributes: rule.attributes,
-      discoveryFilter: rule.discoveryFilter,
+  let after = "";
+  for (;;) {
+    const rules = await prisma.alertRule.findMany({
+      where: { isActive: true, ...(after ? { id: { gt: after } } : {}) },
+      orderBy: { id: "asc" },
+      select: {
+        id: true,
+        name: true,
+        ownerType: true,
+        companyId: true,
+        userId: true,
+        city: true,
+        district: true,
+        minBudget: true,
+        maxBudget: true,
+        keywords: true,
+        attributes: true,
+        discoveryFilter: true,
+        category: { select: { slug: true } },
+      },
+      take: batchSize,
     });
 
-    const evalResult = evaluatePreferenceCriteria({
-      projection,
-      facts,
-      criteria,
-      viewer:
-        ownerType === "USER"
-          ? { userId }
-          : { companyId },
-    });
-    if (!evalResult.match) continue;
+    for (const rule of rules) {
+      const ownerType = rule.ownerType;
+      const companyId = ownerType === "COMPANY" ? rule.companyId : null;
+      const userId = ownerType === "USER" ? rule.userId : null;
+      if (ownerType === "COMPANY" && !companyId) continue;
+      if (ownerType === "USER" && !userId) continue;
 
-    results.push({
-      alertRuleId: rule.id,
-      alertRuleName: rule.name,
-      ownerType,
-      companyId,
-      userId,
-      requestId: request.id,
-      score: 90,
-      reasons: [
-        `Alarm kuralı: ${rule.name}`,
-        ...evalResult.reasons.slice(0, 3),
-      ],
-    });
+      const criteria = criteriaFromAlertRule({
+        categorySlug: rule.category?.slug,
+        city: rule.city,
+        district: rule.district,
+        minBudget: rule.minBudget,
+        maxBudget: rule.maxBudget,
+        keywords: rule.keywords,
+        attributes: rule.attributes,
+        discoveryFilter: rule.discoveryFilter,
+      });
+
+      const evalResult = evaluatePreferenceCriteria({
+        projection,
+        facts,
+        criteria,
+        viewer:
+          ownerType === "USER"
+            ? { userId }
+            : { companyId },
+      });
+      if (!evalResult.match) continue;
+
+      results.push({
+        alertRuleId: rule.id,
+        alertRuleName: rule.name,
+        ownerType,
+        companyId,
+        userId,
+        requestId: request.id,
+        score: 90,
+        reasons: [
+          `Alarm kuralı: ${rule.name}`,
+          ...evalResult.reasons.slice(0, 3),
+        ],
+      });
+    }
+
+    if (rules.length < batchSize) break;
+    after = rules[rules.length - 1]!.id;
   }
 
   return results;

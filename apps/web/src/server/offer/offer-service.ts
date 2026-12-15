@@ -1,4 +1,7 @@
-import { calculateOfferCost, offerCostObservation } from "@/lib/offer/offer-cost";
+import { countBillableOffers, trackOfferBonus } from "@/lib/membership/billable-offer";
+import { assertOfferDecision, type OfferDecisionVersion } from "@/server/offer/offer-decision";
+import { offerValidityDay } from "@/lib/offer/validity";
+import { calculateOfferCost, offerCostObservation, parseOfferQuantity, readOfferCost, type OfferCost } from "@/lib/offer/offer-cost";
 import { assertCompanyWriteAccess, assertSelectedCompanyWriteAccess } from "@/server/company/company-write-access";
 import type { Prisma } from "@/generated/prisma/client";
 import {
@@ -18,7 +21,7 @@ import {
   OFFER_NO_LONGER_EDITABLE_MESSAGE,
 } from "@/lib/offer/submitted-commercial-lock";
 import { prisma } from "@/lib/prisma";
-import { publicRequestExpiryFilter } from "@/server/request/public-visibility";
+import { publicRequestExpiryFilter, requestPublicationState } from "@/server/request/public-visibility";
 import { resolveOfferCommercialAmount } from "@/lib/offer/commercial-amount";
 import { LEGACY_CHAT_NEGOTIATE_CLOSED_MESSAGE } from "@/lib/offer/offer-negotiation";
 import { assertNegotiationWriteAccess, resolveNegotiationActorSide } from "@/server/offer/offer-negotiation-access";
@@ -53,7 +56,12 @@ export class OfferValidationError extends Error {
   }
 }
 
-type CreateOfferInput = {
+type OfferSubmission = {
+  expectedRequestUpdatedAt?: string;
+  validUntil?: Date | null;
+};
+
+type CreateOfferInput = OfferSubmission & {
   requestId: string;
   description: string;
   amount: number;
@@ -72,7 +80,8 @@ type CreateOfferInput = {
   attributionTouch?: string | null;
 };
 
-type UpdateOfferInput = {
+type UpdateOfferInput = OfferSubmission & {
+  expectedOfferUpdatedAt?: string;
   description: string;
   /** Present only when the client attempted to send amount. */
   amount?: number;
@@ -91,6 +100,106 @@ const BLOCKING_OFFER_STATUSES = [
   "VIEWED",
   "ACCEPTED",
 ] as const;
+
+// Serialize all decisions on a request before locking any individual offer.
+// In particular an edit and an acceptance must never validate different terms.
+async function lockRequest(tx: Tx, requestId: string) {
+  await tx.$queryRaw`SELECT id FROM "Request" WHERE id = ${requestId} FOR UPDATE`;
+}
+
+function checkSubmission(input: OfferSubmission, updatedAt: Date, now: Date, expiresAt: Date | null) {
+  if (input.expectedRequestUpdatedAt !== undefined && input.expectedRequestUpdatedAt !== updatedAt.toISOString()) {
+    throw new OfferValidationError(["Talep değişti. Güncel koşulları inceleyip teklifinizi yeniden gönderin."]);
+  }
+  if (input.validUntil != null && !(input.validUntil.getTime() > now.getTime())) {
+    throw new OfferValidationError(["Teklifin geçerlilik tarihi geçmiş olamaz."]);
+  }
+  if (input.validUntil && expiresAt && offerValidityDay(input.validUntil) > offerValidityDay(expiresAt)) {
+    throw new OfferValidationError(["Teklifin geçerlilik tarihi talebin bitiş gününden sonra olamaz."]);
+  }
+  // Null follows future request extensions. An explicit date remains fixed.
+  return input.validUntil && expiresAt && input.validUntil > expiresAt ? expiresAt : input.validUntil;
+}
+
+// A legacy quote can predate request revision tracking. Only block an
+// unambiguous mismatch in the same unit, never assume a conversion or a range.
+async function checkFullQuantity(tx: Tx, requestId: string, cost: OfferCost | null, accepting = false) {
+  const terms = cost?.terms;
+  if (terms?.scope !== "FULL" || !terms.quantity || !terms.unit) return;
+  const request = await tx.request.findUniqueOrThrow({
+    where: { id: requestId },
+    select: { fieldValues: {
+      where: { field: { key: { in: ["quantity", "commonQuantity"] } } },
+      select: { textValue: true, numberValue: true },
+    } },
+  });
+  for (const field of request.fieldValues) {
+    const raw = field.textValue?.trim().toLocaleLowerCase("tr-TR") ?? "";
+    const quantity = raw.endsWith(terms.unit)
+      ? parseOfferQuantity(raw.slice(0, -terms.unit.length), terms.unit)
+      : terms.unit === "adet" ? parseOfferQuantity(raw || String(field.numberValue ?? ""), "adet") : null;
+    if (quantity !== null && quantity !== terms.quantity) {
+      throw new OfferValidationError([accepting
+        ? "Tam kapsamlı teklifin miktarı taleple uyuşmuyor. Satıcıdan güncel teklif isteyin."
+        : "Tam kapsamlı teklifte talep edilen miktarı girin. Daha azı için kısmi kapsamı seçin."]);
+    }
+  }
+}
+
+async function lockDecision(
+  tx: Tx,
+  offer: { id: string; requestId: string; updatedAt: Date },
+  expected?: Partial<OfferDecisionVersion>,
+) {
+  await lockRequest(tx, offer.requestId);
+  await tx.$queryRaw`SELECT id FROM "Offer" WHERE id = ${offer.id} FOR UPDATE`;
+  const current = await tx.offer.findUniqueOrThrow({
+    where: { id: offer.id },
+    select: {
+      status: true, updatedAt: true, validUntil: true, isModerationHidden: true,
+      negotiations: { where: { status: "PENDING" }, select: { id: true }, take: 1 },
+      request: { select: {
+        updatedAt: true, status: true, publishedAt: true, expiresAt: true, deletedAt: true,
+        categoryPausedAt: true, isModerationHidden: true, category: { select: { isActive: true } },
+      } },
+    },
+  });
+  const now = new Date();
+  if (current.isModerationHidden || (current.status !== "SUBMITTED" && current.status !== "VIEWED")) {
+    throw new OfferValidationError(["Teklif artık işleme açık değil. Sayfayı yenileyin."]);
+  }
+  if (current.validUntil && current.validUntil <= now) {
+    throw new OfferValidationError(["Teklifin geçerlilik süresi doldu. Yeni bir teklif gerekiyor."]);
+  }
+  const publication = requestPublicationState(current.request, now);
+  if (!publication.isPublished) {
+    throw new OfferValidationError(["Talebin süresi doldu veya talep artık tekliflere kapalı."]);
+  }
+  assertOfferDecision({
+    expectedUpdatedAt: expected?.expectedUpdatedAt ?? offer.updatedAt.toISOString(),
+    expectedPendingId: expected?.expectedPendingId,
+  }, current.updatedAt, current.negotiations[0]?.id ?? null);
+  return { now, requestVersion: current.request.updatedAt, expiresAt: publication.expiresAt };
+}
+
+// Release the active-offer unique key when a seller's deadline has elapsed.
+// This runs under the request lock even if no background job has run.
+async function expireElapsedOffers(tx: Tx, requestId: string, now: Date) {
+  const expired = await tx.offer.findMany({
+    where: { requestId, status: { in: [...AWAITING_RESPONSE_STATUSES] }, validUntil: { lte: now } },
+    select: { id: true },
+  });
+  if (!expired.length) return;
+  const ids = expired.map(({ id }) => id);
+  await tx.offer.updateMany({
+    where: { id: { in: ids }, status: { in: [...AWAITING_RESPONSE_STATUSES] } },
+    data: { status: "EXPIRED", expiredAt: now },
+  });
+  await tx.offerNegotiation.updateMany({
+    where: { offerId: { in: ids }, status: "PENDING" },
+    data: { status: "CANCELLED", respondedAt: now },
+  });
+}
 
 function validateOfferFields(input: {
   description: string;
@@ -123,12 +232,19 @@ export async function findSupplierOfferOnRequest(
     await getCompanyContextOptions(),
   );
 
+  const visibleOffer: Prisma.OfferWhereInput = {
+    status: { notIn: ["DRAFT", "EXPIRED"] },
+    OR: [
+      { status: { notIn: [...AWAITING_RESPONSE_STATUSES] } },
+      { validUntil: null }, { validUntil: { gt: new Date() } },
+    ],
+  };
   if (entitlements.subject.type === "company") {
     return prisma.offer.findFirst({
       where: {
         requestId,
         companyId: entitlements.subject.id,
-        status: { not: "DRAFT" },
+        ...visibleOffer,
       },
       orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
       select: {
@@ -137,6 +253,7 @@ export async function findSupplierOfferOnRequest(
         description: true,
         amount: true,
         currency: true,
+        validUntil: true, updatedAt: true,
         priceObservations: offerCostObservation,
         deliveryDays: true,
         title: true,
@@ -154,7 +271,7 @@ export async function findSupplierOfferOnRequest(
       requestId,
       submittedById: userId,
       companyId: null,
-      status: { not: "DRAFT" },
+      ...visibleOffer,
     },
     orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
     select: {
@@ -163,6 +280,7 @@ export async function findSupplierOfferOnRequest(
       description: true,
       amount: true,
       currency: true,
+      validUntil: true, updatedAt: true,
       priceObservations: offerCostObservation,
       deliveryDays: true,
       title: true,
@@ -192,24 +310,7 @@ async function countUsedOffersInTx(
   ctx: EntitlementContext,
   monthStart: Date,
 ) {
-  if (ctx.subject.type === "company") {
-    return tx.offer.count({
-      where: {
-        companyId: ctx.subject.id,
-        submittedAt: { gte: monthStart },
-        status: { notIn: ["DRAFT", "WITHDRAWN"] },
-      },
-    });
-  }
-
-  return tx.offer.count({
-    where: {
-      submittedById: ctx.userId,
-      companyId: null,
-      submittedAt: { gte: monthStart },
-      status: { notIn: ["DRAFT", "WITHDRAWN"] },
-    },
-  });
+  return countBillableOffers(tx, ctx.subject, monthStart);
 }
 
 async function readBonusCreditsInTx(tx: Tx, ctx: EntitlementContext) {
@@ -276,6 +377,7 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
       title: true,
       currency: true,
       createdById: true,
+      updatedAt: true,
       visibleToSuppliersAt: true,
       // DW-2 köprüsü: kategori + il (il yalnız kanonik çözümleyiciden geçer).
       city: true,
@@ -304,24 +406,7 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
     entitlements.subject.type === "company" ? entitlements.subject.id : null;
 
   if(automation && companyId!==automation.companyId) throw Error("Inactive seller");
-  const existingOffer = await prisma.offer.findFirst({
-    where: {
-      requestId: input.requestId,
-      status: { in: [...BLOCKING_OFFER_STATUSES] },
-      ...(companyId
-        ? { companyId }
-        : { submittedById: userId, companyId: null }),
-    },
-    select: { id: true },
-  });
-
-  if (existingOffer) {
-    throw new OfferValidationError(["Bu talebe zaten teklif verdiniz."]);
-  }
-
   const sanitizedDescription = sanitizeCommercialText(input.description.trim());
-  const now = new Date();
-
   const attribution = await resolveOfferAttribution({
     userId,
     requestId: input.requestId,
@@ -340,118 +425,143 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
   let offer;
   try {
     offer = await prisma.$transaction(async (tx) => {
-    // Serialize concurrent offer submissions for the same quota subject.
-    await lockEntitlementSubject(tx, entitlements);
-    await automation?.verify(tx);
-
-    // Re-check duplicate under lock (app-level); DB partial unique is the hard gate.
-    const raced = await tx.offer.findFirst({
-      where: {
-        requestId: input.requestId,
-        status: { in: [...BLOCKING_OFFER_STATUSES] },
-        ...(companyId
-          ? { companyId }
-          : { submittedById: userId, companyId: null }),
-      },
-      select: { id: true },
-    });
-    if (raced) {
-      throw new OfferValidationError(["Bu talebe zaten teklif verdiniz."]);
-    }
-
-    // Re-check quota under lock (race-safe).
-    if (!entitlements.quota.isUnlimited && entitlements.quota.limit !== null) {
-      const monthStart = startOfMonth(now);
-      const used = await countUsedOffersInTx(tx, entitlements, monthStart);
-      const bonusCredits = await readBonusCreditsInTx(tx, entitlements);
-      const remaining =
-        Math.max(0, entitlements.quota.limit - used) + Math.max(0, bonusCredits);
-
-      if (remaining <= 0) {
-        throw new OfferQuotaExceededError();
+      await lockRequest(tx, request.id);
+      const locked = await tx.request.findUnique({
+        where: { id: request.id },
+        select: {
+          updatedAt: true, status: true, publishedAt: true, expiresAt: true, deletedAt: true,
+          categoryPausedAt: true, isModerationHidden: true, category: { select: { isActive: true } },
+        },
+      });
+      // Serialize concurrent offer submissions for the same quota subject.
+      await lockEntitlementSubject(tx, entitlements);
+      await automation?.verify(tx);
+      const now = new Date();
+      const publication = locked && requestPublicationState(locked, now);
+      if (!locked || !publication?.isPublished) {
+        throw new OfferValidationError(["Talep artık tekliflere açık değil."]);
       }
-    }
+      const validUntil = checkSubmission({
+        ...input,
+        expectedRequestUpdatedAt: input.expectedRequestUpdatedAt ?? request.updatedAt.toISOString(),
+      }, locked.updatedAt, now, publication.expiresAt);
+      await checkFullQuantity(tx, request.id, cost);
+      await expireElapsedOffers(tx, request.id, now);
 
-    const created = await tx.offer.create({
-      data: {
-        requestId: input.requestId,
-        submittedById: userId,
-        companyId,
-        title: input.title?.trim() || null,
-        description: sanitizedDescription,
-        amount: cost ? cost.amountCents / 100 : input.amount,
-        currency: cost?.terms.currency,
-        deliveryDays: input.deliveryDays,
-        status: "SUBMITTED",
-        submittedAt: now,
-        mediaFinalizedAt: input.deferMediaFinalize ? null : now,
-      },
-      select: {
-        id: true,
-        requestId: true,
-        amount: true,
-        currency: true,
-        mediaFinalizedAt: true,
-      },
-    });
+      // Re-check duplicate under lock (app-level); DB partial unique is the hard gate.
+      const raced = await tx.offer.findFirst({
+        where: {
+          requestId: input.requestId,
+          status: { in: [...BLOCKING_OFFER_STATUSES] },
+          ...(companyId
+            ? { companyId }
+            : { submittedById: userId, companyId: null }),
+        },
+        select: { id: true },
+      });
+      if (raced) {
+        throw new OfferValidationError(["Bu talebe zaten teklif verdiniz."]);
+      }
 
-    // The original terms and the commercial amount must commit together.
-    if (cost) await recordOfferPriceObservation(created.id, tx, cost);
-    if (automation) {
-      await automation.attach(tx, created.id);
-      // Automatic offers and both in-app notices commit together. Never
-      // dispatch an email or start an external delivery on the timer's behalf.
-      await tx.notification.create({ data: notice(created.id) });
-    }
-    await persistOfferAttribution(tx, created.id, attribution);
+      // Re-check quota under lock (race-safe).
+      if (!entitlements.quota.isUnlimited && entitlements.quota.limit !== null) {
+        const monthStart = startOfMonth(now);
+        const used = await countUsedOffersInTx(tx, entitlements, monthStart);
+        const bonusCredits = await readBonusCreditsInTx(tx, entitlements);
+        const remaining =
+          Math.max(0, entitlements.quota.limit - used) + Math.max(0, bonusCredits);
 
-    await tx.request.update({
-      where: { id: input.requestId },
-      data: {
-        offerCount: { increment: 1 },
-        status: "RECEIVING_OFFERS",
-      },
-    });
-
-    /**
-     * Consume bonus only after included monthly quota is exhausted.
-     * Unlimited plans never consume bonus.
-     * usedBefore = offers already counted before this create.
-     */
-    if (!entitlements.quota.isUnlimited && entitlements.quota.limit !== null) {
-      const monthStart = startOfMonth(now);
-      const usedAfter = await countUsedOffersInTx(tx, entitlements, monthStart);
-      const usedBefore = Math.max(0, usedAfter - 1);
-
-      if (usedBefore >= entitlements.quota.limit) {
-        if (entitlements.subject.type === "company") {
-          const updated = await tx.company.updateMany({
-            where: {
-              id: entitlements.subject.id,
-              bonusOfferCredits: { gt: 0 },
-            },
-            data: { bonusOfferCredits: { decrement: 1 } },
-          });
-          if (updated.count === 0) {
-            throw new OfferQuotaExceededError();
-          }
-        } else {
-          const updated = await tx.user.updateMany({
-            where: {
-              id: userId,
-              bonusOfferCredits: { gt: 0 },
-            },
-            data: { bonusOfferCredits: { decrement: 1 } },
-          });
-          if (updated.count === 0) {
-            throw new OfferQuotaExceededError();
-          }
+        if (remaining <= 0) {
+          throw new OfferQuotaExceededError();
         }
       }
-    }
 
-    return created;
-  });
+      const created = await tx.offer.create({
+        data: {
+          requestId: input.requestId,
+          submittedById: userId,
+          companyId,
+          title: input.title?.trim() || null,
+          description: sanitizedDescription,
+          amount: cost ? cost.amountCents / 100 : input.amount,
+          currency: cost?.terms.currency ?? request.currency,
+          validUntil,
+          deliveryDays: input.deliveryDays,
+          status: "SUBMITTED",
+          submittedAt: now,
+          mediaFinalizedAt: input.deferMediaFinalize ? null : now,
+        },
+        select: {
+          id: true,
+          requestId: true,
+          amount: true,
+          currency: true,
+          mediaFinalizedAt: true,
+        },
+      });
+
+      // The original terms and the commercial amount must commit together.
+      if (cost) await recordOfferPriceObservation(created.id, tx, cost);
+      if (automation) {
+        await automation.attach(tx, created.id);
+        // Automatic offers and both in-app notices commit together. Never
+        // dispatch an email or start an external delivery on the timer's behalf.
+        await tx.notification.create({ data: notice(created.id) });
+      }
+      await persistOfferAttribution(tx, created.id, attribution);
+
+      await tx.request.update({
+        where: { id: input.requestId },
+        data: {
+          offerCount: await tx.offer.count({
+            where: { requestId: request.id, status: { in: [...AWAITING_RESPONSE_STATUSES] } },
+          }),
+          // Receiving another quote does not change what the buyer requested.
+          updatedAt: locked.updatedAt,
+          status: "RECEIVING_OFFERS",
+        },
+      });
+
+      /**
+       * Consume bonus only after included monthly quota is exhausted.
+       * Unlimited plans never consume bonus.
+       * usedBefore = offers already counted before this create.
+       */
+      if (!entitlements.quota.isUnlimited && entitlements.quota.limit !== null) {
+        const monthStart = startOfMonth(now);
+        const usedAfter = await countUsedOffersInTx(tx, entitlements, monthStart);
+        const usedBefore = Math.max(0, usedAfter - 1);
+
+        if (usedBefore >= entitlements.quota.limit) {
+          if (entitlements.subject.type === "company") {
+            const updated = await tx.company.updateMany({
+              where: {
+                id: entitlements.subject.id,
+                bonusOfferCredits: { gt: 0 },
+              },
+              data: { bonusOfferCredits: { decrement: 1 } },
+            });
+            if (updated.count === 0) {
+              throw new OfferQuotaExceededError();
+            }
+          } else {
+            const updated = await tx.user.updateMany({
+              where: {
+                id: userId,
+                bonusOfferCredits: { gt: 0 },
+              },
+              data: { bonusOfferCredits: { decrement: 1 } },
+            });
+            if (updated.count === 0) {
+              throw new OfferQuotaExceededError();
+            }
+          }
+          await trackOfferBonus(tx, created.id, userId, companyId);
+        }
+      }
+
+      return created;
+    });
   } catch (error) {
     if (isPrismaUniqueViolation(error)) {
       throw new OfferValidationError(["Bu talebe zaten teklif verdiniz."]);
@@ -555,6 +665,7 @@ export async function updateOffer(
     select: {
       id: true,
       requestId: true,
+      updatedAt: true,
       companyId: true,
       amount: true,
       deliveryDays: true,
@@ -589,44 +700,56 @@ export async function updateOffer(
 
   const sanitizedDescription = sanitizeCommercialText(input.description.trim());
 
-  const revised = await prisma.offer.updateMany({
-    where: {
-      id: existing.id,
-      status: { in: [...AWAITING_RESPONSE_STATUSES] },
-      isModerationHidden: false,
-      ...ownerWhere,
-      request: {
-        deletedAt: null,
+  const updated = await prisma.$transaction(async (tx) => {
+    const { now, requestVersion, expiresAt } = await lockDecision(tx, existing, {
+      expectedUpdatedAt: input.expectedOfferUpdatedAt,
+    });
+    const validUntil = checkSubmission(input, requestVersion, now, expiresAt);
+    const revised = await tx.offer.updateMany({
+      where: {
+        id: existing.id,
+        status: { in: [...AWAITING_RESPONSE_STATUSES] },
         isModerationHidden: false,
-        categoryPausedAt: null, category: { isActive: true },
-        AND: [publicRequestExpiryFilter()],
-        status: { in: ["PUBLISHED", "RECEIVING_OFFERS"] },
+        ...ownerWhere,
+        request: {
+          deletedAt: null,
+          isModerationHidden: false,
+          categoryPausedAt: null, category: { isActive: true },
+          AND: [publicRequestExpiryFilter()],
+          status: { in: ["PUBLISHED", "RECEIVING_OFFERS"] },
+        },
       },
-    },
-    data: {
-      description: sanitizedDescription,
-      ...(input.title === undefined
-        ? {}
-        : { title: input.title.trim() || null }),
-      // Text revision is a fresh signal for the buyer; commercial terms stay.
-      status: "SUBMITTED",
-      viewedAt: null,
-    },
-  });
+      data: {
+        description: sanitizedDescription,
+        validUntil,
+        updatedAt: new Date(Math.max(now.getTime(), existing.updatedAt.getTime() + 1)),
+        ...(input.title === undefined
+          ? {}
+          : { title: input.title.trim() || null }),
+        // Text revision is a fresh signal for the buyer; commercial terms stay.
+        status: "SUBMITTED",
+        viewedAt: null,
+      },
+    });
 
-  if (revised.count !== 1) {
-    throw new OfferValidationError([OFFER_NO_LONGER_EDITABLE_MESSAGE]);
-  }
+    if (revised.count !== 1) {
+      throw new OfferValidationError([OFFER_NO_LONGER_EDITABLE_MESSAGE]);
+    }
 
-  const updated = await prisma.offer.findUniqueOrThrow({
-    where: { id: existing.id },
-    select: {
-      id: true,
-      requestId: true,
-      amount: true,
-      currency: true,
-      status: true,
-    },
+    await tx.offerNegotiation.updateMany({
+      where: { offerId, status: "PENDING" },
+      data: { status: "CANCELLED", respondedAt: now },
+    });
+    return tx.offer.findUniqueOrThrow({
+      where: { id: existing.id },
+      select: {
+        id: true,
+        requestId: true,
+        amount: true,
+        currency: true,
+        status: true,
+      },
+    });
   });
 
   try {
@@ -698,7 +821,7 @@ export async function ensureOfferConversation(
 export async function acceptOffer(
   userId: string,
   offerId: string,
-  options?: { negotiationId?: string },
+  options?: Partial<OfferDecisionVersion> & { negotiationId?: string },
 ) {
   await assertSelectedCompanyWriteAccess(userId);
   const started = Date.now();
@@ -719,14 +842,40 @@ export async function acceptOffer(
       amount: true,
       currency: true,
       conversation: { select: { id: true } },
-      request: { select: { createdById: true } },
+      negotiations: { where: { status: "ACCEPTED" }, select: { id: true, amount: true }, take: 1 },
+      dealOutcome: { select: { id: true } },
+      request: { select: { createdById: true, companyId: true, status: true } },
     },
   });
   if (already?.conversation?.id) {
+    await assertNegotiationWriteAccess(already, userId);
     const replaySide = await resolveNegotiationActorSide(already, userId);
-    if (replaySide || already.request.createdById === userId) {
-      return { offer: already, conversationId: already.conversation.id };
+    const selected = already.negotiations[0];
+    if (!replaySide || selected?.id !== options?.negotiationId ||
+        (!selected && replaySide !== "BUYER") || already.request.status === "CANCELLED") {
+      throw new OfferValidationError(["Bu teklif için farklı bir karar kaydedilmiş. Güncel durumu kontrol edin."]);
     }
+    const conversationId = already.conversation.id;
+    // Repair only legacy incomplete accepts. Never reset a completed transaction.
+    if (!already.dealOutcome && already.request.status === "OFFER_SELECTED") {
+      await prisma.$transaction(async (tx) => {
+        await lockRequest(tx, already.requestId);
+        const active = await tx.request.findFirst({
+          where: { id: already.requestId, status: "OFFER_SELECTED", deletedAt: null },
+          select: { id: true },
+        });
+        if (!active) throw new OfferValidationError(["Talep kapatılmış."]);
+        await createPendingDealOutcome({
+          requestId: already.requestId, offerId, conversationId,
+          buyerUserId: already.request.createdById, companyId: already.companyId,
+          offerAmount: resolveOfferCommercialAmount({
+            offerAmount: already.amount.toString(), acceptedNegotiationAmount: selected?.amount.toString(),
+          }),
+          currency: already.currency,
+        }, tx);
+      });
+    }
+    return { offer: already, conversationId };
   }
 
   const offer = await prisma.offer.findFirst({
@@ -751,6 +900,7 @@ export async function acceptOffer(
           category: { select: { slug: true } },
         },
       },
+      priceObservations: offerCostObservation,
       submittedBy: { select: { id: true, name: true } },
       company: { select: { id: true, name: true } },
       conversation: { select: { id: true } },
@@ -771,11 +921,11 @@ export async function acceptOffer(
     throw new OfferValidationError(["Orijinal teklifi yalnız talep sahibi kabul edebilir."]);
   }
 
-  const now = new Date();
-  let commercialAmount = Number(offer.amount);
-
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Offer" WHERE id = ${offerId} FOR UPDATE`;
+    const { now } = await lockDecision(tx, offer, options);
+    await checkFullQuantity(tx, offer.requestId, readOfferCost(offer), true);
+    let commercialAmount = Number(offer.amount);
+    await expireElapsedOffers(tx, offer.requestId, now);
 
     if (options?.negotiationId) {
       const claimedNegotiation = await tx.offerNegotiation.updateMany({
@@ -904,6 +1054,16 @@ export async function acceptOffer(
       },
     });
 
+    await createPendingDealOutcome({
+      requestId: offer.requestId,
+      offerId: offer.id,
+      conversationId: conversation.id,
+      buyerUserId: offer.request.createdById,
+      companyId: offer.companyId,
+      offerAmount: commercialAmount,
+      currency: offer.currency,
+    }, tx);
+
     return {
       offer: accepted,
       conversationId: conversation.id,
@@ -944,20 +1104,6 @@ export async function acceptOffer(
         /* non-blocking */
       }
     }
-    try {
-      await createPendingDealOutcome({
-        requestId: offer.requestId,
-        offerId: offer.id,
-        conversationId: result.conversationId,
-        buyerUserId: offer.request.createdById,
-        companyId: offer.companyId,
-        offerAmount: commercialAmount,
-        currency: offer.currency,
-      });
-    } catch (dealError) {
-      console.error("[acceptOffer] deal outcome failed", dealError);
-    }
-
     try {
       await recordAcceptedOfferObservation(offer.id);
     } catch (observationError) {
@@ -1026,7 +1172,11 @@ export async function negotiateOffer(): Promise<{ conversationId: string }> {
   throw new OfferValidationError([LEGACY_CHAT_NEGOTIATE_CLOSED_MESSAGE]);
 }
 
-export async function rejectOffer(userId: string, offerId: string) {
+export async function rejectOffer(
+  userId: string,
+  offerId: string,
+  options?: Partial<OfferDecisionVersion>,
+) {
   await assertSelectedCompanyWriteAccess(userId);
   const offer = await prisma.offer.findFirst({
     where: {
@@ -1044,10 +1194,9 @@ export async function rejectOffer(userId: string, offerId: string) {
     throw new OfferValidationError(["Teklif bulunamadı."]);
   }
 
-  const now = new Date();
   await assertCompanyWriteAccess(userId, offer.request.companyId);
   const updated = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Offer" WHERE id = ${offerId} FOR UPDATE`;
+    const { now } = await lockDecision(tx, offer, options);
     const rows = await tx.offer.updateMany({
       where: {
         id: offerId,

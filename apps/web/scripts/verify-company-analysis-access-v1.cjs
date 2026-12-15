@@ -39,6 +39,10 @@ const prisma = {
     create: write,
   },
   conversationParticipant: { findFirst: async () => ({ conversation: { offer: { ...offer, status: "ACCEPTED" }, participants: [] } }) },
+  $queryRaw: async ([sql]) => {
+    assert.match(sql, /COUNT\(\*\)::int AS used/);
+    return [{ used: 0 }];
+  },
   $transaction: async (run) => run(prisma),
 };
 const load = createLoader({

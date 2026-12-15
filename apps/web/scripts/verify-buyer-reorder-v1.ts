@@ -176,6 +176,50 @@ async function databaseTest() {
     assert.equal(await deliverReorderReminders(due(999)), 0);
     assert.deepEqual(await loadSavedPurchases(buyer), []);
 
+    // The calculator stores product answers outside the category form. The
+    // exact customer flow must recover only approved labels and technical data.
+    const { createTextOnlyState } = await import("../src/lib/request-composer");
+    const { buildDiscoveryProjectionFromState } = await import("../src/lib/discovery");
+    const { resolveCreateProjection } = await import("../src/lib/discovery/server-authority");
+    const rawInput = "İstanbul Zeytinburnu'nda 10.000 adet 20x15x5 cm tek renk baskılı kraft kutu istiyorum. Bütçe 100.000 TL.";
+    const discoveryProjection = buildDiscoveryProjectionFromState(createTextOnlyState(rawInput));
+    const projection = resolveCreateProjection({
+      rawInput, description: rawInput, fields: [], category: { slug: "printing" }, discoveryProjection,
+    }).projection!;
+    await db.request.create({ data: {
+      id: "kraft", createdById: buyer.userId, categoryId: "cat", formId: "form",
+      status: "COMPLETED", title: "Gizli bilgi", description: "Özel adres",
+      rawInput, city: "İstanbul", discoveryProjection: projection,
+      fieldValues: { create: [{ fieldId: "quantity", textValue: "10000 adet" }] },
+    } });
+    const settings = await loadReorderSettings(buyer, "kraft");
+    assert.equal(settings?.fields.find((f) => f.key === "productName")?.value, "kraft kutu");
+    assert.equal(settings?.fields.find((f) => f.key === "boxPrintCoverage")?.value, "Tek renk");
+    const kraft = await changeReorder(buyer, "kraft", {
+      action: "repeat", keys: ["productName", "boxPrintCoverage", "quantity"],
+    }, "fresh-box");
+    const box = await db.request.findUniqueOrThrow({ where: { id: kraft.draftId }, include: { fieldValues: true } });
+    assert.equal(box.title, "Tek renk baskılı kraft kutu");
+    assert.equal(box.description, box.title);
+    assert.equal(box.rawInput, null);
+    assert.equal(box.city, null);
+    assert.equal(box.discoveryProjection, null);
+    assert.deepEqual(box.fieldValues.map((r) => r.textValue), ["10000 adet"]);
+    const plain = await changeReorder(buyer, "kraft", { action:"repeat", keys:["productName"] }, "without-print");
+    assert.equal((await db.request.findUniqueOrThrow({ where:{ id: plain.draftId } })).title, "Kraft kutu");
+    await db.request.update({ where: { id: "kraft" }, data: { discoveryProjection: {
+      ...projection, attributes: { ...projection.attributes, boxPrintCoverage: "İç / dış baskı" },
+    } } });
+    const both = await changeReorder(buyer, "kraft", {
+      action: "repeat", keys: ["productName", "boxPrintCoverage"],
+    }, "two-sided");
+    assert.equal((await db.request.findUniqueOrThrow({ where: { id: both.draftId } })).title, "İç ve dış baskılı kraft kutu");
+    await db.request.update({ where: { id: "kraft" }, data: { discoveryProjection: {
+      ...projection, attributes: { productType: "kraft kutu fiyat 500 TL", boxPrintCoverage: "Adres bilgisi" },
+    } } });
+    assert.deepEqual((await loadReorderSettings(buyer, "kraft"))?.fields.map((field) => field.key), ["quantity"]);
+    console.log("PASS kraft reorder retains only explicitly selected catalog product, print and quantity");
+
     // Exercise both HTTP writes with a disposable session. No real account or token.
     const local = createRequire(import.meta.url);
     mock.method(local("next-auth/next"), "getServerSession", async () => ({ user: { id: buyer.userId } }));

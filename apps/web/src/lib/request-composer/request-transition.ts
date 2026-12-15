@@ -356,6 +356,8 @@ export function isFieldCompatibleWithCategory(
   if (!cat) return true;
 
   if (fieldKey === "needType") return true;
+  // “Yeni açılacak işletme” does not give a service a product condition.
+  if (cat === "services" && fieldKey === "condition") return false;
 
   const allowed = FIELD_ALLOWED_CATEGORIES[fieldKey];
   if (!allowed) return true;

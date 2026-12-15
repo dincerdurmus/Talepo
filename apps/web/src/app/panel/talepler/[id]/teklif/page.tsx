@@ -16,7 +16,7 @@ import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
 import { toEntitlementDTO } from "@/lib/membership/serialize";
 import { prisma } from "@/lib/prisma";
-import { publicRequestExpiryFilter } from "@/server/request/public-visibility";
+import { publicRequestExpiryFilter, requestPublicationState } from "@/server/request/public-visibility";
 import { formatListingBudget } from "@/lib/visuals/category-visuals";
 import { requireUser } from "@/server/auth/require-user";
 import { findSupplierOfferOnRequest } from "@/server/offer/offer-service";
@@ -74,6 +74,9 @@ export default async function OfferRequestPage({
       budgetMax: true,
       currency: true,
       status: true,
+      updatedAt: true,
+      publishedAt: true,
+      expiresAt: true,
       visibleToSuppliersAt: true,
       category: { select: { name: true, slug: true } },
       fieldValues: {
@@ -128,6 +131,7 @@ export default async function OfferRequestPage({
   const description =
     request.professionalDescription || request.description;
   const isRevise = Boolean(awaitingResponse && existingOffer);
+  const expiresAt = requestPublicationState(request).expiresAt;
 
   return (
     <div className="mx-auto w-full max-w-6xl pb-8">
@@ -180,7 +184,7 @@ export default async function OfferRequestPage({
           </h1>
           <p className="mt-2 max-w-lg text-[14px] leading-6 text-[#536b68]">
             {isRevise
-              ? "Açıklamanızı güncelleyebilirsiniz. Tutar gönderimden sonra değişmez."
+              ? "Açıklama ve geçerlilik tarihini güncelleyebilirsiniz. Değişiklik yaptığınızda açık karşı teklifler iptal edilir."
               : "Başlık, tutar ve temel bilgileri girin. Teslim süresi, açıklama ve görseller teklifinizi güçlendirir."}
           </p>
 
@@ -193,6 +197,9 @@ export default async function OfferRequestPage({
               }
             >
               <OfferForm
+                key={request.id}
+                requestUpdatedAt={request.updatedAt.toISOString()}
+                requestExpiresAt={expiresAt?.toISOString() ?? null}
                 currency={request.currency}
                 requestId={request.id}
                 entitlements={entitlementDto}
@@ -210,6 +217,8 @@ export default async function OfferRequestPage({
                         currency: existingOffer.currency,
                         cost: readOfferCost(existingOffer),
                         deliveryDays: existingOffer.deliveryDays,
+                        validUntil: existingOffer.validUntil?.toISOString() ?? null,
+                        updatedAt: existingOffer.updatedAt.toISOString(),
                         title: existingOffer.title,
                         media: existingOffer.media,
                       }

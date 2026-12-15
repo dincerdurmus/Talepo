@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import { QuietHint } from "@/components/panel/QuietHint";
 import Link from "next/link";
 import { ArrowRight, PencilLine } from "lucide-react";
@@ -22,7 +23,6 @@ import {
   type CanonicalDiscoveryFilter,
 } from "@/lib/discovery";
 import {
-  appendExploreFilterParams,
   buildExploreFilterWhere,
   hasActiveAdvancedOnlyFilters,
   hasActiveExploreFilters,
@@ -148,10 +148,63 @@ function applyCanonicalDiscoveryPostFilter(
   return out;
 }
 
-const OPEN_STATUSES = ["PUBLISHED", "RECEIVING_OFFERS"] as [
-  "PUBLISHED",
-  "RECEIVING_OFFERS",
-];
+const PAGE_SIZE = 50;
+
+async function loadRequestPage(
+  where: Prisma.RequestWhereInput,
+  orderBy: Prisma.RequestOrderByWithRelationInput[],
+  requestedPage: number,
+  canonicalFilter: CanonicalDiscoveryFilter | null,
+  companyId: string | null,
+) {
+  // Canonical criteria live in the projection. Filter before paging, using
+  // only ids and projections until we know which cards to load.
+  let ids: string[] | null = null;
+  if (canonicalFilter && hasCanonicalFilterSignal(canonicalFilter)) {
+    ids = [];
+    let cursor: string | undefined;
+    for (;;) {
+      const batch: { id: string; discoveryProjection: unknown }[] = await prisma.request.findMany({
+        where, orderBy, take: 250,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        select: { id: true, discoveryProjection: true },
+      });
+      for (const row of batch) {
+        if (evaluateDiscoveryFilter(parseDiscoveryProjection(row.discoveryProjection), canonicalFilter).match) {
+          ids.push(row.id);
+        }
+      }
+      if (batch.length < 250) break;
+      cursor = batch[batch.length - 1]!.id;
+    }
+  }
+
+  const total = ids?.length ?? await prisma.request.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(requestedPage, pageCount);
+  const offset = (page - 1) * PAGE_SIZE;
+  const rows = total ? await prisma.request.findMany({
+    where: ids ? { AND: [where, { id: { in: ids.slice(offset, offset + PAGE_SIZE) } }] } : where,
+    orderBy,
+    skip: ids ? 0 : offset,
+    take: PAGE_SIZE,
+    select: {
+      ...requestListSelect,
+      ...(companyId ? {
+        matches: { where: { companyId }, select: { score: true, matchReason: true } },
+      } : {}),
+    },
+  }) : [];
+  const cards = rows.map(({ matches, ...request }) => ({
+    ...request,
+    matchScore: matches?.[0]?.score,
+    matchReason: matches?.[0]?.matchReason,
+  }));
+  return {
+    requests: applyCanonicalDiscoveryPostFilter(cards, canonicalFilter),
+    total, page, pageCount,
+  };
+}
 
 export default async function ExploreRequestsPage({
   searchParams,
@@ -159,9 +212,12 @@ export default async function ExploreRequestsPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const user = await requireUser();
-  const params = await searchParams;
+  const params = Object.fromEntries(
+    Object.entries(await searchParams).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]),
+  ) as Record<string, string | undefined>;
+  const requestedPage = Number(params.sayfa);
   const tab = parseExploreTab(params.tab);
-  const categoryFilter = params.category?.trim() || "";
+  const requestedCategory = params.category?.trim() || "";
   const editingInterests = params.edit === "1";
   const fromRaw = params.from;
   const fromValue = Array.isArray(fromRaw) ? fromRaw[0] : fromRaw;
@@ -219,6 +275,8 @@ export default async function ExploreRequestsPage({
     }),
   );
 
+  const categoryFilter = categories.find(c => c.id === requestedCategory)?.slug ?? requestedCategory;
+
   // Interests are URL-only (`?interest=...`) — leaving the page clears them.
   /*
    * Kurucu, 2026-12-03 ("normal Pro olup firma olmayanlarda da çıksın"):
@@ -231,8 +289,10 @@ export default async function ExploreRequestsPage({
    * (kurucu, 2026-12-06: firma "Hangi kategoride arıyorsunuz?" diye
    * sorulmasın). Firmanın kategorisi yoksa seçici eskisi gibi sorar.
    */
+  const explicitInterests = tab === "matched" && Boolean(params.interest?.trim());
+  const useDefaultInterests = tab === "matched" && !editingInterests && !params.interest?.trim();
   const savedServiceSlugs =
-    tab === "matched" && !editingInterests && !params.interest?.trim()
+    tab !== "matched" || useDefaultInterests
       ? companyId
         ? (
             await prisma.companyCategory.findMany({
@@ -248,7 +308,7 @@ export default async function ExploreRequestsPage({
   );
   const interestCategoryIds = interestCategories.map((c) => c.id);
   const showInterestPicker =
-    tab === "matched" && (editingInterests || interestSlugs.length === 0);
+    tab === "matched" && (editingInterests || interestCategoryIds.length === 0);
 
   const rawExploreFilters = parseExploreFilters(params, interestSlugs);
   const exploreFilters = hasAdvancedFilters
@@ -273,148 +333,58 @@ export default async function ExploreRequestsPage({
   )?.id;
   // Narrow to focused category when field filters or explicit focus are set.
   const scopeMatchedToFocus =
-    Boolean(params.focus?.trim()) || exploreFilters.fields.length > 0;
+    tab === "matched" && (Boolean(params.focus?.trim()) || exploreFilters.fields.length > 0);
   const matchedCategoryIds =
     scopeMatchedToFocus && focusCategoryId
       ? [focusCategoryId]
       : interestCategoryIds;
 
-  const baseWhere = {
+  const baseWhere: Prisma.RequestWhereInput = {
     deletedAt: null,
     isModerationHidden: false,
     createdById: { not: user.id },
-    status: { in: OPEN_STATUSES },
+    status: { in: ["PUBLISHED", "RECEIVING_OFFERS"] },
     categoryPausedAt: null, category: { isActive: true },
-    AND: [publicRequestExpiryFilter()],
-    ...visibilityFilter,
+    AND: [publicRequestExpiryFilter(), visibilityFilter],
   };
 
-  let requests: RequestRow[] = [];
-  let matchedCount = 0;
+  // The default company feed also carries tentative matches outside its
+  // saved categories. Explicit interests and focus always narrow the result.
+  const categoryScope = { categoryId: { in: matchedCategoryIds } };
+  const matchedWhere: Prisma.RequestWhereInput = {
+    AND: [
+      baseWhere,
+      companyId && !explicitInterests && !scopeMatchedToFocus
+        ? { OR: [categoryScope, { matches: { some: { companyId } } }] }
+        : categoryScope,
+      ...(tab === "matched" ? [filterWhere] : []),
+    ],
+  };
+  const allWhere: Prisma.RequestWhereInput = {
+    AND: [
+      baseWhere, allFilterWhere,
+      ...(categoryFilter ? [{ category: { slug: categoryFilter } }] : []),
+    ],
+  };
 
-  if (!showInterestPicker && interestCategoryIds.length > 0) {
-    matchedCount = await prisma.request.count({
-      where: {
-        ...baseWhere,
-        categoryId: { in: interestCategoryIds },
-      },
-    });
-  }
-
-  if (tab === "matched" && !showInterestPicker && interestCategoryIds.length > 0) {
-    const matchedRequestWhere = {
-      ...baseWhere,
-      categoryId: { in: matchedCategoryIds },
-      ...filterWhere,
-    };
-
-    if (companyId) {
-      /**
-       * EŞLEŞME KAYDI KENDİ BAŞINA YETKİDİR (2026-11-28). Dağıtım artık
-       * yalnız kategoriyle (kesin ya da "olası") ve kurtarma durumunda şehirle
-       * eşleşme yazar; yalnız şehir diye düşen gürültü kalktı. Bu yüzden
-       * eşleşme satırı olan talep, kategorisi firmanın listesinde olmasa da
-       * (kategorisi kesinleşmemiş "olası" talep) burada görünür. Eskiden
-       * kategori süzgeci o talepleri listeden düşürürdü.
-       */
-      const matches = await prisma.requestMatch.findMany({
-        where: {
-          companyId,
-          request: { ...baseWhere, ...filterWhere },
-        },
-        orderBy: [{ score: "desc" }, { createdAt: "desc" }],
-        take: 50,
-        include: {
-          request: {
-            select: requestListSelect,
-          },
-        },
-      });
-
-      if (matches.length > 0) {
-        requests = matches
-          .map((row) => ({
-            ...row.request,
-            matchScore: row.score,
-            matchReason: row.matchReason,
-          }))
-          .sort((a, b) => {
-            if (hasUrgentPriority && a.isUrgent !== b.isUrgent) {
-              return a.isUrgent ? -1 : 1;
-            }
-            if (a.isFeatured !== b.isFeatured) {
-              return a.isFeatured ? -1 : 1;
-            }
-            return (b.matchScore ?? 0) - (a.matchScore ?? 0);
-          });
-      }
-    }
-
-    if (requests.length === 0) {
-      const rows = await prisma.request.findMany({
-        where: matchedRequestWhere,
-        orderBy: hasUrgentPriority
-          ? [
-              { isUrgent: "desc" },
-              { isFeatured: "desc" },
-              { publishedAt: "desc" },
-            ]
-          : [{ isFeatured: "desc" }, { publishedAt: "desc" }],
-        take: 50,
-        select: requestListSelect,
-      });
-      requests = rows.map((row) => ({
-        ...row,
-        matchReason: "Seçtiğiniz kategori",
-      }));
-    }
-  } else if (tab === "all") {
-    const categoryId = categoryFilter
-      ? categories.find(
-          (c) => c.slug === categoryFilter || c.id === categoryFilter,
-        )?.id
-      : undefined;
-
-    const rows = await prisma.request.findMany({
-      where: {
-        ...baseWhere,
-        ...(categoryId ? { categoryId } : {}),
-        ...allFilterWhere,
-      },
-      orderBy: hasUrgentPriority
-        ? [
-            { isUrgent: "desc" },
-            { isFeatured: "desc" },
-            { publishedAt: "desc" },
-          ]
-        : [{ isFeatured: "desc" }, { publishedAt: "desc" }],
-      take: 50,
-      select: requestListSelect,
-    });
-
-    requests = rows;
-  } else if (tab === "newest") {
-    const rows = await prisma.request.findMany({
-      where: baseWhere,
-      orderBy: hasUrgentPriority
-        ? [
-            { isUrgent: "desc" },
-            { isFeatured: "desc" },
-            { publishedAt: "desc" },
-            { createdAt: "desc" },
-          ]
-        : [{ publishedAt: "desc" }, { createdAt: "desc" }],
-      take: 50,
-      select: requestListSelect,
-    });
-    requests = rows;
-  }
-
-  // Phase 3A — taxonomy/constraint post-filter (legacy rows without projection stay via LEGACY_FALLBACK)
-  requests = applyCanonicalDiscoveryPostFilter(
-    requests,
-    canonicalExploreFilter,
-  );
+  // Keep all visibility predicates independent of filter AND/OR clauses.
+  // Rank urgency before pagination and use the id to break timestamp ties.
+  const orderBy: Prisma.RequestOrderByWithRelationInput[] = [];
+  if (hasUrgentPriority) orderBy.push({ isUrgent: "desc" });
+  if (tab !== "newest" || hasUrgentPriority) orderBy.push({ isFeatured: "desc" });
+  orderBy.push({ publishedAt: "desc" }, { createdAt: "desc" }, { id: "desc" });
+  const result = showInterestPicker
+    ? { requests: [], total: 0, page: 1, pageCount: 1 }
+    : await loadRequestPage(
+        tab === "matched" ? matchedWhere : tab === "all" ? allWhere : baseWhere,
+        orderBy,
+        Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1,
+        canonicalExploreFilter,
+        tab === "matched" ? companyId : null,
+      );
+  let requests: RequestRow[] = result.requests;
+  const matchedCount = tab === "matched" ? result.total
+    : savedServiceSlugs.length && interestCategoryIds.length ? await prisma.request.count({ where: matchedWhere }) : 0;
 
   if (hasSmartMatching && companyId && requests.length > 0) {
     const matchMap = await batchMatchCompanyRequests(
@@ -470,6 +440,11 @@ export default async function ExploreRequestsPage({
     }
   }
 
+  // Smart scores reorder peers, but cannot push urgent listings below others.
+  if (hasUrgentPriority) {
+    requests.sort((a, b) => Number(b.isUrgent) - Number(a.isUrgent));
+  }
+
   const interestLabels = interestCategories.map((c) => c.name);
   const interestOptions = interestCategories.map((c) => ({
     slug: c.slug,
@@ -478,7 +453,7 @@ export default async function ExploreRequestsPage({
 
   const clearMatchedFiltersHref = (() => {
     const q = new URLSearchParams();
-    if (interestSlugs.length > 0) {
+    if (explicitInterests && interestSlugs.length > 0) {
       q.set("interest", interestSlugs.join(","));
     }
     if (fromTakiplerim) q.set("from", "takiplerim");
@@ -496,13 +471,20 @@ export default async function ExploreRequestsPage({
     return `/panel/talepler?${q.toString()}`;
   })();
 
+  const pageHref = (page: number) => {
+    const q = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (key !== "sayfa" && value) q.set(key, value);
+    }
+    if (page > 1) q.set("sayfa", String(page));
+    return q.size ? `/panel/talepler?${q}` : "/panel/talepler";
+  };
+
   const tabHref = (next: ExploreTab) => {
+    if (next === tab && !editingInterests) return pageHref(1);
     const q = new URLSearchParams();
     if (next === "all") q.set("tab", "all");
     if (next === "newest") q.set("tab", "newest");
-    if (next === "matched" && interestSlugs.length > 0) {
-      appendExploreFilterParams(q, exploreFilters, interestSlugs);
-    }
     if (next === "all") {
       if (categoryFilter) q.set("category", categoryFilter);
       if (cityFilter) q.set("city", cityFilter);
@@ -557,15 +539,21 @@ export default async function ExploreRequestsPage({
           <div className="mb-5 space-y-3">
             <form
               method="get"
-              className="flex flex-col gap-2 rounded-[1.35rem] border border-[#0f1f1d]/10 bg-white/80 p-3 sm:flex-row sm:items-end"
+              className="flex flex-col gap-2 rounded-[1.35rem] border border-[#0f1f1d]/10 bg-white/80 p-3 lg:flex-row lg:flex-wrap lg:items-end"
             >
               <input type="hidden" name="tab" value="all" />
+              {hasAdvancedFilters && ["urgent", "budgetMin", "budgetMax", "since"].map(key =>
+                params[key] ? <input key={key} type="hidden" name={key} value={params[key]} /> : null)}
               {fromTakiplerim ? (
                 <input type="hidden" name="from" value="takiplerim" />
               ) : null}
-              {params.q?.trim() ? (
-                <input type="hidden" name="q" value={params.q.trim()} />
-              ) : null}
+              {!categoryFilter ? (
+                <label className="min-w-0 flex-1 text-xs font-semibold text-[#0f1f1d]/60">
+                  Ara
+                  <input name="q" type="search" defaultValue={allExploreFilters.q} placeholder="Talep adı veya açıklama"
+                    className="mt-1 h-11 w-full rounded-xl border border-[#0f1f1d]/10 bg-white px-3 text-sm text-[#0f1f1d]" />
+                </label>
+              ) : params.q?.trim() ? <input type="hidden" name="q" value={params.q.trim()} /> : null}
               <label className="flex-1 text-xs font-semibold text-[#0f1f1d]/45">
                 Kategori
                 <select
@@ -606,6 +594,8 @@ export default async function ExploreRequestsPage({
                 {cityFilter ? (
                   <input type="hidden" name="city" value={cityFilter} />
                 ) : null}
+                {districtFilter ? <input type="hidden" name="district" value={districtFilter} /> : null}
+                {params.q?.trim() ? <input type="hidden" name="q" value={params.q.trim()} /> : null}
                 <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0f766e]">
                   Gelişmiş filtreler
                 </p>
@@ -733,6 +723,7 @@ export default async function ExploreRequestsPage({
             <ExploreCategoryFilterBar
               interestOptions={interestOptions}
               filters={exploreFilters}
+              allInterests={!scopeMatchedToFocus && interestOptions.length > 1}
               hiddenFields={{
                 ...(fromTakiplerim ? { from: "takiplerim" } : {}),
                 ...(districtFilter ? { district: districtFilter } : {}),
@@ -882,6 +873,23 @@ export default async function ExploreRequestsPage({
               );
             })}
           </ul>
+          {result.pageCount > 1 ? (
+            <nav aria-label="Talep sayfaları" className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm">
+              {result.page > 1 ? (
+                <Link href={pageHref(result.page - 1)} rel="prev" className="inline-flex min-h-11 items-center font-semibold text-teal-800 hover:underline">
+                  Önceki
+                </Link>
+              ) : null}
+              <span className="tabular-nums text-slate-600">
+                {result.page} / {result.pageCount} · {result.total} talep
+              </span>
+              {result.page < result.pageCount ? (
+                <Link href={pageHref(result.page + 1)} rel="next" className="inline-flex min-h-11 items-center font-semibold text-teal-800 hover:underline">
+                  Sonraki
+                </Link>
+              ) : null}
+            </nav>
+          ) : null}
           </>
         ) : null}
       </PanelExploreHome>

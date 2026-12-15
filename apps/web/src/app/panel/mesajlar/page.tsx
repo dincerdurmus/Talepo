@@ -35,6 +35,7 @@ export default async function MessagesPage() {
                   title: true,
                   city: true,
                   createdById: true,
+                  companyId: true,
                   createdBy: { select: { name: true } },
                   coverImageUrl: true,
                   category: { select: { slug: true, name: true } },
@@ -77,7 +78,9 @@ export default async function MessagesPage() {
 
   const companyScoped = workspace
     ? unique.filter(
-        (row) => row.conversation.offer.companyId === workspace.companyId,
+        ({ conversation: { offer } }) =>
+          offer.companyId === workspace.companyId ||
+          (offer.request.createdById === user.id && offer.request.companyId === workspace.companyId),
       )
     : unique;
 
@@ -93,7 +96,7 @@ export default async function MessagesPage() {
       ? `${unreadCount} yazışmada yeni gelişme var.`
       : list.length > 0
         ? "Tüm yazışmalar güncel."
-        : "Yazışma, teklif kabulünden sonra açılır.";
+        : "Henüz bir yazışma yok.";
 
   return (
     <SignalActivityShell
@@ -102,8 +105,8 @@ export default async function MessagesPage() {
       title="Mesajlar"
       description={
         workspace
-          ? "Firmanızın tekliflerine bağlı yazışmalar. İletişim teklif kabulünden sonra açılır."
-          : "Anlaşma sonrası açılan yazışmalar. Fiyat pazarlığı karşı teklif turlarıyla yapılır; mesajlaşma teklif kabulünden sonra açılır."
+          ? "Firma adına açtığınız talepler ve firmanızın teklifleriyle ilgili yazışmalar."
+          : "Teklif soruları ve anlaşma sonrası yazışmalar. Fiyat pazarlığı için karşı teklif verin."
       }
       summary={summary}
     >
@@ -113,11 +116,11 @@ export default async function MessagesPage() {
             <MessageCircle className="h-4 w-4" />
           </span>
           <h2 className="text-lg font-semibold tracking-tight text-[#0f1f1d]">
-            Anlaşma sonrası yazışmalar burada
+            Sorular ve anlaşma sonrası yazışmalar burada
           </h2>
           <p className="max-w-lg text-sm leading-6 text-[#0f1f1d]/52">
-            Mesajlar otomatik gelmez. Karşı teklif ve pazarlık tutar üzerinden
-            yürür; yazışma ancak anlaşmadan sonra açılır.
+            Profesyonel satıcılara teklif kabulünden önce soru sorabilirsiniz.
+            Anlaşma sonrasında iki taraf da mesaj ve fotoğraf gönderebilir.
           </p>
 
           <ol className="talepo-activity-empty-steps">
@@ -304,9 +307,13 @@ export default async function MessagesPage() {
                       </time>
                     ) : null}
                   </div>
-                  {conversation.offer.status !== "ACCEPTED" ? (
+                  {conversation.status === "CLOSED" ? (
+                    <p className="mt-1 text-xs text-slate-600">Yazışma kapalı · salt okunur</p>
+                  ) : conversation.offer.status !== "ACCEPTED" ? (
                     <p className="mt-1 text-[11px] font-medium text-[#8a5a18]">
-                      Salt okunur · mesajlaşma anlaşmadan sonra açılır
+                      {["SUBMITTED", "VIEWED"].includes(conversation.offer.status)
+                        ? "Teklif beklemede · soru-cevap durumunu görüntüle"
+                        : "Salt okunur · teklif kapandı"}
                     </p>
                   ) : null}
                   <p className="mt-1.5 truncate text-sm text-[#0f1f1d]/48">

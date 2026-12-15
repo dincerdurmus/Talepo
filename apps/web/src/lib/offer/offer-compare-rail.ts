@@ -26,6 +26,7 @@ export function resolveOfferCompareTurn(
   viewer: OfferCardViewer,
   input: OfferCardInput,
 ): string {
+  if (!["SUBMITTED", "VIEWED"].includes(input.status)) return "Sonuçlandı";
   if (isActionRequiredOffer(viewer, input)) return "Sıra sizde";
 
   const pending = currentPendingNegotiation(input.negotiations);
@@ -57,7 +58,7 @@ export function resolveOfferDecisionAmount(input: {
     acceptedNegotiationAmount: accepted?.amount ?? null,
   });
   if (pending) return pending.amount;
-  if (input.status === "ACCEPTED") return commercial;
+  if (input.status === "ACCEPTED" || input.status === "CANCELLED") return commercial;
   if (Number.isFinite(input.amount)) return input.amount;
   return null;
 }

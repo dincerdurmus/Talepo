@@ -36,8 +36,12 @@ export function OfferRequestPreview({
 }: OfferRequestPreviewProps) {
   const [open, setOpen] = useState(false);
   const editorial = useMemo(
-    () => splitEditorialRequestDescription(description),
-    [description],
+    () => splitEditorialRequestDescription(description, [
+      ...fields,
+      ...(city ? [{ label: "Teslimat yeri", value: city }] : []),
+      ...(budgetLabel ? [{ label: "Bütçe", value: budgetLabel }] : []),
+    ]),
+    [description, fields, city, budgetLabel],
   );
 
   return (
@@ -97,7 +101,7 @@ export function OfferRequestPreview({
               {editorial.body}
             </p>
           ) : null}
-          {editorial.textCriteria.length > 0 && fields.length === 0 ? (
+          {editorial.textCriteria.length > 0 ? (
             <ul className="mt-3 space-y-1.5 text-[13px] leading-6 text-[#0f1f1d]/72">
               {editorial.textCriteria.map((item) => (
                 <li key={item} className="flex gap-2">

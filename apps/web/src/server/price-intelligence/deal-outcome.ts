@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import {
   BILATERAL_COMPLETED_WHERE,
   DEAL_COMPLETION_FORBIDDEN_MESSAGE,
@@ -13,6 +14,7 @@ import { createNotification } from "@/server/notifications/create-notification";
 import { assertNegotiationWriteAccess, resolveNegotiationActorSide } from "@/server/offer/offer-negotiation-access";
 
 import { recordConfirmedTransactionObservation } from "./record-observation";
+import { CANCELLATION_REASONS, type CancellationAction } from "@/lib/offer/deal-cancellation";
 
 function resolveConfirmationLevel(input: {
   buyerConfirmedAt: Date | null;
@@ -39,8 +41,8 @@ export async function createPendingDealOutcome(input: {
   companyId: string | null;
   offerAmount: number;
   currency: string;
-}) {
-  return prisma.dealOutcome.upsert({
+}, client: Prisma.TransactionClient = prisma) {
+  return client.dealOutcome.upsert({
     where: { offerId: input.offerId },
     create: {
       requestId: input.requestId,
@@ -132,7 +134,7 @@ export async function assertCanAccessDealOutcome(
   return side;
 }
 
-export async function confirmDealCompletion(userId: string, dealOutcomeId: string) {
+async function writableDeal(userId: string, dealOutcomeId: string) {
   const deal = await prisma.dealOutcome.findUnique({
     where: { id: dealOutcomeId },
     include: {
@@ -175,23 +177,120 @@ export async function confirmDealCompletion(userId: string, dealOutcomeId: strin
     });
   }
 
+  return { deal, side };
+}
+
+type WritableDeal = Awaited<ReturnType<typeof writableDeal>>["deal"];
+type DealKey = Pick<WritableDeal, "id" | "buyerUserId">;
+const pendingKey = (deal: DealKey) => ({
+  userId: deal.buyerUserId, scope: "deal.cancel.pending.v1", key: deal.id,
+});
+
+function conflict(userMessage = "İşlem durumu değişti. Sayfayı yenileyin."): never {
+  throw new DomainError({ code: DomainErrorCode.VALIDATION_FAILED, userMessage, status: 409 });
+}
+
+async function lockDeal(tx: Prisma.TransactionClient, deal: WritableDeal) {
+  await tx.$queryRaw`SELECT id FROM "Request" WHERE id = ${deal.requestId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "Offer" WHERE id = ${deal.offerId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "DealOutcome" WHERE id = ${deal.id} FOR UPDATE`;
+  const fresh = await tx.dealOutcome.findUniqueOrThrow({
+    where: { id: deal.id },
+    include: { offer: { select: { status: true } }, request: { select: { deletedAt: true, status: true } } },
+  });
+  const completed = fresh.status === "COMPLETED" && fresh.request.status === "COMPLETED";
+  const active = fresh.status === "PENDING" && ["OFFER_SELECTED", "IN_PROGRESS"].includes(fresh.request.status);
+  if (fresh.offer.status !== "ACCEPTED" || fresh.request.deletedAt || (!active && !completed)) {
+    conflict();
+  }
+  return fresh;
+}
+
+// A unique, buyer-scoped pointer to the active proposal. System messages retain
+// its history. A reply must name the exact proposal the other side saw.
+export async function pendingCancellation(deal: DealKey, db: Prisma.TransactionClient = prisma) {
+  const row = await db.idempotencyRecord.findUnique({ where: { userId_scope_key: pendingKey(deal) } });
+  if (!row) return null;
+  const message = await db.message.findUniqueOrThrow({
+    where: { id: row.resourceId },
+    select: { id: true, senderUserId: true, content: true },
+  });
+  return {
+    id: message.id, summary: message.content,
+    side: message.senderUserId === deal.buyerUserId ? "BUYER" as const : "PROVIDER" as const,
+  };
+}
+
+export async function changeDealCancellation(
+  userId: string, dealOutcomeId: string, action: CancellationAction,
+  input: { reason?: string; proposalId?: string },
+) {
+  const { deal, side } = await writableDeal(userId, dealOutcomeId);
+  const conversationId = deal.conversationId;
+  if (!conversationId) conflict();
+  const buyer = side === "BUYER";
+  const recipient = buyer ? deal.offer.submittedById : deal.buyerUserId;
+  return prisma.$transaction(async (tx) => {
+    const fresh = await lockDeal(tx, deal);
+    if (fresh.status !== "PENDING" || fresh.conversationId !== conversationId) conflict();
+    const proposal = await pendingCancellation(deal, tx);
+    const actor = buyer ? "Alıcı" : "Satıcı";
+    let content: string;
+    if (action === "REQUEST_CANCEL") {
+      if (proposal) conflict("İptal zaten değerlendirmede.");
+      const reason = CANCELLATION_REASONS.find((option) => option === input.reason);
+      if (!reason) conflict("Lütfen bir iptal nedeni seçin.");
+      content = actor + " iptal istedi. " + reason;
+    } else {
+      if (!proposal || input.proposalId !== proposal.id) conflict();
+      if ((action === "WITHDRAW_CANCEL") !== (proposal.side === side)) {
+        conflict("İptal kararını yalnızca karşı taraf verebilir.");
+      }
+      if (action === "APPROVE_CANCEL") content = "İki taraf anlaşmayı iptal etti. Yazışmalar saklanır.";
+      else if (action === "OBJECT_CANCEL") content = actor + " iptale itiraz etti. Anlaşma devam ediyor.";
+      else if (action === "WITHDRAW_CANCEL") content = actor + " iptal isteğini geri çekti.";
+      else conflict();
+    }
+    const now = new Date();
+    const cancelled = action === "APPROVE_CANCEL";
+    if (cancelled) {
+      await tx.request.update({ where: { id: deal.requestId }, data: { status: "CANCELLED", cancelledAt: now } });
+      await tx.dealOutcome.update({ where: { id: deal.id }, data: {
+        status: "CANCELLED", confirmationLevel: "NONE", buyerConfirmedAt: null, supplierConfirmedAt: null,
+      } });
+    }
+    await tx.conversation.update({
+      where: { id: conversationId, status: "ACTIVE" },
+      data: { lastMessageAt: now, ...(cancelled && { status: "CLOSED" }) },
+    });
+    const message = await tx.message.create({
+      data: { conversationId, type: "SYSTEM", senderUserId: userId, content },
+    });
+    if (!proposal) {
+      await tx.idempotencyRecord.create({ data: { ...pendingKey(deal), resourceId: message.id } });
+    } else {
+      await tx.idempotencyRecord.delete({ where: { userId_scope_key: pendingKey(deal) } });
+    }
+    await tx.conversationParticipant.updateMany({
+      where: { conversationId, userId, leftAt: null }, data: { lastReadAt: now },
+    });
+    await createNotification({
+      userId: recipient, type: "GENERAL", title: cancelled ? "Anlaşma iptal edildi" : "İptal isteği",
+      message: content, requestId: deal.requestId, offerId: deal.offerId,
+      actionUrl: "/panel/mesajlar/" + conversationId,
+    }, tx);
+    return tx.dealOutcome.findUniqueOrThrow({ where: { id: deal.id }, select: dealOutcomeSelect });
+  });
+}
+
+export async function confirmDealCompletion(userId: string, dealOutcomeId: string) {
+  const { deal, side } = await writableDeal(userId, dealOutcomeId);
   const now = new Date();
 
   const result = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "DealOutcome" WHERE id = ${deal.id} FOR UPDATE`;
-
-    const fresh = await tx.dealOutcome.findUniqueOrThrow({
-      where: { id: deal.id },
-    });
-    const offer = await tx.offer.findUnique({
-      where: { id: deal.offerId },
-      select: { status: true },
-    });
-    if (offer?.status !== "ACCEPTED") {
-      throw new DomainError({
-        code: DomainErrorCode.VALIDATION_FAILED,
-        userMessage: DEAL_COMPLETION_NOT_ELIGIBLE_MESSAGE,
-      });
+    const fresh = await lockDeal(tx, deal);
+    if (await pendingCancellation(deal, tx)) {
+      conflict("Tamamlama onayından önce iptal isteğini sonuçlandırın.");
     }
 
     let buyerConfirmedAt = fresh.buyerConfirmedAt;
