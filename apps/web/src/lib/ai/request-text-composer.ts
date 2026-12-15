@@ -808,6 +808,13 @@ function composeOpeningSentence(
     ? `${/\p{L}/u.test(quantity) ? quantity : `${quantity} adet`} ${subjectPhrase.charAt(0).toLocaleLowerCase("tr-TR")}${subjectPhrase.slice(1)}`
     : subjectPhrase;
   if (input.categoryId === "services" && /(?:^|\s)yapt[ıi]rmak\s+istiyorum(?!\p{L})/iu.test(input.rawText) && !routeMatch) {
+    // Sonda yazılan ayrıntıyı işin adına katma. Yalnız temizlenmiş
+    // başlıktaki sözcükleri kullan, ham girdiden ek bilgi kopyalama.
+    const detail = input.rawText.trim().match(/^(.+?)\s+yapt[ıi]rmak\s+istiyorum\s+([^.!?]+)[.!?]*$/iu);
+    if (detail && counted.toLocaleLowerCase("tr-TR") === [detail[1], detail[2]].join(" ").toLocaleLowerCase("tr-TR")) {
+      const boundary = detail[1].length;
+      return capitalizeTurkish(counted.slice(0, boundary)) + " yaptırmak istiyorum (" + counted.slice(boundary + 1) + ").";
+    }
     return capitalizeTurkish(counted) + " yaptırmak istiyorum.";
   }
   return routeMatch
