@@ -1,3 +1,4 @@
+import { ProfessionalGuide } from "@/components/panel/ProfessionalGuide";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 
@@ -8,8 +9,6 @@ import {
 } from "@/lib/membership/plans";
 import {
   getPublicProductLabel,
-  PUBLIC_PLAN_TAGLINES,
-  toPublicPlanId,
 } from "@/lib/membership/product-packaging";
 import { PLAN_FEATURES } from "@/lib/membership/plan-visuals";
 
@@ -19,7 +18,7 @@ export function HomeOnePlans() {
   return (
     <section
       id="planlar"
-      className="relative overflow-hidden bg-[#070c0b] px-5 py-24 text-white sm:px-6 sm:py-28 lg:px-8 lg:py-32"
+      className="relative overflow-hidden bg-[#070c0b] px-5 scroll-mt-14 py-14 text-white sm:px-6 sm:py-20 lg:px-8"
     >
       <div
         aria-hidden
@@ -27,33 +26,29 @@ export function HomeOnePlans() {
       />
       <div className="relative mx-auto max-w-[76rem]">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-teal-300/42">
+          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-teal-200">
             Planlar
           </p>
           <h2 className="talepo-home1-section-title mt-5 font-semibold">
-            Bireysel ücretsiz.
-            <span className="block text-teal-200/65">Profesyonel keşif için.</span>
+            Talep oluşturmak ücretsiz.
+            <span className="block text-teal-200/65">Ne sıklıkla teklif veriyorsun?</span>
           </h2>
-          <p className="mt-5 text-[16px] leading-8 text-white/42">
-            Talep oluşturmak her zaman ücretsizdir. Profesyonel; Radar, Fırsatlar,
-            Takiplerim ve Analiz sunar.
-          </p>
         </div>
 
-        <div className="mx-auto mt-16 grid max-w-4xl gap-5 md:grid-cols-2">
+        <div className="mx-auto mt-9 grid max-w-4xl gap-5 md:grid-cols-2">
           {plans.map((plan) => {
             const isPro = plan.id === "PROFESSIONAL";
             return (
               <article
                 key={plan.id}
-                className={`talepo-home1-card-hover flex flex-col rounded-[1.5rem] p-7 sm:p-8 ${
+                className={`talepo-home1-card-hover flex flex-col rounded-[1.5rem] p-5 sm:p-8 ${
                   isPro
                     ? "bg-gradient-to-b from-[#0f766e]/30 to-white/[0.03] ring-1 ring-teal-400/18"
                     : "bg-white/[0.035] ring-1 ring-white/10"
                 }`}
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/32">
-                  {isPro ? "Profesyonel" : "Standart"}
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">
+                  {isPro ? "Düzenli teklif verenler" : "Ara sıra teklif verenler"}
                 </p>
                 <h3 className="mt-4 text-2xl font-semibold tracking-[-0.03em]">
                   {getPublicProductLabel(plan.id)}
@@ -62,35 +57,35 @@ export function HomeOnePlans() {
                   {plan.priceTry ? (
                     <p className="text-[2rem] font-semibold tracking-[-0.04em] leading-none">
                       ₺{plan.priceTry.toLocaleString("tr-TR")}
-                      <span className="ml-1 text-base font-normal text-white/32">/ ay</span>
+                      <span className="ml-1 text-base font-normal text-white/70">/ ay</span>
                     </p>
                   ) : (
                     <p className="text-[2rem] font-semibold tracking-[-0.04em] leading-none">Ücretsiz</p>
                   )}
-                  <p className="mt-2 text-sm text-white/42">
-                    {PUBLIC_PLAN_TAGLINES[toPublicPlanId(plan.id)]}
+                  <p className="mt-2 text-sm text-white/75">
+                    {isPro ? "Yeni işleri takip et ve teklif fiyatını karşılaştır." : "İhtiyacını yaz, gelen teklifleri karşılaştır."}
                   </p>
                 </div>
-                <ul className="mb-9 mt-7 space-y-3">
-                  {PLAN_FEATURES[plan.id].slice(0, 5).map((feature) => (
+                <ul className="mb-6 mt-5 space-y-2">
+                  {PLAN_FEATURES[plan.id].map((feature) => (
                     <li
                       key={feature}
-                      className="flex items-start gap-2.5 text-sm leading-6 text-white/55"
+                      className="flex items-start gap-2.5 text-sm leading-6 text-white/85"
                     >
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-300/70" strokeWidth={2.5} />
-                      {feature}
+                      {feature === "Talepler" ? "Açık talepleri incele" : feature}
                     </li>
                   ))}
                 </ul>
                 <Link
-                  href={plan.id === "STANDARD" ? "/kayit" : "/panel/plan"}
+                  href={plan.id === "STANDARD" ? "/kayit" : "#profesyonel-rehber"}
                   className={`mt-auto flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition ${
                     isPro
                       ? "bg-white text-[#0f1f1d] hover:bg-[#f4f7f6]"
                       : "bg-white/10 text-white hover:bg-white/14"
                   }`}
                 >
-                  {plan.id === "STANDARD" ? "Ücretsiz başla" : "Profesyonel'e geç"}
+                  {plan.id === "STANDARD" ? "Ücretsiz başla" : "Araçları keşfet"}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </article>
@@ -98,35 +93,37 @@ export function HomeOnePlans() {
           })}
         </div>
 
-        <details className="mx-auto mt-12 max-w-3xl rounded-2xl bg-white/[0.025] ring-1 ring-white/8">
-          <summary className="cursor-pointer list-none px-6 py-4 text-sm font-medium text-white/58 marker:content-none [&::-webkit-details-marker]:hidden">
-            Ek paketler ve alıcı boost seçenekleri
-          </summary>
-          <div className="border-t border-white/8 px-6 py-5">
-            <p className="text-sm leading-7 text-white/42">
-              Alıcı boost ve firma teklif paketleri bilgilendirme amaçlıdır; ödeme
-              bağlandığında aktifleşecek.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {Object.values(FEATURE_BOOST_OPTIONS).map((boost) => (
-                <span
-                  key={boost.label}
-                  className="rounded-full bg-white/5 px-3 py-1.5 text-xs text-white/50"
-                >
-                  {boost.label} · ₺{boost.priceTry}
-                </span>
-              ))}
-              {Object.values(OFFER_CREDIT_PACKS).map((pack) => (
-                <span
-                  key={pack.label}
-                  className="rounded-full bg-white/5 px-3 py-1.5 text-xs text-white/50"
-                >
-                  {pack.label} · ₺{pack.priceTry}
-                </span>
-              ))}
-            </div>
+        <div className="mx-auto mt-6 max-w-4xl">
+          <ProfessionalGuide />
+          <div className="flex flex-wrap items-center justify-between gap-4 py-6">
+            <p className="max-w-md text-sm leading-6 text-white/75">Üyeliğinin kapsamını ve ödeme durumunu giriş yaptıktan sonra plan sayfanda görebilirsin.</p>
+            <Link href="/panel/plan" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-teal-200 px-5 text-sm font-semibold text-teal-950 hover:bg-teal-100">
+              Planımı incele <ArrowRight aria-hidden className="size-4" />
+            </Link>
           </div>
-        </details>
+          <details className="rounded-2xl bg-white/5 ring-1 ring-white/10">
+            <summary className="cursor-pointer px-5 py-4 font-medium">Ek hizmetler ve fiyatları</summary>
+            <div className="space-y-5 border-t border-white/10 p-5 text-sm leading-6 text-white/80">
+              <p>Bu seçenekler ayrı ücretlendirilir. Teklif ve öne çıkarma paketleri şu an satışa kapalıdır.</p>
+              {[
+                { title: "Ek teklif hakkı", intro: "Aylık teklif hakkı biten Bireysel üyeler için tek seferlik ek hak. Profesyonel üyeler zaten sınırsız teklif verebilir.", items: Object.values(OFFER_CREDIT_PACKS) },
+                { title: "Talebi öne çıkarma", intro: "Alıcı olarak talebinin görünürlüğünü seçtiğin süre boyunca artırır. Teklif geleceğini garanti etmez.", items: Object.values(FEATURE_BOOST_OPTIONS) },
+              ].map(({ title, intro, items }) => (
+                <div key={title}>
+                  <h4 className="font-semibold text-white">{title}</h4>
+                  <p>{intro}</p>
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {items.map(item => <li key={item.label} className="rounded-lg bg-white/10 px-3 py-1">{item.label} · ₺{item.priceTry.toLocaleString("tr-TR")}</li>)}
+                  </ul>
+                </div>
+              ))}
+              <div>
+                <h4 className="font-semibold text-white">Gizli Envanter</h4>
+                <p>Firma çalışma alanında ürünlerini herkese göstermeden taleplerle eşleştirmek için kullanılır. Profesyonel üyeliğe ayrıca eklenir.</p>
+              </div>
+            </div>
+          </details>
+        </div>
       </div>
     </section>
   );

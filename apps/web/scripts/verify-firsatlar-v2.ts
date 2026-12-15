@@ -224,12 +224,13 @@ console.log("\n=== RADAR / ENTITLEMENT ===\n");
   );
   check(
     "radar gate talepo_radar",
-    page.includes("talepo_radar") && page.includes("canRadar"),
+    page.includes("talepo_radar") && page.includes("canRadar") &&
+      radarLib.includes('TALEPO_RADAR_FEATURE: FeatureKey = "talepo_radar"'),
   );
   check(
     "24 Standard locked gate",
     page.includes("FeatureUpgradeGate") &&
-      page.includes("Professional ile aç") &&
+      page.includes('ctaLabel="Profesyoneli incele"') &&
       !page.includes("blur"),
   );
 }

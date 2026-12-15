@@ -50,8 +50,7 @@ export function FeatureUpgradeGate({
   const bullets = copy?.bullets;
   const ctaLabel =
     ctaLabelProp ??
-    copy?.cta ??
-    (isCompanyCapability ? "Firma çalışma alanına git" : "Profesyonel'e geç");
+    (isCompanyCapability ? copy?.cta ?? "Firma çalışma alanına git" : "Profesyoneli incele");
   const ctaHref =
     feature === "hidden_inventory"
       ? "/panel/envanter"

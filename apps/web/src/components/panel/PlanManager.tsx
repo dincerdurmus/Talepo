@@ -1,5 +1,6 @@
 "use client";
 
+import { ProfessionalGuide } from "./ProfessionalGuide";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -7,7 +8,6 @@ import { Check, LoaderCircle } from "lucide-react";
 
 import {
   FEATURE_META,
-  PRO_VALUE_PILLARS,
   PLAN_SUMMARY_FEATURE_KEYS,
 } from "@/lib/membership/feature-meta";
 import { getFeatureVisual } from "@/lib/membership/feature-visuals";
@@ -247,7 +247,7 @@ export function PlanManager({
   function planBlockedReason(planId: PlanTierId): string | null {
     if (publicPlanId === planId || canSelectPlan(planId)) return null;
     if (!canMutateBilling) {
-      return "Firma planını yalnız sahip veya yönetici değiştirebilir.";
+      return "Firma planını yalnızca firma sahibi değiştirebilir.";
     }
     if (!checkoutAvailable) {
       return "Ödeme henüz açılmadı. Açıldığında buradan geçebilirsin; fiyat bilgi amaçlıdır.";
@@ -426,7 +426,7 @@ export function PlanManager({
 
       {entitlements.subject.type === "company" && !canMutateBilling && (
         <p className="talepo-plan-status">
-          Firma planı ve ödeme işlemlerini yalnızca sahip veya yönetici
+          Firma planı ve ödeme işlemlerini yalnızca firma sahibi
           başlatabilir. Mevcut plan haklarınızı görebilirsiniz.
         </p>
       )}
@@ -554,7 +554,7 @@ export function PlanManager({
         {companies.length >= 1 && (
           <label className="relative mt-4 block max-w-md">
             <span className="mb-1.5 block text-[11px] font-medium text-teal-950/42">
-              Firma bağlamı
+              Planını görmek istediğin hesap
             </span>
             <select
               defaultValue={
@@ -582,65 +582,7 @@ export function PlanManager({
         )}
       </section>
 
-      <section className="relative overflow-hidden rounded-[1.35rem] border border-teal-900/12 bg-[#16262f] p-6 text-white sm:p-7">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-teal-300/10 blur-[70px]" />
-        <div className="pointer-events-none absolute bottom-[-6rem] left-1/3 h-48 w-48 rounded-full bg-amber-200/8 blur-[80px]" />
-        <div className="relative">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-white/12 bg-white/8 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-100/90">
-              Profesyonel
-            </span>
-            <span className="text-xs text-white/45">Keşfet → karar ver → ölç</span>
-          </div>
-          <h3 className="mt-4 max-w-2xl text-[1.65rem] font-semibold tracking-[-0.04em] sm:text-3xl">
-            Fırsatı bul. Doğru teklifi ver. Performansını geliştir.
-          </h3>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-white/65 sm:text-[15px]">
-            Talepo Radar hareketi gösterir. Teklif Zekâsı aynı talepteki anonim fiyat dağılımını gösterir. Analiz sizin performansınızdır.
-          </p>
-        </div>
-        <div className="relative mt-7 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {PRO_VALUE_PILLARS.map((pillar, index) => (
-            <article
-              key={pillar.id}
-              className={`rounded-[1.1rem] border p-4 ${
-                index === 0
-                  ? "border-cyan-200/15 bg-cyan-200/8"
-                  : index === 1
-                    ? "border-blue-200/15 bg-blue-200/8"
-                    : index === 2
-                      ? "border-violet-200/15 bg-violet-200/8"
-                      : "border-emerald-200/15 bg-emerald-200/8"
-              }`}
-            >
-              {/* Sıra numarası (01-04) kaldırıldı (kurucu, 2026-12-01): dört
-                  kutu bir sıra değil, yan yana dört yetenek. */}
-              <div className="flex items-start justify-between gap-3">
-                <h4 className="font-semibold text-white">{pillar.title}</h4>
-                <FeatureInfoTooltip
-                  feature={
-                    pillar.id === "capture"
-                      ? "talepo_radar"
-                      : pillar.id === "analyze"
-                        ? "professional_analytics"
-                        : pillar.id === "offer"
-                          ? "basic_market_insights"
-                          : "saved_searches"
-                  }
-                />
-              </div>
-              <p className="mt-2 text-sm leading-6 text-white/55">{pillar.description}</p>
-              <p className="mt-3 text-[11px] font-medium leading-5 text-white/40">
-                {pillar.features
-                  .map((key) => planFeatureLabel(key))
-                  .filter((label, index, list) => list.indexOf(label) === index)
-                  .slice(0, 3)
-                  .join(" · ") || "Takip önerisi · kullanıcı onayı"}
-              </p>
-            </article>
-          ))}
-        </div>
-      </section>
+      <ProfessionalGuide features={entitlements.features} />
 
       {showPlanChoices ? (
         <section>
@@ -813,15 +755,15 @@ export function PlanManager({
       <section className="rounded-[1.35rem] border border-teal-900/10 bg-white/75 p-5 sm:p-6">
         <p className="talepo-plan-section-label">Özellikler</p>
         <h3 className="mt-1 text-lg font-semibold tracking-tight text-[#0f172a]">
-          Planınızda açılan yetenekler
+          Kullanabildiğin özellikler
         </h3>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-black/48">
-          Geçerli planınıza göre açılan özellikler; keşiften takibe kadar.
+          Ayrıntılar için özelliklerin yanındaki bilgi simgesini seç.
         </p>
         <div className="mt-6 space-y-6">
           {activeFeatureKeys.length === 0 ? (
             <p className="rounded-[16px] bg-[#f6f6f2] p-4 text-sm text-black/50">
-              Standard planda talep oluşturma, ayda 5 teklif, keşif ve temel
+              Bireysel planda talep oluşturma, ayda 5 teklif, keşif ve temel
               Analiz açıktır. Radar, Teklif Zekâsı, Fırsatlar ve Takiplerim
               Profesyonel ile açılır.
             </p>
@@ -881,7 +823,7 @@ export function PlanManager({
           )}
         </div>
         <p className="mt-5 text-[11px] leading-5 text-black/40">
-          Profesyonel üyelik ile firma çalışma alanı açılabilir; koltuklar ayrıca yönetilir. Gizli Envanter şirket alanına bağlı ücretli bir eklentidir — üçüncü bir kullanıcı planı değildir.
+          Profesyonel üyelikle firma çalışma alanı açabilirsin. Gizli Envanter için ayrıca ücret ödenir.
         </p>
       </section>
 
@@ -892,7 +834,7 @@ export function PlanManager({
         test anahtarı açıkken görünür.
       */}
       <p className="text-xs leading-5 text-black/35">
-        {checkoutAvailable
+        {!canMutateBilling ? "Ödeme işlemleri için firma sahibine başvur." : checkoutAvailable
           ? billing?.mockBillingEnabled
             ? "Test ödemesi açık: bu ortamda gerçek tahsilat yapılmaz."
             : billing?.providerStatus?.startsWith("IYZICO")

@@ -105,7 +105,7 @@ function LockedBody() {
       }
       action={
         <Link href="/panel/plan" className={secondaryCtaClass}>
-          Profesyonel ile aç
+          Profesyoneli incele
         </Link>
       }
     />

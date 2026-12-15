@@ -94,6 +94,11 @@ console.log("\n=== SECTIONS ===\n");
   check("category image sizes", explore.includes("sizes="));
   check("nasil id", flow.includes('id="nasil"'));
   check("saticilar id", flow.includes('id="saticilar"'));
+  const guide = read("src/components/panel/ProfessionalGuide.tsx");
+  check("public plan guide has a matching target", plans.includes('"#profesyonel-rehber"') &&
+    plans.includes("<ProfessionalGuide />") && guide.includes('id="profesyonel-rehber"'));
+  check("guide respects account capabilities", guide.includes("features?.[tool.key]") &&
+    guide.includes("OFFER_INTELLIGENCE_MIN_OTHERS") && !guide.includes("/api/billing"));
   check("planlar id", plans.includes('id="planlar"'));
   check("buyer CTA /talep", flow.includes('href="/talep"'));
   check("seller CTA /talepler", flow.includes('href="/talepler"'));

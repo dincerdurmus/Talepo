@@ -275,7 +275,7 @@ export default async function OpportunitiesPage({
         presentation="signal"
         title="Fırsatlar"
         description="Sana uygun fırsatlar, Talepo Radar’daki hareketlenen talepler ve Fırsat Havuzu tek yerde."
-        ctaLabel="Professional ile aç"
+        ctaLabel="Profesyoneli incele"
       >
         {showCorporateOps && corporateCenter ? (
           <CorporateOpportunityCenter

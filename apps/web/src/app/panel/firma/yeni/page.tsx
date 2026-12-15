@@ -24,15 +24,15 @@ export default async function YeniFirmaPage() {
             Firma çalışma alanı
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-black/45">
-            Firma çalışma alanı Profesyonel üyeliğe bağlıdır. Standart hesapla
+            Firma çalışma alanı Profesyonel üyeliğe bağlıdır. Bireysel hesapla
             açılamaz.
           </p>
         </section>
         <FeatureUpgradeGate
           feature="unlimited_offers"
           title="Firma çalışma alanı"
-          description="Profesyonel üyelik ile firma oluşturun. 1 sahip (Owner) + 3 üye + 1 salt okunur analist koltuğu bulunur. Gizli Envanter ayrı ücretli eklentidir."
-          ctaLabel="Profesyonel'e geç"
+          description="Profesyonel üyelik ile firma oluşturun. Ekipte bir firma sahibi, üç üye ve yalnızca görüntüleme yetkisi olan bir analist yer alabilir. Gizli Envanter ayrı ücretli eklentidir."
+          ctaLabel="Profesyoneli incele"
         />
       </>
     );
