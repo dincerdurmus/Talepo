@@ -93,6 +93,7 @@ import {
   isConsumedAsParentProduct,
   isUsageContextOnlyDesignator,
   readUsageContextSplit,
+  classifyRequestedRelationTarget,
   resolveRelationDomain,
   splitCompatibilityPhrase,
   readRequestedTarget,
@@ -880,7 +881,8 @@ function understandRequestPass(
        * printing → null). Zayıf bağlam kanıtı, hiç kategori olmamasından
        * iyidir; kesinlik iddiası zaten `status` ile taşınır.
        */
-      usageContext.role !== "UNKNOWN"
+      usageContext.role !== "UNKNOWN" &&
+      classifyRequestedRelationTarget(usageContext.context, usageContext.target).domain !== category.value
     ) {
       /**
        * Sağ hedef kategori üretemedi ve solda DOĞRULANMIŞ bir ürün/platform

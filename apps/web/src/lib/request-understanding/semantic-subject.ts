@@ -860,6 +860,8 @@ function resolveSemanticSubjectCore(
   const partNegated = PART_NEGATION.test(text);
   const explicitVehiclePurchase =
     WHOLE_VEHICLE_SEEK.test(text) ||
+    (input.intent === "RENT" && input.categoryId === "automotive" &&
+      /(?<![\p{L}\p{N}])(?:araç|arac|otomobil|araba|filo)\s+kirala(?:ma|mak)(?![\p{L}\p{N}])/iu.test(text)) ||
     (GENERIC_PURCHASE_VERB.test(text) &&
       identitySuggestsVehicle(input.identity)) ||
     (input.categoryId === "automotive" && AUTOMOTIVE_BODY_SEEK.test(text)) ||

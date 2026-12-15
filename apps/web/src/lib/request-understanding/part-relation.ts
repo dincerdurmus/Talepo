@@ -422,6 +422,12 @@ export function classifyRequestedRelationTarget(
   target: string,
 ): RequestedTargetRoleVerdict {
   const generic = classifyRequestedTargetRole(target);
+  // Kuruluş için alınan sarf malzemesi bir cihazın yedek parçası değildir.
+  if (generic.role === "UNKNOWN" && /^(?:klinik|hastane|muayenehane|eczane)$/u.test(foldTr(parent)) &&
+      /(?:^|\s)(?:eldiven|maske|dezenfektan)$/u.test(foldTr(target))) {
+    return { role: "WHOLE_PRODUCT", domain: "health", head: foldTr(target).split(" ").at(-1) ?? null,
+      confidence: 0.9, provenance: "ROLE_HEAD_VOCABULARY", evidence: [target, "clinical-supply"] };
+  }
   // A catalog's generic "Yedek parça" browse leaf does not turn a spare
   // part named in a parent relationship into a complete product.
   if (isUnspecifiedSparePartTarget(target)) {

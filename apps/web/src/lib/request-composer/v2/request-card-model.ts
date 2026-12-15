@@ -296,6 +296,7 @@ function sameValueYieldingKeys(facts: readonly RequestCardFact[]): Set<string> {
 const FILLED_ROW_LABEL: Record<string, string> = { city: "Konum" };
 
 function normalizeLabel(value: string | undefined, fallback: string): string {
+  if (fallback === "quantity") return "Miktar";
   const trimmed = (value ?? "").trim();
   return trimmed.length > 0 ? trimmed : fallback;
 }
