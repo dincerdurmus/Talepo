@@ -3,45 +3,75 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Activity, ArrowUpRight, Bell, Building2, ChevronRight, ClipboardCheck, FileText, FolderTree, HandCoins, LayoutDashboard, Menu, PanelsTopLeft, ShieldCheck, StickyNote, Coins, GraduationCap, Tags, Users } from "lucide-react";
+import { Activity, ArrowUpRight, Bell, Building2, ChevronRight, ClipboardCheck, FileText, FolderTree, HandCoins, LayoutDashboard, Menu, PanelsTopLeft, ShieldCheck, StickyNote, Coins, GraduationCap, Tags, Users, Search, ChartNoAxesCombined, UserCog, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { adminRoleLabels, getAdminNavigation } from "@/lib/admin-navigation";
+import { adminRoleLabels, adminGroups, filterAdminMenu } from "@/lib/admin-navigation";
+import { useAdminSection } from "./AdminWorkspace";
 import type { PlatformRole } from "@/lib/auth/platform-admin";
 
-const icons = { overview: LayoutDashboard, users: Users, companies: Building2, requests: FileText, review: ClipboardCheck, offers: HandCoins, categories: FolderTree, operations: ShieldCheck, health: Activity, notifications: Bell, curation: Tags, notes: StickyNote, ai: Coins, learning: GraduationCap };
+const icons = { overview: LayoutDashboard, users: Users, memberships: UserCog, reports: ChartNoAxesCombined, companies: Building2, requests: FileText, review: ClipboardCheck, offers: HandCoins, categories: FolderTree, operations: ShieldCheck, health: Activity, notifications: Bell, curation: Tags, notes: StickyNote, ai: Coins, learning: GraduationCap };
 
 type AdminShellProps = {
   name: string | null;
   role: PlatformRole;
   title: string;
+  activePath?: string;
   children: ReactNode;
 };
 
-export function AdminShell({ name, role, title, children }: AdminShellProps) {
-  const pathname = usePathname();
+export function AdminShell({ name, role, title, children, activePath }: AdminShellProps) {
+  const route = usePathname();
+  const pathname = activePath || route;
   const [mobileOpen, setMobileOpen] = useState(false);
-  const items = getAdminNavigation(role);
+  const [query, setQuery] = useState("");
+  const items = filterAdminMenu(role, query);
+  const section = useAdminSection(role);
+  const home = pathname === "/admin";
+  const closeNavigation = () => { setMobileOpen(false); setQuery(""); };
   const initials = (name || "Talepo").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("tr-TR");
 
   function navigation() {
     return <>
       <div className="admin-brand-area">
-        <Link href="/admin" className="admin-wordmark" aria-label="Talepo yönetim merkezi" onClick={() => setMobileOpen(false)}>
+        <a href={home ? "#overview" : "/admin"} className="admin-wordmark" aria-label="Talepo yönetim merkezi" onClick={closeNavigation}>
           <span className="admin-logo-mark" aria-hidden="true">t<span>+</span></span>talepo<span className="admin-logo-dot">.</span>
-        </Link>
-        <div className="admin-workspace"><span><ShieldCheck size={17} /></span><div>Yönetim merkezi<small>{adminRoleLabels[role]}</small></div></div>
+        </a>
+        <div className="admin-menu-search">
+          <Search size={16} aria-hidden="true" />
+          <input aria-label="Menüde ara" placeholder="Menüde ara" value={query} onChange={event => setQuery(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Escape" && query) { event.preventDefault(); setQuery(""); }
+              if (event.key === "Enter" && items.length === 1) {
+                event.currentTarget.closest(".admin-brand-area")?.nextElementSibling?.querySelector("a")?.click();
+              }
+            }} />
+          {query && <button aria-label="Aramayı temizle" type="button" onClick={() => setQuery("")}><X size={15} /></button>}
+        </div>
       </div>
       <nav className="admin-navigation" aria-label="Yönetim menüsü">
-        {(["Platform", "Operasyon"] as const).map((group) => <div className="admin-nav-group" key={group}>
-          <p>{group}</p>
-          {items.filter((item) => item.group === group).map((item) => {
-            const Icon = icons[item.icon];
-            const active = !item.href.includes("#") && (item.href === "/admin" ? pathname === "/admin" : pathname === item.href || pathname.startsWith(`${item.href}/`));
-            return <Link key={item.href} href={item.href} prefetch={false} className="admin-nav-link" data-active={active} aria-current={active ? "page" : undefined} onClick={() => setMobileOpen(false)}><Icon size={18} /><span>{item.label}</span></Link>;
-          })}
-        </div>)}
+        {!items.length && <p className="admin-menu-no-results" role="status">Eşleşen menü yok.</p>}
+        {adminGroups.map(group => {
+          const links = items.filter(item => item.group === group);
+          if (!links.length) return null;
+          return <div className="admin-nav-group" key={group}>
+            <p>{group}</p>
+            {links.map(item => {
+              const Icon = icons[item.icon];
+              const active = home ? item.href === section.href : item.href !== "/admin" && (pathname === item.href || pathname.startsWith(item.href + "/"));
+              const props = {
+                className: "admin-nav-link", "data-active": active, "aria-current": active ? "page" as const : undefined,
+                onClick: closeNavigation,
+              };
+              const label = <><Icon size={17} /><span>{item.label}</span></>;
+              if (home && (item.href.includes("#") || item.icon === "overview")) {
+                return <a key={item.href} href={"#" + item.icon} {...props}>{label}</a>;
+              }
+              return <Link key={item.href} href={item.href} prefetch={false} {...props}>{label}</Link>;
+            })}
+          </div>;
+        })}
       </nav>
       <div className="admin-sidebar-footer">
         <Link href="/panel" className="admin-return-link"><PanelsTopLeft size={17} />Kullanıcı paneline dön<ArrowUpRight size={15} /></Link>
@@ -51,7 +81,7 @@ export function AdminShell({ name, role, title, children }: AdminShellProps) {
   }
 
   return <div className="admin-signature admin-shell">
-    <a href="#admin-main" className="admin-skip-link">İçeriğe geç</a>
+    <a href="#admin-main" onClick={event => { event.preventDefault(); document.getElementById("admin-main")?.focus(); }} className="admin-skip-link">İçeriğe geç</a>
     <aside className="admin-sidebar" aria-label="Yönetim gezinmesi">{navigation()}</aside>
     <div className="admin-main-column">
       <header className="admin-topbar">
@@ -63,7 +93,7 @@ export function AdminShell({ name, role, title, children }: AdminShellProps) {
               {navigation()}
             </SheetContent>
           </Sheet>
-          <Link href="/admin">Yönetim</Link><ChevronRight size={14} aria-hidden="true" /><span>{title}</span>
+          {home ? <a href="#overview">Yönetim</a> : <Link href="/admin">Yönetim</Link>}<ChevronRight size={14} aria-hidden="true" /><span>{home ? section.label : title}</span>
         </div>
         <div className="admin-topbar-actions">
           <Button asChild variant="ghost" size="sm" className="admin-notes-link"><Link href="/admin/notlar"><StickyNote />İç notlar</Link></Button>

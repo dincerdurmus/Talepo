@@ -2,6 +2,7 @@
 
 import { useCompanyCanWrite, CompanyReadOnlyNotice } from "@/components/panel/CompanyWriteScope";
 
+import { buildOutgoingOffersPath } from "@/lib/offer/outgoing-offer-inbox";
 import { QuietHint } from "@/components/panel/QuietHint";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -342,7 +343,7 @@ export function OfferForm({
         }
         sessionStorage.removeItem(OFFER_DRAFT_STORAGE_KEY);
         await waitForLetterSend(startedAt);
-        router.push(result.redirectTo || `/panel/teklifler?guncellendi=1`);
+        router.push(buildOutgoingOffersPath({ filter: "all", teklif: existingOffer.id, guncellendi: "1" }));
         router.refresh();
         return;
       }
@@ -398,7 +399,7 @@ export function OfferForm({
 
       sessionStorage.removeItem(OFFER_DRAFT_STORAGE_KEY);
       await waitForLetterSend(startedAt);
-      router.push(`/panel/teklifler?gonderildi=1`);
+      router.push(buildOutgoingOffersPath({ filter: "all", teklif: offerId, gonderildi: "1" }));
       router.refresh();
     } catch (submitError) {
       setError(

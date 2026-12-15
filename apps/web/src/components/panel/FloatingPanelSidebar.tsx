@@ -25,7 +25,7 @@
  */
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -44,6 +44,7 @@ import {
 import {
   filterPanelNavItems,
   isPanelNavActive,
+  panelMairaHrefs,
   TALEP_TEKLIF_NAV_HREFS,
   type PanelNavItem,
 } from "@/components/panel/panel-nav";
@@ -160,6 +161,8 @@ export function FloatingPanelSidebar({
   company,
 }: FloatingPanelSidebarProps) {
   const router = useRouter();
+  const view = useSearchParams().get("view");
+  const tracking = pathname === "/panel/takiplerim" || (pathname === "/panel/firsatlar" && view === "tracking");
   const [open, setOpen] = useState(false);
   const [maira, setMaira] = useState(false);
   const [ask, setAsk] = useState("");
@@ -192,6 +195,8 @@ export function FloatingPanelSidebar({
     onMobileClose();
   }, [onMobileClose]);
 
+  // Telefonda ilk dokunuşta yazıları göster. Maira açılınca dar simge şeridi kalır.
+  const expanded = mobileOpen ? !maira : open;
   const anyOpen = open || maira || mobileOpen;
   useEffect(() => {
     if (!anyOpen) return;
@@ -221,7 +226,7 @@ export function FloatingPanelSidebar({
       label: tool.title,
       icon: PRO_TOOL_ICONS[tool.id],
       href: tool.href,
-      active: tool.active,
+      active: tracking ? tool.id === "takip" && !tool.locked : tool.active,
       locked: tool.locked,
     }));
     /* Yazıların sırayla belirmesi için her satırın sırası (ilk üçü üst satırlar). */
@@ -243,7 +248,7 @@ export function FloatingPanelSidebar({
         order: order++,
         rows: group.rows.map((r) => ({ ...r, order: order++ })),
       }));
-  }, [company, features, navItems, pathname, unreadIncomingOfferEvents, unreadMessages, unreadOutgoingOfferEvents]);
+  }, [company, features, navItems, pathname, tracking, unreadIncomingOfferEvents, unreadMessages, unreadOutgoingOfferEvents]);
 
   const planLabel = getPlanDefinition(planTier).label;
   const proLocked = groups.some((group) => group.rows.some((row) => row.locked));
@@ -264,11 +269,11 @@ export function FloatingPanelSidebar({
     setMaira(next);
   };
 
-  /* Yönlendiricinin bildiği sayfalar: menüde gerçekten olanlar. */
+  /* Yönlendirici, etkin menü ve üst çubuk bağlantılarını kullanır. */
   const routeContext = useMemo(() => {
     const tools = resolveSignalRailProTools(features, pathname);
     return {
-      hrefs: new Set(navItems.map((item) => item.href.split("?")[0]!)),
+      hrefs: panelMairaHrefs(navItems),
       pro: {
         firsatlar: tools.some((tool) => tool.id === "firsatlar" && !tool.locked),
         takip: tools.some((tool) => tool.id === "takip" && !tool.locked),
@@ -345,7 +350,7 @@ export function FloatingPanelSidebar({
 
   const navClass = [
     "tp-fsb",
-    open ? "is-open" : "",
+    expanded ? "is-open" : "",
     mobileOpen ? "is-shown" : "",
   ].join(" ");
 
@@ -363,9 +368,10 @@ export function FloatingPanelSidebar({
       />
 
       <nav
-        aria-label="Panel gezinme"
+        id="panel-sidebar"
+        aria-label="Panel menüsü"
         data-plan={planTier}
-        className={`${navClass} fixed bottom-3 left-3 top-3 z-[60] flex flex-col rounded-[24px] border border-white/10 py-3 text-white`}
+        className={`${navClass} ${mobileOpen ? "" : "max-lg:invisible"} fixed bottom-3 left-3 top-3 z-[60] flex flex-col rounded-[24px] border border-white/10 py-3 text-white`}
         style={{ width: FLOATING_CARD_WIDTH_PX }}
       >
         {company ? (
@@ -468,18 +474,18 @@ export function FloatingPanelSidebar({
                       </span>
                       <span
                         className={`tp-fsb-lbl flex min-w-0 items-center justify-between gap-2 pr-3.5 text-[14px] ${
-                          row.active ? "font-semibold text-white" : row.locked ? "text-white/50" : "font-medium text-white/80"
+                          row.active ? "font-semibold text-white" : row.locked ? "text-white/70" : "font-medium text-white/80"
                         }`}
                         style={{ ["--i" as string]: row.order }}
                       >
-                        <span className="truncate">{row.label}</span>
+                        <span className={row.locked ? "text-[13px] leading-4" : "truncate"}>{row.label}</span>
                         {row.badge ? (
                           <span aria-hidden className="min-w-5 rounded-full bg-orange-500 px-1.5 py-0.5 text-center text-[11px] font-bold tabular-nums text-[#1a0d03]">
                             {row.badge}
                           </span>
                         ) : row.locked ? (
                           <span className="rounded-[5px] border border-white/20 px-1.5 py-px text-[9px] font-semibold uppercase tracking-[0.06em] text-white/70">
-                            Profesyonel
+                            <span aria-hidden>PRO</span><span className="sr-only">Profesyonel</span>
                           </span>
                         ) : null}
                       </span>
@@ -489,6 +495,7 @@ export function FloatingPanelSidebar({
                     <Link
                       key={row.key}
                       href={row.href}
+                      onNavigate={closeAll}
                       aria-label={label}
                       aria-current={row.active ? "page" : undefined}
                       onMouseEnter={(event) => showTip(row.badge ? `${row.label} · ${row.badge}` : row.label, event.currentTarget)}
@@ -524,18 +531,23 @@ export function FloatingPanelSidebar({
         <button
           type="button"
           onClick={() => {
+            if (mobileOpen) {
+              if (maira) setMaira(false);
+              else closeAll();
+              return;
+            }
             setTip(null);
             setOpen((value) => !value);
           }}
-          aria-expanded={open}
-          aria-label={open ? "Menüyü daralt" : "Menüyü aç"}
+          aria-expanded={expanded}
+          aria-label={expanded ? (mobileOpen ? "Menüyü kapat" : "Menüyü daralt") : "Menüyü aç"}
           className="tp-fsb-row mt-1 grid h-11 shrink-0 grid-cols-[72px_1fr] items-center text-left text-white/80"
         >
           <span className="justify-self-center flex h-8 w-8 items-center justify-center rounded-[10px] border border-white/20">
-            {open ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {expanded ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
           </span>
           <span className="tp-fsb-lbl flex flex-col text-[13px]" style={{ ["--i" as string]: lastOrder + 2 }}>
-            Menüyü daralt
+            {mobileOpen ? "Menüyü kapat" : "Menüyü daralt"}
             <span className="text-[11px] text-white/55">
               {company
                 ? company.quotaUnlimited
@@ -558,6 +570,7 @@ export function FloatingPanelSidebar({
       <section
         aria-label="Maira"
         aria-hidden={!maira}
+        inert={!maira}
         className={`tp-fsb-maira fixed bottom-3 right-3 top-3 z-[60] flex flex-col rounded-[24px] border border-white/10 text-white lg:right-auto lg:w-[360px] ${maira ? "is-open" : ""} ${open ? "is-shift" : ""}`}
         style={{ left: FLOATING_RAIL_WIDTH_PX + 24 }}
       >

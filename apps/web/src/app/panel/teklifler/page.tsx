@@ -43,8 +43,9 @@ import {
   countOutgoingOfferInbox,
   offerMatchesOutgoingInboxFilter,
   parseOutgoingOfferInboxDurum,
-  resolveOutgoingOfferInboxFilter,
 } from "@/lib/offer/outgoing-offer-inbox";
+import { outgoingListHref, outgoingPage, outgoingSelection } from "@/lib/offer/offer-navigation";
+import type { Prisma } from "@/generated/prisma/client";
 import { getCompanyWorkspace } from "@/lib/panel/company-workspace";
 import { prisma } from "@/lib/prisma";
 import { formatListingBudget } from "@/lib/visuals/category-visuals";
@@ -72,11 +73,12 @@ export default async function OffersPage({
     durum?: string;
     gorunum?: string;
     liste?: string;
+    sayfa?: string;
   }>;
 }) {
   const user = await requireUser();
   const workspace = await getCompanyWorkspace(user.id);
-  const { gonderildi, guncellendi, teklif, tur, durum, gorunum, liste } =
+  const { gonderildi, guncellendi, teklif, tur, durum, gorunum, liste, sayfa } =
     await searchParams;
   const archiveView = parseOfferArchiveView(gorunum) === "archive";
   const justSubmitted = gonderildi === "1";
@@ -85,18 +87,75 @@ export default async function OffersPage({
   const highlightNegotiationId = tur?.trim() || null;
   const parsedDurum = parseOutgoingOfferInboxDurum(durum);
 
-  const offers = await prisma.offer.findMany({
-    where: workspace
-      ? {
-          companyId: workspace.companyId,
-          status: { not: "DRAFT" },
-        }
-      : {
-          submittedById: user.id,
-          companyId: null,
-          status: { not: "DRAFT" },
+  const scope: Prisma.OfferWhereInput = workspace
+    ? { companyId: workspace.companyId, status: { not: "DRAFT" } }
+    : { submittedById: user.id, companyId: null, status: { not: "DRAFT" } };
+  const orderBy: Prisma.OfferOrderByWithRelationInput[] = [
+    { submittedAt: "desc" }, { createdAt: "desc" }, { id: "desc" },
+  ];
+  // Filter and locate older deep links before loading the visible page's media and history.
+  const [offers, archivedOfferIds, unreadOfferIds] = await Promise.all([
+    prisma.offer.findMany({
+      where: scope,
+      orderBy,
+      select: {
+        id: true,
+        status: true,
+        negotiations: {
+          where: { status: "PENDING" },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { status: true, proposedBySide: true },
         },
-    orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
+      },
+    }),
+    listArchivedOfferIds({ userId: user.id, companyId: workspace?.companyId ?? null }),
+    listUnreadOutgoingOfferIds(user.id, workspace?.companyId ?? null),
+  ]);
+
+  const highlightOffer = highlightOfferId
+    ? (offers.find((row) => row.id === highlightOfferId) ?? null)
+    : null;
+
+  const { targetArchive, activeFilter, redirect: changeView } = outgoingSelection(
+    highlightOffer, parsedDurum, archiveView, archivedOfferIds, unreadOfferIds,
+  );
+  if (changeView) {
+    redirect(
+      buildOutgoingOffersPath({
+        filter: activeFilter,
+        teklif: highlightOfferId,
+        tur: highlightNegotiationId,
+        gonderildi: justSubmitted ? "1" : null,
+        guncellendi: justUpdated ? "1" : null,
+        archiveView: targetArchive,
+      }),
+    );
+  }
+
+  const visibleOffers = filterOffersByArchiveView(
+    offers,
+    archivedOfferIds,
+    archiveView ? "archive" : "active",
+  );
+  const inboxCounts = countOutgoingOfferInbox(
+    filterOffersByArchiveView(offers, archivedOfferIds, "active"),
+    unreadOfferIds,
+  );
+  const actionRequiredCount = visibleOffers.filter(isSellerActionableOutgoingOffer)
+    .length;
+  const matching = visibleOffers.filter((offer) =>
+    offerMatchesOutgoingInboxFilter(
+      classifyOutgoingOfferInbox(offer),
+      activeFilter,
+      { offerId: offer.id, unreadOfferIds },
+    ),
+  );
+
+  const { page, pageCount, ids } = outgoingPage(matching, highlightOfferId, sayfa);
+  const listed = ids.length ? await prisma.offer.findMany({
+    where: { ...scope, id: { in: ids } },
+    orderBy,
     include: {
       request: {
         select: {
@@ -129,95 +188,18 @@ export default async function OffersPage({
       },
       negotiations: offerNegotiationListInclude,
     },
-    take: 50,
-  });
-
-  const archivedOfferIds = await listArchivedOfferIds({
-    userId: user.id,
-    companyId: workspace?.companyId ?? null,
-  });
-
-  const highlightOffer = highlightOfferId
-    ? (offers.find((row) => row.id === highlightOfferId) ?? null)
-    : null;
-
-  if (
-    highlightOffer &&
-    archivedOfferIds.has(highlightOffer.id) &&
-    !archiveView
-  ) {
-    redirect(
-      buildOutgoingOffersPath({
-        filter: parsedDurum.filter,
-        teklif: highlightOfferId,
-        tur: highlightNegotiationId,
-        gonderildi: justSubmitted ? "1" : null,
-        guncellendi: justUpdated ? "1" : null,
-        archiveView: true,
-      }),
-    );
-  }
-
-  const visibleOffers = filterOffersByArchiveView(
-    offers,
-    archivedOfferIds,
-    archiveView ? "archive" : "active",
-  );
-
-  const highlightOfferResolved = highlightOfferId
-    ? (visibleOffers.find((row) => row.id === highlightOfferId) ?? null)
-    : null;
-
-  const resolvedFilter = resolveOutgoingOfferInboxFilter({
-    requested: parsedDurum.filter,
-    explicit: parsedDurum.explicit,
-    highlightBucket: highlightOfferResolved
-      ? classifyOutgoingOfferInbox(highlightOfferResolved)
-      : null,
-  });
-  if (resolvedFilter.redirect) {
-    redirect(
-      buildOutgoingOffersPath({
-        filter: resolvedFilter.filter,
-        teklif: highlightOfferId,
-        tur: highlightNegotiationId,
-        gonderildi: justSubmitted ? "1" : null,
-        guncellendi: justUpdated ? "1" : null,
-        archiveView,
-      }),
-    );
-  }
-
-  const unreadOfferIds = await listUnreadOutgoingOfferIds(
-    user.id,
-    workspace?.companyId ?? null,
-  );
-  const activeFilter = resolvedFilter.filter;
-  const inboxCounts = countOutgoingOfferInbox(
-    filterOffersByArchiveView(offers, archivedOfferIds, "active"),
-    unreadOfferIds,
-  );
-  const actionRequiredCount = visibleOffers.filter(isSellerActionableOutgoingOffer)
-    .length;
-  const listed = visibleOffers.filter((offer) =>
-    offerMatchesOutgoingInboxFilter(
-      classifyOutgoingOfferInbox(offer),
-      activeFilter,
-      { offerId: offer.id, unreadOfferIds },
-    ),
-  );
+  }) : [];
 
   /*
    * Firma hesabında Tekliflerim önce tablo olarak açılır (kurucu, 2026-12-06:
    * onaylı firma tasarımı). Bir teklif vurgulanınca ya da "Kart" seçilince
    * ayrıntılı kartlar gelir; pazarlık ve düzeltme orada kalır.
    */
-  const showTable = Boolean(workspace) && !highlightOfferId && liste !== "kart";
-  const listToggleHref = (mode: "tablo" | "kart") => {
-    const path = buildOutgoingOffersPath({ filter: activeFilter, archiveView });
-    if (mode === "tablo") return path;
-    return `${path}${path.includes("?") ? "&" : "?"}liste=kart`;
-  };
+  const showTable = Boolean(workspace) && !highlightOffer && liste !== "kart";
+  const listToggleHref = (mode: "tablo" | "kart") =>
+    outgoingListHref(activeFilter, archiveView, mode === "kart", page);
+  const pageHref = (next: number) =>
+    outgoingListHref(activeFilter, archiveView, Boolean(workspace) && !showTable, next);
 
   const entitlements = await resolveEntitlements(
     user.id,
@@ -235,7 +217,7 @@ export default async function OffersPage({
     intelligenceHubMode = "locked";
   } else {
     const requestMeta = new Map<string, string>();
-    for (const offer of offers) {
+    for (const offer of listed) {
       if (!requestMeta.has(offer.request.id)) {
         requestMeta.set(offer.request.id, offer.request.title);
       }
@@ -282,7 +264,7 @@ export default async function OffersPage({
             ? `${actionRequiredCount} teklifte yanıtınız bekleniyor.`
             : unreadOfferIds.size > 0
               ? `${unreadOfferIds.size} okunmamış teklif var.`
-              : `${listed.length} teklif bu görünümde.`
+              : `${matching.length} teklif bu görünümde.`
       }
       cta={
         offers.length === 0
@@ -296,10 +278,9 @@ export default async function OffersPage({
               <OutgoingOfferInboxFilters
                 active={activeFilter}
                 counts={inboxCounts}
-                teklif={highlightOfferId}
-                tur={highlightNegotiationId}
+                cards={Boolean(workspace) && liste === "kart"}
                 archiveView={archiveView}
-                archiveCount={archivedOfferIds.size}
+                archiveCount={offers.length - inboxCounts.all}
               />
             }
             action={
@@ -314,6 +295,11 @@ export default async function OffersPage({
         )
       }
     >
+      {highlightOfferId && !highlightOffer ? (
+        <p role="status" className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Bu teklif etkin hesabınızda bulunamadı. Başka bir hesapla teklif verdiyseniz o hesaba geçin.
+        </p>
+      ) : null}
       {(justSubmitted || justUpdated) && (
         <section className="mb-5 rounded-[1.35rem] border border-[#0f1f1d]/8 bg-white px-5 py-4">
           <p className="flex items-center gap-2 text-sm font-semibold text-[#0f1f1d]">
@@ -481,9 +467,17 @@ export default async function OffersPage({
         </section>
       )}
 
+      {pageCount > 1 ? (
+        <nav aria-label="Teklif sayfaları" className="mt-5 flex items-center justify-center gap-4 text-sm font-semibold text-teal-900">
+          {page > 1 ? <Link href={pageHref(page - 1)} className="py-3 hover:underline">Önceki</Link> : null}
+          <span aria-current="page">Sayfa {page} / {pageCount}</span>
+          {page < pageCount ? <Link href={pageHref(page + 1)} className="py-3 hover:underline">Sonraki</Link> : null}
+        </nav>
+      ) : null}
+
       {intelligenceHubMode === "locked" ? !archiveView && listed.some(o => ["SUBMITTED","VIEWED"].includes(o.status)) ? (
         <QuietHint kind="price"/>
-      ) : null : offers.length > 0 ? (
+      ) : null : listed.length > 0 ? (
         <OfferIntelligenceHub
           mode={intelligenceHubMode}
           readyItems={readyIntelligence}

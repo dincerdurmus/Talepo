@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { IncomingOfferWorkspace } from "@/components/panel/IncomingOfferWorkspace";
@@ -14,10 +15,9 @@ import {
   mapIncomingOfferCardData,
   mapIncomingRequestSummary,
 } from "@/lib/offer/incoming-offer-mapper";
-import { filterOffersByArchiveView, parseOfferArchiveView } from "@/lib/offer/offer-archive";
+import { resolveIncomingWorkspaceView, parseOfferArchiveView } from "@/lib/offer/offer-archive";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth/require-user";
-import { listArchivedOfferIds } from "@/server/offer/offer-archive-service";
 import {
   loadBuyerIncomingOffers,
 } from "@/server/offer/load-buyer-incoming-offers";
@@ -56,38 +56,23 @@ export default async function IncomingOfferRequestWorkspacePage({
     await loadBuyerIncomingOffers(user.id);
 
   const requestOffers = allOffers.filter((row) => row.request.id === requestId);
-  if (requestOffers.length === 0) notFound();
-
-  const visibleOffers = filterOffersByArchiveView(
-    requestOffers,
-    archivedOfferIds,
-    archiveView ? "archive" : "active",
+  const resolvedView = resolveIncomingWorkspaceView(
+    requestOffers, archivedOfferIds, archiveView ? "archive" : "active", highlightOfferId,
   );
-
-  if (visibleOffers.length === 0) notFound();
-
-  const highlightOffer = highlightOfferId
-    ? visibleOffers.find((row) => row.id === highlightOfferId) ?? null
-    : null;
-
-  if (highlightOfferId && !highlightOffer) notFound();
-
-  if (
-    highlightOffer &&
-    archivedOfferIds.has(highlightOffer.id) &&
-    !archiveView
-  ) {
-    redirect(
-      buildIncomingRequestWorkspacePath({
-        requestId,
-        filter: parsedDurum.filter,
-        teklif: highlightOfferId,
-        tur: highlightNegotiationId,
-        archiveView: true,
-      }),
+  if (!resolvedView) {
+    if (highlightOfferId) notFound();
+    return (
+      <section className="rounded-2xl border border-teal-900/10 bg-white px-6 py-8">
+        <h1 className="text-xl font-semibold">Bu talep için görüntülenebilecek teklif yok</h1>
+        <p className="mt-2 text-sm text-[#4b635f]">Yeni teklifler geldiğinde burada listelenecek.</p>
+        <div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold text-teal-800">
+          <Link href={`/panel/taleplerim/${request.id}`}>Talebime dön</Link>
+          <Link href="/panel/gelen-teklifler">Tüm gelen teklifler</Link>
+        </div>
+      </section>
     );
   }
-
+  const { visibleOffers, selected: highlightOffer } = resolvedView;
   const resolvedFilter = resolveIncomingOfferInboxFilter({
     requested: parsedDurum.filter,
     explicit: parsedDurum.explicit,
@@ -95,19 +80,19 @@ export default async function IncomingOfferRequestWorkspacePage({
       ? classifyIncomingOfferInbox(highlightOffer)
       : null,
   });
-  if (resolvedFilter.redirect) {
+  if (resolvedView.archived !== archiveView || resolvedFilter.redirect) {
     redirect(
       buildIncomingRequestWorkspacePath({
         requestId,
         filter: resolvedFilter.filter,
         teklif: highlightOfferId,
         tur: highlightNegotiationId,
-        archiveView,
+        archiveView: resolvedView.archived,
       }),
     );
   }
 
-  const activeFilter = resolvedFilter.filter;
+  const activeFilter = archiveView ? "all" : resolvedFilter.filter;
   const inboxBackHref = buildIncomingOffersInboxPath({
     filter: activeFilter,
     archiveView,
@@ -163,7 +148,9 @@ export default async function IncomingOfferRequestWorkspacePage({
     <IncomingOfferWorkspace
       request={requestSummary}
       offers={workspaceOffers}
-      initialOfferId={highlightOfferId ?? workspaceOffers[0]?.card.id ?? null}
+      key={`${requestId}:${archiveView}:${highlightOfferId ?? "list"}`}
+      initialOfferId={highlightOfferId}
+      filter={activeFilter}
       highlightNegotiationId={highlightNegotiationId}
       inboxBackHref={inboxBackHref}
       archiveView={archiveView}

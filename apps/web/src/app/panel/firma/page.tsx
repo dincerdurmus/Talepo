@@ -1,7 +1,7 @@
 import { QuietHint } from "@/components/panel/QuietHint";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Building2 } from "lucide-react";
+import { Building2, Boxes, Users } from "lucide-react";
 
 import { CompanyCategoriesForm } from "@/components/panel/CompanyCategoriesForm";
 import { CompanySettingsForm } from "@/components/panel/CompanySettingsForm";
@@ -34,22 +34,23 @@ export default async function FirmaAyarlariPage() {
     redirect("/panel/firma/yeni");
   }
 
+  const canEdit = canManageCompany(workspace.role);
   const company = await prisma.company.findFirst({
     where: { id: workspace.companyId, deletedAt: null },
     select: {
       name: true,
-      legalName: true,
+      legalName: canEdit,
       description: true,
-      phone: true,
-      email: true,
-      websiteUrl: true,
+      phone: canEdit,
+      email: canEdit,
+      websiteUrl: canEdit,
       city: true,
       district: true,
-      address: true,
-      taxNumber: true,
-      taxOffice: true,
-      logoUrl: true,
-      coverUrl: true,
+      address: canEdit,
+      taxNumber: canEdit,
+      taxOffice: canEdit,
+      logoUrl: canEdit,
+      coverUrl: canEdit,
     },
   });
 
@@ -57,12 +58,11 @@ export default async function FirmaAyarlariPage() {
     redirect("/panel/firma/yeni");
   }
 
-  const activeCategorySlugs = (
-    await prisma.companyCategory.findMany({
-      where: { companyId: workspace.companyId },
-      select: { category: { select: { slug: true } } },
-    })
-  ).map((row) => row.category.slug);
+  const categoryRows = await prisma.companyCategory.findMany({
+    where: { companyId: workspace.companyId },
+    select: { category: { select: { slug: true, name: true, isActive: true } } },
+  });
+  const activeCategorySlugs = categoryRows.map((row) => row.category.slug);
 
   return (
     <>
@@ -75,13 +75,20 @@ export default async function FirmaAyarlariPage() {
               ve hizmet kategorilerini yalnız firma sahibi düzenler.
             </p>
           </div>
-          <Link
-            href="/panel/firma/yeni"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-teal-950/15 bg-white px-4 text-sm font-semibold text-[#0b2522] transition hover:border-teal-950/30"
-          >
-            <Building2 className="h-4 w-4" />
-            Yeni firma oluştur
-          </Link>
+          <nav aria-label="Firma işlemleri" className="flex flex-wrap gap-2">
+            <Link href="/panel/ekip" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-teal-950/15 bg-white px-4 text-sm font-semibold text-teal-900 hover:border-teal-800/45">
+              <Users className="h-4 w-4" />
+              Ekip
+            </Link>
+            <Link href="/panel/envanter" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-teal-950/15 bg-white px-4 text-sm font-semibold text-teal-900 hover:border-teal-800/45">
+              <Boxes className="h-4 w-4" />
+              {workspace.features.hidden_inventory ? "Gizli Envanter" : "Gizli Envanter eklentisi"}
+            </Link>
+            <Link href="/panel/firma/yeni" className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-[#4b635f] hover:underline">
+              <Building2 className="h-4 w-4" />
+              Yeni firma oluştur
+            </Link>
+          </nav>
         </div>
       </section>
 
@@ -95,7 +102,7 @@ export default async function FirmaAyarlariPage() {
         {TEAM_PLAN_SCOPE_NOTE}
       </p>
 
-      {canManageCompany(workspace.role) ? <div className="space-y-5">
+      {canEdit ? <div className="space-y-5">
         {!workspace.features.hidden_inventory && activeCategorySlugs.length >= 3 && <QuietHint kind="inventory"/>}
         <CompanySettingsForm
           initial={{
@@ -121,9 +128,16 @@ export default async function FirmaAyarlariPage() {
       </div> : (
         <div className="rounded-[24px] border border-black/[0.06] bg-white p-6">
           <p className="text-sm text-black/60">Firma ayarlarını değiştirmek için firma sahibine başvurun.</p>
-          <Link href={`/panel/firma-profil/${workspace.companyId}`} className="mt-3 inline-block text-sm font-semibold text-teal-800">
-            Firma profilini görüntüle
-          </Link>
+          <details className="mt-3">
+            <summary className="cursor-pointer py-2 text-sm font-semibold text-teal-800">Firma profilini görüntüle</summary>
+            <div className="mt-2 space-y-2 border-t border-teal-900/10 pt-4 [overflow-wrap:anywhere]">
+              <h2 className="text-xl font-semibold">{company.name}</h2>
+              <p className="text-sm text-[#4b635f]">{[company.district, company.city].filter(Boolean).join(", ")}</p>
+              <p className="whitespace-pre-wrap text-sm leading-6">{company.description || "Firma tanıtımı henüz eklenmedi."}</p>
+              <h3 className="pt-2 text-sm font-semibold">Hizmet kategorileri</h3>
+              <p className="text-sm text-[#4b635f]">{categoryRows.filter(row => row.category.isActive).map(row => row.category.name).join(", ") || "Henüz kategori seçilmedi."}</p>
+            </div>
+          </details>
         </div>
       )}
     </>

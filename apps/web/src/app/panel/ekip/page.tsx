@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Users } from "lucide-react";
 
+import { CompanyWorkspaceOptions } from "@/components/panel/CompanyWorkspaceOptions";
 import { TeamManager } from "@/components/panel/TeamManager";
 import { getCompanySeatUsage } from "@/server/company/assert-company-seat";
 import { canManageCompany, canViewTeamOffers, normalizeCompanyRole } from "@/lib/membership/company-permissions";
@@ -35,14 +36,14 @@ export default async function TeamPage() {
     return (
       <>
         <PageHeader />
+        <CompanyWorkspaceOptions userId={user.id} destination="/panel/ekip" />
         <div className="rounded-[28px] border border-teal-800/15 bg-[#e7f7f2] p-8">
           <Users className="h-8 w-8 text-teal-800" />
           <h2 className="mt-4 text-2xl font-semibold text-teal-950">
-            Firma bağlamı gerekli
+            Ekip için bir firma hesabı gerekir
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-teal-950/70">
-            Ekip yönetimi firma hesabında çalışır. Firmanız yoksa oluşturun;
-            davet aldıysanız bildirimlerden kabul edin.
+            Davet aldıysanız bildirimlerden kabul edin. Kendi ekibinizi kurmak için yeni bir firma oluşturabilirsiniz.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
@@ -70,21 +71,22 @@ export default async function TeamPage() {
   if (!workspace.features.team_management) {
     return (
       <>
-        <PageHeader />
+        <PageHeader companyName={workspace.companyName} />
         <div className="rounded-[28px] border border-amber-800/15 bg-[#fff8ef] p-8">
           <Users className="h-8 w-8 text-amber-900" />
           <h2 className="mt-4 text-2xl font-semibold text-amber-950">
             Ekip yönetimi Profesyonel çalışma alanında
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-amber-950/70">
-            Ekip davetleri, Profesyonel üyelikli firma çalışma alanında seat
-            hakkına göre açılır. Ayrı bir Kurumsal paket yoktur.
+            {canManageCompany(workspace.role)
+              ? "Ekibinize üye davet etmek için firma çalışma alanınızda Profesyonel üyelik gerekir."
+              : "Ekip davetlerini açmak için firma sahibinin Profesyonel üyeliği etkinleştirmesi gerekir."}
           </p>
           <Link
             href="/panel/plan"
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-amber-900 px-5 py-3 text-sm font-semibold text-white"
           >
-            Profesyonel&apos;e geç
+            Planı incele
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -208,9 +210,14 @@ function PageHeader({ companyName }: { companyName?: string }) {
       <h1 className="talepo-page-title text-3xl">Ekip</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b635f]">
         {companyName ? `${companyName} adına` : "Firma adına"} teklif veren kişiler ve yetkileri.{" "}
-        {WORKSPACE_SEAT_DESCRIPTION} Sahip ve üyeler teklif gönderir; ekip, firma
-        profili ve ödeme yalnız sahiptedir. Analist yalnız görür.
+        {WORKSPACE_SEAT_DESCRIPTION} Sahip ve üyeler teklif gönderebilir. Firma profili, ekip ve ödemeleri
+        yalnızca firma sahibi yönetebilir. Analist yalnızca görüntüleyebilir.
       </p>
+      {companyName && (
+        <Link href="/panel/firma" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-800 hover:underline">
+          Firma profiline dön <ArrowRight className="h-4 w-4" />
+        </Link>
+      )}
     </section>
   );
 }

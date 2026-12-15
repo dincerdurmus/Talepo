@@ -17,7 +17,9 @@ import {
   Compass,
   CreditCard,
   FileText,
+  Inbox,
   LayoutDashboard,
+  MessageCircle,
   LogOut,
   ShieldCheck,
   UserPlus,
@@ -45,6 +47,7 @@ type PanelAccountMenuProps = {
   image: string | null;
   initials: string;
   isCorporate: boolean;
+  canViewTeam?: boolean;
   companyName?: string | null;
   activeCompanyId?: string | null;
   companies: PanelCompanyOption[];
@@ -79,6 +82,7 @@ export const PanelAccountMenu = forwardRef<
     image,
     initials,
     isCorporate,
+    canViewTeam,
     companyName,
     activeCompanyId,
     companies,
@@ -93,6 +97,7 @@ export const PanelAccountMenu = forwardRef<
 ) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [switchError, setSwitchError] = useState<string | null>(null);
   const accountMenu = useHoverDisclosure();
   const inCompanyContext = Boolean(activeCompanyId);
   const hasCompanies = companies.length > 0;
@@ -109,6 +114,7 @@ export const PanelAccountMenu = forwardRef<
 
   async function setCompanyContext(companyId: string | null) {
     setBusy(true);
+    setSwitchError(null);
     try {
       const response = await fetch("/api/membership", {
         method: "POST",
@@ -119,14 +125,23 @@ export const PanelAccountMenu = forwardRef<
         }),
       });
       const data = (await response.json()) as { ok?: boolean };
-      if (response.ok && data.ok) {
-        accountMenu.close();
-        onCompanyContextChange?.(companyId);
-        if (navigateToPanelOnCompany && companyId) {
-          router.push("/panel");
-        }
-        router.refresh();
+      if (!response.ok || !data.ok) {
+        setSwitchError(response.status === 403
+          ? "Bu firmaya erişimin yok. Çalışma alanı listesini yenilemek için sayfayı yenile."
+          : "Çalışma alanı değiştirilemedi. Tekrar dene.");
+        return;
       }
+      accountMenu.close();
+      onCompanyContextChange?.(companyId);
+      if (!isPublic) {
+        // Eski hesaba ait bir teklif, talep veya sohbet yeni alanda açılamayabilir.
+        router.replace("/panel");
+      } else if (navigateToPanelOnCompany && companyId) {
+        router.push("/panel");
+      }
+      router.refresh();
+    } catch {
+      setSwitchError("Çalışma alanı değiştirilemedi. Bağlantını kontrol edip tekrar dene.");
     } finally {
       setBusy(false);
     }
@@ -321,7 +336,7 @@ export const PanelAccountMenu = forwardRef<
                 </Link>
               ) : null}
 
-              {isPublic && hasCompanies ? (
+              {hasCompanies ? (
                 <Link
                   href="/panel/firma/yeni"
                   role="menuitem"
@@ -334,6 +349,7 @@ export const PanelAccountMenu = forwardRef<
               ) : null}
             </div>
           </details>
+          {switchError && <p role="alert" className="px-2 py-1 text-sm text-red-800">{switchError}</p>}
 
           <div className="talepo-shortcuts">
             <Link
@@ -347,14 +363,37 @@ export const PanelAccountMenu = forwardRef<
             </Link>
 
             <Link
-              href="/panel/taleplerim"
+              href="/panel/talepler"
               role="menuitem"
               onClick={() => accountMenu.close()}
               className="talepo-account-menu-item"
             >
-              <FileText />
-              Taleplerim
+              <Compass />
+              Talepleri keşfet
             </Link>
+
+            {!inCompanyContext && (
+              <>
+                <Link
+                  href="/panel/taleplerim"
+                  role="menuitem"
+                  onClick={() => accountMenu.close()}
+                  className="talepo-account-menu-item"
+                >
+                  <FileText />
+                  Taleplerim
+                </Link>
+                <Link
+                  href="/panel/gelen-teklifler"
+                  role="menuitem"
+                  onClick={() => accountMenu.close()}
+                  className="talepo-account-menu-item"
+                >
+                  <Inbox />
+                  Gelen teklifler
+                </Link>
+              </>
+            )}
 
             <Link
               href="/panel/teklifler"
@@ -367,13 +406,13 @@ export const PanelAccountMenu = forwardRef<
             </Link>
 
             <Link
-              href="/panel/talepler"
+              href="/panel/mesajlar"
               role="menuitem"
               onClick={() => accountMenu.close()}
               className="talepo-account-menu-item"
             >
-              <Compass />
-              Talepleri keşfet
+              <MessageCircle />
+              Mesajlar
             </Link>
           </div>
 
@@ -398,7 +437,7 @@ export const PanelAccountMenu = forwardRef<
               Plan ve üyelik
             </Link>
 
-            {isCorporate && (
+            {isCorporate && canViewTeam !== false && (
               <Link
                 href="/panel/ekip"
                 role="menuitem"

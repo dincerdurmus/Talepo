@@ -18,6 +18,7 @@ import {
   isBuyerActionableIncomingOffer,
   offerMatchesIncomingInboxFilter,
 } from "../src/lib/offer/incoming-offer-inbox";
+import { resolveIncomingWorkspaceView } from "../src/lib/offer/offer-archive";
 import { mapIncomingRequestOfferRow } from "../src/lib/offer/incoming-offer-mapper";
 import type { BuyerIncomingOfferRow } from "../src/server/offer/load-buyer-incoming-offers";
 
@@ -150,6 +151,22 @@ console.log("\n=== ROUTES & SURFACES ===\n");
   );
 }
 
+{
+  const rows = [{ id: "active" }, { id: "archived" }];
+  const archive = new Set(["archived", "other-request"]);
+  const resolve = (view: "active" | "archive", id: string | null = null, offers = rows) =>
+    resolveIncomingWorkspaceView(offers, archive, view, id);
+  const selected = resolve("active", "archived");
+  check("archived deep link from active view", selected?.archived === true &&
+    selected.selected?.id === "archived" && selected.visibleOffers.length === 1);
+  check("restored deep link from archive", resolve("archive", "active")?.archived === false);
+  check("only archived offers remain", resolve("active", null, rows.slice(1))?.archived === true);
+  check("only active offers remain", resolve("archive", null, rows.slice(0, 1))?.archived === false);
+  check("explicit archive view retained", resolve("archive")?.archived === true);
+  check("no offers returns no workspace", resolve("active", null, []) === null);
+  check("other request cannot select archived offer", resolve("active", "other-request") === null);
+}
+
 console.log("\n=== REQUEST GROUPING ===\n");
 {
   const reqA = {
@@ -177,7 +194,6 @@ console.log("\n=== REQUEST GROUPING ===\n");
     offers: rows,
     unreadOfferIds: unread,
     getRequest: (offer) => {
-      const source = rows.find((row) => row.id === offer.id)!;
       const req = [reqA, reqB].find((row) =>
         ["o1", "o2"].includes(offer.id) ? row.id === "req-a" : row.id === "req-b",
       )!;
@@ -354,7 +370,10 @@ console.log("\n=== ARCHIVE ===\n");
   check("countArchivedRequestGroups", inboxLib.includes("countArchivedRequestGroups"));
   check("archive filter chip", read("src/components/panel/IncomingOfferInboxFilters.tsx").includes("Arşiv"));
   check("mixed archive uses offer ids not whole request", inboxPage.includes("countArchivedRequestGroups"));
-  check("workspace archived redirect", read("src/app/panel/gelen-teklifler/[requestId]/page.tsx").includes("archiveView: true"));
+  const page = read("src/app/panel/gelen-teklifler/[requestId]/page.tsx");
+  check("workspace archived redirect", page.includes("resolvedView.archived !== archiveView") &&
+    page.includes("archiveView: resolvedView.archived") && page.includes("teklif: highlightOfferId") &&
+    page.includes("tur: highlightNegotiationId"));
 }
 
 console.log("\n=== CLASSIFICATION CONTRACT ===\n");

@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { usePublicCategories } from "@/hooks/usePublicCategories";
 import Link from "next/link";
+import { HomeRequestLink } from "@/components/home/HomeRequestLink";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 import { REQUEST_CATEGORIES } from "@/lib/request-category-engine";
@@ -216,13 +217,13 @@ export function HomeOneExplore() {
             <h3 className="text-lg font-semibold tracking-[-0.02em] text-[#0f1f1d]">
               Daha fazla alan
             </h3>
-            <Link
+            <HomeRequestLink
               href="/talep"
               className="hidden text-sm font-medium text-teal-800/60 transition hover:text-teal-900 sm:inline-flex sm:items-center sm:gap-1.5"
             >
               Serbest metin talep
               <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            </HomeRequestLink>
           </div>
           <div className="mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {more.map((cat) => (

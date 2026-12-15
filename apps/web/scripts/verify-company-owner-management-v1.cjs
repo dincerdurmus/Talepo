@@ -1,11 +1,11 @@
-/* eslint-disable @typescript-eslint/no-require-imports -- Database-free CommonJS verification runner. */
+// Database-free CommonJS verification runner.
 const assert = require("node:assert/strict");
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { createLoader } = require("./lib/isolated-typescript-loader.cjs");
 let role = "OWNER", profileWrites = 0, categoryWrites = 0, assignmentWrites = 0, passed = 0;
 let memberRole = "MEMBER", memberCompany = "firm", memberActive = true;
-const company = { id: "firm", name: "Test company" };
+const company = { id: "firm", name: "Test company", description: "Deneme firma açıklaması", phone: "private-phone-123" };
 const prisma = {
   company: { findFirst: async () => company },
   companyCategory: { findMany: async () => [] },
@@ -85,7 +85,12 @@ async function main() {
       const html = renderToStaticMarkup(await CompanySettingsPage());
       assert.equal(html.includes('data-testid="profile-editor"'), owner);
       assert.equal(html.includes('data-testid="category-editor"'), owner);
-      if (!owner) assert.ok(html.includes("Firma profilini görüntüle"));
+      if (!owner) {
+        assert.ok(html.includes("Firma profilini görüntüle"));
+        assert.ok(html.includes("Deneme firma açıklaması"));
+        assert.ok(!html.includes("/panel/firma-profil/"), "The public route requires a conversation.");
+        assert.ok(!html.includes("private-phone-123"));
+      }
     });
     await check(actorRole + " opportunity assignment authority", () => assert.equal(canAssignOpportunities(actorRole), owner));
   }

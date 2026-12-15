@@ -5,6 +5,7 @@ import {
   assertRateLimit,
   clientKeyFromRequest,
 } from "@/lib/observability/rate-limit";
+import { resolveEmailTransportConfig } from "@/server/email/email-transport";
 import { requestPasswordReset } from "@/server/auth/password-reset";
 
 /**
@@ -29,6 +30,13 @@ export async function POST(request: Request) {
       windowMs: 60_000,
     });
 
+    // This global check precedes any lookup and is identical for every address.
+    if (!resolveEmailTransportConfig()) {
+      return NextResponse.json({
+        ok: false,
+        message: "Şu anda şifre sıfırlama e-postası gönderemiyoruz. Lütfen daha sonra tekrar deneyin.",
+      }, { status: 503 });
+    }
     const body = (await request.json()) as { email?: unknown };
     const email = typeof body.email === "string" ? body.email : "";
     if (!email.trim()) return answer;

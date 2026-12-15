@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { AdminLearnedRoutes } from "@/components/admin/AdminLearnedRoutes";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -18,8 +18,9 @@ export const dynamic = "force-dynamic";
 export default async function AdminLearningPage() {
   let admin;
   try {
-    admin = await requirePlatformAdmin("categories.manage", { skipMfa: true });
+    admin = await requirePlatformAdmin("categories.manage");
   } catch (error) {
+    if (error instanceof PlatformAuthorizationError && error.mfaRequired) redirect("/admin");
     if (error instanceof AuthenticationError || error instanceof PlatformAuthorizationError) notFound();
     throw error;
   }

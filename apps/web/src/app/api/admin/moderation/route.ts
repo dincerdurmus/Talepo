@@ -14,7 +14,32 @@ const ENFORCEMENTS = ["HIDE_CONTENT", "RESTORE_CONTENT", "WARN_USER", "RESTRICT_
 export async function GET(request: Request) {
   try {
     const admin = await requirePlatformAdmin("moderation.view");
-    const status = new URL(request.url).searchParams.get("status");
+    const params = new URL(request.url).searchParams;
+    const status = params.get("status");
+    if (params.get("queue") === "review") {
+      // Do not apply the shared moderation feed's 100-item cut-off or include
+      // unrelated contacts and history. Sensitive details use the audited GET.
+      const held = await prisma.request.findMany({
+        where: { status: REVIEW_HOLD_STATUS, publishedAt: null, moderationHiddenById: null, deletedAt: null },
+        select: { id: true, requestNumber: true, title: true, status: true, category: { select: { slug: true, name: true, isActive: true } } },
+      });
+      const byId = new Map(held.map(row => [row.id, row]));
+      const items = held.length ? await prisma.moderationCase.findMany({
+        where: {
+          status: { in: ["OPEN", "INVESTIGATING"] }, category: REQUEST_REVIEW_MODERATION_CATEGORY,
+          subjectType: "REQUEST", subjectId: { in: [...byId.keys()] }, isComplaint: false,
+        },
+        orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
+        select: { id: true, subjectType: true, subjectId: true, status: true, priority: true, summary: true, details: true, createdAt: true },
+      }) : [];
+      const now = new Date();
+      return NextResponse.json({
+        ok: true, canEnforce: admin.platformRole !== "SUPPORT",
+        items: items.map(item => ({
+          ...item, contentModeration: byId.get(item.subjectId), sla: moderationSla(item.priority, item.createdAt, now),
+        })),
+      }, { headers: { "Cache-Control": "private, no-store" } });
+    }
     const assigneeRoles: ("SUPPORT" | "ADMIN" | "SUPER_ADMIN")[] = admin.platformRole === "SUPER_ADMIN" ? ["SUPPORT", "ADMIN", "SUPER_ADMIN"] : ["SUPPORT"];
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
     const [items, assignees, mineOpen, mineInvestigating, mineClosedLastWeek, myHistory] = await Promise.all([
@@ -29,7 +54,7 @@ export async function GET(request: Request) {
     const offerIds = items.filter((item) => item.subjectType === "OFFER").map((item) => item.subjectId);
     const targetUserIds = [...new Set(items.map((item) => item.targetUserId).filter((id): id is string => Boolean(id)))];
     const [requests, offers, targetHistory] = await Promise.all([
-      requestIds.length ? prisma.request.findMany({ where: { id: { in: requestIds } }, select: { id: true, title: true, status: true, isModerationHidden: true, moderationReason: true, moderationHiddenById: true } }) : Promise.resolve([]),
+      requestIds.length ? prisma.request.findMany({ where: { id: { in: requestIds }, deletedAt: null }, select: { id: true, requestNumber: true, category: { select: { name: true, slug: true, isActive: true } }, title: true, status: true, isModerationHidden: true, moderationReason: true, moderationHiddenById: true } }) : Promise.resolve([]),
       offerIds.length ? prisma.offer.findMany({ where: { id: { in: offerIds } }, select: { id: true, isModerationHidden: true, moderationReason: true } }) : Promise.resolve([]),
       targetUserIds.length ? prisma.adminAuditLog.findMany({ where: { targetUserId: { in: targetUserIds }, action: "MODERATION_CASE_UPDATED" }, orderBy: { createdAt: "desc" }, take: 100, select: { id: true, targetUserId: true, reason: true, createdAt: true, metadata: true, actor: { select: { name: true, email: true } } } }) : Promise.resolve([]),
     ]);
@@ -52,8 +77,15 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const admin = await requirePlatformAdmin("moderation.manage");
-    const body = await request.json() as { id?: string; status?: string; priority?: string; resolutionNote?: string; internalNote?: string; assigneeId?: string | null; enforcement?: string; reviewDecision?: string };
-    if (!body.id) return NextResponse.json({ ok: false, message: "Kayıt seçilmedi." }, { status: 400 });
+    const body = await request.json() as { id?: string; status?: string; priority?: string; resolutionNote?: string; internalNote?: string; assigneeId?: string | null; enforcement?: string; reviewDecision?: string; expectedUpdatedAt?: string; correction?: unknown };
+    if (body?.resolutionNote !== undefined && typeof body.resolutionNote !== "string" ||
+        body?.internalNote !== undefined && typeof body.internalNote !== "string") {
+      return NextResponse.json({ ok: false, message: "Geçerli bir karar notu yazın." }, { status: 400 });
+    }
+    if (body?.correction !== undefined && body.reviewDecision !== "APPROVE") {
+      return NextResponse.json({ ok: false, message: "Düzeltmeler yalnız onay sırasında kaydedilebilir." }, { status: 400 });
+    }
+    if (typeof body?.id !== "string" || !body.id) return NextResponse.json({ ok: false, message: "Kayıt seçilmedi." }, { status: 400 });
     if (admin.platformRole === "SUPPORT" && body.assigneeId !== undefined && body.assigneeId !== "self" && body.assigneeId !== admin.id) return NextResponse.json({ ok: false, message: "Support yalnızca kaydı kendisine atabilir." }, { status: 403 });
     const current = await prisma.moderationCase.findUnique({ where: { id: body.id }, include: { targetUser: { select: { id: true, name: true, moderationRestrictedUntil: true } } } });
     if (!current) return NextResponse.json({ ok: false, message: "Kayıt bulunamadı." }, { status: 404 });
@@ -66,14 +98,21 @@ export async function PATCH(request: Request) {
     if (["HIDE_CONTENT", "RESTORE_CONTENT"].includes(enforcement ?? "") && !["REQUEST", "OFFER"].includes(current.subjectType)) return NextResponse.json({ ok: false, message: "Bu kayıt için içerik yaptırımı uygulanamaz." }, { status: 400 });
     if (body.reviewDecision !== undefined && !["APPROVE", "REJECT"].includes(body.reviewDecision)) return NextResponse.json({ ok: false, message: "Geçerli bir inceleme kararı seçin." }, { status: 400 });
     const held = current.subjectType === "REQUEST" && (body.reviewDecision || ["HIDE_CONTENT", "RESTORE_CONTENT"].includes(enforcement ?? "") || ["RESOLVED", "DISMISSED"].includes(body.status ?? ""))
-      ? await prisma.request.findFirst({ where: { id: current.subjectId, status: REVIEW_HOLD_STATUS, deletedAt: null }, select: { id: true, moderationHiddenById: true } })
+      ? await prisma.request.findFirst({ where: { id: current.subjectId, status: REVIEW_HOLD_STATUS, deletedAt: null }, select: { id: true, moderationHiddenById: true, updatedAt: true } })
       : null;
     const reviewCase = current.subjectType === "REQUEST" && (current.category === REQUEST_REVIEW_MODERATION_CATEGORY || Boolean(held));
     const reviewDecision = body.reviewDecision ?? (reviewCase && enforcement === "RESTORE_CONTENT" ? "APPROVE" : reviewCase && enforcement === "HIDE_CONTENT" ? "REJECT" : null);
     if (reviewDecision) {
       if (admin.platformRole === "SUPPORT") return NextResponse.json({ ok: false, message: "Support yayın kararı veremez." }, { status: 403 });
       if (current.subjectType !== "REQUEST") return NextResponse.json({ ok: false, message: "Yayın kararı yalnız talepler için verilebilir." }, { status: 400 });
-      const input = { requestId: current.subjectId, adminUserId: admin.id, caseId: current.id, reason, request };
+      if (body.reviewDecision && (typeof body.expectedUpdatedAt !== "string" || !body.expectedUpdatedAt)) {
+        return NextResponse.json({ ok: false, message: "Güncel talebi açıp tekrar deneyin." }, { status: 409 });
+      }
+      const input = {
+        requestId: current.subjectId, adminUserId: admin.id, actorRole: admin.platformRole, caseId: current.id,
+        reason: body.reviewDecision ? body.resolutionNote?.trim() ?? "" : reason, request,
+        expectedUpdatedAt: body.expectedUpdatedAt ?? held?.updatedAt.toISOString(), correction: body.correction,
+      };
       const outcome = reviewDecision === "APPROVE" ? await approveHeldRequest(input) : await rejectHeldRequest(input);
       if (!outcome.applied) return NextResponse.json({ ok: false, message: "Bu talep için karar zaten verilmiş veya kayıt değişmiş. Listeyi yenileyin." }, { status: 409 });
       return NextResponse.json({ ok: true, reviewDecision, item: { id: current.id, status: "RESOLVED" }, outcome });

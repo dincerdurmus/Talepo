@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 import { matchBandLabel } from "@/lib/discovery";
 import { BOARD_COLUMNS, boardColumnOf } from "@/lib/panel/opportunity-board";
 import type {
@@ -64,6 +65,7 @@ function CorporateOpportunityCard({
   onAssign: (opportunityId: string, memberId: string) => void;
   onUnassign: (opportunityId: string) => void;
 }) {
+  const canWrite = useCompanyCanWrite();
   const band = matchBandLabel(item.priorityBand);
   const [memberId, setMemberId] = useState(item.assignedToMemberId ?? "");
 
@@ -141,14 +143,16 @@ function CorporateOpportunityCard({
         >
           İncele
         </Link>
-        <Link
-          href={item.offerHref}
-          className="inline-flex h-9 items-center rounded-xl bg-teal-900 px-3 text-xs font-semibold text-white"
-        >
-          Teklif ver
-        </Link>
+        {canWrite && !item.offerStatus ? (
+          <Link
+            href={item.offerHref}
+            className="inline-flex h-9 items-center rounded-xl bg-teal-900 px-3 text-xs font-semibold text-white"
+          >
+            Teklif ver
+          </Link>
+        ) : null}
 
-        {canAssign ? (
+        {canWrite && canAssign ? (
           <div className="flex flex-wrap items-end gap-2">
             <label className="text-[11px] font-semibold text-teal-950/50">
               Ata
@@ -212,6 +216,7 @@ function BoardCard({
   busy: boolean;
   onAssign: (opportunityId: string, memberId: string) => void;
 }) {
+  const canWrite = useCompanyCanWrite();
   const hasOffer = Boolean(item.offerStatus);
   return (
     <article className="flex flex-col gap-2 rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(11,37,34,0.06)]">
@@ -243,7 +248,7 @@ function BoardCard({
           <span className="sr-only">{item.assignedToLabel ? `Atanan: ${item.assignedToLabel}` : "Atanmamış"}</span>
         </span>
       </div>
-      {!hasOffer ? (
+      {canWrite && !hasOffer ? (
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Link
             href={item.offerHref}

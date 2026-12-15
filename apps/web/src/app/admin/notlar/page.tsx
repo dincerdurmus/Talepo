@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ClipboardList } from "lucide-react";
 import { RoleNoteComposer } from "@/components/admin/RoleNoteComposer";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -14,8 +14,12 @@ const rank: Record<string, number> = { USER: 0, SUPPORT: 1, MODERATOR: 1, ANALYS
 
 export default async function RoleNoteLogPage() {
   let admin;
-  try { admin = await requirePlatformAdmin("admin.view", { skipMfa: true }); }
-  catch (error) { if (error instanceof AuthenticationError || error instanceof PlatformAuthorizationError) notFound(); throw error; }
+  try { admin = await requirePlatformAdmin("admin.view"); }
+  catch (error) {
+    if (error instanceof PlatformAuthorizationError && error.mfaRequired) redirect("/admin");
+    if (error instanceof AuthenticationError || error instanceof PlatformAuthorizationError) notFound();
+    throw error;
+  }
   if (!verifyMfaSession((await cookies()).get(ADMIN_MFA_COOKIE)?.value, admin.id)) notFound();
   const notes = await prisma.roleUserNote.findMany({ where: { OR: [{ authorId: admin.id }, { visibleToRoles: { has: admin.platformRole } }] }, orderBy: { updatedAt: "desc" }, take: 200, select: { id: true, body: true, createdAt: true, updatedAt: true, deletedAt: true, targetUser: { select: { platformRole: true } }, author: { select: { id: true, name: true, email: true, platformRole: true } } } });
 

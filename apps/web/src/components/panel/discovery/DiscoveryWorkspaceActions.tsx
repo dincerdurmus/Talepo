@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { BellPlus, BookmarkPlus, LoaderCircle, Radar } from "lucide-react";
 
@@ -14,6 +15,7 @@ type DiscoveryWorkspaceActionsProps = {
   filter: CanonicalDiscoveryFilter | null;
   city?: string | null;
   urgent?: boolean;
+  canWatchlist: boolean;
   canSaveSearch: boolean;
   canCreateAlert: boolean;
   selectedNodeId?: string | null;
@@ -23,6 +25,7 @@ export function DiscoveryWorkspaceActions({
   filter,
   city,
   urgent,
+  canWatchlist,
   canSaveSearch,
   canCreateAlert,
   selectedNodeId,
@@ -135,7 +138,7 @@ export function DiscoveryWorkspaceActions({
   return (
     <div className="rounded-2xl border border-teal-900/8 bg-white p-4">
       <p className="text-xs font-semibold uppercase tracking-[0.1em] text-teal-800/55">
-        Keşif aksiyonları
+        Arama ve bildirimler
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {canSaveSearch ? (
@@ -207,16 +210,25 @@ export function DiscoveryWorkspaceActions({
       ) : null}
 
       {message ? (
-        <p className="mt-2 text-xs font-medium text-teal-800">{message}</p>
+        <p role="status" className="mt-2 text-xs font-medium text-teal-800">{message}</p>
       ) : null}
 
-      <p className="mt-3 text-[11px] leading-5 text-teal-950/45">
-        <strong className="font-semibold text-teal-950/60">Takiplerim</strong>
-        {" = "}
-        kategori / kayıtlı arama / alarm.{" "}
-        <strong className="font-semibold text-teal-950/60">Kaydettiklerim</strong>
-        {" = "}
-        tek tek talepler (watchlist).
+      {/* A watchlist stores individual requests. Searches and alerts share Takiplerim. */}
+      <p className="mt-3 text-xs leading-5 text-teal-950/70">
+        Aramalarınızı ve bildirim kurallarınızı{" "}
+        <Link href="/panel/takiplerim" className="font-semibold text-teal-900 underline">
+          Takiplerim
+        </Link>
+        {" "}sayfasında yönetebilirsiniz.
+        {canWatchlist ? (
+          <>
+            {" "}Tek tek kaydettiğiniz talepler{" "}
+            <Link href="/panel/firsatlar?view=saved" className="font-semibold text-teal-900 underline">
+              Kaydettiklerim
+            </Link>
+            {" "}sekmesinde görünür.
+          </>
+        ) : null}
       </p>
     </div>
   );

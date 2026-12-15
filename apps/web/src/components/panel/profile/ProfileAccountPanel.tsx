@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Bell, Crown } from "lucide-react";
+import { ArrowRight, Bell, Crown, Shield } from "lucide-react";
 
 import type { ProfileEditorValues } from "@/components/panel/ProfileEditor";
 import { formatQuotaRemaining } from "@/lib/membership/serialize";
@@ -73,7 +73,7 @@ export function ProfileAccountPanel({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <AccountLink href="/panel/plan" icon={Crown} label="Plan ve hesap yönetimi" />
+        <AccountLink href="/panel/profil?sekme=giris" icon={Shield} label="Giriş ve güvenlik" />
         <AccountLink href="/panel/bildirimler" icon={Bell} label="Bildirimler" />
       </div>
     </div>

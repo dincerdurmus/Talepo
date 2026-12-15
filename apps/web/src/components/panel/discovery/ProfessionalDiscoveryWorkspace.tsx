@@ -15,6 +15,7 @@ import {
   buildCanonicalFilterFromWorkspaceParams,
   type CanonicalDiscoveryFilter,
 } from "@/lib/discovery";
+import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 import { OpportunitiesHub } from "@/components/panel/OpportunitiesHub";
 import { SignalActivityShell } from "@/components/panel/signal/SignalActivityShell";
 import type { OpportunityFeedItem } from "@/server/monetization/opportunities-feed";
@@ -51,6 +52,7 @@ export type ProfessionalDiscoveryWorkspaceProps = {
   canCreateAlert: boolean;
   canWatchlist: boolean;
   canRadar?: boolean;
+  showCorporateCenter?: boolean;
   trackedSearchCount: number;
   alertCount: number;
   opportunityContext?: "PERSONAL" | "WORKSPACE";
@@ -65,7 +67,7 @@ function buildHref(params: {
   urgent?: boolean;
 }): string {
   const q = new URLSearchParams();
-  if (params.view && params.view !== "suggested") q.set("view", params.view);
+  if (params.view) q.set("view", params.view);
   if (params.taxonomyNode) q.set("taxonomyNode", params.taxonomyNode);
   if (params.taxonomyLeaf) q.set("taxonomyLeaf", params.taxonomyLeaf);
   if (params.leafExact) q.set("leafExact", "1");
@@ -90,7 +92,8 @@ const VIEW_TABS: Array<{
 function workspaceChrome(
   view: WorkspaceView,
   isPersonalSurface: boolean,
-  criteriaCount: number,
+  trackedSearchCount: number,
+  alertCount: number,
 ): {
   title: string;
   description: string;
@@ -126,8 +129,8 @@ function workspaceChrome(
       description:
         "Kayıtlı takip kriterlerinizden gelen açık fırsatlar. Kuralları Takiplerim’de yönetirsiniz.",
       summary:
-        criteriaCount > 0
-          ? `${criteriaCount} aktif takip kriteri`
+        trackedSearchCount || alertCount
+          ? `${trackedSearchCount} kayıtlı arama · ${alertCount} açık bildirim kuralı`
           : "Henüz takip kriteri yok",
     };
   }
@@ -153,11 +156,13 @@ export function ProfessionalDiscoveryWorkspace({
   canCreateAlert,
   canWatchlist,
   canRadar = true,
+  showCorporateCenter = false,
   trackedSearchCount,
   alertCount,
   opportunityContext,
 }: ProfessionalDiscoveryWorkspaceProps) {
   const router = useRouter();
+  const canWrite = useCompanyCanWrite();
   const [cityDraft, setCityDraft] = useState(city ?? "");
   const [bookmarkBusy, setBookmarkBusy] = useState<string | null>(null);
   const [bookmarkError, setBookmarkError] = useState<{
@@ -231,7 +236,7 @@ export function ProfessionalDiscoveryWorkspace({
   }
 
   async function toggleBookmark(requestId: string, add: boolean) {
-    if (!canWatchlist) return;
+    if (!canWrite || !canWatchlist) return;
     setBookmarkBusy(requestId);
     setBookmarkError(null);
     try {
@@ -255,9 +260,11 @@ export function ProfessionalDiscoveryWorkspace({
         return;
       }
       setLocalItems((rows) =>
-        rows.map((r) =>
-          r.requestId === requestId ? { ...r, isWatchlisted: add } : r,
-        ),
+        view === "saved" && !add
+          ? rows.filter((row) => row.requestId !== requestId)
+          : rows.map((row) =>
+              row.requestId === requestId ? { ...row, isWatchlisted: add } : row,
+            ),
       );
     } catch {
       setBookmarkError({ requestId, message: "Bağlantı hatası." });
@@ -299,7 +306,7 @@ export function ProfessionalDiscoveryWorkspace({
       : tab,
   );
 
-  const chrome = workspaceChrome(view, isPersonalSurface, criteriaCount);
+  const chrome = workspaceChrome(view, isPersonalSurface, trackedSearchCount, alertCount);
   const isRadarView = view === "radar";
   const isPoolView = view === "browse";
   const isTrackingView = view === "tracking";
@@ -344,7 +351,8 @@ export function ProfessionalDiscoveryWorkspace({
                   taxonomyNode: tab.id === "browse" ? taxonomyNode : null,
                   taxonomyLeaf: tab.id === "browse" ? taxonomyLeaf : null,
                   leafExact: tab.id === "browse" ? leafExact : false,
-                  city,
+                  city: tab.id === "browse" ? city : null,
+                  urgent: tab.id === "browse" && urgent,
                 })}
                 aria-current={active ? "page" : undefined}
                 className="talepo-opportunity-tab"
@@ -355,6 +363,11 @@ export function ProfessionalDiscoveryWorkspace({
             );
           })}
         </nav>
+        {showCorporateCenter ? (
+          <Link href="/panel/firsatlar?view=ops" className="talepo-opportunity-manage">
+            Fırsat Merkezi
+          </Link>
+        ) : null}
         {isTrackingView ? (
           <Link
             href="/panel/takiplerim"
@@ -438,14 +451,17 @@ export function ProfessionalDiscoveryWorkspace({
               }
             />
 
-            <DiscoveryWorkspaceActions
-              filter={filter}
-              city={city}
-              urgent={urgent}
-              canSaveSearch={canSaveSearch}
-              canCreateAlert={canCreateAlert}
-              selectedNodeId={selectedNodeId}
-            />
+            {canWrite && (canSaveSearch || canCreateAlert) ? (
+              <DiscoveryWorkspaceActions
+                filter={filter}
+                city={city}
+                urgent={urgent}
+                canWatchlist={canWatchlist}
+                canSaveSearch={canSaveSearch}
+                canCreateAlert={canCreateAlert}
+                selectedNodeId={selectedNodeId}
+              />
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -476,7 +492,7 @@ export function ProfessionalDiscoveryWorkspace({
                 <DiscoveryResultCard
                   key={item.requestId}
                   item={item}
-                  onBookmarkToggle={canWatchlist ? toggleBookmark : undefined}
+                  onBookmarkToggle={canWrite && canWatchlist ? toggleBookmark : undefined}
                   busy={bookmarkBusy}
                   saveError={
                     bookmarkError?.requestId === item.requestId
@@ -495,29 +511,27 @@ export function ProfessionalDiscoveryWorkspace({
                     ? "Henüz kaydettiğiniz talep yok."
                     : "Filtreye uyan açık talep yok."}
               </p>
-              <p className="mx-auto mt-2 max-w-md text-sm text-teal-950/55">
-                Kategoriyi takip ederek veya alarm kurarak yeni taleplerden haberdar
-                olabilirsiniz.
+              <p className="mx-auto mt-2 max-w-md text-sm text-teal-950/65">
+                {view === "saved" && canWrite
+                  ? "Keşfet’te bir talebin üzerindeki Kaydet düğmesini kullanın."
+                  : "Diğer açık talepleri görmek için filtrelerinizi değiştirebilirsiniz."}
               </p>
-              {selectedNodeId && canSaveSearch ? (
-                <div className="mx-auto mt-4 max-w-lg">
-                  <DiscoveryWorkspaceActions
-                    filter={filter}
-                    city={city}
-                    urgent={urgent}
-                    canSaveSearch={canSaveSearch}
-                    canCreateAlert={canCreateAlert}
-                    selectedNodeId={selectedNodeId}
-                  />
-                </div>
-              ) : null}
               <div className="mt-4 flex flex-wrap justify-center gap-2">
-                <Link
-                  href="/panel/takiplerim"
-                  className="inline-flex h-10 items-center rounded-xl border border-teal-900/12 bg-white px-4 text-xs font-semibold text-teal-900"
-                >
-                  Takiplerim
-                </Link>
+                {view === "saved" ? (
+                  <Link
+                    href="/panel/firsatlar?view=browse"
+                    className="inline-flex h-10 items-center rounded-xl border border-teal-900/12 bg-white px-4 text-xs font-semibold text-teal-900"
+                  >
+                    Keşfet
+                  </Link>
+                ) : canSaveSearch || canCreateAlert ? (
+                  <Link
+                    href="/panel/takiplerim"
+                    className="inline-flex h-10 items-center rounded-xl border border-teal-900/12 bg-white px-4 text-xs font-semibold text-teal-900"
+                  >
+                    Takiplerim
+                  </Link>
+                ) : null}
                 <Link
                   href="/panel/talepler?tab=newest"
                   className="inline-flex h-10 items-center rounded-xl bg-teal-900 px-4 text-xs font-semibold text-white"
@@ -531,7 +545,7 @@ export function ProfessionalDiscoveryWorkspace({
       ) : (
         <OpportunitiesHub
           initialFeed={feed}
-          canWatchlist={canWatchlist}
+          canWatchlist={canWrite && canWatchlist}
           view={hubView}
           opportunityContext={surface}
           followCriteriaCount={criteriaCount}

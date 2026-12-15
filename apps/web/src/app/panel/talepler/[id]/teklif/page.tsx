@@ -34,7 +34,14 @@ export default async function OfferRequestPage({
   );
   const entitlementDto = toEntitlementDTO(entitlements);
   if (entitlements.subject.type === "company" && !canMutateCompanyWorkspace(entitlements.companyRole)) {
-    return <CompanyReadOnlyNotice />;
+    return (
+      <div className="space-y-4">
+        <Link href="/panel/talepler" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-800">
+          <ArrowLeft className="h-4 w-4" /> Taleplere dön
+        </Link>
+        <CompanyReadOnlyNotice />
+      </div>
+    );
   }
   const { id } = await params;
   const query = await searchParams;
@@ -86,13 +93,11 @@ export default async function OfferRequestPage({
     ["SUBMITTED", "VIEWED"].includes(existingOffer.status);
   const requestOpenForOffers =
     request.status === "PUBLISHED" || request.status === "RECEIVING_OFFERS";
-  const showStatusOnly =
-    existingOffer &&
-    (existingOffer.status === "ACCEPTED" ||
-      (["REJECTED", "WITHDRAWN", "EXPIRED"].includes(existingOffer.status) &&
-        !requestOpenForOffers));
+  if (!requestOpenForOffers && existingOffer?.status !== "ACCEPTED") {
+    redirect(`/panel/talepler/${request.id}`);
+  }
 
-  if (showStatusOnly && existingOffer) {
+  if (existingOffer?.status === "ACCEPTED") {
     return (
       <div className="mx-auto w-full max-w-3xl pb-8">
         <Link
@@ -102,7 +107,8 @@ export default async function OfferRequestPage({
           <ArrowLeft className="h-4 w-4" />
           Talebe dön
         </Link>
-        <div className="mt-6">
+        <h1 className="mt-6 break-words text-xl font-semibold">{request.title}</h1>
+        <div className="mt-4">
           <OfferExistingStatus
             status={existingOffer.status}
             messagesHref={

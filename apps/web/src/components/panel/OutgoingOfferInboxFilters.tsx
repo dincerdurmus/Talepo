@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { outgoingListHref } from "@/lib/offer/offer-navigation";
 
 import { OfferInboxFilterRail } from "@/components/panel/offer-inbox/OfferInboxFilterRail";
 import { offerInboxFilterChipClass } from "@/components/panel/offer-inbox/offerInboxFilterStyles";
@@ -6,22 +7,19 @@ import {
   OUTGOING_OFFER_INBOX_EMPTY,
   OUTGOING_OFFER_INBOX_FILTERS,
   OUTGOING_OFFER_INBOX_LABELS,
-  buildOutgoingOffersPath,
   type OutgoingOfferInboxFilter,
 } from "@/lib/offer/outgoing-offer-inbox";
 
 export function OutgoingOfferInboxFilters({
   active,
   counts,
-  teklif,
-  tur,
+  cards = false,
   archiveView = false,
   archiveCount = 0,
 }: {
   active: OutgoingOfferInboxFilter;
   counts: Record<OutgoingOfferInboxFilter, number>;
-  teklif?: string | null;
-  tur?: string | null;
+  cards?: boolean;
   archiveView?: boolean;
   archiveCount?: number;
 }) {
@@ -29,12 +27,7 @@ export function OutgoingOfferInboxFilters({
     <OfferInboxFilterRail ariaLabel="Teklif durumu filtreleri">
       {OUTGOING_OFFER_INBOX_FILTERS.map((filter) => {
         const selected = !archiveView && filter === active;
-        const href = buildOutgoingOffersPath({
-          filter,
-          teklif,
-          tur,
-          archiveView: false,
-        });
+        const href = outgoingListHref(filter, false, cards);
         return (
           <Link
             key={filter}
@@ -52,12 +45,7 @@ export function OutgoingOfferInboxFilters({
         );
       })}
       <Link
-        href={buildOutgoingOffersPath({
-          filter: active,
-          teklif,
-          tur,
-          archiveView: true,
-        })}
+        href={outgoingListHref("all", true, cards)}
         role="tab"
         aria-selected={archiveView}
         data-inbox-filter="archive"

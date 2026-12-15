@@ -1,5 +1,6 @@
 import { ProfessionalGuide } from "@/components/panel/ProfessionalGuide";
 import Link from "next/link";
+import { HomeRequestLink } from "@/components/home/HomeRequestLink";
 import { ArrowRight, Check } from "lucide-react";
 
 import {
@@ -130,46 +131,36 @@ export function HomeOnePlans() {
 }
 
 export function HomeOneFooter() {
+  const linkClass = "inline-flex min-h-11 items-center rounded-md transition hover:text-teal-900 hover:underline focus-visible:outline-2 focus-visible:outline-teal-700";
   return (
-    <footer className="border-t border-teal-900/8 bg-[#f4f7f6] px-5 py-14 sm:px-6 lg:px-8">
-      <div className="mx-auto flex max-w-[76rem] flex-col gap-10 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <Link
-            href="/"
-            className="text-[1.65rem] font-semibold tracking-[-0.06em] text-[#0f1f1d]"
-          >
-            tale<span className="text-teal-800/38">po</span>
+    <footer className="border-t border-teal-900/10 bg-[#f4f7f6] px-5 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto grid max-w-[76rem] grid-cols-2 gap-x-5 gap-y-8 text-sm text-teal-950/75 sm:grid-cols-[1.3fr_1fr_1fr]">
+        <div className="col-span-2 sm:col-span-1">
+          <Link href="/" aria-label="Talepo ana sayfa" className="inline-flex min-h-11 items-center text-[1.65rem] font-semibold tracking-[-0.06em] text-[#0f1f1d]">
+            tale<span className="text-teal-700">po</span>
           </Link>
-          <p className="mt-2 text-sm text-teal-950/38">Yaz → karşılaştır → seç.</p>
+          <p className="mt-1">Yaz → karşılaştır → seç.</p>
+          <HomeRequestLink href="/talep" className={`${linkClass} mt-3 gap-2 font-semibold text-teal-800`}>
+            Talep oluştur <ArrowRight aria-hidden className="size-4" />
+          </HomeRequestLink>
         </div>
-        <nav className="flex flex-wrap gap-x-7 gap-y-2 text-sm text-teal-950/42">
-          <a href="#kategoriler" className="transition hover:text-[#0f1f1d]">
-            Kategoriler
-          </a>
-          <a href="#nasil" className="transition hover:text-[#0f1f1d]">
-            Nasıl çalışır
-          </a>
-          <a href="#planlar" className="transition hover:text-[#0f1f1d]">
-            Planlar
-          </a>
-          <Link href="/talep" className="transition hover:text-[#0f1f1d]">
-            Talep oluştur
-          </Link>
-          <Link href="/kullanim-kosullari" className="transition hover:text-[#0f1f1d]">
-            Kullanım koşulları
-          </Link>
-          <Link href="/gizlilik-politikasi" className="transition hover:text-[#0f1f1d]">
-            Gizlilik
-          </Link>
+        <nav aria-label="Talepo’yu keşfedin" className="flex flex-col items-start">
+          <h2 className="mb-2 font-semibold text-teal-950">Keşfet</h2>
+          <a href="#kategoriler" className={linkClass}>Kategoriler</a>
+          <a href="#nasil" className={linkClass}>Nasıl çalışır?</a>
+          <a href="#planlar" className={linkClass}>Planlar</a>
+          <a href="#saticilar" className={linkClass}>Satıcılar</a>
+        </nav>
+        <nav aria-label="Yasal bilgiler" className="flex flex-col items-start">
+          <h2 className="mb-2 font-semibold text-teal-950">Yasal bilgiler</h2>
+          <Link href="/kullanim-kosullari" className={linkClass}>Kullanım koşulları</Link>
+          <Link href="/gizlilik-politikasi" className={linkClass}>Gizlilik ve KVKK</Link>
         </nav>
       </div>
-      <p className="mx-auto mt-10 max-w-[76rem] text-xs text-teal-950/28">
-        © 2026 Talepo. Tüm hakları saklıdır.
-      </p>
-      {/* Talep kapakları: gece görüntüsü NASA Black Marble (kamu malı); 19 ilçe noktası OpenStreetMap (ODbL, atıf zorunlu). */}
-      <p className="mx-auto mt-2 max-w-[76rem] text-[11px] text-teal-950/28">
-        Talep kapağı görselleri: NASA Black Marble. Konum verisi: Wikidata, © OpenStreetMap katkıcıları.
-      </p>
+      <div className="mx-auto mt-8 flex max-w-[76rem] flex-col gap-2 border-t border-teal-950/10 pt-5 text-xs leading-5 text-teal-950/70 lg:flex-row lg:justify-between">
+        <p>© 2026 Talepo. Tüm hakları saklıdır.</p>
+        <p>Talep kapağı görselleri: NASA Black Marble. Konum verisi: Wikidata, © OpenStreetMap katkıcıları.</p>
+      </div>
     </footer>
   );
 }

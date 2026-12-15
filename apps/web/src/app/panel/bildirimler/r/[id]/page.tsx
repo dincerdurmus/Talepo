@@ -10,6 +10,7 @@ import {
 import { NotificationReadRedirect } from "@/components/panel/NotificationReadRedirect";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth/require-user";
+import { publicRequestWhere } from "@/server/request/public-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -93,8 +94,9 @@ async function assertDestinationReachable(userId: string, destination: string) {
   if (openRequestId) {
     const request = await prisma.request.findFirst({
       where: {
+        ...publicRequestWhere(),
         id: openRequestId,
-        deletedAt: null,
+        status: { in: ["PUBLISHED", "RECEIVING_OFFERS", "OFFER_SELECTED", "IN_PROGRESS"] },
       },
       select: { id: true },
     });

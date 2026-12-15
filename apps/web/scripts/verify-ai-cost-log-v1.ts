@@ -104,11 +104,19 @@ async function main() {
       image.includes('feature: "message_image_check"') && !image.includes('import "@/server/ai/usage-log"') &&
       messageRoute.includes('import "@/server/ai/usage-log"'),
   );
+  const access = page.indexOf('await requirePlatformAdmin("analytics.view")');
+  const session = page.indexOf("if (!verifyMfaSession(");
+  const readCosts = page.indexOf("await readAiCostSummary()");
   check(
-    "the cost screen is for permitted admins with MFA and sits in the admin menu",
-    page.includes('requirePlatformAdmin("analytics.view", { skipMfa: true })') && page.includes("verifyMfaSession(") &&
-      page.includes("notFound()") && page.includes("readAiCostSummary()") &&
-      nav.includes('href: "/admin/yapay-zeka", label: "Yapay zekâ maliyeti"'),
+    "the cost screen enforces analytics permission and MFA before reading costs",
+    access >= 0 && session > access && readCosts > session &&
+      !/skipMfa\s*:\s*true/u.test(page) &&
+      page.slice(access, session).includes('error.mfaRequired) redirect("/admin")') &&
+      page.slice(session, readCosts).includes("ADMIN_MFA_COOKIE)?.value, admin.id)) notFound()"),
+  );
+  check(
+    "the admin menu requires the same permission as the cost screen",
+    /href: "\/admin\/yapay-zeka", label: "Yapay zekâ maliyeti"[^}]*permission: "analytics.view"/u.test(nav),
   );
   check(
     "the log table adds only a new table and is closed to the data API",

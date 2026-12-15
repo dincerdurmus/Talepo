@@ -143,16 +143,22 @@ async function main() {
     passwordRoute.includes("requireUser()") &&
       passwordRoute.includes("assertRateLimit"),
   );
+  // Credential sessions are invalidated by the password epoch in src/auth.ts.
+  const successBody = passwordRoute.match(/NextResponse\.json\(\{\s*ok: true,([\s\S]*?)\}\);/)?.[1] ?? "";
+  const auth = read("src/auth.ts");
   check(
-    "password route success explains current-device logout only",
-    passwordRoute.includes("Bu cihazdaki oturumunuz kapatılacaktır") &&
-      passwordRoute.includes("Diğer açık oturumlar geçerli kalabilir"),
+    "password change describes credential-session invalidation and re-login",
+    successBody.includes("tüm cihazlardaki oturumlarınız kapatıldı") &&
+      successBody.includes("tekrar giriş yapın") &&
+      auth.includes("checkPasswordEpoch") &&
+      auth.includes("token.pwe"),
   );
   check(
-    "password route success payload omits password fields",
-    passwordRoute.includes("requiresReLogin: result.requiresReLogin") &&
-      passwordRoute.includes("Bu cihazdaki oturumunuz kapatılacaktır") &&
-      !passwordRoute.includes("passwordHash"),
+    "password route returns only ok, a public message and a re-login flag",
+    successBody.includes("requiresReLogin: result.requiresReLogin") &&
+      !successBody.includes("...") &&
+      !/passwordHash|currentPassword|newPassword|confirmPassword/.test(successBody) &&
+      (successBody.match(/^\s*[a-zA-Z]+:/gm) ?? []).length === 2,
   );
 
   const passwordForm = read("src/components/panel/profile/ProfilePasswordForm.tsx");

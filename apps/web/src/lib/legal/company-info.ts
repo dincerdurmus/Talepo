@@ -1,15 +1,5 @@
-/**
- * HUKUKİ METİNLERİN TEK DOLDURMA NOKTASI (2026-09-15).
- *
- * KVKK aydınlatma metni ve kullanım koşulları, şirket bilgisini buradan
- * okur. Amaç: Dinçer'in metinlerin içinde tek tek yer tutucu aramaması —
- * yalnız bu dosyayı doldurması yeter.
- *
- * BOŞ BIRAKILAN ALAN GİZLENMEZ. `null` kalan her alan sayfada sarı bir
- * "DOLDURULACAK" rozeti olarak görünür. Bilinçli bir karardır: eksik bir
- * hukuki metni tamammış gibi yayımlamak, hiç yayımlamamaktan kötüdür ve
- * fark edilmesi imkânsız olur.
- */
+/** Yalnız doğrulanmış ve kamuya açık bilgiler girilir. Eksik iletişim
+ * bilgileri ziyaretçiye açıkça belirtilir. Gizli değer kullanmayın. */
 export type LegalPlaceholder = string | null;
 
 export const LEGAL_ENTITY = {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -13,6 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 import { CategoryVisualThumb } from "@/components/visuals/CategoryVisualThumb";
 import {
   followCriteriaChips,
@@ -28,16 +30,20 @@ export function FollowTracksManager({
   alertsEnabled?: boolean;
   canCreateTrack?: boolean;
 }) {
+  const canWrite = useCompanyCanWrite();
+  const router = useRouter();
   const [tracks, setTracks] = useState(initialTracks);
   const [error, setError] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const busy = saving || togglingId !== null;
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
 
   async function renameTrack(track: FollowTrack) {
     const name = renameValue.trim();
-    if (!name) return;
-    setRenamingId(null);
+    if (!canWrite || !name || busy) return;
+    setSaving(true);
     setError(null);
 
     try {
@@ -66,52 +72,65 @@ export function FollowTracksManager({
             name,
           }),
         });
-        if (!response.ok && !track.savedSearchId) {
+        if (!response.ok && track.savedSearchId) {
+          setError("Arama adı kaydedildi ancak bildirim adı güncellenemedi. Tekrar deneyebilirsiniz.");
+        } else if (!response.ok) {
           const data = (await response.json()) as { message?: string };
           throw new Error(data.message ?? "Yeniden adlandırılamadı.");
         }
       }
+      setRenamingId(null);
       setTracks((current) =>
         current.map((row) => (row.id === track.id ? { ...row, name } : row)),
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Yeniden adlandırılamadı.");
+    } finally {
+      setSaving(false);
+      router.refresh();
     }
   }
 
   async function deleteTrack(track: FollowTrack) {
-    setTracks((current) => current.filter((row) => row.id !== track.id));
+    const id = track.savedSearchId ?? track.alertRuleId;
+    if (!canWrite || !id || busy) return;
+    const question = track.savedSearchId
+      ? `“${track.name}” araması ve aynı kriterlere bağlı bildirim kuralları silinsin mi?`
+      : `“${track.name}” bildirim kuralı silinsin mi?`;
+    if (!window.confirm(question)) return;
+    setSaving(true);
     setError(null);
     try {
-      if (track.savedSearchId) {
-        const response = await fetch("/api/monetization/saved-searches", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "delete", id: track.savedSearchId }),
-        });
-        if (!response.ok) throw new Error("Silinemedi.");
-        return;
-      }
-      if (track.alertRuleId) {
-        const response = await fetch("/api/monetization/alerts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "delete", id: track.alertRuleId }),
-        });
-        if (!response.ok) throw new Error("Silinemedi.");
-      }
+      const endpoint = track.savedSearchId
+        ? "/api/monetization/saved-searches"
+        : "/api/monetization/alerts";
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete", id }),
+      });
+      if (!response.ok) throw new Error("Takip silinemedi. Lütfen tekrar deneyin.");
+      setTracks((current) => current
+        .filter((row) => row.id !== track.id)
+        .map((row) => track.savedSearchId && row.criteriaFingerprint === track.criteriaFingerprint
+          ? { ...row, alertRuleId: null, notificationsOn: false }
+          : row),
+      );
+      router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Silinemedi.");
+    } finally {
+      setSaving(false);
     }
   }
 
   async function toggleNotifications(track: FollowTrack, nextOn: boolean) {
-    if (!alertsEnabled) return;
+    if (!canWrite || !alertsEnabled || busy) return;
     setTogglingId(track.id);
     setError(null);
     setTracks((current) =>
       current.map((row) =>
-        row.id === track.id ? { ...row, notificationsOn: nextOn } : row,
+        row.criteriaFingerprint === track.criteriaFingerprint ? { ...row, notificationsOn: nextOn } : row,
       ),
     );
 
@@ -134,7 +153,7 @@ export function FollowTracksManager({
         if (!response.ok) throw new Error(data.message ?? "Bildirim güncellenemedi.");
         setTracks((current) =>
           current.map((row) =>
-            row.id === track.id
+            row.criteriaFingerprint === track.criteriaFingerprint
               ? {
                   ...row,
                   notificationsOn: nextOn,
@@ -161,12 +180,13 @@ export function FollowTracksManager({
     } catch (e) {
       setTracks((current) =>
         current.map((row) =>
-          row.id === track.id ? { ...row, notificationsOn: !nextOn } : row,
+          row.criteriaFingerprint === track.criteriaFingerprint ? { ...row, notificationsOn: !nextOn } : row,
         ),
       );
       setError(e instanceof Error ? e.message : "Bildirim güncellenemedi.");
     } finally {
       setTogglingId(null);
+      router.refresh();
     }
   }
 
@@ -178,11 +198,11 @@ export function FollowTracksManager({
             Kayıtlı kriterler
           </h2>
           <p className="mt-1 max-w-xl text-sm leading-6 text-teal-950/50">
-            Her takip, Talepler’de kaydettiğiniz filtreleri ve isteğe bağlı
-            bildirim durumunu tutar.
+            Aramayı açarak güncel sonuçlara bakın. Bildirimleri kapattığınızda
+            kayıtlı aramanız korunur.
           </p>
         </div>
-        {canCreateTrack ? (
+        {canCreateTrack && canWrite ? (
           <Link
             href="/panel/talepler?from=takiplerim"
             className="talepo-follow-cta"
@@ -194,7 +214,7 @@ export function FollowTracksManager({
       </div>
 
       {error ? (
-        <p className="mt-4 rounded-xl border border-rose-200/80 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+        <p role="alert" className="mt-4 rounded-xl border border-rose-200/80 bg-rose-50 px-3 py-2 text-sm text-rose-800">
           {error}
         </p>
       ) : null}
@@ -205,8 +225,9 @@ export function FollowTracksManager({
             Henüz bir takibiniz yok.
           </p>
           <p className="mt-1.5 leading-6">
-            Talepler’de filtreleyin ve takibe ekleyin. Yeni eşleşmelerde bildirim
-            almayı dilediğiniz zaman açabilirsiniz.
+            {canWrite && canCreateTrack
+              ? "Talepler’de filtrelerinizi seçin ve aramayı takibe ekleyin."
+              : "Kayıtlı aramalar ve bildirim kuralları burada görünür."}
           </p>
           <Link
             href="/panel/talepler?from=takiplerim"
@@ -218,7 +239,7 @@ export function FollowTracksManager({
       ) : (
         <ul className="talepo-follow-list mt-5">
           {tracks.map((track) => {
-            const { chips, overflow } = followCriteriaChips(track.filters, 3);
+            const { chips } = followCriteriaChips(track.filters);
             return (
               <li key={track.id} className="talepo-follow-card">
                 <div className="talepo-follow-card-main">
@@ -235,21 +256,30 @@ export function FollowTracksManager({
                           e.preventDefault();
                           void renameTrack(track);
                         }}
-                        className="flex gap-2"
+                        className="flex flex-wrap gap-2"
                       >
                         <input
+                          aria-label="Takip adı"
+                          required
+                          disabled={busy}
                           value={renameValue}
                           onChange={(e) => setRenameValue(e.target.value)}
-                          className="h-9 flex-1 rounded-lg border border-teal-900/10 bg-white px-3 text-sm"
+                          className="h-9 min-w-0 flex-1 rounded-lg border border-teal-900/10 bg-white px-3 text-sm"
                           autoFocus
                         />
-                        <button type="submit" className="talepo-follow-cta">
+                        <button type="submit" disabled={busy || !renameValue.trim()} className="talepo-follow-cta">
                           Kaydet
+                        </button>
+                        <button type="button" disabled={busy} onClick={() => setRenamingId(null)} className="px-2 text-sm font-semibold text-teal-800">
+                          Vazgeç
                         </button>
                       </form>
                     ) : (
                       <>
                         <p className="talepo-follow-card-title">{track.name}</p>
+                        <p className="mt-1 text-xs text-teal-950/65">
+                          {track.savedSearchId ? "Kayıtlı arama" : "Bildirim kuralı"}
+                        </p>
                         {track.categoryLabel ? (
                           <p className="talepo-follow-card-category">
                             {track.categoryLabel}
@@ -262,11 +292,6 @@ export function FollowTracksManager({
                                 {chip}
                               </span>
                             ))}
-                            {overflow > 0 ? (
-                              <span className="talepo-follow-criterion talepo-follow-criterion--more">
-                                +{overflow} kriter
-                              </span>
-                            ) : null}
                           </div>
                         ) : (
                           <p className="talepo-follow-card-summary">
@@ -279,13 +304,18 @@ export function FollowTracksManager({
                 </div>
 
                 <div className="talepo-follow-card-actions">
-                  {alertsEnabled ? (
+                  {!canWrite ? (
+                    <span className="text-xs text-teal-950/70">
+                      {track.notificationsOn ? "Bildirimler açık" : "Bildirimler kapalı"}
+                    </span>
+                  ) : alertsEnabled ? (
                     <button
                       type="button"
                       onClick={() =>
                         void toggleNotifications(track, !track.notificationsOn)
                       }
-                      disabled={togglingId === track.id}
+                      disabled={busy}
+                      aria-pressed={track.notificationsOn}
                       className={`talepo-follow-notify${
                         track.notificationsOn ? " talepo-follow-notify--on" : ""
                       }`}
@@ -308,32 +338,36 @@ export function FollowTracksManager({
                     </Link>
                   )}
 
-                  <Link href={track.runUrl} className="talepo-follow-open">
+                  <Link href={`${track.runUrl}${track.runUrl.includes("?") ? "&" : "?"}from=takiplerim`} className="talepo-follow-open">
                     Aramayı aç
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>
 
-                  <div className="talepo-follow-tools">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRenamingId(track.id);
-                        setRenameValue(track.name);
-                      }}
-                      className="talepo-follow-icon-btn"
-                      aria-label="Yeniden adlandır"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void deleteTrack(track)}
-                      className="talepo-follow-icon-btn talepo-follow-icon-btn--danger"
-                      aria-label="Sil"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                  {canWrite && !renamingId ? (
+                    <div className="talepo-follow-tools">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRenamingId(track.id);
+                          setRenameValue(track.name);
+                        }}
+                        className="talepo-follow-icon-btn"
+                        disabled={busy}
+                        aria-label={`Yeniden adlandır · ${track.name}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deleteTrack(track)}
+                        className="talepo-follow-icon-btn talepo-follow-icon-btn--danger"
+                        disabled={busy}
+                        aria-label={`Sil · ${track.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               </li>
             );

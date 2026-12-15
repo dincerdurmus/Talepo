@@ -2,11 +2,11 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import { CompanyCreateForm } from "@/components/panel/CompanyCreateForm";
+import { CompanyWorkspaceOptions } from "@/components/panel/CompanyWorkspaceOptions";
 import { FeatureUpgradeGate } from "@/components/panel/FeatureUpgradeGate";
 import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
 import { canCreateCompanyWorkspace } from "@/lib/membership/workspace-effective-plan";
 import { getCompanyWorkspace } from "@/lib/panel/company-workspace";
-import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth/require-user";
 
 export default async function YeniFirmaPage() {
@@ -16,84 +16,40 @@ export default async function YeniFirmaPage() {
     resolveEntitlements(user.id, { preferUserSubject: true }),
   ]);
 
-  if (!canCreateCompanyWorkspace(personal.effectivePlanTier)) {
-    return (
-      <>
-        <section className="py-4 sm:py-6">
-          <h1 className="text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">
-            Firma çalışma alanı
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-black/45">
-            Firma çalışma alanı Profesyonel üyeliğe bağlıdır. Bireysel hesapla
-            açılamaz.
-          </p>
-        </section>
-        <FeatureUpgradeGate
-          feature="unlimited_offers"
-          title="Firma çalışma alanı"
-          description="Profesyonel üyelik ile firma oluşturun. Ekipte bir firma sahibi, üç üye ve yalnızca görüntüleme yetkisi olan bir analist yer alabilir. Gizli Envanter ayrı ücretli eklentidir."
-          ctaLabel="Profesyoneli incele"
-        />
-      </>
-    );
-  }
-
-  const memberships = await prisma.companyMember.findMany({
-    where: {
-      userId: user.id,
-      status: "ACTIVE",
-      company: { deletedAt: null },
-    },
-    select: {
-      company: { select: { id: true, name: true } },
-    },
-    orderBy: { joinedAt: "desc" },
-    take: 5,
-  });
-
   return (
     <>
       <section className="py-4 sm:py-6">
-        {workspace ? (
-          <Link
-            href="/panel/firma"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-black/45 transition hover:text-black"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Firma ayarlarına dön
-          </Link>
-        ) : null}
-        <h1
-          className={`text-4xl font-semibold tracking-[-0.05em] sm:text-5xl ${workspace ? "mt-4" : ""}`}
+        <Link
+          href={workspace ? "/panel/firma" : "/panel"}
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-teal-800 hover:underline"
         >
-          Yeni firma oluştur
+          <ArrowLeft className="h-4 w-4" />
+          {workspace ? "Firma profiline dön" : "Panele dön"}
+        </Link>
+        <h1 className="mt-3 text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">
+          {workspace ? "Yeni firma oluştur" : "Firma çalışma alanı"}
         </h1>
-        <p className="mt-4 max-w-2xl text-base leading-7 text-black/45">
-          Profesyonel üyeliğinizle firma çalışma alanı açın. Oluşturma sonrası
-          hesap menüsünden firma bağlamına geçebilirsiniz.
-        </p>
       </section>
 
-      {memberships.length > 0 && (
-        <div className="mb-5 rounded-[22px] border border-teal-800/15 bg-[#e7f7f2] px-5 py-4 text-sm text-teal-950/80">
-          Zaten {memberships.length} firmanız var
-          {memberships[0] ? ` (ör. ${memberships[0].company.name})` : ""}. Yeni
-          firma oluşturulunca hesap menüsünden seçebilirsiniz.
-          {workspace ? (
-            <>
-              {" "}
-              <Link
-                href="/panel/firma"
-                className="font-semibold text-teal-900 underline-offset-2 hover:underline"
-              >
-                Mevcut firma ayarları
-              </Link>
-            </>
-          ) : null}
-        </div>
+      {workspace ? (
+        <p className="mb-5 rounded-2xl border border-teal-800/15 bg-white p-4 text-sm leading-6 text-[#4b635f] [overflow-wrap:anywhere]">
+          Şu anda <strong>{workspace.companyName}</strong> hesabındasınız.
+          Başka bir firmanız varsa hesap menüsünden geçiş yapabilirsiniz.
+        </p>
+      ) : (
+        <CompanyWorkspaceOptions userId={user.id} destination="/panel/firma" />
       )}
 
-      <CompanyCreateForm />
+      {canCreateCompanyWorkspace(personal.effectivePlanTier) ? (
+        <CompanyCreateForm />
+      ) : (
+        <FeatureUpgradeGate
+          feature="unlimited_offers"
+          title="Yeni firma oluştur"
+          description="Yeni bir firma oluşturmak için kişisel hesabınızda Profesyonel üyelik gerekir. Mevcut bir firmaya davetle katılabilirsiniz. Gizli Envanter ayrı ücretli bir eklentidir."
+          ctaLabel="Profesyoneli incele"
+        />
+      )}
     </>
   );
 }

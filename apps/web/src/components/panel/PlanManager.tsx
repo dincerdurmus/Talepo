@@ -274,7 +274,7 @@ export function PlanManager({
 
   async function startCheckout(planId: PlanTierId) {
     if (!canMutateBilling) {
-      setError("Plan/ödeme işlemleri için sahip veya yönetici yetkisi gerekir.");
+      setError("Firma planı ve ödeme işlemleri için firma sahibi olmanız gerekir.");
       return;
     }
     setLoadingKey(planId);
@@ -334,7 +334,7 @@ export function PlanManager({
           "Aboneliğinizi iptal etmek istediğinize emin misiniz?",
           "",
           "· İptal, içinde bulunduğunuz dönemin sonunda geçerli olur.",
-          "· Tahsil edilmiş dönem ücreti iade edilmez.",
+          "· Yasal fesih, cayma ve iade haklarınız saklıdır.",
           "· Dönem sonuna kadar tüm ücretli özellikler açık kalır.",
           "· Dönem sonunda plan ücretsize döner, yeni tahsilat yapılmaz.",
         ].join("\n"),
@@ -546,9 +546,9 @@ export function PlanManager({
           ) : null}
         </div>
 
-        <p className="relative mt-4 text-[12px] leading-5 text-teal-950/42">
-          Talep oluşturmak ücretsizdir. Profesyonel üyelik ödeme onaylanınca
-          açılır.
+        <p className="relative mt-4 text-[13px] leading-5 text-teal-950/75">
+          Talep oluşturmak ücretsizdir. Profesyonel üyelik ödeme onaylanınca açılır.{" "}
+          <Link href="/kullanim-kosullari#iptal" className="font-medium underline underline-offset-4">İptal ve cayma hakları</Link>
         </p>
 
         {companies.length >= 1 && (
@@ -822,8 +822,19 @@ export function PlanManager({
             })
           )}
         </div>
-        <p className="mt-5 text-[11px] leading-5 text-black/40">
-          Profesyonel üyelikle firma çalışma alanı açabilirsin. Gizli Envanter için ayrıca ücret ödenir.
+        <p className="mt-5 text-sm leading-6 text-teal-950/70">
+          {entitlements.subject.type === "company" ? (
+            <>
+              <Link href="/panel/firma" className="font-semibold text-teal-800 underline underline-offset-2">Firma profili</Link>
+              {" · "}
+              <Link href="/panel/envanter" className="font-semibold text-teal-800 underline underline-offset-2">
+                {entitlements.features.hidden_inventory ? "Gizli Envanteri aç" : "Gizli Envanteri incele"}
+              </Link>
+            </>
+          ) : (
+            <>Profesyonel üyelikle <Link href="/panel/firma/yeni" className="font-semibold text-teal-800 underline underline-offset-2">firma çalışma alanı açabilirsin</Link>.</>
+          )}{" "}
+          Gizli Envanter ayrı ücretli bir firma eklentisidir.
         </p>
       </section>
 

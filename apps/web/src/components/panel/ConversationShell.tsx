@@ -24,7 +24,8 @@ type ConversationShellProps = {
   counterpartUserId: string;
   requestTitle: string;
   requestCity: string | null;
-  requestHref: string;
+  requestHref: string | null;
+  offerHref: string | null;
   coverImageUrl?: string | null;
   categorySlug?: string | null;
   /** Sunucuda çizilen konum şeridi; istemci paketine gezegen verisi girmesin diye hazır gelir. */
@@ -66,6 +67,7 @@ export function ConversationShell({
   requestTitle,
   requestCity,
   requestHref,
+  offerHref,
   coverImageUrl,
   categorySlug,
   locationStrip,
@@ -118,6 +120,7 @@ export function ConversationShell({
     [conversationId],
   );
 
+  const requestLabel = requestCity ? `${requestTitle} · ${requestCity}` : requestTitle;
   const identityMark = counterpartLabel.trim().charAt(0).toUpperCase() || "T";
   const feedRef = useRef<HTMLDivElement>(null);
   const lastMessageId = messages[messages.length - 1]?.id;
@@ -131,6 +134,7 @@ export function ConversationShell({
   return (
     <div className="talepo-conversation">
       <header className="talepo-conversation-header">
+        <h1 className="sr-only">{counterpartLabel} ile yazışma · {requestLabel}</h1>
         <ConversationCategoryArt
           coverImageUrl={coverImageUrl}
           categorySlug={categorySlug}
@@ -168,15 +172,26 @@ export function ConversationShell({
                   </span>
                 ) : null}
               </div>
-              <Link href={requestHref} className="talepo-conversation-request">
-                {requestTitle}
-                {requestCity ? ` · ${requestCity}` : ""}
-              </Link>
+              {requestHref ? (
+                <Link href={requestHref} className="talepo-conversation-request">
+                  {requestLabel}
+                </Link>
+              ) : (
+                <span className="talepo-conversation-request">{requestLabel}</span>
+              )}
             </div>
           </div>
         </div>
       </header>
 
+      {offerHref ? (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 text-sm">
+          {!requestHref ? <span className="text-teal-950/70">Talep yayında değil</span> : null}
+          <Link href={offerHref} className="ml-auto inline-flex min-h-11 items-center font-semibold text-teal-800 hover:underline">
+            {isSupplier ? "Teklifimi görüntüle" : "Gelen teklifi görüntüle"}
+          </Link>
+        </div>
+      ) : null}
       {locationStrip ? <div className="mt-3">{locationStrip}</div> : null}
 
       {processSteps.length > 0 ? (

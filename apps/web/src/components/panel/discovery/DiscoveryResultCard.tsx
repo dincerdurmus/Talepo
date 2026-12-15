@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { LoaderCircle, Star } from "lucide-react";
 
+import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 import { matchBandLabel } from "@/lib/discovery";
 import type { DiscoveryWorkspaceItem } from "@/server/monetization/discovery-workspace-query";
 
@@ -28,6 +29,7 @@ export function DiscoveryResultCard({
   busy?: string | null;
   saveError?: string | null;
 }) {
+  const canWrite = useCompanyCanWrite();
   const band = matchBandLabel(item.matchBand);
   const attrEntries = Object.entries(item.attributes).slice(0, 4);
   const detailHref =
@@ -50,9 +52,6 @@ export function DiscoveryResultCard({
                 {band}
               </span>
             ) : null}
-            <span className="text-[10px] font-medium uppercase tracking-wide text-teal-900/40">
-              {item.matchPath === "CANONICAL_MATCH" ? "Canonical" : "Legacy"}
-            </span>
           </div>
           <Link
             href={detailHref}
@@ -73,7 +72,7 @@ export function DiscoveryResultCard({
               .join(" · ")}
           </p>
         </div>
-        {onBookmarkToggle ? (
+        {canWrite && onBookmarkToggle ? (
           <div className="shrink-0">
             <button
               type="button"
@@ -86,7 +85,8 @@ export function DiscoveryResultCard({
                   ? "bg-teal-900 text-white"
                   : "border border-teal-900/15 text-teal-900/70 hover:bg-teal-50"
               }`}
-              title="Talebi kaydet (watchlist) — kategori takibinden ayrıdır"
+              aria-pressed={item.isWatchlisted}
+              title={item.isWatchlisted ? "Kaydettiklerim’den kaldır" : "Kaydettiklerim’e ekle"}
             >
               {busy === item.requestId ? (
                 <LoaderCircle className="h-3 w-3 animate-spin" />
@@ -139,12 +139,14 @@ export function DiscoveryResultCard({
         >
           Talebi görüntüle
         </Link>
-        <Link
-          href={offerHref}
-          className="inline-flex h-9 items-center rounded-xl bg-teal-900 px-3 text-xs font-semibold text-white"
-        >
-          Teklif ver
-        </Link>
+        {canWrite ? (
+          <Link
+            href={offerHref}
+            className="inline-flex h-9 items-center rounded-xl bg-teal-900 px-3 text-xs font-semibold text-white"
+          >
+            Teklif ver
+          </Link>
+        ) : null}
       </div>
     </article>
   );

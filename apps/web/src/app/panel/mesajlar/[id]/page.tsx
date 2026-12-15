@@ -7,6 +7,8 @@ import {
 } from "@/lib/message/conversation-process";
 import { resolveOfferCommercialAmount } from "@/lib/offer/commercial-amount";
 import { isBilateralDealCompleted } from "@/lib/offer/deal-completion";
+import { conversationOfferHref } from "@/lib/offer/offer-navigation";
+import { requestPublicationState } from "@/server/request/public-visibility";
 import { getCompanyWorkspace } from "@/lib/panel/company-workspace";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth/require-user";
@@ -60,8 +62,13 @@ export default async function ConversationDetailPage({
                   createdBy: { select: { name: true } },
                   createdAt: true,
                   publishedAt: true,
+                  status: true,
+                  expiresAt: true,
+                  deletedAt: true,
+                  isModerationHidden: true,
+                  categoryPausedAt: true,
                   coverImageUrl: true,
-                  category: { select: { slug: true, name: true } },
+                  category: { select: { slug: true, name: true, isActive: true } },
                 },
               },
               company: { select: { name: true, id: true } },
@@ -133,8 +140,13 @@ export default async function ConversationDetailPage({
     ? conversation.offer.submittedById
     : request.createdById;
   const requestHref = isBuyer
-    ? `/panel/taleplerim/${request.id}`
-    : `/panel/talepler/${request.id}`;
+    ? request.deletedAt ? null : `/panel/taleplerim/${request.id}`
+    : requestPublicationState(request).isPublished ? `/panel/talepler/${request.id}` : null;
+  const offerHref = conversationOfferHref({
+    offer: conversation.offer,
+    userId: user.id,
+    workspaceId: workspace?.companyId ?? null,
+  });
 
   const dealRole: "buyer" | "supplier" | null = isBuyer
     ? "buyer"
@@ -222,6 +234,7 @@ export default async function ConversationDetailPage({
       requestTitle={request.title}
       requestCity={request.city}
       requestHref={requestHref}
+      offerHref={offerHref}
       coverImageUrl={request.coverImageUrl}
       categorySlug={request.category?.slug ?? null}
       locationStrip={

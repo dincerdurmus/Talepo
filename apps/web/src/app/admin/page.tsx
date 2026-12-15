@@ -12,6 +12,9 @@ import { AdminPrivacyNotice } from "@/components/admin/AdminPrivacyNotice";
 import { CategoryManagement } from "@/components/admin/CategoryManagement";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AdminOverview } from "@/components/admin/AdminOverview";
+import { AdminWorkspace } from "@/components/admin/AdminWorkspace";
+import { REVIEW_HOLD_STATUS } from "@/lib/request/review-hold";
+import { REQUEST_REVIEW_MODERATION_CATEGORY } from "@/lib/request-understanding/publish-disposition";
 import { prisma } from "@/lib/prisma";
 import {
   PlatformAuthorizationError,
@@ -67,7 +70,7 @@ export default async function AdminPage() {
       },
       take: 100,
     }),
-    loadDashboardCounts(),
+    loadDashboardCounts(hasAdminPermission(admin.platformRole, "moderation.view")),
     canViewBilling ? prisma.billingSubscription.findMany({ where: { subjectType: "USER" }, select: { subjectId: true, status: true, currentPeriodEnd: true } }) : Promise.resolve([]),
     canManageCategories ? prisma.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true, slug: true, description: true, isActive: true, sortOrder: true, _count: { select: { requests: true, companyCategories: true, forms: true, suggestions: true, alertRules: true, inventoryItems: true, priceObservations: true } } } }) : Promise.resolve([]),
   ]);
@@ -88,18 +91,20 @@ export default async function AdminPage() {
 
   return (
     <AdminShell name={admin.name} role={admin.platformRole} title="Genel bakış">
-      <AdminOverview name={admin.name} role={admin.platformRole} counts={counts} dateLabel={new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" }).format(new Date())} />
-      <AdminPrivacyNotice sensitive={canSeeSensitive} />
-      <div id="memberships" className="mt-5">
-        <AdminUsersTable initialUsers={serializedUsers} permissions={permissions} currentUserId={admin.id} />
-      </div>
-      {canManageCategories ? <div id="categories"><CategoryManagement initialCategories={categories.map((category) => ({ ...category, isBuiltIn: Boolean(getBuiltInCategoryById(category.slug)) }))} canDeleteCategories={admin.platformRole === "SUPER_ADMIN"} /></div> : null}
-      <div id="operations"><AdminOperationsCenter permissions={permissions} /></div>
-      {hasAdminPermission(admin.platformRole, "analytics.view") ? <>
-        <DateRangeComparison />
-        <AdminHealthMeta />
-        <AdminChartInsights />
-      </> : null}
+      <AdminWorkspace role={admin.platformRole} pages={{
+        overview: <AdminOverview role={admin.platformRole} counts={counts} dateLabel={new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" }).format(new Date())} />,
+        memberships: hasAdminPermission(admin.platformRole, "users.view") && <>
+          <AdminPrivacyNotice sensitive={canSeeSensitive} />
+          <div className="mt-5"><AdminUsersTable initialUsers={serializedUsers} permissions={permissions} currentUserId={admin.id} /></div>
+        </>,
+        categories: canManageCategories && <CategoryManagement initialCategories={categories.map((category) => ({ ...category, isBuiltIn: Boolean(getBuiltInCategoryById(category.slug)) }))} canDeleteCategories={admin.platformRole === "SUPER_ADMIN"} />,
+        operations: <AdminOperationsCenter permissions={permissions} />,
+        reports: hasAdminPermission(admin.platformRole, "analytics.view") && <>
+          <DateRangeComparison />
+          <AdminHealthMeta />
+          <AdminChartInsights />
+        </>,
+      }} />
     </AdminShell>
   );
 }
@@ -114,9 +119,9 @@ function maskMembership(value: string) {
   return `***${value.slice(-4)}`;
 }
 
-type DashboardCounts = { userCount: number; companyCount: number; requestCount: number; offerCount: number };
+type DashboardCounts = { userCount: number; companyCount: number; requestCount: number; offerCount: number; pendingCount: number | null };
 
-async function loadDashboardCounts(): Promise<DashboardCounts> {
+async function loadDashboardCounts(canReview: boolean): Promise<DashboardCounts> {
   const directUrl = process.env.DIRECT_URL?.trim() || process.env.DATABASE_URL?.trim();
   if (!directUrl) throw new Error("Dashboard sayacı için veritabanı bağlantısı bulunamadı.");
   const connectionString = directUrl.replace(":6543/", ":5432/").replace("?pgbouncer=true", "").replace("&pgbouncer=true", "");
@@ -124,9 +129,31 @@ async function loadDashboardCounts(): Promise<DashboardCounts> {
   const client = new Client({ connectionString });
   try {
     await client.connect();
-    const result = await client.query('SELECT (SELECT count(*)::int FROM "User" WHERE "deletedAt" IS NULL) AS "userCount", (SELECT count(*)::int FROM "Company" WHERE "deletedAt" IS NULL) AS "companyCount", (SELECT count(*)::int FROM "Request" WHERE "deletedAt" IS NULL) AS "requestCount", (SELECT count(*)::int FROM "Offer") AS "offerCount"');
+    // Count each reviewable request once, even when more than one case exists.
+    // The offer total follows the same parent visibility rule as the offer list.
+    const result = await client.query(`
+      SELECT
+        (SELECT count(*)::int FROM "User" WHERE "deletedAt" IS NULL) AS "userCount",
+        (SELECT count(*)::int FROM "Company" WHERE "deletedAt" IS NULL) AS "companyCount",
+        (SELECT count(*)::int FROM "Request" WHERE "deletedAt" IS NULL) AS "requestCount",
+        (SELECT count(*)::int FROM "Offer" o JOIN "Request" r ON r.id = o."requestId"
+          WHERE r."deletedAt" IS NULL) AS "offerCount",
+        CASE WHEN $1::boolean THEN (
+          SELECT count(*)::int FROM "Request" r
+          WHERE r."deletedAt" IS NULL AND r."moderationHiddenById" IS NULL AND r."publishedAt" IS NULL AND r.status = $2
+            AND EXISTS (
+              SELECT 1 FROM "ModerationCase" m
+              WHERE m."subjectId" = r.id AND m."subjectType" = 'REQUEST' AND m.category = $3
+              AND m.status IN ('OPEN', 'INVESTIGATING') AND NOT m."isComplaint"
+            )
+        ) END AS "pendingCount"
+    `, [canReview, REVIEW_HOLD_STATUS, REQUEST_REVIEW_MODERATION_CATEGORY]);
     const row = result.rows[0] ?? {};
-    return { userCount: Number(row.userCount ?? 0), companyCount: Number(row.companyCount ?? 0), requestCount: Number(row.requestCount ?? 0), offerCount: Number(row.offerCount ?? 0) };
+    return {
+      userCount: Number(row.userCount ?? 0), companyCount: Number(row.companyCount ?? 0),
+      requestCount: Number(row.requestCount ?? 0), offerCount: Number(row.offerCount ?? 0),
+      pendingCount: canReview ? Number(row.pendingCount ?? 0) : null,
+    };
   } finally {
     await client.end();
   }

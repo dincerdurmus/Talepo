@@ -6,13 +6,12 @@ import { AiAssistantPanel } from "@/components/panel/AiAssistantPanel";
 import { listAssistantRequests } from "@/lib/ai/list-assistant-requests";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
-import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth/require-user";
 
 export default async function AiAssistantPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; request?: string }>;
+  searchParams: Promise<{ tab?: string | string[]; request?: string | string[] }>;
 }) {
   const params = await searchParams;
   const user = await requireUser();
@@ -25,43 +24,8 @@ export default async function AiAssistantPage({
     entitlements.features.ai_offer_assistant ||
     entitlements.features.advanced_ai_pricing;
 
-  const listedRequests = allowed ? await listAssistantRequests(user.id) : [];
-  const initialRequestId = params.request ?? null;
+  const initialRequestId = typeof params.request === "string" ? params.request.trim() || null : null;
   const initialTab = params.tab === "fiyat" ? "pricing" : "draft";
-
-  // When opened for a specific request, only that request is in scope
-  // (supplier must not browse the buyer's other requests here).
-  let initialRequests = listedRequests;
-  if (allowed && initialRequestId) {
-    const locked = listedRequests.find((item) => item.id === initialRequestId);
-    if (locked) {
-      initialRequests = [locked];
-    } else {
-      const row = await prisma.request.findFirst({
-        where: {
-          id: initialRequestId,
-          deletedAt: null,
-          createdById: { not: user.id },
-          status: {
-            in: [
-              "PUBLISHED",
-              "RECEIVING_OFFERS",
-              "OFFER_SELECTED",
-              "IN_PROGRESS",
-            ],
-          },
-        },
-        select: {
-          id: true,
-          title: true,
-          city: true,
-          isUrgent: true,
-          category: { select: { name: true, slug: true } },
-        },
-      });
-      initialRequests = row ? [row] : [];
-    }
-  }
 
   if (!allowed) {
     return (
@@ -94,6 +58,22 @@ export default async function AiAssistantPage({
     );
   }
 
+  // Look up a deep link using the same visibility rules as the open request list.
+  const initialRequests = await listAssistantRequests(user.id, initialRequestId);
+  if (Array.isArray(params.request) || (initialRequestId && !initialRequests.length)) {
+    return (
+      <section className="space-y-3 py-6">
+        <h1 className="text-xl font-semibold text-teal-950">Talep kullanılamıyor</h1>
+        <p className="text-sm text-teal-950/70">
+          Talep artık teklif almıyor veya bu hesapla görüntülenemiyor.
+        </p>
+        <Link href="/panel/talepler" className="inline-flex min-h-11 items-center font-semibold text-teal-800 underline">
+          Açık taleplere dön
+        </Link>
+      </section>
+    );
+  }
+
   return (
     <>
       <section className="py-4 sm:py-6">
@@ -115,7 +95,7 @@ export default async function AiAssistantPage({
         }
       >
         <AiAssistantPanel
-          key={initialRequestId ?? "default"}
+          key={`${initialRequestId ?? "default"}:${initialTab}`}
           hasOfferAssistant={entitlements.features.ai_offer_assistant}
           hasAdvancedPricing={entitlements.features.advanced_ai_pricing}
           initialRequests={initialRequests}

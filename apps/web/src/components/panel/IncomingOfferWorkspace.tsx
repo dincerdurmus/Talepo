@@ -24,7 +24,7 @@ import type { IncomingRequestSummaryData } from "@/components/panel/IncomingOffe
 import { compareOffersByCompleteness } from "@/lib/offer/offer-completeness";
 import { canArchiveOffer } from "@/lib/offer/offer-archive";
 import { isActionRequiredOffer } from "@/lib/offer/offer-card-status";
-import { buildIncomingRequestWorkspacePath } from "@/lib/offer/incoming-offer-inbox";
+import { buildIncomingRequestWorkspacePath, type IncomingOfferInboxFilter } from "@/lib/offer/incoming-offer-inbox";
 import type { TrustSummary } from "@/lib/offer/deal-review";
 
 type WorkspaceOffer = {
@@ -39,6 +39,7 @@ export function IncomingOfferWorkspace({
   request,
   offers,
   initialOfferId,
+  filter,
   highlightNegotiationId,
   inboxBackHref,
   archiveView = false,
@@ -49,6 +50,7 @@ export function IncomingOfferWorkspace({
   request: IncomingRequestSummaryData;
   offers: WorkspaceOffer[];
   initialOfferId: string | null;
+  filter: IncomingOfferInboxFilter;
   highlightNegotiationId?: string | null;
   inboxBackHref: string;
   archiveView?: boolean;
@@ -87,16 +89,20 @@ export function IncomingOfferWorkspace({
       const url = buildIncomingRequestWorkspacePath({
         requestId: request.id,
         teklif: offerId,
-        tur: highlightNegotiationId,
+        tur: offerId === initialOfferId ? highlightNegotiationId : null,
+        filter,
         archiveView,
       });
       window.history.replaceState(null, "", url);
     },
-    [archiveView, highlightNegotiationId, request.id],
+    [archiveView, filter, highlightNegotiationId, initialOfferId, request.id],
   );
 
   const returnToOfferList = useCallback(() => {
     setMobileView("list");
+    window.history.replaceState(null, "", buildIncomingRequestWorkspacePath({
+      requestId: request.id, filter, archiveView,
+    }));
     window.requestAnimationFrame(() => {
       const selectedButton = selectedOfferId
         ? document.querySelector<HTMLElement>(
@@ -109,12 +115,13 @@ export function IncomingOfferWorkspace({
       }
       listHeadingRef.current?.focus();
     });
-  }, [selectedOfferId]);
+  }, [archiveView, filter, request.id, selectedOfferId]);
 
+  const detailOfferId = selected?.card.id;
   useEffect(() => {
-    if (mobileView !== "detail" || !selected) return;
+    if (mobileView !== "detail" || !detailOfferId) return;
     detailHeadingRef.current?.focus();
-  }, [mobileView, selected?.card.id]);
+  }, [mobileView, detailOfferId]);
 
   useEffect(() => {
     if (!initialOfferId) return;
@@ -318,7 +325,16 @@ export function IncomingOfferWorkspace({
           ) : null}
 
           {selected ? (
-            <div className="relative min-w-0 overflow-hidden rounded-[20px] border border-teal-900/10 bg-white shadow-[0_10px_36px_rgba(15,31,29,0.04)]">
+            <div key={selected.card.id} className="relative min-w-0 overflow-hidden rounded-[20px] border border-teal-900/10 bg-white shadow-[0_10px_36px_rgba(15,31,29,0.04)]">
+              {selectedUnread ? (
+                <OfferCardSeenMarker
+                  offerId={selected.card.id}
+                  role="buyer"
+                  active={mobileView === "detail"}
+                  enabled={seenGeneration !== selected.card.id}
+                  onSeen={() => setSeenGeneration(selected.card.id)}
+                />
+              ) : null}
               <h2
                 ref={detailHeadingRef}
                 tabIndex={-1}
@@ -371,15 +387,6 @@ export function IncomingOfferWorkspace({
                   }
                 />
               </OfferGroupLiveUnreadProvider>
-              {selectedUnread ? (
-                <OfferCardSeenMarker
-                  offerId={selected.card.id}
-                  role="buyer"
-                  active
-                  enabled={seenGeneration !== selected.card.id}
-                  onSeen={() => setSeenGeneration(selected.card.id)}
-                />
-              ) : null}
             </div>
           ) : (
             <div className="rounded-[20px] border border-teal-900/8 bg-white px-5 py-10 text-center text-sm text-black/45">

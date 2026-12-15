@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       message:
         action === "resume"
           ? "Aboneliğiniz devam edecek."
-          : "Aboneliğiniz dönem sonunda sona erecek. Dönem sonuna kadar tüm özellikler açık kalır; sonraki dönem için tahsilat yapılmaz. Tahsil edilmiş dönem iade edilmez.",
+          : "Aboneliğiniz dönem sonunda sona erecek. Dönem sonuna kadar tüm özellikler açık kalır. Sonraki dönem için tahsilat yapılmaz. Yasal fesih, cayma ve iade haklarınız saklıdır.",
     });
   } catch (error) {
     if (error instanceof SubscriptionCancelError) {

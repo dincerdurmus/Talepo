@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -34,8 +34,9 @@ const dollarText = (value: number | null) => {
 export default async function AdminAiCostPage() {
   let admin;
   try {
-    admin = await requirePlatformAdmin("analytics.view", { skipMfa: true });
+    admin = await requirePlatformAdmin("analytics.view");
   } catch (error) {
+    if (error instanceof PlatformAuthorizationError && error.mfaRequired) redirect("/admin");
     if (error instanceof AuthenticationError || error instanceof PlatformAuthorizationError) notFound();
     throw error;
   }

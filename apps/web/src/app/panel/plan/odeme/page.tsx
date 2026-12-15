@@ -19,7 +19,7 @@ export default async function PlanOdemePage({
       </h1>
       <p className="mt-3 text-sm leading-6 text-black/50">
         Kart bilgileriniz iyzico üzerinde işlenir. Talepo kart verisi tutmaz.
-        Ödeme sonrası plan hakları doğrulanmış webhook ile açılır.
+        Ödeme doğrulandığında planınız etkinleşir.
       </p>
       {!token ? (
         <p className="mt-6 text-sm text-black/45">
@@ -30,13 +30,13 @@ export default async function PlanOdemePage({
         </p>
       ) : (
         <p className="mt-6 text-sm text-black/45">
-          Form Plan sayfasından açılmadıysa checkout’u yeniden başlatın.
-          Token: {token.slice(0, 8)}…
+          Ödeme formunu göremiyorsanız önce ödeme durumunuzu kontrol edin.
         </p>
       )}
       <div id="iyzipay-checkout-form" className="responsive mt-8" />
-      <p className="mt-8 text-xs text-black/35">
+      <p className="mt-8 flex flex-wrap gap-4 text-sm text-teal-800 underline underline-offset-4">
         <Link href="/panel/plan?billing=pending">Ödeme durumunu kontrol et</Link>
+        <Link href="/kullanim-kosullari#iptal">İptal ve cayma hakları</Link>
       </p>
     </section>
   );

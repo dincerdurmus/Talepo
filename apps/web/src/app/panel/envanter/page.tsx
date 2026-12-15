@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { HiddenInventoryOfferCard } from "@/components/panel/CompanyAddonOfferCard";
+import { CompanyWorkspaceOptions } from "@/components/panel/CompanyWorkspaceOptions";
 import { InventoryManager } from "@/components/panel/InventoryManager";
 import { hasHiddenInventoryAccess } from "@/lib/membership/hidden-inventory-access";
 import { getCompanyWorkspace } from "@/lib/panel/company-workspace";
@@ -16,6 +17,7 @@ export default async function InventoryPage() {
     return (
       <>
         <PageHeader />
+        <CompanyWorkspaceOptions userId={user.id} destination="/panel/envanter" />
         <Locked
           title="Firma çalışma alanı gerekli"
           body="Gizli Envanter yalnız firma çalışma alanında, ücretli eklenti olarak kullanılır. Bireysel Professional hesapta açılmaz."
@@ -74,8 +76,13 @@ function PageHeader({ companyName }: { companyName?: string }) {
       <h1 className="talepo-page-title text-3xl">Gizli envanter</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b635f]">
         {companyName ? `${companyName} stokları. ` : ""}Uygun talep gelince eşleşme
-        için kullanılır; rakipler stok listeni görmez.
+        için kullanılır. Rakipler stok listeni görmez.
       </p>
+      {companyName && (
+        <Link href="/panel/firma" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-800 hover:underline">
+          Firma profiline dön <ArrowRight className="h-4 w-4" />
+        </Link>
+      )}
     </section>
   );
 }

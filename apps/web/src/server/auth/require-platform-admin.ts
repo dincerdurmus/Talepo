@@ -4,7 +4,7 @@ import { ADMIN_MFA_COOKIE, verifyMfaSession } from "@/server/admin/mfa";
 import { requireUser } from "@/server/auth/require-user";
 
 export class PlatformAuthorizationError extends Error {
-  constructor(message = "Bu alan yalnızca Talepo yöneticisine açıktır.") {
+  constructor(message = "Bu alan yalnızca Talepo yöneticisine açıktır.", readonly mfaRequired = false) {
     super(message);
     this.name = "PlatformAuthorizationError";
   }
@@ -33,7 +33,7 @@ export async function requirePlatformAdmin(permission: AdminPermission = "admin.
     const sessionVerified = verifyMfaSession(store.get(ADMIN_MFA_COOKIE)?.value, user.id);
     const localBypassAllowed = process.env.NODE_ENV !== "production";
     if (!sessionVerified || (!authority.adminMfaEnabled && !localBypassAllowed)) {
-      throw new PlatformAuthorizationError("Yönetici ikinci doğrulaması gerekiyor.");
+      throw new PlatformAuthorizationError("Yönetici ikinci doğrulaması gerekiyor.", true);
     }
   }
 

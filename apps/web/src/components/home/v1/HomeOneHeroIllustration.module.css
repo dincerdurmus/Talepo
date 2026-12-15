@@ -1,0 +1,20 @@
+/* On tablets the landscape cover otherwise ends halfway down the hero. */
+@media (min-width: 768px) and (max-width: 1023px) and (orientation: portrait) {
+  .still:global(.talepo-earth-still) {
+    background-position: right bottom;
+    background-size: 100% auto;
+    mask-image: linear-gradient(transparent 38%, rgb(0 0 0 / 70%) 90%);
+  }
+}
+
+.routes {
+  position: absolute;
+  right: 0;
+  width: min(76vw, 1200px);
+  top: 50%;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 0 5px #22d7b2a6);
+}
+@media (max-width: 1023px) {
+  .routes { display: none; }
+}

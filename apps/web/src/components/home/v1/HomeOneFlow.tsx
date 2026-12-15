@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HomeRequestLink } from "@/components/home/HomeRequestLink";
 import { ArrowRight } from "lucide-react";
 
 const STORIES = [
@@ -66,7 +67,7 @@ export function HomeOneFlow() {
                 {story.body}
               </p>
               {index === STORIES.length - 1 ? (
-                <Link
+                <HomeRequestLink
                   href="/talep"
                   className={`mt-8 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
                     story.tone === "dark"
@@ -76,7 +77,7 @@ export function HomeOneFlow() {
                 >
                   Talep yazmaya başla
                   <ArrowRight className="h-4 w-4" />
-                </Link>
+                </HomeRequestLink>
               ) : null}
             </div>
           </div>
@@ -105,13 +106,13 @@ export function HomeOneAudience() {
             <p className="mt-4 max-w-md text-[16px] leading-8 text-teal-950/48">
               Yazın, teklifleri toplayın, birini seçin. Talep oluşturmak ücretsizdir.
             </p>
-            <Link
+            <HomeRequestLink
               href="/talep"
               className="mt-9 inline-flex items-center gap-2 rounded-full bg-[#0f1f1d] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#162826]"
             >
               Talep oluştur
               <ArrowRight className="h-4 w-4" />
-            </Link>
+            </HomeRequestLink>
           </article>
 
           <article className="flex flex-col justify-between rounded-[1.75rem] bg-[#0f1f1d] p-9 text-white sm:p-11 lg:p-12">

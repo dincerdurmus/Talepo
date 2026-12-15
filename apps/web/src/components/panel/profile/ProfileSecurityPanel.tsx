@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { AccountAuthMethod } from "@/lib/auth/account-auth-method";
 import {
   AlertTriangle,
@@ -60,7 +61,7 @@ export function ProfileSecurityPanel({
             description={
               hasPhone
                 ? "Numaranız yalnızca size görünür. OTP doğrulaması henüz etkin değil."
-                : "Hesap özeti sekmesinden telefon ekleyebilirsiniz."
+                : <Link href="/panel/profil?sekme=hesap" className="inline-flex min-h-10 items-center font-semibold text-teal-800 underline underline-offset-2">Hesap sekmesinden telefon ekleyin</Link>
             }
             status={hasPhone ? "Kayıtlı" : "Henüz eklenmedi"}
             tone={hasPhone ? "neutral" : "attention"}
@@ -124,7 +125,7 @@ function SecurityRow({
 }: {
   icon: typeof Shield;
   title: string;
-  description: string;
+  description: React.ReactNode;
   status: string;
   tone: "verified" | "neutral" | "attention";
 }) {

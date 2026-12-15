@@ -2,6 +2,7 @@
  * Compare strip, collapsed summary, animation a11y, archive rules (43 scenarios).
  * Run: npx tsx scripts/verify-offer-compare-archive-v1.ts
  */
+import { outgoingSelection } from "../src/lib/offer/offer-navigation";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -11,6 +12,7 @@ import {
   isArchivableOfferStatus,
   isActiveNegotiationOffer,
   parseOfferArchiveView,
+  resolveIncomingWorkspaceView,
 } from "../src/lib/offer/offer-archive";
 import {
   countNegotiationRounds,
@@ -170,8 +172,22 @@ console.log("\n=== ARCHIVE RULES ===\n");
   check("50 parse archive view", parseOfferArchiveView("arsiv") === "archive");
   check("51 unread excludes archived ids", read("src/lib/offer/offer-event-unread.ts").includes("archivedOfferIdsForScope"));
   check("52 auto unarchive on notification", read("src/server/notifications/create-notification.ts").includes("unarchiveOfferOnNewEvent"));
-  check("53 deep link archived redirect incoming", read("src/app/panel/gelen-teklifler/[requestId]/page.tsx").includes("archiveView: true"));
-  check("54 deep link archived redirect outgoing", read("src/app/panel/teklifler/page.tsx").includes("archiveView: true"));
+  const target = resolveIncomingWorkspaceView([{ id: "a" }, { id: "b" }], new Set(["b"]), "active", "b");
+  check("53 deep link archived redirect incoming", target?.archived === true && target.visibleOffers.length === 1 &&
+    target.visibleOffers[0]?.id === "b" &&
+    read("src/app/panel/gelen-teklifler/[requestId]/page.tsx").includes("archiveView: resolvedView.archived"));
+  const selected = { id: "b", status: "ACCEPTED", negotiations: [] };
+  const archivedSelection = outgoingSelection(
+    selected, { filter: "sent", explicit: true }, false, new Set(["b"]), new Set(),
+  );
+  const restoredSelection = outgoingSelection(
+    selected, { filter: "all", explicit: true }, true, new Set(), new Set(),
+  );
+  check("54 deep link archived redirect outgoing",
+    archivedSelection.targetArchive && archivedSelection.redirect && archivedSelection.activeFilter === "all" &&
+    !restoredSelection.targetArchive && restoredSelection.redirect &&
+    read("src/app/panel/teklifler/page.tsx").includes("archiveView: targetArchive"),
+  );
   check("55 decision amount helper", resolveOfferDecisionAmount({
     status: "SUBMITTED",
     amount: 1000,

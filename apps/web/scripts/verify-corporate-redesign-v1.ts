@@ -52,7 +52,7 @@ const analysis = read("src/components/panel/AnalyticsDashboard.tsx");
 console.log("A) Üst çubuk ve kabuk");
 ok("firma hesabında kök .tp-corp sınıfı alır", shell.includes('${isCorporate ? " tp-corp" : ""}'));
 ok("firma üst çubuğunda logo ya da baş harfler", /companyLogoUrl \? \([\s\S]{0,200}<img src=\{companyLogoUrl\}/.test(shell) && shell.includes("getInitials(companyName, null)"));
-ok("firma üst çubuğunda plan ve 'Firma hesabı'", shell.includes("· Firma hesabı"));
+ok("firma üst çubuğunda plan ve 'Firma hesabı'", /Firma hesabı · \{workspace\?\.planLabel[^}]+\} planı/.test(shell));
 ok("kişisel başlık aynen: sayfa adı ve 'Kişisel çalışma alanı'", shell.includes("{pageTitle}") && shell.includes("Kişisel çalışma alanı"));
 ok("firma menü sayfalarında Geri yok, alt sayfalarda var", shell.includes("isCorporate && isCorporateTopLevel(pathname, navItems) ? null") && /function isCorporateTopLevel[\s\S]{0,300}navItems\.some/.test(shell));
 
@@ -82,7 +82,11 @@ ok("göreli zaman", corporateRelativeTime(new Date("2026-12-06T11:48:00Z"), now)
 ok("Analiz ve Takiplerim kısayolları", home.includes('href="/panel/analiz"') && home.includes('href="/panel/takiplerim"'));
 
 console.log("D) Sadeleştirme yalnız firma hesabında");
-const block = css.slice(css.indexOf("Firma paneli: tek düzen")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[^*]*\*\//, "");
+// Sonraki genel ana sayfa ve hesap menüsü kuralları firma bloğuna ait değil.
+const start = css.indexOf("Firma paneli: tek düzen");
+const end = css.indexOf(".talepo-earth-still {", start);
+ok("firma bloğunun başlangıcı ve sonraki genel bölüm tanımlı", start >= 0 && end > start);
+const block = css.slice(start, end).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[^*]*\*\//, "");
 const selectors = [...block.matchAll(/(?:^|\})\s*([^{}@]+?)\s*\{/g)].map((m) => m[1]!.trim()).filter((sel) => !/^\d|^from|^to$/.test(sel));
 const loose = selectors.filter(
   (sel) => sel !== ".tp-display" && sel !== ".tp-dots" && sel.split(/,(?![^(]*\))/).some((part) => !part.trim().startsWith(".tp-corp")),
@@ -114,7 +118,8 @@ ok("pano varsayılan, liste seçilebilir; atama listede de duruyor", ops.include
 console.log("H) Teklif tablosu");
 const offersPage = read("src/app/panel/teklifler/page.tsx");
 const table = read("src/components/panel/offer-inbox/OutgoingOfferTable.tsx");
-ok("tablo yalnız firma hesabında ve vurgu yokken", offersPage.includes('const showTable = Boolean(workspace) && !highlightOfferId && liste !== "kart"'));
+ok("vurgu yalnız erişilebilir bir teklife aitse geçerli", offersPage.includes("offers.find((row) => row.id === highlightOfferId) ?? null"));
+ok("tablo yalnız firma hesabında ve geçerli vurgu yokken", offersPage.includes('const showTable = Boolean(workspace) && !highlightOffer && liste !== "kart"'));
 ok("satır ayrıntılı karta götürür (teklif vurgusu)", offersPage.includes("buildOutgoingOffersPath({ filter: activeFilter, teklif: offer.id, archiveView })"));
 ok("tablo değişiklik yapmaz", !/fetch\(|"use client"/.test(table));
 ok("durum kutusu kayıttan (classifyOutgoingOfferInbox)", offersPage.includes("bucket: classifyOutgoingOfferInbox(offer)"));

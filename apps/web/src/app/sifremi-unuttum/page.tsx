@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useState } from "react";
 import { ArrowLeft, CircleCheck, LockKeyhole } from "lucide-react";
+
+import { authPageHref } from "@/lib/auth/return-path";
 
 /**
  * ŞİFREMİ UNUTTUM (2026-09-15).
@@ -13,6 +16,15 @@ import { ArrowLeft, CircleCheck, LockKeyhole } from "lucide-react";
  * bilgiyi sızdırırdı.
  */
 export default function SifremiUnuttumPage() {
+  return (
+    <Suspense fallback={<main role="status" className="m-auto p-6">Form yükleniyor…</main>}>
+      <ForgotPasswordForm />
+    </Suspense>
+  );
+}
+
+function ForgotPasswordForm() {
+  const loginHref = authPageHref("/giris", useSearchParams().get("callbackUrl"));
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +42,7 @@ export default function SifremiUnuttumPage() {
         body: JSON.stringify({ email: email.trim() }),
       });
       const data = (await response.json()) as { ok?: boolean; message?: string };
-      if (!response.ok) {
+      if (!response.ok || !data.ok) {
         setError(data.message ?? "İstek gönderilemedi. Tekrar deneyin.");
         return;
       }
@@ -44,28 +56,30 @@ export default function SifremiUnuttumPage() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-5 py-16">
-      <Link
-        href="/giris"
-        className="mb-8 inline-flex items-center gap-2 text-sm text-[#0f1f1d]/60 transition hover:text-[#0f1f1d]"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        Girişe dön
-      </Link>
+      {!sent && (
+        <Link
+          href={loginHref}
+          className="mb-5 inline-flex min-h-11 w-fit items-center gap-2 text-sm text-[#0f1f1d]/60 transition hover:text-[#0f1f1d]"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+          Girişe dön
+        </Link>
+      )}
 
       {sent ? (
         <div className="rounded-[24px] border border-[#0f1f1d]/8 bg-white p-7 shadow-[0_12px_35px_rgba(0,0,0,0.035)]">
           <CircleCheck className="h-8 w-8 text-teal-600" aria-hidden />
-          <h1 role="status" className="mt-4 text-xl font-semibold text-[#0f1f1d]">
+          <h1 aria-live="polite" className="mt-4 text-xl font-semibold text-[#0f1f1d]">
             E-postanızı kontrol edin
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#0f1f1d]/65">
             Bu adresle bir şifre oluşturduysanız gelen kutunuza ve spam klasörüne bakın. Sıfırlama bağlantısı bir saat geçerlidir.
           </p>
           <p className="mt-3 text-sm leading-relaxed text-[#0f1f1d]/75">
-            Google ile kayıt olduysanız giriş ekranında Google ile devam edin.
+            Sosyal hesapla kaydolduysanız giriş ekranında aynı hesabı kullanın.
           </p>
           <Link
-            href="/giris"
+            href={loginHref}
             className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#0f1f1d] text-sm font-medium text-white transition hover:bg-[#0f1f1d]/90"
           >
             Giriş ekranına dön
@@ -86,7 +100,7 @@ export default function SifremiUnuttumPage() {
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-3">
-            <label htmlFor="email" className="sr-only">
+            <label htmlFor="email" className="block text-sm font-medium text-[#294c46]">
               E-posta
             </label>
             <div className="rounded-[20px] border border-[#0f1f1d]/8 bg-white p-2 transition focus-within:border-teal-600/35">
@@ -112,9 +126,8 @@ export default function SifremiUnuttumPage() {
             </button>
           </form>
 
-          <p className="mt-5 text-xs leading-relaxed text-[#0f1f1d]/45">
-            Google veya başka bir hesapla giriş yaptıysanız şifreniz yoktur;
-            o hesapla giriş yapmayı deneyin.
+          <p className="mt-5 text-xs leading-relaxed text-[#0f1f1d]/70">
+            Sosyal hesapla kaydolduysanız giriş ekranında aynı hesabı kullanın.
           </p>
         </div>
       )}

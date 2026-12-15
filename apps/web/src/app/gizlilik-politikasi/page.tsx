@@ -1,301 +1,71 @@
 import type { Metadata } from "next";
-
-import { Field, LegalShell, Section } from "@/components/legal/LegalDocument";
+import Link from "next/link";
+import { Contact, LegalShell, Section } from "@/components/legal/LegalDocument";
+import { LEGAL_ENTITY } from "@/lib/legal/company-info";
 
 export const metadata: Metadata = {
   title: "KVKK Aydınlatma Metni",
+  description: "Talepo’da kişisel verilerin hangi amaçlarla kullanıldığı, kimlerle paylaşıldığı ve haklarınız.",
 };
 
-/**
- * KVKK AYDINLATMA METNİ (2026-09-15).
- *
- * Önceki sürüm dört paragraflık bir özetti ve kendi içinde "KVKK kapsamında
- * tam aydınlatma metni yakında yayımlanacaktır" yazıyordu. Ad, e-posta,
- * telefon ve firma verisi işleyip ücretli abonelik satan bir pazar yerinde
- * bu tek başına lansmanı durdurur.
- *
- * Metindeki her veri kategorisi ve her üçüncü taraf, uydurma değil, KODDAN
- * ÖLÇÜLEREK yazıldı: şema alanları, sağlayıcı entegrasyonları, dışarı çağrı
- * yapan modüller. Ölçülmeyen hiçbir işleme faaliyeti yazılmadı.
- *
- * Bu metin bir avukat tarafından hazırlanmamıştır; hukuki denetime hazır bir
- * taslaktır ve yayına alınmadan önce incelenmelidir.
- */
 export default function KvkkAydinlatmaPage() {
   return (
-    <LegalShell
+    <LegalShell privacy
       title="KVKK Aydınlatma Metni"
-      intro={
-        <p>
-          6698 sayılı Kişisel Verilerin Korunması Kanunu (&ldquo;KVKK&rdquo;)
-          md. 10 uyarınca, Talepo platformunda kişisel verilerinizin nasıl
-          işlendiğini bu metinle açıklıyoruz.
-        </p>
-      }
+      intro={<p>Talepo’yu ziyaret ettiğinizde, talep oluşturduğunuzda veya teklif verdiğinizde hangi bilgilerinizin nasıl kullanıldığını burada bulabilirsiniz. Bu metin 6698 sayılı Kanun’un 10. maddesi kapsamında bilgilendirme amaçlıdır. Bu metni okumanız açık rıza verdiğiniz anlamına gelmez.</p>}
+      shortcuts={[["veriler", "Veriler ve amaçlar"], ["paylasim", "Kimler görebilir?"], ["cerezler", "Çerezler"], ["haklar", "Haklarınız"], ["basvuru", "Başvuru"]]}
     >
-      <Section title="1. Veri sorumlusunun kimliği">
-        <ul className="space-y-1.5">
-          <li>Unvan: <Field name="legalName" /></li>
-          <li>Adres: <Field name="address" /></li>
-          <li>MERSİS No: <Field name="mersis" /></li>
-          <li>Vergi dairesi / no: <Field name="taxOffice" /></li>
-          <li>KEP adresi: <Field name="kep" /></li>
-          <li>VERBİS kaydı: <Field name="verbis" /></li>
+      <Section id="iletisim" title="Veri sorumlusu ve iletişim">
+        <Contact privacy />
+      </Section>
+      <Section id="toplama" title="Bilgilerinizi nasıl alıyoruz?">
+        <p>Üyelik ve profil formlarından, talep ve teklif alanlarından, yazışmalardan, yüklediğiniz dosyalardan ve başvurularınızdan elektronik ortamda bilgi alırız. Tarayıcınız, oturum ve işlem kayıtları bazı verileri otomatik olarak sağlar.</p>
+        <p>Bir firma sizi ekibine davet ederse iletişim adresiniz firmadan gelir. Seçtiğiniz sosyal giriş hizmeti kimlik doğrulama bilgilerini, ödeme hizmeti kullanıldığında ise ödeme kuruluşu işlem sonucunu iletir.</p>
+      </Section>
+      <Section id="veriler" title="Hangi bilgileri, hangi amaçla işliyoruz?">
+        <p>Aşağıdaki hukuki sebepler 6698 sayılı Kanun’un 5. maddesine dayanır. Sözleşme gerekçesi, yalnızca taraf olduğunuz sözleşmenin kurulması veya uygulanması için doğrudan gerekli bilgilerle sınırlıdır.</p>
+        <p><strong>Hesap ve oturum.</strong> Hesabınızı oluşturmak, kimliğinizi doğrulamak ve oturumu sürdürmek için ad, e-posta, varsa telefon, profil resmi, üye numarası, şifre özeti veya sosyal giriş hesabı kimliği ile sağlayıcının verdiği erişim ve yenileme bilgilerini işleriz (m. 5/2-c).</p>
+        <p><strong>Firma ve ekip.</strong> Firma profilini ve erişim yetkilerini yönetmek için firma adı, temsilci bilgileri, adres, iletişim, görsel, kategori, ekip rolü ve davet kayıtlarını işleriz. Sözleşmenin tarafı olanlar için m. 5/2-c, diğer temsilci ve üyelerin yetkilerini yönetmek için temel haklarını korumak şartıyla meşru menfaat (m. 5/2-f) esas alınır.</p>
+        <p><strong>Talep, teklif ve iletişim.</strong> İlk metin, düzenlenen açıklama, kategori, konum, miktar, bütçe, görsel, fiyat, pazarlık, teslim süresi, mesaj, değerlendirme, kayıtlı arama ve bildirim tercihlerini hizmeti sunmak için kullanırız (m. 5/2-c). Bu bilgiler talebinizi uygun satıcılara göstermeye, teklifleri karşılaştırmaya ve takibinizdeki gelişmeleri iletmeye yarar.</p>
+        <p><strong>Öneri ve eşleştirme.</strong> Seçtiğiniz işlev için gerekli metin, görsel, ürün özellikleri, asistan yanıtları ve firma tercihleriyle özet, kategori, eşleşme puanı veya teklif taslağı oluşturulabilir (m. 5/2-c). Tahminler görünürlük ve sıralamayı etkileyebilir. Yayımlamadan önce önerileri kontrol edebilirsiniz.</p>
+        <p><strong>Üyelik, ödeme ve fatura.</strong> Planı, kotayı, işlem tarihini, tutarı ve ödeme sonucunu haklarınızı tanımlamak için işleriz (m. 5/2-c). Fatura düzenlenmesi ve zorunlu kayıtların saklanması için gerekli ad, adres, vergi ve işlem bilgilerini yasal yükümlülüklerimiz kapsamında kullanırız (m. 5/2-ç).</p>
+        <p><strong>Güvenlik ve destek.</strong> Oturum, bağlantı, kullanım, hata ve yönetici işlem kayıtları ile ihlal bildirimlerini sahteciliği önleme, içeriği denetleme ve hataları giderme amaçlarıyla, temel haklarınızı zedelememek şartıyla işleriz (m. 5/2-f). Şikâyet, mesaj, karar ve işlem geçmişini bir hakkın korunması için gerektiğinde (m. 5/2-e), yetkili kurumların hukuka uygun taleplerini karşılamak için ise yükümlülüğümüz ölçüsünde kullanırız (m. 5/2-ç).</p>
+      </Section>
+      <Section id="paylasim" title="Kimler hangi bilgileri görebilir?">
+        <p>Yurt içindeki paylaşımlar, Kanun’un 8. maddesi uyarınca yukarıdaki amaç ve hukuki sebeplerle ilgili alıcının ihtiyaç duyduğu bilgilerle sınırlıdır.</p>
+        <ul className="list-disc space-y-3 pl-5">
+          <li><strong>Alıcılar, satıcılar ve ekip üyeleri</strong> yetkileri kapsamında yayımlanan talepleri, teklifleri, ilgili profilleri, yazışmaları ve değerlendirmeleri görebilir. İnceleme bekleyen talepler satıcılara açılmaz.</li>
+          <li><strong>Yetkili Talepo ekibi</strong> şikâyet ve incelemelerde gereken içeriği, ilk talep metnini ve düzeltme geçmişini görevine göre görebilir.</li>
+          <li><strong>Altyapı sağlayıcıları</strong> hizmeti çalıştırmak, dosyaları barındırmak ve kayıtları saklamak için gerekli verileri işler. Bildirim hizmeti etkinse e-posta adresi, mesaj ve ilgili işlem bağlantısı teslimat için e-posta sağlayıcısına iletilir.</li>
+          <li><strong>Sosyal giriş sağlayıcısı</strong> üzerinden giriş yapmayı seçtiğinizde, örneğin Google ile, hesabı doğrulamak için gerekli bilgiler ilgili sağlayıcıyla paylaşılır.</li>
+          <li><strong>Yapay zekâ sağlayıcıları</strong> ilgili hizmet etkinse sınıflandırma, metin önerisi, eşleştirme veya içerik denetimi için gerekli metin, firma açıklaması, ölçüt ya da görseli işleyebilir. Ana sayfadaki ilk özet tarayıcınızda hazırlanır. Sonraki adımlarda etkin özelliklere bağlı olarak örneğin OpenAI hizmetlerinden yararlanılabilir.</li>
+          <li><strong>Ödeme kuruluşu</strong> üzerinden ödeme sunulduğunda ad, iletişim, fatura, varsa firma vergi bilgileri, IP adresi ve işlem bilgileri ödeme için iyzico’ya iletilebilir. Kart bilgilerinizi yalnız ödeme kuruluşunun formuna girin.</li>
+          <li><strong>Yetkili kamu kurumları ve yargı mercileri</strong> kanuni yükümlülük veya bir hakkın korunması için gerekli bilgileri alabilir.</li>
         </ul>
-        <p>(bundan sonra &ldquo;Talepo&rdquo; veya &ldquo;Platform&rdquo;)</p>
+        {LEGAL_ENTITY.hostingProvider && <p>Barındırma hizmeti · {LEGAL_ENTITY.hostingProvider}</p>}
+        {LEGAL_ENTITY.databaseProvider && <p>Veritabanı hizmeti · {LEGAL_ENTITY.databaseProvider}</p>}
+        {LEGAL_ENTITY.emailProvider && <p>E-posta hizmeti · {LEGAL_ENTITY.emailProvider}</p>}
+        <p><strong>Yurt dışına aktarım.</strong> Verilerin yurt dışında saklanması veya yurt dışından erişilmesi hâlinde Kanun’un 9. maddesindeki koşullar ayrıca aranır. Yeterlilik kararı veya uygun güvence gibi dayanakların ilgili hizmet özelinde belirlenmesi gerekir. Etkin sağlayıcıların veri merkezleri ve uygulanabilecek aktarım mekanizmalarına ilişkin doğrulama henüz tamamlanmadı.</p>
+        <p>Talep metinlerine, herkese gösterilebilecek görsellere veya asistan alanlarına kimlik belgesi, sağlık bilgisi, banka bilgisi, özel yazışma veya başkalarına ait gereksiz veriler eklemeyin. Otomatik kontroller her bilgiyi tespit edemeyebilir.</p>
       </Section>
-
-      <Section title="2. Platformun rolü">
-        <p>
-          Talepo, alıcıların ihtiyaç (&ldquo;talep&rdquo;) yayımladığı ve
-          tedarikçi firmaların bu taleplere teklif verdiği bir aracı
-          platformdur. Talepo, teklife konu mal veya hizmetin satıcısı,
-          üreticisi, ithalatçısı veya sağlayıcısı değildir; alıcı ile tedarikçi
-          arasında kurulan sözleşmenin tarafı değildir. Bu metin, Talepo&rsquo;nun
-          kendi veri sorumlusu sıfatıyla işlediği kişisel verileri konu alır.
-        </p>
+      <Section id="cerezler" title="Çerezler ve cihazınızdaki kayıtlar">
+        <p><strong>Oturum ve güvenlik.</strong> Oturum açma ve istek güvenliği için gerekli çerezler kullanılır. Oturum çerezi 30 güne kadar geçerli olabilir ve kullanım sırasında yenilenebilir. Firma seçimi 180 güne kadar, yönetici doğrulaması 8 saate kadar hatırlanabilir.</p>
+        <p><strong>Taslaklar ve tercihler.</strong> Tarayıcı belleğinde talep taslağı 7 güne, giriş sırasında bekletilen taslak 30 dakikaya kadar geri yüklenebilir. Bazı teklif ve firma taslakları sekme oturumunda tutulur. Özellik önerilerinin tekrarını azaltan tercih kayıtları 7, 30 veya 90 gün etkili olabilir. Bu süreler dolduğunda eski kayıtların cihazdan aynı anda silinmesi garanti edilmez.</p>
+        <p>Ana sayfadan devam ettiğinizde talep metni sayfa adresinde ve tarayıcı geçmişinde yer alabilir. Ortak cihazda oturumu kapatın ve gerekiyorsa geçmişi ve site verilerini temizleyin. Çerezleri engellemeniz girişi etkileyebilir. Site verilerini temizlemek taslakları silebilir.</p>
       </Section>
-
-      <Section title="3. İşlenen kişisel veri kategorileri">
-        <p><strong>a) Kimlik verisi:</strong> ad-soyad, üyelik numarası, profil görseli.</p>
-        <p><strong>b) İletişim verisi:</strong> e-posta adresi, telefon numarası, ülke/şehir/ilçe bilgisi.</p>
-        <p>
-          <strong>c) Firma ve ticari sicil verisi</strong> (firma profili
-          oluşturulduğunda): firma unvanı, yasal unvan, firma telefonu ve
-          e-postası, vergi numarası ve vergi dairesi, açık adres, posta kodu,
-          ülke/şehir/ilçe/mahalle, web sitesi adresi, logo ve kapak görseli.
-        </p>
-        <p>
-          <strong>d) Kullanıcı işlem verisi:</strong> oluşturduğunuz talepler
-          (başlık, açıklama, yazdığınız ham serbest metin, konum, bütçe
-          aralığı), verdiğiniz teklifler (açıklama, tutar, teslim süresi,
-          geçerlilik tarihi), teklif görselleri, mesajlaşma içerikleri ve
-          mesaja eklenen görseller, bildirimler, işlem sonucu kayıtları
-          (anlaşılan fiyat), değerlendirme puanı ve yorumları, üyelik planı ve
-          teklif kredisi bakiyesi.
-        </p>
-        <p>
-          <strong>e) İşlem güvenliği verisi:</strong> şifre özeti (şifreniz düz
-          metin olarak saklanmaz), oturum kayıtları ve oturum çerezleri, sosyal
-          giriş sağlayıcısından gelen hesap eşleştirme bilgileri, son giriş
-          zamanı, yönetici hesaplarında şifrelenmiş iki adımlı doğrulama sırrı.
-          Yönetici işlem kayıtlarında IP adresi açık biçimde değil,
-          özetlenmiş (hash) olarak tutulur.
-        </p>
-        <p>
-          <strong>f) Talep/şikâyet ve moderasyon verisi:</strong> şikâyet ve
-          destek kayıtları, ekleri, moderasyon değerlendirme notları, içerik
-          gizleme gerekçeleri, hesap kısıtlama kayıtları.
-        </p>
-        <p>
-          <strong>g) Ödeme ve abonelik verisi:</strong> abonelik planı, dönem
-          tarihleri, abonelik durumu, ödeme sağlayıcısındaki müşteri ve
-          abonelik referans numaraları, kredi hareket kayıtları.{" "}
-          <strong>
-            Kredi kartı numarası, son kullanma tarihi ve CVC/CVV bilgisi Talepo
-            tarafından hiçbir şekilde toplanmaz, görülmez ve saklanmaz.
-          </strong>{" "}
-          Bu veriler doğrudan ödeme kuruluşunun kendi ödeme formuna girilir.
-        </p>
-        <p>
-          <strong>Toplanmayan veriler:</strong> Talepo, T.C. kimlik numarası ve
-          IBAN/banka hesap bilgisi için ayrı bir alan tutmaz. Mesaj ve teklif
-          metinlerinde tespit edilen telefon, e-posta ve IBAN benzeri iletişim
-          bilgileri otomatik olarak maskelenir.
-        </p>
+      <Section id="saklama" title="Bilgiler ne kadar saklanır?">
+        <p>Saklama süresi verinin amacına göre değişir. Hesap ve işlem kayıtları için hizmetin devamı, faturalarda yasal süreler, şikâyetlerde ise inceleme ve olası uyuşmazlık süreleri dikkate alınır. Hesabın kapanması yasal saklama yükümlülüklerini sona erdirmez.</p>
+        <p>İşlemeyi gerektiren bütün sebepler ortadan kalktığında bilgiler Kanun’un 7. maddesi uyarınca silinmeli, yok edilmeli veya anonim hâle getirilmelidir. Bu konuda başvuruda bulunabilirsiniz.</p>
       </Section>
-
-      <Section title="4. İşlenme amaçları">
-        <ul className="list-disc space-y-1.5 pl-5">
-          <li>Üyelik kaydı, kimlik doğrulama, oturum yönetimi ve hesap güvenliği</li>
-          <li>Talep ve teklif süreçlerinin yürütülmesi; taleplerin ilgili kategori ve konumdaki tedarikçilerle eşleştirilmesi</li>
-          <li>Platform içi mesajlaşma ve bildirimlerin iletilmesi</li>
-          <li>İşlem sonrası anlaşma teyidi ve karşılıklı değerlendirme</li>
-          <li>Üyelik planlarının satışı, abonelik yönetimi, faturalandırma</li>
-          <li>İçerik moderasyonu, şikâyet yönetimi, sahte talep/spam/kötüye kullanım tespiti</li>
-          <li>Hizmetin sürdürülmesi, hata teşhisi, güvenlik olaylarının izlenmesi</li>
-          <li>Kişiyle ilişkilendirilmeyen toplu kullanım ölçümlerinin üretilmesi</li>
-          <li>Yasal yükümlülüklerin yerine getirilmesi ve yetkili kurum taleplerinin karşılanması</li>
-          <li>Uyuşmazlık hâlinde hakkın tesisi, kullanılması ve korunması</li>
-        </ul>
-        <p>
-          <strong>Otomatik işleme:</strong> Talebiniz yayımlandığında metin
-          otomatik olarak sınıflandırılır; sistem bir özet ve düzenlenmiş
-          açıklama üretebilir, kategori ve konuma göre tedarikçi eşleştirme
-          puanı hesaplanabilir. Bu işlemler talebinizin görünürlüğünü ve
-          eşleştirme sırasını etkiler; hakkınızda hukuki sonuç doğuran bir karar
-          yalnızca otomatik sistemlere dayanılarak verilmez. KVKK md. 11/(g)
-          kapsamındaki itiraz hakkınız saklıdır.
-        </p>
+      <Section id="haklar" title="Haklarınız">
+        <p>Kanun’un 11. maddesi kapsamında verilerinizin işlenip işlenmediğini öğrenebilir, işlenmişse bilgi isteyebilir, amacını ve bu amaca uygun kullanılıp kullanılmadığını sorabilirsiniz. Türkiye’de ve yurt dışında verilerin aktarıldığı üçüncü kişileri öğrenebilirsiniz.</p>
+        <p>Eksik veya yanlış bilgilerin düzeltilmesini, koşulları oluştuğunda silinmesini veya yok edilmesini ve bu işlemlerin verilerin aktarıldığı kişilere bildirilmesini isteyebilirsiniz. Yalnızca otomatik analiz sonucunda aleyhinize bir sonuç doğmasına itiraz edebilir ve kanuna aykırı işleme nedeniyle uğradığınız zararın giderilmesini talep edebilirsiniz.</p>
       </Section>
-
-      <Section title="5. Hukuki sebepler (KVKK md. 5)">
-        <p>
-          <strong>md. 5/2-(c) sözleşmenin ifası:</strong> üyelik kaydı, kimlik
-          doğrulama, oturum yönetimi, talep/teklif/mesajlaşma süreçleri,
-          abonelik ve ödeme süreçleri.
-        </p>
-        <p>
-          <strong>md. 5/2-(ç) hukuki yükümlülük ve md. 5/2-(a) kanunda açıkça
-          öngörülme:</strong> fatura ve belge düzenleme, vergi ve ticaret
-          mevzuatı kayıt yükümlülükleri, 6563 sayılı Kanun kapsamındaki
-          yükümlülükler, yetkili kurum talepleri.
-        </p>
-        <p>
-          <strong>md. 5/2-(f) meşru menfaat:</strong> sahtecilik/spam/kötüye
-          kullanım tespiti, güvenlik kayıtları, moderasyon, platform
-          bütünlüğünün korunması, kişiyle ilişkilendirilmeyen toplu ölçüm.
-        </p>
-        <p>
-          <strong>md. 5/2-(e) hakkın tesisi:</strong> uyuşmazlık, dava, icra ve
-          savunma süreçlerinde saklama ve kullanım.
-        </p>
-        <p>
-          <strong>md. 5/1 açık rıza:</strong> ticari elektronik ileti ve
-          pazarlama faaliyetleri ile zorunlu olmayan çerezler — bunlar ayrıca
-          açık rızanıza tabidir ve rıza vermemeniz hizmete erişiminizi
-          etkilemez.
-        </p>
-      </Section>
-
-      <Section title="6. Aktarılan taraflar">
-        <p>
-          Verileriniz aşağıdaki taraflara yalnız hizmetin gerektirdiği ölçüde
-          aktarılır. Talepo kişisel verilerinizi pazarlama amacıyla üçüncü
-          taraflara satmaz.
-        </p>
-        <p>
-          <strong>a) Diğer kullanıcılar:</strong> yayımladığınız talebin
-          içeriği, konumu ve bütçe aralığı eşleşen tedarikçi firmalara; verdiğiniz
-          teklifin içeriği talep sahibine gösterilir. Profil bilgileriniz
-          yalnızca aynı teklif konuşmasının aktif katılımcısı olan karşı tarafa
-          açılır. Değerlendirme puanı ve yorumunuz, değerlendirilen kullanıcı ile
-          ilişkilendirilerek gösterilir.
-        </p>
-        <p>
-          <strong>b) Ödeme kuruluşu:</strong> ödemeler iyzico altyapısı
-          üzerinden alınır. Ödeme kuruluşuna ad-soyad, e-posta, telefon, fatura
-          adresi, firma vergi numarası ve işlem anındaki IP adresiniz iletilir.
-          Ödeme kuruluşu bu veriler bakımından kendi mevzuatı kapsamında ayrıca
-          veri sorumlusudur.
-        </p>
-        <p>
-          <strong>c) Barındırma ve veritabanı:</strong>{" "}
-          <Field name="hostingProvider" /> ve <Field name="databaseProvider" />.
-        </p>
-        <p>
-          <strong>d) Kimlik doğrulama sağlayıcıları:</strong> Google ile giriş
-          seçeneğini kullanmanız hâlinde Google; etkinleştirilmişse Facebook veya
-          X (Twitter). Bu akış yalnızca sizin başlatmanızla gerçekleşir.
-        </p>
-        <p>
-          <strong>e) İçerik moderasyonu:</strong> mesajlaşmaya eklediğiniz
-          görseller ve varsa açıklaması, uygunsuz içerik denetimi amacıyla
-          haricî yapay zekâ içerik denetim hizmetine iletilir. Bu denetim kapsamında adınız,
-          e-postanız veya hesap kimliğiniz iletilmez.
-        </p>
-        <p>
-          <strong>f) Fiyat ve görsel kaynakları:</strong> fiyat karşılaştırması
-          için DataForSEO ve talep kapak görseli önerisi için Wikimedia Commons
-          hizmetlerine yalnızca ürün/kategori anahtar kelimeleri gönderilir;
-          kimlik bilgileriniz gönderilmez.
-        </p>
-        <p>
-          <strong>g) E-posta bildirim sağlayıcısı:</strong>{" "}
-          <Field name="emailProvider" /> — kritik bildirimlerin (hesap/güvenlik,
-          firma daveti, teklif kabulü, ödeme/abonelik) iletilmesi amacıyla.
-        </p>
-        <p>
-          <strong>h) Yetkili kurumlar ve danışmanlar:</strong> kanunen yetkili
-          kamu kurum ve kuruluşları, adli merciler; talep hâlinde ve mevzuatın
-          izin verdiği ölçüde avukat ve mali müşavirler.
-        </p>
-      </Section>
-
-      <Section title="7. Yurt dışına aktarım (KVKK md. 9)">
-        <p>
-          Yukarıda sayılan sağlayıcılardan bir kısmı yurt dışında yerleşiktir
-          veya işleme faaliyetini yurt dışında gerçekleştirebilir. Bu
-          kapsamdaki aktarımlar KVKK md. 9 çerçevesinde; Kurul tarafından
-          yeterlilik kararı verilmiş bir ülkeye yapılıyorsa buna dayanılarak,
-          aksi hâlde md. 9/3&rsquo;te sayılan uygun güvencelerden biri —
-          özellikle Kurul tarafından ilan edilen standart sözleşme — temin
-          edilerek ve gerekli bildirim yapılarak gerçekleştirilir.
-          Aktarımın hangi ülkeye, hangi hukuki mekanizmayla yapıldığını
-          aşağıdaki başvuru yolundan öğrenebilirsiniz.
-        </p>
-      </Section>
-
-      <Section title="8. Çerezler">
-        <p>
-          Platform; oturumun sürdürülmesi, güvenlik ve seçtiğiniz çalışma
-          alanının (bireysel / firma) hatırlanması için zorunlu çerezler
-          kullanır. Zorunlu çerezler hizmetin verilebilmesi için gereklidir.
-          Platformda üçüncü taraf reklam veya analitik izleyicisi
-          kullanılmamaktadır. İleride zorunlu olmayan çerez kullanılması hâlinde
-          bunlar yalnızca açık rızanızla çalıştırılacaktır.
-        </p>
-      </Section>
-
-      <Section title="9. Toplanma yöntemi">
-        <p>
-          Kişisel verileriniz tamamen veya kısmen otomatik yollarla; kayıt,
-          giriş, profil ve firma profili formları, talep oluşturma, teklif verme,
-          mesajlaşma ve dosya yükleme ekranları, şikâyet ve değerlendirme
-          formları, ödeme/abonelik akışı ve ödeme kuruluşundan dönen işlem
-          bildirimleri, sosyal giriş sağlayıcıları ile oturum ve güvenlik
-          çerezleri üzerinden toplanır.
-        </p>
-      </Section>
-
-      <Section title="10. Saklama süresi">
-        <p>
-          Kişisel verileriniz, işlendikleri amaç için gerekli olan süre boyunca
-          ve her hâlde ilgili mevzuatta öngörülen zamanaşımı ve saklama süreleri
-          boyunca saklanır. Ödeme, abonelik ve fatura kayıtları vergi ve ticaret
-          mevzuatı uyarınca on yıl saklanır. Süre sonunda verileriniz ilgili
-          yönetmelik ve Talepo&rsquo;nun Kişisel Veri Saklama ve İmha Politikası
-          uyarınca silinir, yok edilir veya anonim hâle getirilir.
-        </p>
-        <p>
-          Hesabınızı kapatma talebinizde hesabınız kullanıma kapatılır ve
-          profiliniz diğer kullanıcılara gösterilmez; buna karşılık tamamlanmış
-          işlemlere, ödeme kayıtlarına ve uyuşmazlık ihtimaline ilişkin veriler
-          yukarıdaki süreler boyunca saklanmaya devam eder.
-        </p>
-      </Section>
-
-      <Section title="11. Haklarınız ve başvuru (KVKK md. 11)">
-        <p>
-          KVKK md. 11 uyarınca; kişisel verinizin işlenip işlenmediğini öğrenme,
-          işlenmişse bilgi talep etme, işlenme amacını ve amacına uygun
-          kullanılıp kullanılmadığını öğrenme, aktarıldığı üçüncü kişileri bilme,
-          eksik veya yanlış işlenmişse düzeltilmesini isteme, KVKK md. 7
-          çerçevesinde silinmesini veya yok edilmesini isteme, bu işlemlerin
-          verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme, münhasıran
-          otomatik sistemlerle analiz edilmesi suretiyle aleyhinize bir sonuç
-          çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara
-          uğramanız hâlinde zararın giderilmesini talep etme haklarına sahipsiniz.
-        </p>
-        <p>
-          <strong>Başvuru:</strong> taleplerinizi Veri Sorumlusuna Başvuru Usul
-          ve Esasları Hakkında Tebliğ&rsquo;e uygun olarak e-posta ile{" "}
-          <Field name="kvkkEmail" />, KEP ile <Field name="kep" /> veya yazılı
-          olarak <Field name="address" /> adresine iletebilirsiniz. Başvurunuz en
-          geç otuz (30) gün içinde ücretsiz olarak sonuçlandırılır; işlemin
-          ayrıca maliyet gerektirmesi hâlinde Kurulca belirlenen tarifedeki ücret
-          alınabilir. Başvurunuzun reddedilmesi veya süresinde cevap verilmemesi
-          hâlinde Kişisel Verileri Koruma Kurulu&rsquo;na şikâyette bulunabilirsiniz.
-        </p>
-      </Section>
-
-      <Section title="12. Değişiklikler">
-        <p>
-          Bu aydınlatma metni, mevzuat değişiklikleri veya Platformdaki veri
-          işleme faaliyetlerindeki değişiklikler nedeniyle güncellenebilir.
-          Güncel metin bu sayfada yayımlanır; esaslı değişikliklerde kullanıcılar
-          ayrıca bilgilendirilir.
-        </p>
+      <Section id="basvuru" title="Nasıl başvurabilirsiniz?">
+        <p>Başvurunuzu <a href="#iletisim">veri sorumlusuna</a> yazılı olarak, KEP, güvenli elektronik imza, mobil imza veya daha önce bildirdiğiniz ve sistemde kayıtlı e-posta adresiniz üzerinden iletebilirsiniz. İlan edilmemiş bir adrese kişisel bilgiler göndermeyin.</p>
+        <p>Talebinizi, adınızı ve soyadınızı, tebligat adresinizi, varsa iletişim bilgilerinizi ve mevzuatın gerektirdiği kimlik bilgilerini belirtin. Yazılı başvurunuzu imzalayın ve ilgili belgeleri ekleyin. Talep veya teklif içindeki sorun bildirim alanını kişisel veri başvurusu için kullanmayın.</p>
+        <p>Başvurular en kısa sürede ve en geç 30 gün içinde kural olarak ücretsiz sonuçlandırılır. Ek maliyet doğarsa Kurulun belirlediği tarife uygulanabilir. Başvurunun reddi, yetersiz yanıt veya süresinde yanıt verilmemesi durumunda cevabı öğrendiğiniz tarihten itibaren 30 gün ve her durumda başvuru tarihinden itibaren 60 gün içinde Kişisel Verileri Koruma Kuruluna şikâyette bulunabilirsiniz.</p>
+        <p><Link href="/kullanim-kosullari">Kullanım koşullarını inceleyin</Link></p>
       </Section>
     </LegalShell>
   );

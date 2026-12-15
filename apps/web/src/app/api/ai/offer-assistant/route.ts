@@ -16,6 +16,7 @@ import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
 import { EntitlementError } from "@/lib/membership/types";
 import { prisma } from "@/lib/prisma";
 import { AuthenticationError, requireUser } from "@/server/auth/require-user";
+import { publicRequestWhere } from "@/server/request/public-visibility";
 
 export async function GET() {
   try {
@@ -83,13 +84,23 @@ export async function POST(request: Request) {
       );
     }
 
+    if (
+      (body.requestId != null && typeof body.requestId !== "string") ||
+      (body.pastedText != null && typeof body.pastedText !== "string") ||
+      (body.requestId && body.pastedText?.trim())
+    ) {
+      return NextResponse.json(
+        { ok: false, message: "Bir talep seçin veya yalnızca metin yapıştırın." },
+        { status: 400 },
+      );
+    }
+
     if (body.requestId) {
       const dbRequest = await prisma.request.findFirst({
         where: {
           id: body.requestId,
-          deletedAt: null,
+          ...publicRequestWhere(),
           createdById: { not: user.id },
-          status: { in: ["PUBLISHED", "RECEIVING_OFFERS", "OFFER_SELECTED", "IN_PROGRESS"] },
         },
         include: {
           category: { select: { name: true, slug: true } },

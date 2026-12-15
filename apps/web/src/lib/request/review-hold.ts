@@ -26,11 +26,16 @@ export const REVIEW_HOLD_GUARD = {
 /** Talebin okuma yüzeylerinden saklanması gereken durum değeri. */
 export const REVIEW_HOLD_STATUS = "PENDING_REVIEW" as const;
 
+import { REQUEST_REVIEW_MODERATION_CATEGORY } from "@/lib/request-understanding/publish-disposition";
+
 export function isPendingReviewCase(item: {
+  isComplaint?: boolean;
+  category?: string;
   subjectType: string;
   status: string;
   contentModeration: { status?: string; moderationHiddenById?: string | null } | null;
 }) {
-  return item.subjectType === "REQUEST" && ["OPEN", "INVESTIGATING"].includes(item.status)
+  return !item.isComplaint && (item.category === undefined || item.category === REQUEST_REVIEW_MODERATION_CATEGORY)
+    && item.subjectType === "REQUEST" && ["OPEN", "INVESTIGATING"].includes(item.status)
     && item.contentModeration?.status === REVIEW_HOLD_STATUS && !item.contentModeration.moderationHiddenById;
 }

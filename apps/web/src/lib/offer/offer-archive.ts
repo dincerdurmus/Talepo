@@ -68,3 +68,21 @@ export function filterOffersByArchiveView<T extends { id: string }>(
   }
   return offers.filter((offer) => !archivedOfferIds.has(offer.id));
 }
+
+/** Resolve a buyer's deep link against offers already scoped to the owned request. */
+export function resolveIncomingWorkspaceView<T extends { id: string }>(
+  requestOffers: T[],
+  archivedOfferIds: ReadonlySet<string>,
+  requested: OfferArchiveView,
+  selectedId: string | null,
+) {
+  const selected = selectedId ? requestOffers.find(row => row.id === selectedId) : undefined;
+  if (!requestOffers.length || (selectedId && !selected)) return null;
+  const archived = selected
+    ? archivedOfferIds.has(selected.id)
+    : requested === "archive"
+      ? requestOffers.some(row => archivedOfferIds.has(row.id))
+      : requestOffers.every(row => archivedOfferIds.has(row.id));
+  const view: OfferArchiveView = archived ? "archive" : "active";
+  return { selected, archived, visibleOffers: filterOffersByArchiveView(requestOffers, archivedOfferIds, view) };
+}

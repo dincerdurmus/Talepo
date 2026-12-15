@@ -10,6 +10,9 @@ import {
   Zap,
 } from "lucide-react";
 
+import { canMutateCompanyWorkspace } from "@/lib/membership/company-permissions";
+import { CompanyReadOnlyNotice } from "@/components/panel/CompanyWriteScope";
+import { buildOutgoingOffersPath } from "@/lib/offer/outgoing-offer-inbox";
 import { OfferExistingStatus } from "@/components/panel/OfferExistingStatus";
 import { OfferDraftSuggestion } from "@/components/panel/OfferDraftSuggestion";
 import { OfferIntelligenceCard } from "@/components/panel/OfferIntelligenceCard";
@@ -164,6 +167,10 @@ export default async function ExploreRequestDetailPage({
         requestId: request.id,
       });
   const teklifHref = offerFormHref(request.id, attributionTouch);
+  const requestOpenForOffers =
+    request.status === "PUBLISHED" || request.status === "RECEIVING_OFFERS";
+  const canWrite = entitlements.subject.type !== "company" ||
+    canMutateCompanyWorkspace(entitlements.companyRole);
   const canCreateFreshOffer =
     !existingOffer ||
     ["REJECTED", "WITHDRAWN", "EXPIRED"].includes(existingOffer.status);
@@ -307,14 +314,17 @@ export default async function ExploreRequestDetailPage({
               >
                 {request.category.name}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-900/8 bg-[#e4f4df]/90 px-2.5 py-1 text-[11px] font-semibold text-[#356d3a]">
-                <span
-                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/85"
-                  aria-hidden
-                />
-                Açık talep
-              </span>
-              {request.isUrgent && (
+              {requestOpenForOffers ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-900/8 bg-[#e4f4df]/90 px-2.5 py-1 text-[11px] font-semibold text-[#356d3a]">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/85" aria-hidden />
+                  Açık talep
+                </span>
+              ) : (
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+                  Teklife kapalı
+                </span>
+              )}
+              {requestOpenForOffers && request.isUrgent && (
                 <span className="inline-flex items-center rounded-full border border-amber-900/12 bg-amber-50/80 px-2.5 py-1 text-[11px] font-semibold text-amber-900">
                   Acil alıcı
                 </span>
@@ -484,13 +494,23 @@ export default async function ExploreRequestDetailPage({
       <section className="mt-5 sm:mt-6">
         {isRequestOwner ? (
           <p className="rounded-[16px] border border-teal-900/8 bg-white px-4 py-3 text-sm text-teal-950/65">
-            Bu sizin talebiniz. Teklif gönderme alıcıya kapalıdır.
+            Bu sizin talebiniz.{" "}
+            <Link href={`/panel/taleplerim/${request.id}`} className="font-semibold text-teal-800 hover:underline">
+              Talebimi yönet
+            </Link>
+          </p>
+        ) : !requestOpenForOffers && existingOffer?.status !== "ACCEPTED" ? (
+          <p className="rounded-[16px] border border-teal-900/8 bg-white px-4 py-3 text-sm text-teal-950/75">
+            Alıcı bir teklif seçti. Bu talep artık teklif almıyor.{" "}
+            <Link href="/panel/talepler" className="font-semibold text-teal-800 hover:underline">
+              Açık talepleri gör
+            </Link>
           </p>
         ) : existingOffer && !canCreateFreshOffer ? (
           <OfferExistingStatus
             status={existingOffer.status}
             reviseHref={
-              ["SUBMITTED", "VIEWED"].includes(existingOffer.status)
+              canWrite && ["SUBMITTED", "VIEWED"].includes(existingOffer.status)
                 ? teklifHref
                 : undefined
             }
@@ -501,19 +521,21 @@ export default async function ExploreRequestDetailPage({
                 : undefined
             }
           />
+        ) : !canWrite ? (
+          <CompanyReadOnlyNotice />
         ) : existingOffer && canCreateFreshOffer ? (
-          <OfferExistingStatus
-            status={existingOffer.status}
-            newOfferHref={
-              request.status === "PUBLISHED" ||
-              request.status === "RECEIVING_OFFERS"
-                ? teklifHref
-                : undefined
-            }
-          />
+          <OfferExistingStatus status={existingOffer.status} newOfferHref={teklifHref} />
         ) : (
           <OfferSendCta href={teklifHref} />
         )}
+        {!isRequestOwner && existingOffer ? (
+          <Link
+            href={buildOutgoingOffersPath({ filter: "all", teklif: existingOffer.id })}
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-teal-800 hover:underline"
+          >
+            Teklifimi görüntüle
+          </Link>
+        ) : null}
       </section>
 
       {offerIntelligence ? (
@@ -524,9 +546,8 @@ export default async function ExploreRequestDetailPage({
       ) : null}
 
       {!isRequestOwner &&
-      entitlements.features.ai_offer_assistant &&
-      (request.status === "PUBLISHED" ||
-        request.status === "RECEIVING_OFFERS") ? (
+      canWrite && requestOpenForOffers && canCreateFreshOffer &&
+      entitlements.features.ai_offer_assistant ? (
         <OfferDraftSuggestion
           requestTitle={request.title}
           requestDescription={description}

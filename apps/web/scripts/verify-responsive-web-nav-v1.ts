@@ -4,11 +4,21 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AppRouterContext, type AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { PathnameContext, SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+
+import { CorporateHome } from "../src/components/panel/CorporateHome";
+import { PanelShell } from "../src/components/panel/PanelShell";
 
 import {
   getResponsiveBottomNavVariant,
+  filterPanelNavItems,
+  panelMairaHrefs,
   PANEL_NAV_ITEMS,
 } from "../src/components/panel/panel-nav";
+import { routeMairaInput } from "../src/lib/panel/maira-router";
 import { featuresForPlan } from "../src/lib/membership/entitlements";
 
 let pass = 0;
@@ -139,6 +149,68 @@ console.log("\n=== VIEWPORT / WEB ONLY ===\n");
 {
   check("viewportFit cover", layout.includes("viewportFit") && layout.includes('"cover"'));
   check("no react-native", !nav.includes("react-native") && !shell.includes("react-native"));
+}
+
+console.log("\n=== RENDERED WORKSPACES ===\n");
+for (const mode of ["personal", "corporate"] as const) {
+  for (const planTier of ["STANDARD", "PROFESSIONAL"] as const) {
+    const company = mode === "corporate";
+    const features = featuresForPlan(planTier);
+    const name = mode + " " + planTier;
+    const hrefs = panelMairaHrefs(filterPanelNavItems(PANEL_NAV_ITEMS, features, mode));
+    const route = routeMairaInput("Bildirimlerim nerede?", { hrefs, company, pro: { firsatlar: features.hot_opportunities, takip: features.saved_searches } });
+    check(name + " Maira opens header notifications", route.kind === "navigate" && route.href === "/panel/bildirimler");
+    const renderPanel = (path: string, query = "") => renderToStaticMarkup(
+      h(AppRouterContext.Provider, { value: {} as AppRouterInstance },
+        h(PathnameContext.Provider, { value: path },
+          h(SearchParamsContext.Provider, { value: new URLSearchParams(query) },
+            h(PanelShell, {
+              user: { id: "1", name: "Test", email: null, image: null, platformRole: "USER" },
+              workspace: { mode, planTier, planLabel: planTier, quotaUnlimited: true, quotaRemaining: null },
+              features,
+              unreadMessages: 3,
+              unreadNotifications: 0,
+              unreadOutgoingOfferEvents: 4,
+              children: null,
+            }),
+          ),
+        ),
+      ),
+    );
+    if (!company && features.hot_opportunities) {
+      const tracking = renderPanel("/panel/firsatlar", "view=tracking").split('id="panel-sidebar"')[1]?.split("</nav>")[0] ?? "";
+      check(name + " tracking highlights one row", (tracking.match(/aria-current="page"/g) ?? []).length === 1 && /aria-label="Takip"[^>]*aria-current="page"/.test(tracking));
+    }
+    const rendered = renderPanel("/panel/talepler");
+    const bar = rendered.split('aria-label="Panel gezinme"')[1]?.split("</nav>")[0] ?? "";
+    const destinations = [...bar.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+    check(name + " has five distinct mobile destinations", destinations.length === 5 && new Set(destinations).size === 5);
+    check(name + " primary action matches workspace", destinations[2] === (company ? "/panel/talepler" : "/talep"));
+    check(name + " personal links stay personal", rendered.includes('href="/panel/taleplerim"') === !company && rendered.includes('href="/panel/gelen-teklifler"') === !company);
+    check(name + " mobile action matches active request list", (bar.match(/aria-current="page"/g) ?? []).length === (company || planTier === "STANDARD" ? 1 : 0));
+    if (company) {
+      check(name + " mobile company offer badge", bar.includes('href="/panel/teklifler"') && bar.includes("okunmamış 4 teklif"));
+      check(name + " no personal profile in mobile bar", !bar.includes('href="/panel/profil"'));
+    }
+  }
+}
+
+for (const [owner, team] of [[true, true], [false, true], [false, false]]) {
+  const home = renderToStaticMarkup(h(CorporateHome, {
+    companyName: "Firma", greetingName: null, planLabel: "Test", unreadMessages: 0,
+    quota: { unlimited: true, remaining: null }, canManageProfile: owner, canViewTeam: team, canTrack: team,
+    data: {
+      company: { id: "f", name: "Firma", logoUrl: null, coverUrl: null, isVerified: false, location: null, categoryNames: [], memberCount: 1 },
+      profile: { percent: 0, steps: [{ key: "logo", label: "Logo", done: false }] },
+      metrics: { matchedOpen: 0, offersTotal: 1, offersWaiting: 0, offersAccepted: 1 },
+      requests: [], team: [],
+    },
+  }));
+  const name = owner ? "owner" : team ? "read-only" : "without team";
+  check(name + " edit actions match role", ["Profili tamamla", "Kategorileri düzenle", "Kapak görseli ekle"].every((label) => home.includes(label) === owner));
+  check(name + " team and tracking shortcuts match features", home.includes('href="/panel/ekip"') === team && home.includes('href="/panel/takiplerim"') === team);
+  check(name + " team management matches role", home.includes("Ekibi yönet") === (owner && team) && home.includes("Ekibi gör") === (!owner && team));
+  check(name + " accepted KPI filters offers", home.includes('href="/panel/teklifler?durum=kabul"'));
 }
 
 if (fail > 0) {

@@ -64,7 +64,7 @@ export function IncomingOfferInboxFilters({
       })}
       <Link
         href={buildIncomingOffersInboxPath({
-          filter: active,
+          filter: "all",
           archiveView: true,
         })}
         role="tab"

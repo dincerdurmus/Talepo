@@ -12,6 +12,7 @@ import {
   WandSparkles,
 } from "lucide-react";
 
+import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 import type { AssistantRequestOption } from "@/lib/ai/list-assistant-requests";
 import type { OfferAssistantResult } from "@/lib/ai/offer-assistant";
 import { formatTry } from "@/lib/ai/offer-assistant";
@@ -26,14 +27,6 @@ type AiAssistantPanelProps = {
   initialTab?: "draft" | "pricing";
 };
 
-function resolveInitialSelectedId(
-  requests: AssistantRequestOption[],
-  initialRequestId?: string | null,
-) {
-  if (initialRequestId) return initialRequestId;
-  return requests[0]?.id ?? "";
-}
-
 export function AiAssistantPanel({
   hasOfferAssistant,
   hasAdvancedPricing,
@@ -43,33 +36,14 @@ export function AiAssistantPanel({
 }: AiAssistantPanelProps) {
   const router = useRouter();
 
+  const canWrite = useCompanyCanWrite();
   const lockedToRequest = Boolean(initialRequestId);
-  const lockedRequest =
-    lockedToRequest
-      ? initialRequests.find((item) => item.id === initialRequestId) ??
-        initialRequests[0] ??
-        null
-      : null;
-
+  const lockedRequest = initialRequests.find((item) => item.id === initialRequestId);
   const [tab, setTab] = useState<"draft" | "pricing">(() => {
-    if (initialRequestId) return "draft";
     if (!hasOfferAssistant) return "pricing";
-    return initialTab;
+    return hasAdvancedPricing ? initialTab : "draft";
   });
-  const [requests] = useState(() => {
-    if (initialRequestId) {
-      return initialRequests.filter((item) => item.id === initialRequestId);
-    }
-    return initialRequests;
-  });
-  const [selectedId, setSelectedId] = useState(() =>
-    resolveInitialSelectedId(
-      initialRequestId
-        ? initialRequests.filter((item) => item.id === initialRequestId)
-        : initialRequests,
-      initialRequestId,
-    ),
-  );
+  const [selectedId, setSelectedId] = useState(lockedRequest?.id ?? "");
   const [pastedText, setPastedText] = useState("");
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,19 +62,30 @@ export function AiAssistantPanel({
   const [submittingOffer, setSubmittingOffer] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  async function handleGenerate() {
-    setGenerating(true);
+  const busy = generating || submittingOffer;
+  const canApplyDraft = Boolean(
+    canWrite && selectedId && draft?.requestId === selectedId && !busy,
+  );
+
+  function resetResult() {
     setError(null);
     setDraft(null);
     setPricingOnly(null);
+    setCopied(false);
+    setSubmitSuccess(false);
+  }
+
+  async function handleGenerate() {
+    if (busy) return;
+    setGenerating(true);
+    resetResult();
 
     try {
       const response = await fetch("/api/ai/offer-assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          requestId: selectedId || undefined,
-          pastedText: pastedText.trim() || undefined,
+          ...(selectedId ? { requestId: selectedId } : { pastedText: pastedText.trim() }),
           mode: tab === "pricing" ? "pricing" : "draft",
         }),
       });
@@ -108,9 +93,9 @@ export function AiAssistantPanel({
       const data = (await response.json()) as {
         ok?: boolean;
         message?: string;
+        requestId?: string;
+        requestTitle?: string;
         draft?: OfferAssistantResult & {
-          requestId?: string;
-          requestTitle?: string;
           priceLabel?: string;
         };
       };
@@ -119,7 +104,11 @@ export function AiAssistantPanel({
         throw new Error(data.message || "Taslak oluşturulamadı.");
       }
 
-      if (tab === "pricing" && data.draft) {
+      if (!data.draft || (data.requestId ?? "") !== selectedId) {
+        throw new Error("Talep bilgileri doğrulanamadı. Lütfen yeniden deneyin.");
+      }
+
+      if (tab === "pricing") {
         setPricingOnly({
           priceMin: data.draft.priceMin,
           priceMax: data.draft.priceMax,
@@ -130,8 +119,8 @@ export function AiAssistantPanel({
             data.draft.priceLabel ??
             `${formatTry(data.draft.priceMin)} – ${formatTry(data.draft.priceMax)}`,
         });
-      } else if (data.draft) {
-        setDraft(data.draft);
+      } else {
+        setDraft({ ...data.draft, requestId: data.requestId, requestTitle: data.requestTitle });
       }
     } catch (generateError) {
       setError(
@@ -145,7 +134,7 @@ export function AiAssistantPanel({
   }
 
   function applyToOfferForm() {
-    if (!draft || !selectedId) return;
+    if (!draft || !canApplyDraft) return;
 
     sessionStorage.setItem(
       OFFER_DRAFT_STORAGE_KEY,
@@ -162,7 +151,7 @@ export function AiAssistantPanel({
   }
 
   async function submitOfferFromDraft() {
-    if (!draft || !selectedId || submittingOffer) return;
+    if (!draft || !canApplyDraft) return;
 
     setSubmittingOffer(true);
     setError(null);
@@ -217,6 +206,8 @@ export function AiAssistantPanel({
         {hasOfferAssistant && (
           <button
             type="button"
+            aria-pressed={tab === "draft"}
+            disabled={busy}
             onClick={() => setTab("draft")}
             className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
               tab === "draft"
@@ -230,6 +221,8 @@ export function AiAssistantPanel({
         {hasAdvancedPricing && (
           <button
             type="button"
+            aria-pressed={tab === "pricing"}
+            disabled={busy}
             onClick={() => setTab("pricing")}
             className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
               tab === "pricing"
@@ -300,20 +293,24 @@ export function AiAssistantPanel({
                 </span>
                 <select
                   value={selectedId}
-                  onChange={(event) => setSelectedId(event.target.value)}
+                  disabled={busy}
+                  onChange={(event) => {
+                    resetResult();
+                    setSelectedId(event.target.value);
+                    setPastedText("");
+                  }}
                   className="h-12 w-full rounded-xl border border-teal-900/10 bg-[#f7faf9] px-3 text-sm outline-none focus:border-teal-700/30 focus:bg-white"
                 >
-                  {requests.length === 0 ? (
-                    <option value="">Henüz erişilebilir talep yok</option>
-                  ) : (
-                    requests.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.title}
-                        {item.city ? ` · ${item.city}` : ""}
-                        {item.isUrgent ? " · Acil" : ""}
-                      </option>
-                    ))
-                  )}
+                  <option value="">
+                    {initialRequests.length ? "Talep seçin" : "Henüz erişilebilir talep yok"}
+                  </option>
+                  {initialRequests.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                      {item.city ? ` · ${item.city}` : ""}
+                      {item.isUrgent ? " · Acil" : ""}
+                    </option>
+                  ))}
                 </select>
               </label>
 
@@ -323,7 +320,12 @@ export function AiAssistantPanel({
                 </span>
                 <textarea
                   value={pastedText}
-                  onChange={(event) => setPastedText(event.target.value)}
+                  disabled={busy}
+                  onChange={(event) => {
+                    resetResult();
+                    setPastedText(event.target.value);
+                    setSelectedId("");
+                  }}
                   placeholder="Örn. İstanbul'da 50 adet ofis sandalyesi..."
                   className="min-h-[100px] w-full rounded-xl border border-teal-900/10 bg-[#f7faf9] px-4 py-3 text-sm leading-6 outline-none focus:border-teal-700/30 focus:bg-white"
                 />
@@ -334,7 +336,7 @@ export function AiAssistantPanel({
           <button
             type="button"
             disabled={
-              generating ||
+              busy ||
               (lockedToRequest
                 ? !selectedId
                 : !selectedId && !pastedText.trim())
@@ -402,12 +404,12 @@ export function AiAssistantPanel({
                 <ClipboardCopy className="h-3.5 w-3.5" />
                 {copied ? "Kopyalandı" : "Kopyala"}
               </button>
-              {selectedId && (
+              {canWrite && selectedId && draft.requestId === selectedId && (
                 <>
                   <button
                     type="button"
                     onClick={() => void submitOfferFromDraft()}
-                    disabled={submittingOffer}
+                    disabled={!canApplyDraft}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f766e] px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {submittingOffer ? (
@@ -424,6 +426,7 @@ export function AiAssistantPanel({
                   </button>
                   <button
                     type="button"
+                    disabled={!canApplyDraft}
                     onClick={applyToOfferForm}
                     className="inline-flex items-center gap-1.5 rounded-full border border-teal-300 bg-white px-3 py-2 text-xs font-semibold text-teal-900"
                   >
@@ -449,8 +452,12 @@ export function AiAssistantPanel({
           </div>
 
           <p className="mt-4 text-xs leading-5 text-teal-900/55">
-            Taslak alıcıya ulaşmaz — <strong>Teklifi gönder</strong> ile
-            kaydedilir. Tahmini fiyat güveni %{draft.confidence}.{" "}
+            {!selectedId
+              ? "Yapıştırılan metinle hazırlanan taslak yalnızca kopyalanabilir."
+              : !canWrite
+                ? "Analist olarak taslağı inceleyebilir veya kopyalayabilirsiniz."
+                : "Taslağı göndermeden önce tutarı ve teslim süresini kontrol edin."}{" "}
+            Tahmini fiyat güveni %{draft.confidence}.{" "}
             {draft.pricingExplanation}
           </p>
 
@@ -460,7 +467,7 @@ export function AiAssistantPanel({
             </p>
           )}
 
-          {selectedId && (
+          {canWrite && selectedId && draft.requestId === selectedId && (
             <Link
               href={`/panel/talepler/${selectedId}/teklif`}
               className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800"

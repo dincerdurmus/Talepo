@@ -17,19 +17,35 @@ import {
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth/require-user";
 
+const PAGE_SIZE = 50;
+
+function notificationsHref(unreadOnly: boolean, page = 1) {
+  const params = new URLSearchParams();
+  if (unreadOnly) params.set("filtre", "okunmamis");
+  if (page > 1) params.set("sayfa", String(page));
+  return params.size ? `/panel/bildirimler?${params}` : "/panel/bildirimler";
+}
+
 export default async function NotificationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ hedef?: string; sikayet?: string; sikayetBildirimi?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireUser();
-  const { hedef, sikayet, sikayetBildirimi } = await searchParams;
+  const params = await searchParams;
+  const sikayet = typeof params.sikayet === "string" ? params.sikayet : null;
+  const sikayetBildirimi = typeof params.sikayetBildirimi === "string" ? params.sikayetBildirimi : null;
+  const unreadOnly = params.filtre === "okunmamis";
+  const page = typeof params.sayfa === "string" && /^[1-9]\d{0,6}$/.test(params.sayfa)
+    ? Number(params.sayfa)
+    : 1;
 
-  const [notifications, pendingInvites, unreadCount, complaintCase, complaintNotice] = await Promise.all([
+  const [rows, pendingInvites, unreadCount, complaintCase, complaintNotice] = await Promise.all([
     prisma.notification.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: "desc" },
-      take: 50,
+      where: { userId: user.id, ...(unreadOnly ? unreadNotificationWhere : {}) },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE + 1,
     }),
     prisma.companyMember.findMany({
       where: {
@@ -62,6 +78,8 @@ export default async function NotificationsPage({
       : Promise.resolve(null),
   ]);
 
+  const hasMore = rows.length > PAGE_SIZE;
+  const notifications = rows.slice(0, PAGE_SIZE);
   const pendingByCompany = new Map(
     pendingInvites.map((invite) => [invite.companyId, invite.company.name]),
   );
@@ -81,12 +99,13 @@ export default async function NotificationsPage({
   const requestTitleById = new Map(
     requestTitles.map((request) => [request.id, request.title]),
   );
-  const missingTarget = hedef === "bulunamadi";
+  const missingTarget = params.hedef === "bulunamadi";
+  const noComplaint = (sikayet || sikayetBildirimi) && !complaintCase && !complaintNotice;
   const summary =
     unreadCount > 0
-      ? `${unreadCount} bakman gereken hareket`
-      : notifications.length > 0
-        ? "Şu an bakman gereken yeni hareket yok."
+      ? `${unreadCount} okunmamış bildirim`
+      : notifications.length > 0 || unreadOnly || page > 1
+        ? "Okunmamış bildiriminiz yok."
         : "Talepler ve teklifler ilerledikçe hareketler burada toplanır.";
 
   return (
@@ -94,13 +113,19 @@ export default async function NotificationsPage({
       tone="activity"
       eyebrow="HAREKET"
       title="Bildirimler"
-      description="Talepo’da senin için ne oldu ve hangisine bakman gerekiyor."
+      description="Talep, teklif ve firma davetlerinizle ilgili güncellemeleri buradan takip edin."
       summary={summary}
     >
       {missingTarget ? (
         <p className="talepo-activity-alert" role="status">
           Bu bildirimin hedefi artık yok veya açılamıyor. Bildirim okundu olarak
           işaretlendi.
+        </p>
+      ) : null}
+
+      {noComplaint ? (
+        <p className="talepo-activity-alert" role="status">
+          Bu şikayet kaydı artık bu hesapta görüntülenemiyor.
         </p>
       ) : null}
 
@@ -150,13 +175,32 @@ export default async function NotificationsPage({
         </section>
       ) : null}
 
-      {notifications.length > 0 ? (
-        <div className="talepo-activity-toolbar">
-          <MarkAllNotificationsReadButton unreadCount={unreadCount} />
-        </div>
-      ) : null}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <nav className="flex flex-wrap gap-1" aria-label="Bildirim filtresi">
+          {[false, true].map((unread) => (
+            <Link
+              key={String(unread)}
+              href={notificationsHref(unread)}
+              aria-current={unread === unreadOnly ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${unread === unreadOnly ? "bg-teal-900 text-white" : "text-teal-900 hover:bg-white/80"}`}
+            >
+              {unread ? `Okunmamış (${unreadCount})` : "Tümü"}
+            </Link>
+          ))}
+        </nav>
+        <MarkAllNotificationsReadButton unreadCount={unreadCount} />
+      </div>
 
-      {notifications.length === 0 ? (
+      {!notifications.length && (unreadOnly || page > 1) ? (
+        <section className="talepo-activity-empty">
+          <h2 className="text-lg font-semibold text-teal-950">
+            {unreadOnly && !unreadCount ? "Okunmamış bildirim yok" : "Bu sayfada bildirim yok"}
+          </h2>
+          <Link href="/panel/bildirimler" className="talepo-activity-cta talepo-activity-cta--primary">
+            Tüm bildirimleri göster
+          </Link>
+        </section>
+      ) : notifications.length === 0 ? (
         <section className="talepo-activity-empty">
           <span className="talepo-activity-icon" aria-hidden>
             <Bell className="h-4 w-4" />
@@ -283,6 +327,21 @@ export default async function NotificationsPage({
           })}
         </section>
       )}
+      {page > 1 || hasMore ? (
+        <nav aria-label="Bildirim sayfaları" className="mt-4 flex flex-wrap items-center justify-center gap-4 text-sm font-medium text-teal-900">
+          {page > 1 ? (
+            <Link href={notificationsHref(unreadOnly, page - 1)} className="inline-flex min-h-11 items-center px-2 underline">
+              Daha yeni
+            </Link>
+          ) : null}
+          <span aria-current="page">{page}. sayfa</span>
+          {hasMore ? (
+            <Link href={notificationsHref(unreadOnly, page + 1)} className="inline-flex min-h-11 items-center px-2 underline">
+              Daha eski
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
     </SignalActivityShell>
   );
 }

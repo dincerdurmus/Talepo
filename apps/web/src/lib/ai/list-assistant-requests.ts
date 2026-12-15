@@ -2,6 +2,7 @@ import { buildSupplierVisibilityFilter } from "@/lib/membership/assert-entitleme
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
 import { prisma } from "@/lib/prisma";
+import { publicRequestWhere } from "@/server/request/public-visibility";
 
 export type AssistantRequestOption = {
   id: string;
@@ -13,6 +14,7 @@ export type AssistantRequestOption = {
 
 export async function listAssistantRequests(
   userId: string,
+  requestId?: string | null,
 ): Promise<AssistantRequestOption[]> {
   const entitlements = await resolveEntitlements(
     userId,
@@ -30,9 +32,9 @@ export async function listAssistantRequests(
 
   return prisma.request.findMany({
     where: {
-      deletedAt: null,
+      ...publicRequestWhere(),
+      ...(requestId ? { id: requestId } : {}),
       createdById: { not: userId },
-      status: { in: ["PUBLISHED", "RECEIVING_OFFERS"] },
       ...visibility,
     },
     orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],

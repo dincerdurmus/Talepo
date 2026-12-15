@@ -16,11 +16,12 @@ import {
 
 const REASONS: Array<[RegExp, string]> = [
   [new RegExp(`^${SUPPLY_BUYER_CLAIMED}$`), "Cümle satış ya da kiralama ilanı gibi okunuyor; kişi \"sahibinden arıyorum\" dedi ve cümleyi değiştirmeden gönderdi."],
-  [new RegExp(`^${CATEGORY_MISSING}$`), "Talep hiçbir kategoriye eşleşmedi; kategori dışı ilan. Uygun alan seçilip yayınlanabilir."],
-  [new RegExp(`^${CATEGORY_UNCONFIRMED}$`), "Kategori emin değildi ve kişi onaylamadı."],
-  [new RegExp(`^${CATEGORY_DECISION_DIVERGENCE}$`), "İki kategori kararı birbirini tutmadı."],
+  [new RegExp(`^${CATEGORY_MISSING}$`), "Sistem talebi kategori dışı olarak işaretledi. Yayınlamak için uygun kategoriyi seçin."],
+  [new RegExp(`^${CATEGORY_UNCONFIRMED}$`), "Kullanıcı önerilen kategoriyi doğrulamadı. Talep metniyle karşılaştırın."],
+  [new RegExp(`^${CATEGORY_DECISION_DIVERGENCE}$`), "İki farklı kategori önerildi. Talebe uygun olanı seçin."],
   [/^(?:scope-unresolved|pharmacy-scope-unresolved)$/, "İlaç ya da sağlık kapsamı belirsiz."],
-  [/^low-scope-confidence:/, "Talep olup olmadığı zayıf okundu."],
+  [/^jev-scope-band:/, "Talebin kapsamı belirsiz. Metni kontrol edin."],
+  [/^low-scope-confidence:/, "Metnin bir satın alma talebi olup olmadığı belirsiz."],
 ];
 
 /** Teknik sayılan ve yöneticiye ayrıca söylenmeyen kanıtlar. */
@@ -36,7 +37,7 @@ export function reviewReasonsFor(details: string | null | undefined): string[] {
   for (const tag of tags) {
     const known = REASONS.find(([pattern]) => pattern.test(tag));
     if (known) {
-      if (!reasons.includes(known[1])) reasons.push(known[1]);
+      if (!reasons.includes(known[1])) reasons.unshift(known[1]);
     } else if (!QUIET.test(tag) && !reasons.includes(tag)) {
       reasons.push(tag);
     }

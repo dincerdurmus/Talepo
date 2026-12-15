@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { HealthCenter } from "@/components/admin/HealthCenter";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -25,8 +25,9 @@ export const dynamic = "force-dynamic";
 export default async function AdminHealthPage() {
   let admin;
   try {
-    admin = await requirePlatformAdmin("admin.view", { skipMfa: true });
+    admin = await requirePlatformAdmin("analytics.view");
   } catch (error) {
+    if (error instanceof PlatformAuthorizationError && error.mfaRequired) redirect("/admin");
     if (
       error instanceof AuthenticationError ||
       error instanceof PlatformAuthorizationError

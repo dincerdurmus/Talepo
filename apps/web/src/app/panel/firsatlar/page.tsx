@@ -83,7 +83,9 @@ export default async function OpportunitiesPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const user = await requireUser();
-  const params = await searchParams;
+  const params = Object.fromEntries(
+    Object.entries(await searchParams).filter(([, value]) => typeof value === "string"),
+  );
 
   // Legacy Acil tab → Fırsat Havuzu with urgent context (no 404, no hidden tab).
   if (params.view === "urgent") {
@@ -168,6 +170,14 @@ export default async function OpportunitiesPage({
     membership && canAssignOpportunities(membership.role),
   );
 
+  // Legacy deep links must select a visible tab and load that tab's feed.
+  if (
+    (view === "ops" && (!companyId || !isCorporatePlan)) ||
+    (view === "saved" && !canWatchlist)
+  ) {
+    view = "suggested";
+  }
+
   const needsDiscoveryQuery = view === "browse" || view === "saved";
 
   const feed =
@@ -191,7 +201,7 @@ export default async function OpportunitiesPage({
           filter: view === "saved" ? null : filter,
           urgentOnly: view === "browse" && urgent,
           watchlistOnly: view === "saved",
-          city,
+          city: view === "saved" ? null : city,
           limit: 40,
           excludeCreatedById: user.id,
           viewerUserId: user.id,
@@ -248,23 +258,27 @@ export default async function OpportunitiesPage({
           </p>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             <Link
-              href="/panel/firsatlar?view=ops"
+              href="/panel/firsatlar?view=suggested"
               className="rounded-full border border-teal-900/10 bg-white px-3 py-1.5 font-semibold text-teal-900/65"
             >
-              Fırsat Merkezi
+              Önerilen fırsatlar
             </Link>
-            <Link
-              href="/panel/firsatlar?view=radar"
-              className="rounded-full border border-teal-900/10 bg-white px-3 py-1.5 font-semibold text-teal-900/65"
-            >
-              Talepo Radar
-            </Link>
-            <Link
-              href="/panel/takiplerim"
-              className="rounded-full border border-teal-900/10 bg-white px-3 py-1.5 font-semibold text-teal-900/65"
-            >
-              Takiplerim
-            </Link>
+            {canRadar ? (
+              <Link
+                href="/panel/firsatlar?view=radar"
+                className="rounded-full border border-teal-900/10 bg-white px-3 py-1.5 font-semibold text-teal-900/65"
+              >
+                Talepo Radar
+              </Link>
+            ) : null}
+            {canSaveSearch || canCreateAlert ? (
+              <Link
+                href="/panel/takiplerim"
+                className="rounded-full border border-teal-900/10 bg-white px-3 py-1.5 font-semibold text-teal-900/65"
+              >
+                Takiplerim
+              </Link>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -302,6 +316,7 @@ export default async function OpportunitiesPage({
             canCreateAlert={canCreateAlert}
             canWatchlist={canWatchlist}
             canRadar={canRadar}
+            showCorporateCenter={Boolean(companyId && isCorporatePlan)}
             trackedSearchCount={trackedSearchCount}
             alertCount={alertCount}
             opportunityContext={companyId ? "WORKSPACE" : "PERSONAL"}

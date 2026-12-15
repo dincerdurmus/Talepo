@@ -1,9 +1,11 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import {
   PanelShell,
   type PanelWorkspace,
 } from "@/components/panel/PanelShell";
+import { authPageHref, PANEL_PATH_HEADER, panelReturnPath } from "@/lib/auth/return-path";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { getPlanDefinition } from "@/lib/membership/plans";
 import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
@@ -34,7 +36,8 @@ export default async function PanelLayout({
     user = await requireUser({ allowDbUnavailable: true });
   } catch (error) {
     if (error instanceof AuthenticationError) {
-      redirect("/giris?callbackUrl=/panel");
+      const path = panelReturnPath((await headers()).get(PANEL_PATH_HEADER));
+      redirect(authPageHref("/giris", path));
     }
     throw error;
   }

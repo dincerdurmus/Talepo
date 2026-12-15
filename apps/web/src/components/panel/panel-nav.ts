@@ -156,6 +156,11 @@ export const PANEL_NAV_ITEMS: PanelNavItem[] = [
 export const PANEL_NOTIFICATIONS_HREF = "/panel/bildirimler";
 export { Bell };
 
+/** Bildirimler üst çubukta bulunur, menüde aynı bağlantıyı tekrarlamayız. */
+export function panelMairaHrefs(items: readonly PanelNavItem[]) {
+  return new Set([PANEL_NOTIFICATIONS_HREF, ...items.map(({ href }) => href.split("?")[0]!)]);
+}
+
 /**
  * Narrow-screen web bottom bar (lg:hidden). Not a native app nav.
  * Professional gets Fırsatlar + Tekliflerim; Standard keeps Talepleri keşfet + Profil.

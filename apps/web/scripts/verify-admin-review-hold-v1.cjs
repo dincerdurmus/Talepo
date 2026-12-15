@@ -1,21 +1,25 @@
-/* eslint-disable @typescript-eslint/no-require-imports -- Runs real services and HTTP handlers against isolated records. */
+// Runs real services and HTTP handlers against isolated records.
 const assert = require("node:assert/strict");
 const { createLoader } = require("./lib/isolated-typescript-loader.cjs");
 let passed = 0;
 
 function harness() {
   let state = {
-    request: { id: "request-1", title: "İnceleme talebi", createdById: "owner-1", status: "PENDING_REVIEW", category: { isActive: true }, deletedAt: null, publishedAt: null, visibleToSuppliersAt: null, expiresAt: null, isModerationHidden: true, moderationHiddenAt: null, moderationHiddenById: null, moderationReason: null },
-    item: { id: "case-1", subjectType: "REQUEST", subjectId: "request-1", category: "REQUEST_REVIEW", status: "OPEN", priority: "MEDIUM", targetUserId: "owner-1", targetUser: null, reporterId: null, reporter: null, assigneeId: null, assignee: null, createdAt: new Date(), updatedAt: new Date(), resolvedAt: null, internalNote: null, resolutionNote: null },
+    request: { id: "request-1", title: "İnceleme talebi", createdById: "owner-1", status: "PENDING_REVIEW", category: { id: "cat-1", slug: "printing", isActive: true }, updatedAt: new Date(), description: "Eski açıklama", professionalDescription: "Eski sunum", rawInput: "Özgün metin", deletedAt: null, publishedAt: null, visibleToSuppliersAt: null, expiresAt: null, isModerationHidden: true, moderationHiddenAt: null, moderationHiddenById: null, moderationReason: null },
+    item: { id: "case-1", isComplaint: false, subjectType: "REQUEST", subjectId: "request-1", category: "REQUEST_REVIEW", status: "OPEN", priority: "MEDIUM", targetUserId: "owner-1", targetUser: null, reporterId: null, reporter: null, assigneeId: null, assignee: null, createdAt: new Date(), updatedAt: new Date(), resolvedAt: null, internalNote: null, resolutionNote: null },
     notifications: [], audits: [],
   };
   const flags = { role: "ADMIN", mfa: true, failNotification: false, failAudit: false, failDistribution: false, distributions: 0, warnings: 0 };
   const pick = (row, select) => !select ? structuredClone(row) : Object.fromEntries(Object.keys(select).map(key => [key, structuredClone(row[key])]));
-  const matches = (row, where) => Object.entries(where).every(([key, value]) => value === undefined || (value && typeof value === "object" && "in" in value ? value.in.includes(row[key]) : row[key] === value));
+  const matches = (row, where) => Object.entries(where).every(([key, value]) => value === undefined || (value instanceof Date ? +row[key] === +value : value && typeof value === "object" && "in" in value ? value.in.includes(row[key]) : row[key] === value));
   const db = {
+    category: { findUnique: async ({ where }) => where.slug === "absent" ? null : {
+      slug: where.slug, isActive: where.slug !== "archived", id: where.slug === "printing" ? "cat-1" : "cat-2",
+    } },
+    requestFieldValue: { findMany: async () => [] },
     request: {
       findFirst: async ({ where, select }) => matches(state.request, where) ? pick(state.request, select) : null,
-      findMany: async ({ select }) => [pick(state.request, select)],
+      findMany: async ({ where, select }) => matches(state.request, where) ? [pick(state.request, select)] : [],
       updateMany: async ({ where, data }) => {
         if (!matches(state.request, where)) return { count: 0 };
         Object.assign(state.request, data); return { count: 1 };
@@ -24,7 +28,7 @@ function harness() {
     },
     moderationCase: {
       findUnique: async ({ where }) => where.id === state.item.id ? structuredClone(state.item) : null,
-      findMany: async () => [structuredClone(state.item)],
+      findMany: async ({ where, select }) => matches(state.item, where) ? [pick(state.item, select)] : [],
       count: async () => 0,
       updateMany: async ({ where, data }) => {
         if (!matches(state.item, where)) return { count: 0 };
@@ -50,7 +54,11 @@ function harness() {
   } };
   const load = createLoader({
     "@/lib/prisma": { prisma },
-    "@/lib/request-understanding/publish-disposition": { REQUEST_REVIEW_MODERATION_CATEGORY: "REQUEST_REVIEW" },
+    "@/lib/request-understanding/publish-disposition": { REQUEST_REVIEW_MODERATION_CATEGORY: "REQUEST_REVIEW", CATEGORY_MISSING: "category-missing" },
+    "./review-publication": {
+      acceptsPublicCopy: text => !text.includes("kapsam dışı"),
+      reviewProjection: (categoryId, rawInput) => ({ categoryId, rawInput }),
+    },
     "./distribute-request": { distributeRequestToCompanies: async () => {
       assert.equal(state.request.status, "PUBLISHED"); assert.equal(state.item.status, "RESOLVED");
       assert.equal(state.notifications.length, 1); assert.equal(state.audits.length, 1);
@@ -67,7 +75,7 @@ function harness() {
   const service = load("src/server/request/review-hold-decision.ts");
   const route = load("src/app/api/admin/moderation/route.ts");
   const input = { requestId: "request-1", adminUserId: "admin-1", caseId: "case-1" };
-  const patch = body => route.PATCH(new Request("http://localhost/api/admin/moderation", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: "case-1", ...body }) }));
+  const patch = body => route.PATCH(new Request("http://localhost/api/admin/moderation", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: "case-1", expectedUpdatedAt: state.request.updatedAt.toISOString(), ...body }) }));
   return { get state() { return state; }, flags, service, route, load, input, patch };
 }
 
@@ -151,8 +159,75 @@ async function main() {
     const h = harness(); const { isPendingReviewCase } = h.load("src/lib/request/review-hold.ts");
     const item = { ...h.state.item, contentModeration: h.state.request }; assert.equal(isPendingReviewCase(item), true);
     assert.equal(isPendingReviewCase({ ...item, status: "RESOLVED" }), false);
+    assert.equal(isPendingReviewCase({ ...item, isComplaint: true }), false);
+    assert.equal(isPendingReviewCase({ ...item, category: "OTHER" }), false);
     assert.equal(isPendingReviewCase({ ...item, contentModeration: { ...h.state.request, moderationHiddenById: "admin-1" } }), false);
     assert.equal(isPendingReviewCase({ ...item, contentModeration: { status: "PUBLISHED" } }), false);
+  });
+  const approval = {
+    reviewDecision: "APPROVE", resolutionNote: "Hatalı kategori ve açıklama düzeltildi.",
+    correction: { categorySlug: "services", title: "Nikâh şekeri", description: "Nikâh şekeri arıyorum." },
+  };
+  await check("Only the active review queue appears and does not expose the raw text", async () => {
+    const h = harness();
+    const review = async () => (await (await h.route.GET(new Request("http://localhost/api/admin/moderation?queue=review"))).json()).items;
+    const items = await review();
+    assert.equal(items.length, 1);
+    assert.equal(items[0].contentModeration.rawInput, undefined);
+    h.state.item.category = "OTHER"; assert.equal((await review()).length, 0);
+    h.state.item.category = "REQUEST_REVIEW"; h.state.request.deletedAt = new Date(); assert.equal((await review()).length, 0);
+  });
+  await check("An administrator can correct and publish atomically without rewriting buyer input", async () => {
+    const h = harness(); h.state.request.category.slug = "unresolved";
+    h.state.item.details = "Şüphe kanıtları: demand, category-missing";
+    assert.equal((await h.patch(approval)).status, 200);
+    const row = h.state.request;
+    assert.equal(row.rawInput, "Özgün metin"); assert.equal(row.title, approval.correction.title);
+    assert.equal(row.description, approval.correction.description); assert.equal(row.professionalDescription, row.description);
+    assert.equal(row.categoryId, "cat-2"); assert.equal(row.discoveryProjection.categoryId, "services");
+    assert.equal(row.discoveryProjection.rawInput, row.rawInput); assert.equal(h.flags.distributions, 1);
+    assert.ok(h.state.notifications[0].message.includes(row.title));
+    const audit = h.state.audits[0];
+    assert.equal(audit.actorId, "admin-1"); assert.equal(audit.reason, approval.resolutionNote);
+    assert.equal(audit.before.categorySlug, "unresolved"); assert.equal(audit.after.categorySlug, "services");
+    assert.equal(audit.before.description, "Eski açıklama"); assert.equal(audit.after.description, row.description);
+    assert.equal(JSON.stringify(audit.metadata).includes(row.description), false);
+  });
+  await check("Missing and inactive categories cannot pass by approval or legacy restore", async () => {
+    const h = harness(); h.state.item.details = "Şüphe kanıtları: category-missing";
+    assert.equal((await h.patch({ reviewDecision: "APPROVE" })).status, 409);
+    assert.equal((await h.patch({ enforcement: "RESTORE_CONTENT", resolutionNote: "Yayın uygun" })).status, 409);
+    for (const categorySlug of ["unknown", "unresolved", "absent", "archived"]) {
+      assert.equal((await h.patch({ ...approval, correction: { categorySlug } })).status, 409);
+    }
+    assert.equal((await h.patch({ ...approval, correction: { categorySlug: "printing" } })).status, 200);
+  });
+  await check("Only an authorized role and a current request can submit corrections", async () => {
+    const h = harness();
+    for (const role of ["MODERATOR", "SUPPORT"]) {
+      h.flags.role = role; assert.equal((await h.patch(approval)).status, 403);
+    }
+    h.flags.role = "SUPER_ADMIN";
+    for (const expectedUpdatedAt of [undefined, "stale"]) {
+      assert.equal((await h.patch({ ...approval, expectedUpdatedAt })).status, 409);
+      assert.equal((await h.patch({ reviewDecision: "REJECT", expectedUpdatedAt, resolutionNote: "Geçersiz" })).status, 409);
+    }
+    assert.equal(h.state.audits.length, 0); assert.equal(h.state.notifications.length, 0);
+    assert.equal((await h.patch(approval)).status, 200);
+  });
+  await check("Corrections cannot change other fields, introduce contact details or accompany rejection", async () => {
+    const h = harness();
+    for (const correction of [{ rawInput: "başka" }, { title: "ki" }, { description: "kısa" },
+      { description: "İletişim test@example.com" }, { title: "kapsam dışı" }, { categorySlug: null }, {}, null]) {
+      assert.equal((await h.patch({ ...approval, correction })).status, 400);
+    }
+    assert.equal((await h.patch({ ...approval, resolutionNote: "" })).status, 400);
+    assert.equal((await h.patch({ ...approval, reviewDecision: "REJECT" })).status, 400);
+    assert.equal(h.state.item.status, "OPEN"); assert.equal(h.flags.distributions, 0);
+  });
+  await check("Audit failure rolls back all changes before any distribution", async () => {
+    const h = harness(); const before = structuredClone(h.state); h.flags.failAudit = true;
+    assert.equal((await h.patch(approval)).status, 500); assert.deepEqual(h.state, before); assert.equal(h.flags.distributions, 0);
   });
   await check("Unknown billing drift is not rendered as zero or healthy", async () => {
     const h = harness(); const { healthMetricDisplay, healthMetricSummary } = h.load("src/lib/admin-health-presentation.ts");

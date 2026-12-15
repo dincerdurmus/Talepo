@@ -74,9 +74,9 @@ console.log("\n=== HERO & COMPOSER ===\n");
      kısa ürün vaadi; metadata SEO metni ayrı yaşamaya devam eder. */
   check("hero headline copy", hero.includes("Bir talep."));
   check("hero headline second line", hero.includes("Binlerce olasılık."));
-  check("composer on ink", hero.includes('variant="home1"'));
-  check("home composer describes the next step", composer.includes('home1 ? "Devam et"') && !composer.includes("Talebi yayınla"));
-  check("home composer has an accessible name", composer.includes('aria-label={home1 ? "Ne arıyorsunuz?"'));
+  check("hero includes one request composer", (hero.match(/<HomeComposer>/g) ?? []).length === 1 && composer.includes('id="home-request"'));
+  check("home composer describes the next step", composer.includes('active ? "Talebi incele" : "Devam et"') && !composer.includes("Talebi yayınla"));
+  check("home composer has an accessible name", composer.includes('aria-label="Ne arıyorsunuz?"'));
   const login = header.slice(header.indexOf('href="/giris"'), header.indexOf("Giriş yap"));
   check("home login visible on mobile", login.includes('home1 ? "inline-flex'));
   check("composer query handoff", composer.includes("/talep?query="));

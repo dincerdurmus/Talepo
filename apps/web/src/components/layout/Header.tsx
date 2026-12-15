@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Menu } from "lucide-react";
+import { HomeRequestLink } from "@/components/home/HomeRequestLink";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 
@@ -103,10 +105,30 @@ export function Header({ tone = "default", variant = "default" }: HeaderProps) {
     >
       <div
         className={`mx-auto flex items-center justify-between gap-6 px-5 sm:px-6 lg:px-8 ${
-          home1 ? "h-14 max-w-[76rem] max-sm:gap-2 max-sm:px-3" : "h-16 max-w-6xl"
+          home1 ? "h-16 max-w-[96rem] lg:px-[6%] max-sm:gap-1 max-sm:px-2" : "h-16 max-w-6xl"
         }`}
       >
-        <div className="flex min-w-0 items-center gap-8 lg:gap-10">
+        <div className="flex min-w-0 items-center gap-1 lg:gap-10">
+          {home1 && (
+            <>
+              <button type="button" popoverTarget="home-menu" aria-label="Ana sayfa menüsü"
+                className="inline-flex size-11 shrink-0 items-center justify-center text-teal-50 lg:hidden">
+                <Menu size={20} aria-hidden />
+              </button>
+              <nav id="home-menu" popover="auto" aria-label="Ana sayfa bölümleri"
+                className="fixed inset-auto left-3 top-14 m-0 w-[min(19rem,90vw)] rounded-2xl border border-white/20 bg-[#0c2421] p-2 text-[15px] text-white shadow-2xl [&_a]:block [&_a]:rounded-xl [&_a]:px-4 [&_a]:py-3 [&_a:hover]:bg-white/10"
+                onClick={(event) => {
+                  if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.hidePopover();
+                }}>
+                <Link href="#kategoriler">Kategoriler</Link>
+                <Link href="#nasil">Nasıl çalışır?</Link>
+                <Link href="#planlar">Planlar</Link>
+                <Link href="#saticilar">Satıcılar</Link>
+                <Link href="/talepler">Talepleri keşfet</Link>
+                {status === "unauthenticated" && <Link href="/kayit">Kayıt ol</Link>}
+              </nav>
+            </>
+          )}
           <Link
             href="/"
             aria-label="Talepo ana sayfa"
@@ -120,16 +142,16 @@ export function Header({ tone = "default", variant = "default" }: HeaderProps) {
               } ${ink ? "text-white" : "text-[#0f1f1d]"}`}
             >
               tale
-              <span className={ink ? "text-teal-300/55" : "text-[#0f766e]"}>
+              <span className={ink ? "text-teal-300/80" : "text-[#0f766e]"}>
                 po
               </span>
             </span>
           </Link>
 
           <nav
-            className={`hidden items-center text-sm md:flex ${
-              home1 ? "gap-6 text-[13px]" : "gap-7"
-            } ${ink ? "text-white/45" : "text-teal-950/50"}`}
+            className={`hidden items-center text-sm lg:flex ${
+              home1 ? "gap-3 whitespace-nowrap text-[13px] lg:gap-6" : "gap-7"
+            } ${ink ? "text-white/75" : "text-teal-950/50"}`}
           >
             {home1 ? (
               <>
@@ -176,16 +198,16 @@ export function Header({ tone = "default", variant = "default" }: HeaderProps) {
 
                 <Link
                   className={`transition ${ink ? "hover:text-white" : "hover:text-[#0f1f1d]"}`}
-                  href="/#firmalar"
+                  href="/#saticilar"
                 >
-                  Firmalar
+                  Satıcılar
                 </Link>
               </>
             )}
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           {showAuthSkeleton ? (
             <div
               className={`hidden h-10 w-32 animate-pulse rounded-full sm:block ${
@@ -245,7 +267,7 @@ export function Header({ tone = "default", variant = "default" }: HeaderProps) {
             </>
           )}
 
-          <Link
+          <HomeRequestLink
             href="/talep"
             className={`font-semibold transition ${
               home1
@@ -256,7 +278,7 @@ export function Header({ tone = "default", variant = "default" }: HeaderProps) {
             }`}
           >
             Talep oluştur
-          </Link>
+          </HomeRequestLink>
         </div>
       </div>
     </header>

@@ -51,7 +51,7 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
     [/requirePlatformAdmin\("moderation\.view"/u.test(page), "yetki kapısı yok"],
     [/verifyMfaSession\(/u.test(page) && /notFound\(\)/u.test(page), "MFA kapısı yok"],
     [/<AdminReviewCenter canManage=\{hasAdminPermission\(admin\.platformRole, "moderation\.manage"\)\}/u.test(page), "karar yetkisi bağlanmıyor"],
-    [/fetch\("\/api\/admin\/moderation"/u.test(center) && /<ReviewHoldQueue/u.test(center), "kuyruk okunmuyor"],
+    [/fetch\("\/api\/admin\/moderation\?queue=review"/u.test(center) && /<ReviewHoldQueue/u.test(center), "kuyruk okunmuyor"],
     [/reviewReasonsFor\(item\.details\)/u.test(queue), "sebep satırı yok"],
   ].filter(([ok]) => !ok).map(([, label]) => label as string);
   check("A3 the review page is gated and shows the queue with its reasons", missing.length === 0, missing.join(" | "));

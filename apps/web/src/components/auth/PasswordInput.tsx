@@ -18,6 +18,7 @@ export function PasswordInput({
   ...props
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
+  const fieldName = props.id === "confirmPassword" ? "Şifre tekrarını" : props.id === "newPassword" ? "Yeni şifreyi" : "Şifreyi";
   const fieldClass = `${inputClassName || className || ""} pr-12`.trim();
 
   return (
@@ -26,8 +27,8 @@ export function PasswordInput({
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? "Şifreyi gizle" : "Şifreyi göster"}
-        aria-pressed={visible}
+        aria-label={`${fieldName} ${visible ? "gizle" : "göster"}`}
+        aria-controls={props.id}
         className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-black/65 focus-visible:ring-2 focus-visible:ring-teal-700 transition hover:bg-black/[0.04] hover:text-black/70"
       >
         {visible ? (

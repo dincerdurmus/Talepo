@@ -1,4 +1,9 @@
 /** D-0032: request visibility, case closure and owner notification commit together. */
+import { type PlatformRole } from "@/lib/auth/platform-admin";
+import { sanitizeCommercialText } from "@/lib/membership/contact-filter";
+import { sanitizeRawInput } from "@/lib/request/raw-input";
+import { REVIEW_LIMITS, isReviewCategory, requiresCategoryChoice, type ReviewCorrection } from "@/lib/request/review-correction";
+import { acceptsPublicCopy, reviewProjection } from "./review-publication";
 import { prisma } from "@/lib/prisma";
 import { createSubsystemLogger } from "@/lib/observability/logger";
 import { REVIEW_HOLD_STATUS } from "@/lib/request/review-hold";
@@ -14,33 +19,119 @@ export type ReviewHoldOutcome = {
   applied: boolean;
   distribution: { matchedCompanyCount: number; notifiedUserCount: number };
 };
-type DecisionInput = { requestId: string; adminUserId: string; caseId?: string; reason?: string; request?: Request };
+type DecisionInput = {
+  requestId: string;
+  adminUserId: string;
+  caseId?: string;
+  reason?: string;
+  request?: Request;
+  actorRole?: PlatformRole;
+  expectedUpdatedAt?: string;
+  correction?: unknown;
+};
 
 export class ReviewHoldDecisionError extends Error {
-  constructor(message: string, public readonly status: 400 | 409) {
+  constructor(message: string, public readonly status: 400 | 403 | 409) {
     super(message);
     this.name = "ReviewHoldDecisionError";
   }
 }
 
+function checkedCorrection(input: DecisionInput, decision: "APPROVE" | "REJECT"): ReviewCorrection | null {
+  if (input.correction === undefined) return null;
+  if (input.actorRole !== "ADMIN" && input.actorRole !== "SUPER_ADMIN") {
+    throw new ReviewHoldDecisionError("Düzeltme için yönetici yetkisi gerekiyor.", 403);
+  }
+  const value = input.correction;
+  if (decision !== "APPROVE" || !input.caseId || !input.expectedUpdatedAt ||
+      !value || typeof value !== "object" || Array.isArray(value) || !Object.keys(value).length) {
+    throw new ReviewHoldDecisionError("Düzeltmeler yalnız onay sırasında kaydedilebilir.", 400);
+  }
+  const result: ReviewCorrection = {};
+  for (const [key, field] of Object.entries(value)) {
+    if (typeof field !== "string" || !field.trim() || field.trim() !== sanitizeRawInput(field)) {
+      throw new ReviewHoldDecisionError("Geçersiz veya boş düzeltme alanı.", 400);
+    }
+    const text = field.trim();
+    if (key === "categorySlug") {
+      if (text.length > 80) throw new ReviewHoldDecisionError("Geçersiz kategori.", 400);
+      result.categorySlug = text;
+    } else if (key === "title" || key === "description") {
+      const [min, max] = REVIEW_LIMITS[key];
+      if (text.length < min || text.length > max) throw new ReviewHoldDecisionError(
+        (key === "title" ? "Başlık" : "Açıklama") + " " + min + " ile " + max + " karakter arasında olmalı.", 400,
+      );
+      if (sanitizeCommercialText(text) !== text) throw new ReviewHoldDecisionError("Düzeltmeye iletişim bilgisi eklemeyin.", 400);
+      result[key] = text;
+    } else {
+      throw new ReviewHoldDecisionError("Yalnız kategori, başlık ve açıklama düzenlenebilir.", 400);
+    }
+  }
+  return result;
+}
+
 async function decideHeldRequest(input: DecisionInput, decision: "APPROVE" | "REJECT"): Promise<ReviewHoldOutcome> {
-  const reason = input.reason?.trim() || (decision === "APPROVE" ? "İnceleme sonucu yayınlanması uygun bulundu." : "");
-  if (reason.length < 5 || reason.length > 2000) throw new ReviewHoldDecisionError("Karar gerekçesi 5 ile 2000 karakter arasında olmalı.", 400);
+  const correction = checkedCorrection(input, decision);
+  const reason = input.reason?.trim() || (decision === "APPROVE" && !correction ? "İnceleme sonucu yayınlanması uygun bulundu." : "");
+  if (reason.length < REVIEW_LIMITS.reason[0] || reason.length > REVIEW_LIMITS.reason[1]) throw new ReviewHoldDecisionError("Karar gerekçesi 5 ile 2000 karakter arasında olmalı.", 400);
+  const conflict = { requestId: input.requestId, applied: false, distribution: { matchedCompanyCount: 0, notifiedUserCount: 0 } };
+  // Keep CPU-intensive language processing outside the interactive transaction.
+  // The conditional write below must still claim the exact reviewed version.
+  const current = await prisma.request.findFirst({
+    where: { id: input.requestId, deletedAt: null, publishedAt: null },
+    select: {
+      id: true, title: true, createdById: true, status: true, moderationHiddenById: true, updatedAt: true,
+      description: true, professionalDescription: true, rawInput: true,
+      category: { select: { id: true, slug: true, isActive: true } },
+    },
+  });
+  // A previous rejection keeps the request hidden and is a completed decision.
+  if (!current || current.status !== REVIEW_HOLD_STATUS || current.moderationHiddenById) return conflict;
+  if (input.expectedUpdatedAt !== undefined && current.updatedAt.toISOString() !== input.expectedUpdatedAt) return conflict;
+  const title = correction?.title ?? current.title;
+  const description = correction?.description ?? current.description;
+  const professionalDescription = correction?.description ?? current.professionalDescription;
+  if ((correction?.title || correction?.description) && !acceptsPublicCopy(title + " " + (professionalDescription || description))) {
+    throw new ReviewHoldDecisionError("Düzeltilen metin Talepo'nun yayın kapsamına uygun değil.", 400);
+  }
+  const reclassify = !!correction?.categorySlug && correction.categorySlug !== current.category.slug;
+  const answers = reclassify ? await prisma.requestFieldValue.findMany({
+    where: { requestId: current.id },
+    select: { field: { select: { key: true } }, textValue: true, numberValue: true, booleanValue: true, jsonValue: true },
+  }) : [];
+  const sourceText = current.rawInput || current.description;
+  const discoveryProjection = reclassify && correction?.categorySlug
+    ? reviewProjection(correction.categorySlug, sourceText, answers.map(row => ({ ...row, key: row.field.key })))
+    : undefined;
   const now = new Date();
   const applied = await prisma.$transaction(async (tx) => {
-    const current = await tx.request.findFirst({
-      where: { id: input.requestId, deletedAt: null },
-      select: { id: true, title: true, createdById: true, status: true, moderationHiddenById: true, category: { select: { isActive: true } } },
-    });
-    // A previous rejection keeps the request hidden and is a completed decision.
-    if (!current || current.status !== REVIEW_HOLD_STATUS || current.moderationHiddenById) return false;
-    if (decision === "APPROVE" && !current.category.isActive) throw new ReviewHoldDecisionError("Talebin kategorisi kapalı. Yayınlamadan önce aktif bir kategori seçilmeli.", 409);
     const moderationCase = input.caseId ? await tx.moderationCase.findUnique({ where: { id: input.caseId } }) : null;
-    if (input.caseId && (!moderationCase || moderationCase.subjectType !== "REQUEST" || moderationCase.subjectId !== current.id || !activeCases.some(status => status === moderationCase.status))) return false;
+    if (input.caseId && (!moderationCase || moderationCase.subjectType !== "REQUEST" || moderationCase.subjectId !== current.id ||
+        moderationCase.category !== REQUEST_REVIEW_MODERATION_CATEGORY || moderationCase.isComplaint ||
+        !activeCases.some(status => status === moderationCase.status))) return false;
+    if (decision === "APPROVE" && !correction?.categorySlug && requiresCategoryChoice(moderationCase?.details ?? null, current.category)) {
+      throw new ReviewHoldDecisionError("Yayınlamak için etkin bir kategori seçin.", 409);
+    }
+    const category = decision === "APPROVE"
+      ? await tx.category.findUnique({ where: { slug: correction?.categorySlug ?? current.category.slug }, select: { id: true, slug: true, isActive: true } })
+      : current.category;
+    if (!category || (decision === "APPROVE" && !isReviewCategory(category))) {
+      throw new ReviewHoldDecisionError("Seçilen kategori kullanılamıyor. Listeyi yenileyip etkin bir kategori seçin.", 409);
+    }
 
     const changed = await tx.request.updateMany({
-      where: { id: current.id, status: REVIEW_HOLD_STATUS, deletedAt: null, moderationHiddenById: null },
+      where: { id: current.id, status: REVIEW_HOLD_STATUS, updatedAt: current.updatedAt, publishedAt: null, deletedAt: null, moderationHiddenById: null },
       data: decision === "APPROVE" ? {
+        ...(correction ? { title, description, professionalDescription } : {}),
+        ...(correction?.description && !current.rawInput ? { rawInput: sourceText } : {}),
+        ...(correction?.title || correction?.description || reclassify ? { aiSummary: null, aiScore: null } : {}),
+        // Keep the submitted field rows and their original labels. The old
+        // category's form is not the form for the new publication.
+        ...(reclassify ? {
+          categoryId: category.id, formId: null,
+          discoveryProjection,
+        } : {}),
+        categoryPausedAt: null,
         status: "PUBLISHED", publishedAt: now, visibleToSuppliersAt: now, expiresAt: addOneCalendarMonth(now),
         isModerationHidden: false, moderationHiddenAt: null, moderationHiddenById: null, moderationReason: null,
       } : {
@@ -51,7 +142,7 @@ async function decideHeldRequest(input: DecisionInput, decision: "APPROVE" | "RE
     if (changed.count !== 1) return false;
     const closed = await tx.moderationCase.updateMany({
       where: {
-        ...(input.caseId ? { id: input.caseId } : { subjectType: "REQUEST", subjectId: current.id, category: REQUEST_REVIEW_MODERATION_CATEGORY }),
+        ...(input.caseId ? { id: input.caseId, updatedAt: moderationCase?.updatedAt } : { subjectType: "REQUEST", subjectId: current.id, category: REQUEST_REVIEW_MODERATION_CATEGORY }),
         status: { in: [...activeCases] },
       },
       data: { status: "RESOLVED", resolutionNote: reason, resolvedAt: now },
@@ -61,13 +152,19 @@ async function decideHeldRequest(input: DecisionInput, decision: "APPROVE" | "RE
       userId: current.createdById,
       type: decision === "APPROVE" ? "REQUEST_PUBLISHED" : "GENERAL",
       title: decision === "APPROVE" ? "Talebiniz yayınlandı" : "Talebiniz yayınlanamadı",
-      message: decision === "APPROVE" ? `“${current.title}” başlıklı talebiniz kontrolden geçti ve yayınlandı.` : `“${current.title}” başlıklı talebiniz yayınlanamadı. Gerekçe: ${reason}`,
+      message: decision === "APPROVE" ? `“${title}” başlıklı talebiniz ${correction ? "yönetici düzenlemesiyle yayınlandı. Güncel halini inceleyebilirsiniz." : "kontrolden geçti ve yayınlandı."}` : `“${current.title}” başlıklı talebiniz yayınlanamadı. Gerekçe: ${reason}`,
       actionUrl: `/panel/taleplerim/${current.id}`, requestId: current.id,
     } });
     await writeAdminAudit(tx, {
       actorId: input.adminUserId, targetUserId: current.createdById, action: "MODERATION_CASE_UPDATED", reason,
-      before: { requestStatus: current.status, caseStatus: moderationCase?.status ?? null },
-      after: { requestStatus: decision === "APPROVE" ? "PUBLISHED" : REVIEW_HOLD_STATUS, caseStatus: "RESOLVED", reviewDecision: decision },
+      before: {
+        requestStatus: current.status, caseStatus: moderationCase?.status ?? null,
+        ...(correction ? { categorySlug: current.category.slug, title: current.title, description: current.description, professionalDescription: current.professionalDescription } : {}),
+      },
+      after: {
+        requestStatus: decision === "APPROVE" ? "PUBLISHED" : REVIEW_HOLD_STATUS, caseStatus: "RESOLVED", reviewDecision: decision,
+        ...(correction ? { categorySlug: category.slug, title, description, professionalDescription } : {}),
+      },
       metadata: { caseId: input.caseId ?? null, subjectType: "REQUEST", subjectId: current.id, reviewDecision: decision },
       request: input.request,
     });

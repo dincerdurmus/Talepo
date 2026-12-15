@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, BadgeCheck, Building2, Check, ImagePlus } from "lucide-react";
 
 import { PersonalPlanMismatchBanner } from "@/components/panel/PersonalPlanMismatchBanner";
+import { buildOutgoingOffersPath } from "@/lib/offer/outgoing-offer-inbox";
 import type { CorporateHomeData } from "@/server/company/corporate-home-data";
 
 /**
@@ -23,6 +24,8 @@ type CorporateHomeProps = {
   /** Kişisel plan firma planından yüksekse uyarı metni. */
   personalPlanMismatchDetail?: string | null;
   canManageProfile: boolean;
+  canViewTeam: boolean;
+  canTrack: boolean;
   data: CorporateHomeData | null;
 };
 
@@ -37,6 +40,8 @@ export function CorporateHome({
   hasHiddenInventory = false,
   personalPlanMismatchDetail = null,
   canManageProfile,
+  canViewTeam,
+  canTrack,
   data,
 }: CorporateHomeProps) {
   const company = data?.company;
@@ -64,7 +69,7 @@ export function CorporateHome({
         metrics && metrics.offersTotal > 0
           ? `Kabul oranı %${Math.round((metrics.offersAccepted / metrics.offersTotal) * 100)}`
           : "Henüz teklif yok",
-      href: "/panel/teklifler",
+      href: buildOutgoingOffersPath({ filter: "accepted" }),
     },
     {
       label: "Okunmamış mesaj",
@@ -147,7 +152,7 @@ export function CorporateHome({
                   </span>
                 ) : null}
                 <span className="inline-flex h-[26px] items-center rounded-full bg-[#1e293b] px-2.5 text-xs font-bold text-white">
-                  {planLabel}
+                  Plan · {planLabel}
                 </span>
               </div>
               <p className="mt-1.5 text-sm text-[#4b635f] [overflow-wrap:anywhere]">
@@ -157,7 +162,9 @@ export function CorporateHome({
                   company && company.memberCount > 1 ? `${company.memberCount} kişilik ekip` : null,
                 ]
                   .filter(Boolean)
-                  .join(" · ") || "Profil bilgilerini ekle, müşteriler seni daha iyi tanısın."}
+                  .join(" · ") || (canManageProfile
+                    ? "Profil bilgilerini ekle, müşteriler seni daha iyi tanısın."
+                    : "Profil bilgilerini firma sahibi düzenleyebilir.")}
               </p>
             </div>
           </div>
@@ -179,7 +186,9 @@ export function CorporateHome({
                 <span className="block text-sm font-semibold text-[#0b2522]">
                   Profil {missing.length} adım eksik
                 </span>
-                <span className="block text-[13px] font-semibold text-[#0f766e]">Profili tamamla</span>
+                <span className="block text-[13px] font-semibold text-[#0f766e]">
+                  {canManageProfile ? "Profili tamamla" : "Profili gör"}
+                </span>
               </span>
             </Link>
           ) : null}
@@ -216,23 +225,30 @@ export function CorporateHome({
                   </div>
                   <Link
                     href={request.href}
+                    aria-label={`${request.title} talebini incele`}
                     className="inline-flex min-h-10 shrink-0 items-center rounded-xl bg-[#0f766e] px-3.5 text-[13px] font-semibold text-white transition hover:bg-[#115e59]"
                   >
-                    Teklif ver
+                    İncele
                   </Link>
                 </li>
               ))}
             </ul>
+          ) : !data ? (
+            <p role="status" className="mt-4 rounded-2xl bg-[#f3f8f6] px-4 py-5 text-sm text-[#4b635f]">
+              Firma bilgileri yüklenemedi. Talepleri görmek için “Tümünü gör” bağlantısını kullanabilirsin.
+            </p>
           ) : (
             <div className="mt-4 rounded-2xl bg-[#f3f8f6] px-4 py-5">
               <p className="text-sm font-semibold text-[#0b2522]">Şu an sana düşen açık talep yok.</p>
               <p className="mt-1 text-[13px] leading-5 text-[#4b635f]">
                 {company?.categoryNames.length
                   ? "Yeni bir talep kategorilerinle eşleştiğinde burada görünür."
-                  : "İlgili talepleri görmek için hizmet kategorilerini ekle."}
+                  : canManageProfile
+                    ? "İlgili talepleri görmek için hizmet kategorilerini ekle."
+                    : "Hizmet kategorilerini firma sahibi ekleyebilir."}
               </p>
               <Link href="/panel/firma" className="mt-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-[#0f766e]">
-                Kategorileri düzenle
+                {canManageProfile ? "Kategorileri düzenle" : "Firma profilini gör"}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
@@ -242,7 +258,7 @@ export function CorporateHome({
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
           {profile ? (
             <section className={`${CARD} p-5 sm:p-[22px]`}>
-              <h2 className="tp-display text-[19px] font-semibold text-[#0b2522]">Profilini güçlendir</h2>
+              <h2 className="tp-display text-[19px] font-semibold text-[#0b2522]">{canManageProfile ? "Profilini güçlendir" : "Firma profili"}</h2>
               <p className="mt-1 text-[13px] text-[#4b635f]">Müşteriler teklifinle birlikte profilini görür.</p>
               <ul className="mt-3">
                 {profile.steps.map((step) => (
@@ -285,39 +301,43 @@ export function CorporateHome({
             </Link>
           </section>
 
-          <section className={`${CARD} flex items-center justify-between gap-3 p-5 sm:p-[22px]`}>
-            <div className="min-w-0">
-              <h2 className="tp-display text-[19px] font-semibold text-[#0b2522]">Ekip</h2>
-              <div className="mt-2.5 flex">
-                {(data?.team ?? []).map((member, index) => (
-                  <span
-                    key={`${member.initials}-${index}`}
-                    title={member.name}
-                    className="-mr-2 inline-flex h-[34px] w-[34px] items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white"
-                    style={{ background: TEAM_COLORS[index % TEAM_COLORS.length] }}
-                  >
-                    {member.initials}
-                  </span>
-                ))}
+          {canViewTeam && (
+            <section className={`${CARD} flex items-center justify-between gap-3 p-5 sm:p-[22px]`}>
+              <div className="min-w-0">
+                <h2 className="tp-display text-[19px] font-semibold text-[#0b2522]">Ekip</h2>
+                <div className="mt-2.5 flex">
+                  {(data?.team ?? []).map((member, index) => (
+                    <span
+                      key={`${member.initials}-${index}`}
+                      title={member.name}
+                      className="-mr-2 inline-flex h-[34px] w-[34px] items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white"
+                      style={{ background: TEAM_COLORS[index % TEAM_COLORS.length] }}
+                    >
+                      {member.initials}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
-            <Link
-              href="/panel/ekip"
-              className="inline-flex min-h-10 shrink-0 items-center rounded-xl border border-teal-950/15 px-3.5 text-[13px] font-semibold text-[#0b2522] transition hover:border-teal-950/30"
-            >
-              Ekibi yönet
-            </Link>
-          </section>
+              <Link
+                href="/panel/ekip"
+                className="inline-flex min-h-10 shrink-0 items-center rounded-xl border border-teal-950/15 px-3.5 text-[13px] font-semibold text-[#0b2522] transition hover:border-teal-950/30"
+              >
+                {canManageProfile ? "Ekibi yönet" : "Ekibi gör"}
+              </Link>
+            </section>
+          )}
 
           <nav aria-label="Kısayollar" className={`${CARD} p-2`}>
             <Link href="/panel/analiz" className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-semibold text-[#0b2522] hover:bg-[#f3f8f6]">
               Analiz
               <ArrowRight className="h-4 w-4 text-[#4b635f]" aria-hidden />
             </Link>
-            <Link href="/panel/takiplerim" className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-semibold text-[#0b2522] hover:bg-[#f3f8f6]">
-              Takiplerim
-              <ArrowRight className="h-4 w-4 text-[#4b635f]" aria-hidden />
-            </Link>
+            {canTrack && (
+              <Link href="/panel/takiplerim" className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-semibold text-[#0b2522] hover:bg-[#f3f8f6]">
+                Takiplerim
+                <ArrowRight className="h-4 w-4 text-[#4b635f]" aria-hidden />
+              </Link>
+            )}
             <Link href="/panel/envanter" className="flex min-h-11 items-center justify-between rounded-xl px-3 text-sm font-semibold text-[#0b2522] hover:bg-[#f3f8f6]">
               Gizli envanter
               {hasHiddenInventory ? (

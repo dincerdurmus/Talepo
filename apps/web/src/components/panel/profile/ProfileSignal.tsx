@@ -211,15 +211,30 @@ export function SignalTabStrip({
           className="pointer-events-none absolute bottom-1 h-0.5 rounded-full bg-teal-700 motion-safe:transition-[left,width] motion-safe:duration-200 motion-reduce:transition-none"
           style={{ left: indicator.left + 8, width: Math.max(0, indicator.width - 16) }}
         />
-        {TABS.map((tab) => {
+        {TABS.map((tab, index) => {
           const selected = active === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
               role="tab"
+              id={`profil-sekme-${tab.id}`}
               data-tab-id={tab.id}
               aria-selected={selected}
+              aria-controls={`profil-icerik-${tab.id}`}
+              tabIndex={selected ? 0 : -1}
+              onKeyDown={(event) => {
+                let next = index;
+                if (event.key === "ArrowRight") next = (index + 1) % TABS.length;
+                else if (event.key === "ArrowLeft") next = (index - 1 + TABS.length) % TABS.length;
+                else if (event.key === "Home") next = 0;
+                else if (event.key === "End") next = TABS.length - 1;
+                else return;
+                event.preventDefault();
+                const nextId = TABS[next].id;
+                stripRef.current?.querySelector<HTMLButtonElement>(`[data-tab-id="${nextId}"]`)?.focus();
+                onChange(nextId);
+              }}
               onClick={() => onChange(tab.id)}
               className={`relative shrink-0 min-h-10 rounded-[10px] px-3.5 py-2 text-[13px] font-semibold transition-colors sm:px-4 ${
                 selected
@@ -249,6 +264,9 @@ export function SignalTabPanels({
         <div
           key={tab.id}
           role="tabpanel"
+          id={`profil-icerik-${tab.id}`}
+          aria-labelledby={`profil-sekme-${tab.id}`}
+          tabIndex={0}
           hidden={active !== tab.id}
           className={active === tab.id ? signalTabContent : "hidden"}
         >

@@ -51,16 +51,17 @@ export async function Review({id, offer, page, result}: {id:string; offer?:strin
   const n = Math.max(1, Math.min(100000, Math.trunc(Number(page)) || 1));
   const request = await prisma.request.findFirst({where:{id, deletedAt:null},select:{
     createdBy:{select:person}, createdAt:true, company:{select:{name:true}}, rawInput:true, description:true,
-    isModerationHidden:true, moderationReason:true, status:true,
+    isModerationHidden:true, moderationReason:true, moderationHiddenById:true, status:true,
     offers:{where:offer ? {id:offer} : {}, take:21, skip:offer ? 0 : (n-1)*20, orderBy:[{createdAt:"desc"},{id:"desc"}],
       select:{id:true,title:true,description:true,submittedBy:{select:person},company:{select:{name:true}},
         createdAt:true,amount:true,currency:true,status:true,isModerationHidden:true,moderationReason:true,
+        deliveryDays:true, validUntil:true,
         negotiations:{orderBy:{createdAt:"asc"},select:{proposedBy:{select:person},amount:true,currency:true,status:true,createdAt:true,id:true}}
       }}
   }});
-  if (!request) return null;
+  if (!request) return <p role="status">Bu kayıt artık görüntülenemiyor.</p>;
   const held = request.status === REVIEW_HOLD_STATUS;
-  const path = "/admin/requests/" + id;
+  const path = "/admin/requests/" + encodeURIComponent(id);
   const card = "min-w-0 rounded-2xl border border-border bg-card p-5 [overflow-wrap:anywhere]";
   return <section className="mt-6 grid min-w-0 gap-4">
     {result && <p role="status">{result==="saved" ? "İşlem kaydedildi." : "İşlem yapılmadı. Güncel durumu ve gerekçeyi kontrol edin."}</p>}
@@ -70,7 +71,7 @@ export async function Review({id, offer, page, result}: {id:string; offer?:strin
       <h3 className="mt-4 font-medium">Talep metni</h3>
       <p className="whitespace-pre-wrap">{request.rawInput || request.description}</p>
       {request.rawInput && request.description !== request.rawInput && <details className="mt-3"><summary>İlan açıklaması</summary><p className="whitespace-pre-wrap">{request.description}</p></details>}
-      {held ? <Link className="text-primary" href="/admin/inceleme">Bekleyen incelemeyi aç</Link> :
+      {held && request.moderationHiddenById ? <p className="mt-3 text-rose-800">Yayın reddedildi · {request.moderationReason}</p> : held ? <Link className="text-primary" href={"/admin/inceleme?request=" + encodeURIComponent(id)}>Bekleyen incelemeyi aç</Link> :
         <Control requestId={id} hidden={request.isModerationHidden} reason={request.moderationReason}/>}
     </article>
     <div className="flex flex-wrap justify-between gap-3"><h2 className="text-xl font-semibold">{offer ? "Seçilen teklif" : "Teklifler"}</h2>
@@ -81,6 +82,9 @@ export async function Review({id, offer, page, result}: {id:string; offer?:strin
       <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{o.submittedBy.name || o.submittedBy.email} {o.company?.name}</h3>
         <strong className="text-primary">{o.amount.toNumber().toLocaleString("tr-TR")} {o.currency}</strong></div>
       <p className="text-sm text-muted-foreground">{o.submittedBy.email} · {when(o.createdAt)} · {states[o.status] ?? o.status}</p>
+      {(o.deliveryDays != null || o.validUntil) && <p className="mt-2 text-sm">
+        {[o.deliveryDays != null && `Teslim süresi: ${o.deliveryDays} gün`, o.validUntil && `Son geçerlilik: ${when(o.validUntil)}`].filter(Boolean).join(" · ")}
+      </p>}
       <p className="mt-3 font-medium">{o.title}</p><p className="whitespace-pre-wrap">{o.description}</p>
       {o.negotiations.length > 0 && <details className="mt-4"><summary>Pazarlık geçmişi ({o.negotiations.length})</summary>
         {o.negotiations.map(x=><p key={x.id} className="mt-2 text-sm">{when(x.createdAt)} · {x.proposedBy.name || x.proposedBy.email} · {x.amount.toString()} {x.currency} · {states[x.status] ?? x.status}</p>)}

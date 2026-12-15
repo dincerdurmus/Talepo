@@ -129,16 +129,14 @@ export default function TeklifAkisiPreviewPage() {
           </section>
         </div>
 
-        <p className="mt-6 text-center text-xs text-black/35">
-          Canlı ürün yolu:{" "}
-          <Link href="/panel/taleplerim" className="underline">
-            /panel/taleplerim/[id]
-          </Link>{" "}
-          → Kabul et →{" "}
-          <Link href="/panel/mesajlar" className="underline">
-            /panel/mesajlar/[id]
+        <nav aria-label="Hesabınızda devam edin" className="mt-6 flex flex-wrap items-center justify-center gap-x-6 text-sm text-teal-900">
+          <Link href="/panel/taleplerim" className="inline-flex min-h-11 items-center underline">
+            Taleplerimi aç
           </Link>
-        </p>
+          <Link href="/panel/mesajlar" className="inline-flex min-h-11 items-center underline">
+            Mesajlarımı aç
+          </Link>
+        </nav>
       </div>
     </main>
   );

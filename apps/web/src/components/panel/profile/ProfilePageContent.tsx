@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useRef } from "react";
 
 import type { AccountAuthMethod } from "@/lib/auth/account-auth-method";
 import type { ProfileTrustAuthority } from "@/lib/profile/trust-surface";
@@ -75,7 +77,17 @@ export function ProfilePageContent({
    */
   serviceAreas?: { initialSlugs: string[]; aiEnabled: boolean } | null;
 }) {
-  const [activeTab, setActiveTab] = useState<SignalTabId>("profil");
+  const tab = useSearchParams().get("sekme");
+  const activeTab: SignalTabId =
+    tab === "giris" || tab === "guven" || tab === "hesap" ? tab : "profil";
+
+  function setActiveTab(next: SignalTabId) {
+    const url = new URL(window.location.href);
+    if (next === "profil") url.searchParams.delete("sekme");
+    else url.searchParams.set("sekme", next);
+    window.history.replaceState(null, "", url);
+  }
+
   const profileFormRef = useRef<HTMLDivElement>(null);
 
   function scrollToProfileForm() {
@@ -112,6 +124,12 @@ export function ProfilePageContent({
         sections={{
           profil: (
             <div ref={profileFormRef} className="space-y-5">
+              {!serviceAreas && (
+                <p className="rounded-2xl border border-teal-900/10 bg-white p-4 text-sm leading-6 text-[#4b635f]">
+                  Burada kişisel bilgilerinizi düzenlersiniz. Firma bilgileri ve hizmet kategorileri için{" "}
+                  <Link href="/panel/firma" className="font-semibold text-teal-800 underline underline-offset-2">firma profiline gidin</Link>.
+                </p>
+              )}
               <ProfileEditor initial={editorInitial} />
               {serviceAreas ? (
                 <CompanyCategoriesForm

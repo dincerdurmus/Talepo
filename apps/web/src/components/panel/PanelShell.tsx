@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   Bell,
   BellRing,
+  Building2,
   FileText,
   Flame,
   LayoutDashboard,
@@ -175,7 +176,7 @@ export function PanelShell({
   const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
   // Server counts stay authoritative: an optimistic override is keyed by the
   // server snapshot it was applied to, so a refreshed layout discards it.
-  const serverBadgeKey = `${unreadIncomingOfferEvents}:${unreadOutgoingOfferEvents}`;
+  const serverBadgeKey = `${workspace?.companyId ?? user.id}:${unreadIncomingOfferEvents}:${unreadOutgoingOfferEvents}`;
   const [badgeOverride, setBadgeOverride] = useState<{
     key: string;
     incoming: number;
@@ -227,6 +228,25 @@ export function PanelShell({
     return () => window.removeEventListener("pageshow", onPageShow);
   }, [router]);
 
+  const mobileOffers = (
+    <MobileLink
+      href="/panel/teklifler"
+      icon={FileText}
+      label="Tekliflerim"
+      active={isNavActive(pathname, "/panel/teklifler")}
+      badge={formatNavCountBadge(liveOutgoingUnread)}
+      badgeAriaLabel={outgoingOffersBadgeAria(liveOutgoingUnread)}
+    />
+  );
+  const mobileMessages = (
+    <MobileLink
+      href="/panel/mesajlar"
+      icon={MessageCircle}
+      label="Mesajlar"
+      active={isNavActive(pathname, "/panel/mesajlar")}
+      badge={unreadMessages > 0 ? unreadMessages : undefined}
+    />
+  );
 
   return (
     <CompanyWriteScope canWrite={!isCorporate || canMutateCompanyWorkspace(workspace?.companyRole)}>
@@ -280,6 +300,7 @@ export function PanelShell({
                   type="button"
                   onClick={() => setMobileNavOpen(true)}
                   aria-label="Menüyü aç"
+                  aria-controls="panel-sidebar"
                   aria-expanded={mobileNavOpen}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-teal-900/12 bg-white text-[#0b2522] lg:hidden"
                 >
@@ -310,7 +331,7 @@ export function PanelShell({
                         {companyName}
                       </span>
                       <span className="block truncate text-[12px] leading-4 text-[#4b635f]">
-                        {workspace?.planLabel ?? getPlanDefinition("STANDARD").label} · Firma hesabı
+                        Firma hesabı · {workspace?.planLabel ?? getPlanDefinition("STANDARD").label} planı
                       </span>
                     </span>
                   </button>
@@ -323,18 +344,21 @@ export function PanelShell({
                       <button
                         type="button"
                         onClick={() => accountMenuRef.current?.openMenu()}
-                        className="mt-0.5 block max-w-full truncate text-left text-[12px] leading-4 text-teal-950/48 transition hover:text-teal-900"
+                        className="mt-0.5 block max-w-full truncate text-left text-[12px] leading-4 text-[#46635d] transition hover:text-teal-900"
                       >
-                        Kişisel çalışma alanı
+                        <span className="sm:hidden">Kişisel hesap</span>
+                        <span className="hidden sm:inline">Kişisel çalışma alanı</span>
                       </button>
                     </div>
-                    <PlanBadge
-                      planTier={planTier}
-                      planLabel={workspace?.planLabel ?? getPlanDefinition("STANDARD").label}
-                      size="sm"
-                      showStandard
-                      linked
-                    />
+                    <div className="hidden sm:block">
+                      <PlanBadge
+                        planTier={planTier}
+                        planLabel={workspace?.planLabel ?? getPlanDefinition("STANDARD").label}
+                        size="sm"
+                        showStandard
+                        linked
+                      />
+                    </div>
                   </>
                 )}
               </div>
@@ -370,6 +394,7 @@ export function PanelShell({
                   image={user.image}
                   initials={initials}
                   isCorporate={isCorporate}
+                  canViewTeam={features?.team_management === true}
                   companyName={workspace?.companyName}
                   activeCompanyId={workspace?.companyId}
                   companies={companies}
@@ -424,6 +449,8 @@ export function PanelShell({
               label="Fırsatlar"
               active={isNavActive(pathname, "/panel/firsatlar")}
             />
+          ) : isCorporate ? (
+            mobileOffers
           ) : (
             <MobileLink
               href="/panel/talepler"
@@ -436,38 +463,19 @@ export function PanelShell({
           <Link
             href={isCorporate ? "/panel/talepler" : "/talep"}
             aria-label={isCorporate ? "Talepleri keşfet" : "Talep oluştur"}
+            aria-current={isCorporate && isNavActive(pathname, "/panel/talepler") ? "page" : undefined}
             className="talepo-plan-cta -mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-[5px] border-[#f4f7f6] shadow-[0_12px_30px_var(--plan-glow)]"
           >
             {isCorporate ? <Search className="h-7 w-7" /> : <Plus className="h-7 w-7" />}
           </Link>
 
-          {bottomNavVariant === "professional" ? (
+          {bottomNavVariant === "professional" ? mobileOffers : mobileMessages}
+          {bottomNavVariant === "professional" ? mobileMessages : isCorporate ? (
             <MobileLink
-              href="/panel/teklifler"
-              icon={FileText}
-              label="Tekliflerim"
-              active={isNavActive(pathname, "/panel/teklifler")}
-              badge={formatNavCountBadge(liveOutgoingUnread)}
-              badgeAriaLabel={outgoingOffersBadgeAria(
-                liveOutgoingUnread,
-              )}
-            />
-          ) : (
-            <MobileLink
-              href="/panel/mesajlar"
-              icon={MessageCircle}
-              label="Mesajlar"
-              active={isNavActive(pathname, "/panel/mesajlar")}
-              badge={unreadMessages > 0 ? unreadMessages : undefined}
-            />
-          )}
-          {bottomNavVariant === "professional" ? (
-            <MobileLink
-              href="/panel/mesajlar"
-              icon={MessageCircle}
-              label="Mesajlar"
-              active={isNavActive(pathname, "/panel/mesajlar")}
-              badge={unreadMessages > 0 ? unreadMessages : undefined}
+              href="/panel/firma"
+              icon={Building2}
+              label="Firma"
+              active={isNavActive(pathname, "/panel/firma")}
             />
           ) : (
             <MobileLink
@@ -576,8 +584,8 @@ function MobileLink({
           : linkLabel
       }
       aria-current={active ? "page" : undefined}
-      className={`relative flex min-h-11 min-w-14 max-w-[4.75rem] flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium leading-tight sm:text-[11px] ${
-        active ? "" : "text-teal-950/35"
+      className={`relative flex min-h-11 min-w-0 flex-1 max-w-[4.75rem] flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium leading-tight sm:text-[11px] ${
+        active ? "" : "text-teal-950/70"
       }`}
       style={active ? { color: "var(--plan-primary)" } : undefined}
     >

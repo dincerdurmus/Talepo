@@ -31,6 +31,8 @@ export default async function PanelPage() {
   let isCorporate = false;
   let companyName = "Firma";
   let hasHiddenInventory = false;
+  let canViewTeam = false;
+  let canTrack = false;
   let planTier: PlanTierId = "STANDARD";
   let planLabel = getPlanDefinition("STANDARD").label;
   let personalPlanMismatchDetail: string | null = null;
@@ -68,6 +70,8 @@ export default async function PanelPage() {
         companyName = entitlements.subject.name;
       }
       hasHiddenInventory = entitlements.features.hidden_inventory === true;
+      canViewTeam = entitlements.features.team_management;
+      canTrack = entitlements.features.saved_searches || entitlements.features.smart_alerts;
       quota = { unlimited: entitlements.quota.isUnlimited, remaining: entitlements.quota.remaining };
       if (entitlements.subject.type === "company") {
         canManageProfile = canManageCompany(entitlements.companyRole ?? null);
@@ -103,6 +107,8 @@ export default async function PanelPage() {
         hasHiddenInventory={hasHiddenInventory}
         personalPlanMismatchDetail={personalPlanMismatchDetail}
         canManageProfile={canManageProfile}
+        canViewTeam={canViewTeam}
+        canTrack={canTrack}
         data={corporateData}
       />
     );

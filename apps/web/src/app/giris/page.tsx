@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, Suspense, useEffect, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import {
   ArrowLeft,
@@ -20,6 +20,8 @@ import {
   WandSparkles,
 } from "lucide-react";
 
+import { authPageHref, authReturnPath } from "@/lib/auth/return-path";
+import { useSocialProviders } from "@/components/auth/useSocialProviders";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { getAuthErrorMessage } from "@/lib/auth-errors";
 
@@ -45,11 +47,8 @@ function GirisPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const authError = getAuthErrorMessage(searchParams.get("error"));
-  const callbackUrl = searchParams.get("callbackUrl") || "/panel";
-  const [social, setSocial] = useState({
-    facebook: false,
-    twitter: false,
-  });
+  const callbackUrl = authReturnPath(searchParams.get("callbackUrl"));
+  const social = useSocialProviders();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailBusy, setEmailBusy] = useState(false);
@@ -73,12 +72,12 @@ function GirisPageContent() {
         setEmailError(
           result?.error === "CredentialsSignin"
             ? "E-posta veya şifre hatalı."
-            : result?.error || "Giriş yapılamadı.",
+            : getAuthErrorMessage(result?.error) ?? "Giriş yapılamadı.",
         );
         return;
       }
 
-      router.push(result.url || callbackUrl);
+      router.push(authReturnPath(result.url || callbackUrl, window.location.origin));
       router.refresh();
     } catch {
       setEmailError("Bağlantı hatası. Tekrar deneyin.");
@@ -86,25 +85,6 @@ function GirisPageContent() {
       setEmailBusy(false);
     }
   }
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/auth/providers-status")
-      .then((response) => response.json())
-      .then((data: { facebook?: boolean; twitter?: boolean }) => {
-        if (cancelled) return;
-        setSocial({
-          facebook: Boolean(data.facebook),
-          twitter: Boolean(data.twitter),
-        });
-      })
-      .catch(() => {
-        /* anahtar yoksa butonlar kapalı kalır */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#f4f7f6] text-[#0f1f1d]">
@@ -148,10 +128,18 @@ function GirisPageContent() {
             </h1>
 
             <p className="mt-4 max-w-md text-base leading-7 text-[#0f1f1d]/70 sm:text-[17px]">
-              Taleplerinize, tekliflerinize ve mesajlarınıza kaldığınız yerden devam edin.
+              {callbackUrl === "/talep"
+                ? "Giriş yaptıktan sonra talebinize kaldığınız yerden devam edebilirsiniz."
+                : "Taleplerinize, tekliflerinize ve mesajlarınıza kaldığınız yerden devam edin."}
             </p>
 
-            {authError && (
+            {!emailError && !authError && searchParams.get("reason") === "password-changed" && (
+              <p role="status" className="mt-6 rounded-2xl bg-teal-50 p-4 text-sm text-teal-900">
+                Şifreniz değişti. Devam etmek için yeni şifrenizle giriş yapın.
+              </p>
+            )}
+
+            {!emailError && authError && (
               <div role="alert" className="mt-6 flex items-start gap-3 rounded-[20px] border border-[#efb8b0] bg-[#fff1ee] px-4 py-4 text-sm leading-6 text-[#8b352b]">
                 <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
                 <div>
@@ -161,28 +149,40 @@ function GirisPageContent() {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => signIn("google", { callbackUrl })}
-              className="group mt-7 flex min-h-[60px] w-full items-center justify-between rounded-[20px] border border-[#0f1f1d]/8 bg-white px-4 shadow-[0_14px_45px_rgba(0,0,0,0.06)] transition duration-300 hover:-translate-y-0.5 hover:border-teal-600/30 hover:shadow-[0_20px_60px_rgba(13,148,136,0.12)]"
-            >
-              <span className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4285F4] via-[#34A853] to-[#FBBC05] p-[2px]">
-                  <span className="flex h-full w-full items-center justify-center rounded-[14px] bg-white text-lg font-bold text-[#4285F4]">
-                    G
+            <p className="mt-4 text-sm leading-6 text-[#3a5b54]">
+              <Link href="/gizlilik-politikasi" target="_blank" rel="noopener noreferrer" className="font-medium text-teal-800 underline underline-offset-4">
+                KVKK Aydınlatma Metni<span className="sr-only"> (yeni sekmede açılır)</span>
+              </Link>{" "}ve{" "}
+              <Link href="/kullanim-kosullari" target="_blank" rel="noopener noreferrer" className="font-medium text-teal-800 underline underline-offset-4">
+                kullanım koşullarını<span className="sr-only"> (yeni sekmede açılır)</span>
+              </Link>{" "}inceleyebilirsiniz.
+              {social.hasSocial && " Sosyal girişle yeni bir üyelik oluşturduğunuzda kullanım koşullarını kabul edersiniz."}
+            </p>
+
+            {social.google && (
+              <button
+                type="button"
+                onClick={() => signIn("google", { callbackUrl })}
+                className="group mt-7 flex min-h-[60px] w-full items-center justify-between rounded-[20px] border border-[#0f1f1d]/8 bg-white px-4 shadow-[0_14px_45px_rgba(0,0,0,0.06)] transition duration-300 hover:-translate-y-0.5 hover:border-teal-600/30 hover:shadow-[0_20px_60px_rgba(13,148,136,0.12)]"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4285F4] via-[#34A853] to-[#FBBC05] p-[2px]">
+                    <span className="flex h-full w-full items-center justify-center rounded-[14px] bg-white text-lg font-bold text-[#4285F4]">
+                      G
+                    </span>
+                  </span>
+                  <span className="text-left">
+                    <span className="block font-semibold">
+                      Google ile devam et
+                    </span>
+                    <span className="block text-xs text-[#0f1f1d]/65">
+                      Google hesabınızı kullanın
+                    </span>
                   </span>
                 </span>
-                <span className="text-left">
-                  <span className="block font-semibold">
-                    Google ile devam et
-                  </span>
-                  <span className="block text-xs text-[#0f1f1d]/40">
-                    Google hesabınızı kullanın
-                  </span>
-                </span>
-              </span>
-              <ArrowRight className="h-4 w-4 text-teal-700 transition group-hover:translate-x-1" />
-            </button>
+                <ArrowRight className="h-4 w-4 text-teal-700 transition group-hover:translate-x-1" />
+              </button>
+            )}
 
             {(social.facebook || social.twitter) && (
               <div className={`mt-3 grid gap-3 ${social.facebook && social.twitter ? "grid-cols-2" : ""}`}>
@@ -203,15 +203,17 @@ function GirisPageContent() {
               </div>
             )}
 
-            <div className="my-6 flex items-center gap-4">
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
-              <span className="text-xs font-medium text-[#0f1f1d]/65">
-                veya e-posta ile
-              </span>
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
-            </div>
+            {social.hasSocial && (
+              <div className="my-6 flex items-center gap-4">
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
+                <span className="text-xs font-medium text-[#0f1f1d]/65">
+                  veya e-posta ile
+                </span>
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
+              </div>
+            )}
 
-            <form aria-busy={emailBusy} className="space-y-3" onSubmit={onEmailSignIn}>
+            <form aria-busy={emailBusy} className={social.hasSocial ? "space-y-3" : "mt-7 space-y-3"} onSubmit={onEmailSignIn}>
               <label htmlFor="email" className="block text-sm font-medium text-[#294c46]">
                 E-posta adresi
               </label>
@@ -245,15 +247,15 @@ function GirisPageContent() {
                   inputClassName="h-12 w-full rounded-2xl bg-transparent px-3 pr-12 text-base outline-none placeholder:text-[#0f1f1d]/60"
                 />
               </div>
-              {(emailError || authError) && (
+              {emailError && (
                 <p role="alert" className="text-sm text-[#8b352b]">
-                  {emailError || authError}
+                  {emailError}
                 </p>
               )}
               {/* Şifresini unutan kullanıcının tek self-servis çıkışı (2026-09-15). */}
               <div className="flex justify-end">
                 <Link
-                  href="/sifremi-unuttum"
+                  href={authPageHref("/sifremi-unuttum", callbackUrl)}
                   className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-800 underline-offset-4 hover:underline transition hover:text-teal-950"
                 >
                   Şifremi unuttum
@@ -270,7 +272,7 @@ function GirisPageContent() {
               <p className="text-center text-[11px] text-[#0f1f1d]/65">
                 Hesabınız yok mu?{" "}
                 <Link
-                  href={`/kayit?callbackUrl=${encodeURIComponent(callbackUrl)}`}
+                  href={authPageHref("/kayit", callbackUrl)}
                   className="font-semibold text-teal-800 hover:text-teal-950"
                 >
                   Ücretsiz kayıt olun
@@ -288,30 +290,14 @@ function GirisPageContent() {
                     Güvenli ve hızlı giriş
                   </p>
                   <p className="mt-1 text-xs leading-5 text-[#0f1f1d]/55">
-                    Bilgileriniz paylaşılmaz. Tek oturumla hem alıcı hem firma
+                    Tek oturumla hem alıcı hem firma
                     tarafını yönetebilirsiniz.
                   </p>
                 </div>
               </div>
             </div>
 
-            <p className="mt-6 text-center text-xs leading-5 text-[#0f1f1d]/65">
-              Devam ederek Talepo’nun{" "}
-              <Link
-                href="/kullanim-kosullari"
-                className="font-medium text-teal-800 transition hover:text-teal-950"
-              >
-                kullanım koşullarını
-              </Link>{" "}
-              ve{" "}
-              <Link
-                href="/gizlilik-politikasi"
-                className="font-medium text-teal-800 transition hover:text-teal-950"
-              >
-                gizlilik politikasını
-              </Link>{" "}
-              kabul etmiş olursunuz.
-            </p>
+
           </div>
 
           <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pb-1 text-xs text-[#0f1f1d]/65">

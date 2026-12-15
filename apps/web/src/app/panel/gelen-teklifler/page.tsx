@@ -80,7 +80,7 @@ export default async function IncomingOffersInboxPage({
     );
   }
 
-  const activeFilter = resolvedFilter.filter;
+  const activeFilter = archiveView ? "all" : resolvedFilter.filter;
   const allGroups = aggregateIncomingRequestGroups({
     offers: visibleOffers.map(mapIncomingRequestOfferRow),
     unreadOfferIds,

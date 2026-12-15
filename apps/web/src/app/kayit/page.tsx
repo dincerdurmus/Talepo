@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useEffect, useState , Suspense } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import {
   ArrowLeft,
@@ -11,6 +11,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { authPageHref, authReturnPath } from "@/lib/auth/return-path";
+import { useSocialProviders } from "@/components/auth/useSocialProviders";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 
 const inputClass =
@@ -21,29 +23,10 @@ function KayitPageInner() {
   const searchParams = useSearchParams();
   // Yarım kalan talep akışı buraya callbackUrl ile gelir — kayıt sonrası
   // kullanıcı kaldığı yere döner (kurucu, 2026-08-23).
-  const callbackUrl = searchParams.get("callbackUrl") || "/panel";
+  const callbackUrl = authReturnPath(searchParams.get("callbackUrl"));
   const [hint, setHint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [social, setSocial] = useState({ facebook: false, twitter: false });
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/auth/providers-status")
-      .then((response) => response.json())
-      .then((data: { facebook?: boolean; twitter?: boolean }) => {
-        if (cancelled) return;
-        setSocial({
-          facebook: Boolean(data.facebook),
-          twitter: Boolean(data.twitter),
-        });
-      })
-      .catch(() => {
-        /* ignore */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const social = useSocialProviders();
 
   function startGoogleSignIn() {
     void signIn("google", { callbackUrl });
@@ -63,6 +46,10 @@ function KayitPageInner() {
     const confirmPassword = String(form.get("confirmPassword") ?? "");
 
     try {
+      if (password.length > 128) {
+        setHint("Şifre en fazla 128 karakter olabilir.");
+        return;
+      }
       if (password !== confirmPassword) {
         setHint("Şifreler eşleşmiyor. İkinci şifreyi kontrol edin.");
         return;
@@ -102,7 +89,7 @@ function KayitPageInner() {
         return;
       }
 
-      router.push(result.url || callbackUrl);
+      router.push(authReturnPath(result.url || callbackUrl, window.location.origin));
       router.refresh();
     } catch {
       setHint("Bağlantı hatası. Tekrar deneyin.");
@@ -116,7 +103,7 @@ function KayitPageInner() {
       <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
         <section className="relative flex min-h-screen flex-col px-5 py-6 sm:px-8 sm:py-8 lg:px-12 xl:px-16">
           <div className="relative z-10 flex items-center justify-between">
-            <Link href="/" className="flex w-fit items-center gap-2">
+            <Link href="/" aria-label="Talepo ana sayfa" className="flex w-fit items-center gap-2">
               <span className="text-2xl font-semibold tracking-[-0.06em]">
                 tale<span className="text-[#0d9488]">po</span>
               </span>
@@ -148,30 +135,48 @@ function KayitPageInner() {
             </h1>
 
             <p className="mt-4 max-w-md text-base leading-7 text-[#0f1f1d]/70">
-              Talebinizi yayınlayın, teklifleri karşılaştırın veya firmanız için
-              fırsatları görün — hepsi aynı hesapta.
+              {callbackUrl === "/talep"
+                ? "Hesabınızı oluşturduktan sonra talebinize kaldığınız yerden devam edebilirsiniz."
+                : "Talebinizi yayınlayın, teklifleri karşılaştırın veya firmanız için fırsatları görün."}
             </p>
 
-            <button
-              type="button"
-              onClick={startGoogleSignIn}
-              className="group mt-7 flex min-h-[56px] w-full items-center justify-between rounded-[20px] border border-[#0f1f1d]/8 bg-white px-4 shadow-[0_14px_45px_rgba(0,0,0,0.06)] transition duration-300 hover:-translate-y-0.5 hover:border-teal-600/30"
-            >
-              <span className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4285F4] via-[#34A853] to-[#FBBC05] p-[2px]">
-                  <span className="flex h-full w-full items-center justify-center rounded-[14px] bg-white text-lg font-bold text-[#4285F4]">
-                    G
+            <p className="mt-4 text-sm leading-6 text-[#3a5b54]">
+              Hesap bilgilerinizin nasıl işlendiğini{" "}
+              <Link href="/gizlilik-politikasi" target="_blank" rel="noopener noreferrer" className="font-medium text-teal-800 underline underline-offset-4">
+                KVKK Aydınlatma Metni’nde<span className="sr-only"> (yeni sekmede açılır)</span>
+              </Link>{" "}inceleyebilirsiniz.
+            </p>
+            {social.hasSocial && (
+              <p className="mt-2 text-sm leading-6 text-[#3a5b54]">
+                Sosyal hesabınızla yeni üyelik oluşturduğunuzda{" "}
+                <Link href="/kullanim-kosullari" target="_blank" rel="noopener noreferrer" className="font-medium text-teal-800 underline underline-offset-4">
+                  kullanım koşullarını<span className="sr-only"> (yeni sekmede açılır)</span>
+                </Link>{" "}kabul edersiniz.
+              </p>
+            )}
+
+            {social.google && (
+              <button
+                type="button"
+                onClick={startGoogleSignIn}
+                className="group mt-7 flex min-h-[56px] w-full items-center justify-between rounded-[20px] border border-[#0f1f1d]/8 bg-white px-4 shadow-[0_14px_45px_rgba(0,0,0,0.06)] transition duration-300 hover:-translate-y-0.5 hover:border-teal-600/30"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4285F4] via-[#34A853] to-[#FBBC05] p-[2px]">
+                    <span className="flex h-full w-full items-center justify-center rounded-[14px] bg-white text-lg font-bold text-[#4285F4]">
+                      G
+                    </span>
+                  </span>
+                  <span className="text-left">
+                    <span className="block font-semibold">Google ile devam et</span>
+                    <span className="block text-xs text-[#0f1f1d]/65">
+                      Hızlı ve güvenli kayıt
+                    </span>
                   </span>
                 </span>
-                <span className="text-left">
-                  <span className="block font-semibold">Google ile devam et</span>
-                  <span className="block text-xs text-[#0f1f1d]/40">
-                    Hızlı ve güvenli kayıt
-                  </span>
-                </span>
-              </span>
-              <ArrowRight className="h-4 w-4 text-teal-700 transition group-hover:translate-x-1" />
-            </button>
+                <ArrowRight className="h-4 w-4 text-teal-700 transition group-hover:translate-x-1" />
+              </button>
+            )}
 
             {(social.facebook || social.twitter) && (
               <div className={`mt-3 grid gap-3 ${social.facebook && social.twitter ? "grid-cols-2" : ""}`}>
@@ -190,15 +195,17 @@ function KayitPageInner() {
               </div>
             )}
 
-            <div className="my-7 flex items-center gap-4">
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
-              <span className="text-xs font-medium text-[#0f1f1d]/65">
-                veya e-posta ile
-              </span>
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
-            </div>
+            {social.hasSocial && (
+              <div className="my-7 flex items-center gap-4">
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
+                <span className="text-xs font-medium text-[#0f1f1d]/65">
+                  veya e-posta ile
+                </span>
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-black/10 to-transparent" />
+              </div>
+            )}
 
-            <form className="space-y-4" onSubmit={onEmailSubmit}>
+            <form aria-busy={busy} className={social.hasSocial ? "space-y-4" : "mt-7 space-y-4"} onSubmit={onEmailSubmit}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="name" className="mb-2 block text-sm font-medium">
@@ -209,6 +216,8 @@ function KayitPageInner() {
                     name="name"
                     type="text"
                     autoComplete="name"
+                    minLength={2}
+                    maxLength={120}
                     placeholder="Adınız ve soyadınız"
                     required
                     className={inputClass}
@@ -226,6 +235,7 @@ function KayitPageInner() {
                     name="phone"
                     type="tel"
                     autoComplete="tel"
+                    maxLength={40}
                     placeholder="05XX XXX XX XX"
                     required
                     className={inputClass}
@@ -242,6 +252,7 @@ function KayitPageInner() {
                   name="email"
                   type="email"
                   autoComplete="email"
+                  maxLength={160}
                   placeholder="ornek@firma.com"
                   required
                   className={inputClass}
@@ -260,7 +271,7 @@ function KayitPageInner() {
                     id="password"
                     name="password"
                     autoComplete="new-password"
-                    placeholder="En az 8 karakter"
+                    placeholder="8–128 karakter"
                     minLength={8}
                     required
                     inputClassName={inputClass}
@@ -285,7 +296,7 @@ function KayitPageInner() {
                 </div>
               </div>
 
-              <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-[#0f1f1d]/55">
+              <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-[#0f1f1d]/70">
                 <input
                   id="terms"
                   name="terms"
@@ -296,16 +307,12 @@ function KayitPageInner() {
                 <span>
                   <Link
                     href="/kullanim-kosullari"
-                    className="font-medium text-teal-800 hover:underline"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-teal-800 underline underline-offset-4"
                   >
                     Kullanım koşullarını
-                  </Link>{" "}
-                  ve{" "}
-                  <Link
-                    href="/gizlilik-politikasi"
-                    className="font-medium text-teal-800 hover:underline"
-                  >
-                    gizlilik politikasını
+                    <span className="sr-only"> (yeni sekmede açılır)</span>
                   </Link>{" "}
                   kabul ediyorum.
                 </span>
@@ -330,7 +337,7 @@ function KayitPageInner() {
             <p className="mt-7 text-center text-sm text-[#0f1f1d]/65">
               Zaten hesabınız var mı?{" "}
               <Link
-                href={`/giris?callbackUrl=${encodeURIComponent(callbackUrl)}`}
+                href={authPageHref("/giris", callbackUrl)}
                 className="font-semibold text-teal-800 transition hover:text-teal-950"
               >
                 Giriş yapın

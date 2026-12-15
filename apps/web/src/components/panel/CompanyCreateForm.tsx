@@ -113,8 +113,8 @@ export function CompanyCreateForm({
             Firma oluştur
           </h2>
           <p className="mt-1 text-sm leading-6 text-black/65">
-            Firmanızı oluşturduğunuzda ekip daveti, envanter ve kurumsal panel
-            araçları açılır. Plan varsayılanı Standart’tır.
+            Oluşturduğunuz firma panelde etkinleşir. Ekip sayfasından üye davet edebilirsiniz.
+            Gizli Envanter ayrı ücretli bir eklentidir.
           </p>
         </div>
       </div>

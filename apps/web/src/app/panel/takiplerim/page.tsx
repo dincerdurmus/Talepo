@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { hasFeature } from "@/lib/membership/entitlements";
 import {
@@ -27,6 +28,11 @@ export default async function FollowsPage() {
   const canSave = hasFeature(entitlements.features, "saved_searches");
   const canAlert = hasFeature(entitlements.features, "smart_alerts");
   const canOpenModule = canSave || canAlert;
+  const canOpenMatches =
+    canOpenModule &&
+    entitlements.subject.type !== "company" &&
+    (hasFeature(entitlements.features, "hot_opportunities") ||
+      hasFeature(entitlements.features, "advanced_opportunity_analysis"));
 
   let searches: Awaited<ReturnType<typeof prisma.savedSearch.findMany>> = [];
   let alertRows: Array<{
@@ -125,6 +131,11 @@ export default async function FollowsPage() {
       title="Takiplerim"
       description="Kayıtlı kriterlerinizi izleyin. Yeni eşleşmelerde bildirim alın veya aynı aramayı yeniden açın."
       summary={summary}
+      action={canOpenMatches ? (
+        <Link href="/panel/firsatlar?view=tracking" className="talepo-follow-cta">
+          Eşleşen fırsatları gör
+        </Link>
+      ) : null}
     >
       <FeatureUpgradeGate
         feature="saved_searches"
@@ -132,6 +143,7 @@ export default async function FollowsPage() {
         presentation="signal"
       >
         <FollowTracksManager
+          key={`${entitlements.subject.type}:${entitlements.subject.id}`}
           initialTracks={tracks}
           alertsEnabled={canAlert}
           canCreateTrack={canSave}
