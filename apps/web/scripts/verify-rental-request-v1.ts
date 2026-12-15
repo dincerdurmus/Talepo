@@ -81,6 +81,15 @@ check(
   brandRent.title,
 );
 
+for (const text of ["Araç kiralamak istiyorum İstanbul'da", "Şirketim için 10 araçlık filo kiralama arıyorum", "kiralık araç haftalık dizel"]) {
+  const { state } = produceRequestView(text);
+  const card = flow(text);
+  check("vehicle rental never routes to purchase: " + text,
+    state.understanding.intent.value === "RENT" && state.subcategorySlug !== "arac-satin-alma" &&
+      (card.need !== "vehicle" || /Araç kiralama/u.test(card.facts)) && !/satın alma/iu.test(card.facts),
+    JSON.stringify([state.subcategorySlug, card.need, card.facts]));
+}
+
 /* 2. Kiralamada sıfır / ikinci el sorulmaz; bütün kökler. */
 const ALL_RENTALS = [...MACHINE_RENTALS, "kiralık klima", "klima kiralama 2 aylık", "kiralık buzdolabı", "çamaşır makinesi kiralama", "ofis mobilyası kiralama", "bebek arabası kiralama", "kiralık oto koltuğu",
   "laptop kiralama 20 adet", "araç kiralama", "kiralık araç haftalık dizel", "kiralık fotokopi makinesi", "kaynak makinesi kiralama"];

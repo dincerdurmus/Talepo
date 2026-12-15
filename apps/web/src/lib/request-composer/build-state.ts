@@ -1814,7 +1814,8 @@ function taxonomyFromUnderstanding(
       need === "vehicle" ||
       subject === "VEHICLE"
     ) {
-      subcategorySlug = "arac-satin-alma";
+      // Araç kiralayanı satın alma dalına ve onun seçeneklerine yönlendirme.
+      if (result.intent.value !== "RENT") subcategorySlug = "arac-satin-alma";
     }
   }
 

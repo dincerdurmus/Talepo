@@ -1,3 +1,4 @@
+import { isRentalRequest } from "../application-fields";
 /**
  * TALEP KARTI = FORMUN KENDİSİ (kurucu kararı, 2026-09-25).
  *
@@ -393,11 +394,14 @@ export function buildRequestCardModel(input: {
    * duracağı seçilir (çekirdek alanlar öncelikli), sonra satırlar olguların
    * KENDİ geliş sırasında yazılır — kart her render'da aynı görünür.
    */
+  const wholeVehicle = facts.some((fact) => fact.key === "needType" &&
+    /^(?:araç|araç kiralama|aracın kendisi(?: \(satın alma\))?|vehicle)$/iu.test(fact.displayValue.trim()));
   const candidates: RequestCardFact[] = [];
   const candidateKeys = new Set<string>();
   for (const fact of facts) {
     const value = (fact.displayValue ?? "").trim();
     if (!value || candidateKeys.has(fact.key)) continue;
+    if (wholeVehicle && fact.key === "partPreference") continue;
     candidateKeys.add(fact.key);
     candidates.push(fact);
   }
@@ -430,7 +434,8 @@ export function buildRequestCardModel(input: {
     rows.push({
       key: fact.key,
       label: FILLED_ROW_LABEL[fact.key] ?? normalizeLabel(fact.label, fact.key),
-      value: fact.displayValue.trim(),
+      value: fact.key === "needType" && /^(?:araç|aracın kendisi(?: \(satın alma\))?|vehicle)$/iu.test(fact.displayValue.trim()) &&
+        isRentalRequest({rawText: input.rawText}) ? "Araç kiralama" : fact.displayValue.trim(),
       state: !unresolved
         ? "filled"
         : input.askingFieldKey === fact.key

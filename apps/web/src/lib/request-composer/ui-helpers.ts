@@ -337,6 +337,7 @@ export function buildUnderstoodFacts(
       }
       if (key === "needType") {
         displayValue =
+          rawValue === "vehicle" && state.understanding.intent?.value === "RENT" ? "Araç kiralama" :
           NEED_TYPE_DISPLAY[rawValue.toLowerCase()] ??
           resolveFieldOptionLabel({
             value: rawValue,
@@ -375,6 +376,7 @@ export function buildUnderstoodFacts(
     if (displayValue) {
       seen.add(key);
       let label = fieldLabel(key);
+      if (key === "quantity" && state.understanding.intent?.value === "RENT") label = "Miktar";
       if (isPartNeed && key === "brand") label = "Uyumlu marka";
       if (isPartNeed && key === "model") label = "Uyumlu model";
       if (isPartNeed && key === "generation") label = "Uyumlu nesil";
@@ -392,6 +394,7 @@ export function buildUnderstoodFacts(
       if (!seen.has(exclKey)) {
         seen.add(exclKey);
         let label = fieldLabel(key);
+      if (key === "quantity" && state.understanding.intent?.value === "RENT") label = "Miktar";
         if (isPartNeed && key === "brand") label = "Uyumlu marka";
         if (isPartNeed && key === "model") label = "Uyumlu model";
         facts.push({
