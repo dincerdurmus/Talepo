@@ -21,6 +21,11 @@ const APPLIANCE_BRAND_KEYWORDS = brandKeywordList(APPLIANCE_BRANDS);
 const HOME_KITCHEN_BRAND_KEYWORDS = brandKeywordList(HOME_KITCHEN_BRANDS);
 const MACHINERY_BRAND_KEYWORDS = brandKeywordList(MACHINERY_BRANDS);
 
+// Material + package is a stronger cue than an ambiguous standalone noun.
+const PACKAGING_PRODUCTS = [
+  "kraft çanta", "kraft canta", "karton çanta", "karton canta", "kağıt çanta", "kâğıt çanta", "kagit canta",
+  "kağıt torba", "kâğıt torba", "kagit torba", "kraft torba", "kraft zarf", "kargo kutusu",
+];
 const CATEGORY_KEYWORDS: Record<string, string[]> = {
   printing: [
     "matbaa",
@@ -52,6 +57,7 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
     "etiket baski",
     "ambalaj",
     "kutu",
+    ...PACKAGING_PRODUCTS,
     "kraft kutu",
     "oluklu kutu",
     "karton",
@@ -1011,6 +1017,7 @@ const PRINTING_PRODUCTION_EVIDENCE = [
  * ambalaj kanıtı sayılamaz — "karton bardak" da onu taşır.
  */
 const PRINTING_PACKAGING_PHRASES = [
+  ...PACKAGING_PRODUCTS,
   "karton kutu",
   "oluklu kutu",
   "kraft kutu",
@@ -1464,6 +1471,7 @@ export function detectCategoryResult(text: string): CategoryDetectionResult {
         "bastir",
         "davetiye",
         "sticker",
+        ...PACKAGING_PRODUCTS,
         "kraft kutu",
         "oluklu kutu",
         "kutu",

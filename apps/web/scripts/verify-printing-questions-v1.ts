@@ -43,4 +43,42 @@ for (const title of ["10.000 adet kraft kutu", "kraft kutu", "karton kutu", "kar
     }
   }
 }
+
+const printCases: [string,string[]][] = [
+  ...["kraft çanta","karton çanta","baskılı kraft çanta 2000 adet","karton çanta baskı",
+    "kağıt çanta","kâğıt çanta","kraft torba","kraft poşet"].map((name):[string,string[]] =>
+      [name,["bagHandle","bagDimensions","bagPrint","bagPaperWeight"]]),
+  ["sticker",["labelDimensions","labelMaterial","labelAdhesive"]],
+  ["katalog",["publicationFormat","publicationPageCount","publicationBinding"]],
+  ["afiş",["largeFormatDimensions","largeFormatInstall"]],
+  ["branda",["largeFormatDimensions","largeFormatPlacement"]],
+  ["kargo kutusu",["boxDimensions","boxPrintCoverage"]],
+  ["oluklu kutu",["boxDimensions","boxPrintCoverage"]],
+  ["kraft zarf",["customPrintSpecs","customPrintMaterial"]],
+  ["bez çanta baskılı 1000 adet",["promoTextileSizing","promoTextilePlacement"]],
+];
+for(const [title,keys] of printCases) {
+  const {state}=syncFromText(null,title);
+  const context=stockContext(title);
+  assert.equal(context.categoryId,"printing",title);
+  assert.equal(state.categoryId,"printing",title);
+  const product=state.fields.productType;
+  const productType=product?.kind==="VALUE" ? String(product.value) : context.productType;
+  const menu=stockQuestions(context);
+  const plan=scheduleComposerQuestions({categoryId:"printing",needType:context.needType,
+    candidates:resolveHybridQuestions(state).candidates,rawText:title,
+    values:{title,productType,city:"İstanbul",budget:"44444 TL",quantity:"10000",designReady:"Tasarım hazır"}});
+  assert.equal(menu.showBrandModel,false);
+  assert.ok(!plan.visible.some(q=>q.fieldKey==="brand"||q.fieldKey==="model"));
+  for(const key of keys) {
+    assert.ok(plan.recommended.some(q=>q.fieldKey===key),title+" talep "+key);
+    assert.ok(menu.list.some(q=>q.key===key),title+" envanter "+key);
+  }
+}
+for(const title of ["çanta","karton bardak","çanta tamiri","alet kutusu","saklama kabı","çanta imalat makinesi"]) {
+  assert.notEqual(stockContext(title).categoryId,"printing",title);
+}
+for(const title of ["koltuk yıkama","satılık daire"]) {
+  assert.equal(stockQuestions(stockContext(title)).showBrandModel,false,title);
+}
 console.log("verify-printing-questions-v1: PASS");

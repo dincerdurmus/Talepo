@@ -3,6 +3,7 @@ import { containsBlockedContactInfo } from "@/lib/membership/contact-filter";
 const labels = new Map(Object.entries({
   productType:"Ürün", applianceType:"Ürün", machineType:"Makine", furnitureType:"Mobilya",
   kitchenProductType:"Ürün", babyProductType:"Ürün", boxType:"Kutu tipi", brand:"Marka", model:"Model",
+  bagDimensions:"Çanta ölçüsü", bagHandle:"Sap tipi", bagPrint:"Baskı", labelDimensions:"Etiket ölçüsü", largeFormatDimensions:"Ebat",
   dimensions:"Ölçü", boxDimensions:"Ölçü", material:"Malzeme", boxMaterial:"Malzeme",
   boxPrintCoverage:"Baskı", color:"Renk", size:"Boyut", shape:"Şekil", style:"Stil",
   finish:"Yüzey", fabric:"Kumaş", printColor:"Baskı rengi", vehicleType:"Araç tipi", bodyType:"Gövde",

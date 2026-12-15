@@ -45,7 +45,7 @@ const SERVICE_WHEN = /^delivery$|date|time|when|urgency|schedule|deadline|timing
 const SERVICE_SIZE = /jobSize|size|area|m2|seatCount|roomCount|volume|scope/iu;
 /* Hasar ayrı bir soru değildir: "Araç durumu" (condition) onu da sorar (kurucu, 2026-09-12). */
 const VEHICLE = /^condition$|modelYear|year|mileage|km|fuel|transmission|bodyCondition|damage/iu;
-const PRINT = /^(quantity|boxType|boxPrintCoverage|boxDimensions|boxDieLine)$|stock|gsm|paper|printSides|printMethod|coating|design|artwork|file/iu;
+const PRINT = /^(quantity|boxType|boxPrintCoverage|boxDimensions|boxDieLine|bagDimensions|bagHandle|bagPrint|labelDimensions|labelMaterial|labelAdhesive|publicationFormat|publicationPageCount|publicationBinding|largeFormatDimensions|largeFormatPlacement|largeFormatInstall|flatPrintFormat|customPrintSpecs|customPrintMaterial|promoTextileSizing|promoTextilePlacement|promoObjectBrandingArea)$|stock|gsm|paper|printSides|printMethod|coating|design|artwork|file/iu;
 
 /** Oda sayısı sorulan emlak türleri: şemanın kendi listesi, ayrıca "Konut" (tip fark etmez). */
 export function isResidentialPropertyType(propertyType: string | null | undefined): boolean {

@@ -656,6 +656,11 @@ function confirmedFor(input: string[]): string[] {
     for (const field of category.fields ?? []) dynamic.add(field.key);
     for (const key of listProfileKeysForCategory(category.id)) dynamic.add(key);
     for (const key of Object.keys(COMMON_FIELD_DEFAULTS)) dynamic.delete(key);
+    if (category.id === "printing") {
+      for (const key of ["bagDimensions", "bagHandle", "bagPaperWeight", "bagPrint"]) {
+        ok("P:matbaa-" + key, dynamic.has(key), "Çanta alanı eksik " + key);
+      }
+    }
     for (const key of dynamic) {
       identities += 1;
       if (!universe.has(key)) {
@@ -719,8 +724,8 @@ function confirmedFor(input: string[]): string[] {
    */
   ok(
     "P:kimlik-sayisi",
-    identities === 514,
-    `beklenen 514 kimlik, ölçülen ${identities}`,
+    identities === 518,
+    `beklenen 518 kimlik, ölçülen ${identities}`,
   );
   ok(
     "P:kimlik-taban-korunur",

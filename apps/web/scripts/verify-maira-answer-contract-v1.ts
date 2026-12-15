@@ -1095,12 +1095,12 @@ function scheduleFor(
    * yerinde kaldı, yalnız kartvizit kendi ailesine ayrıldı.
    * 415→422 / 410→417 / 413→420.
    * Kraft kutu: kutu tipi, malzeme, baskı ve bıçak izi (+4).
-   * Tasarım mevcut printDesignReadyOptions kontrolünde kalır.
+   * Kâğıt çanta: sap tipi, gramaj ve baskı (+3). Tasarım mevcut printDesignReadyOptions kontrolünde kalır.
   */
   gate(
     "P0-profil-alani-sayisi",
-    profilesWithChoices.length === 426,
-    `quickChoices taşıyan alan sayısı ${profilesWithChoices.length} (beklenen 426)`,
+    profilesWithChoices.length === 429,
+    `quickChoices taşıyan alan sayısı ${profilesWithChoices.length} (beklenen 429)`,
   );
 
   let lost = 0;
@@ -1159,13 +1159,13 @@ function scheduleFor(
   gate("P1-toplam-kayip", lost === 0, `${lost} alanda seçenek kaybı sürüyor`);
   gate(
     "P6-profil-kaynakli-kontrol-sayisi",
-    profileSourced === 421,
-    `profil kaynaklı kontrol ${profileSourced} (beklenen 421)`,
+    profileSourced === 424,
+    `profil kaynaklı kontrol ${profileSourced} (beklenen 424)`,
   );
   gate(
     "P7-drift-single-choice",
-    (dist.single_choice ?? 0) === 424,
-    `single_choice ${dist.single_choice ?? 0} (beklenen 424 = 421 profil + machinery/condition ailesi)`,
+    (dist.single_choice ?? 0) === 427,
+    `single_choice ${dist.single_choice ?? 0} (beklenen 427 = 424 profil + machinery/condition ailesi)`,
   );
   gate(
     "P7b-drift-text-fallback",

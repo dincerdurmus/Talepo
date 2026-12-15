@@ -1046,6 +1046,14 @@ export function mapUnderstandingToFields(
     fields.productType = unknownField();
   }
 
+  // "Karton çanta baskı" can collapse to the textile alias "Çanta baskı".
+  // Keep the explicit material for both composer and inventory projections.
+  if (result.category.value === "printing" && fields.productType?.kind === "VALUE" &&
+      /^(?:canta|canta baski|torba|poset|poset baski)$/.test(foldPartToken(String(fields.productType.value)))) {
+    const bag = /(?:^|[^\p{L}])((?:karton|kraft|k[âa][ğg][ıi]t)\s+(?:[çc]anta|torba|po[şs]et))(?=$|[^\p{L}])/iu.exec(raw)?.[1];
+    if (bag) fields.productType = valueField(bag, "EXPLICIT_TEXT", 1, ["packaging-material"]);
+  }
+
   // Final entity-role gate: product span must not leak into brand/model
   {
     const productTypeValue =

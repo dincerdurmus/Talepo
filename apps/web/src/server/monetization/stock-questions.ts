@@ -34,5 +34,5 @@ export function stockQuestions(context:ReturnType<typeof stockContext>,guide?:Pr
   if(!["services","real-estate","printing"].includes(context.categoryId)){
     for(const key of ["condition","color","warranty"])add(key,questions[key][0],questions[key].slice(1));
   }
-  return {list,showBrandModel:allowsBrandModel(context.categoryId),guideNeeded:!prepared&&!guide,categoryId:context.categoryId};
+  return {list,showBrandModel:allowsBrandModel(context.categoryId)&&!["services","real-estate"].includes(context.categoryId),guideNeeded:!prepared&&!guide,categoryId:context.categoryId};
 }

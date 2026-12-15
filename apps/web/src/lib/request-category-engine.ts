@@ -7049,6 +7049,17 @@ function printingQuestionContract(
 
 const PRINTING_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
   printingQuestionContract(
+    ["kraft çanta", "karton çanta", "kağıt çanta", "kâğıt çanta", "kraft torba", "kağıt torba", "kâğıt torba", "kraft poşet", "kağıt poşet", "kâğıt poşet"],
+    ["bagDimensions", "bagHandle", "bagPaperWeight", "bagPrint", "designReady"],
+    [
+      { fieldKey: "bagDimensions", prompt: "Çantanın eni, boyu ve körüğü kaç cm olsun?", summaryLabel: "Çanta ölçüsü", importance: "quote_critical", rank: 82, inputHint: "text", allowUnknown: true },
+      { fieldKey: "bagHandle", prompt: "Nasıl bir sap istiyorsunuz?", summaryLabel: "Sap tipi", importance: "quote_critical", rank: 76, inputHint: "select", allowDontCare: true, quickChoices: ["Burgu kâğıt sap", "Düz kâğıt sap", "İp sap", "Kurdele sap", "El geçmeli", "Sapsız"].map(value => ({label:value,value})) },
+      { fieldKey: "bagPaperWeight", prompt: "Kâğıdın gramajı ne olsun?", summaryLabel: "Gramaj", importance: "optional", rank: 62, inputHint: "select", allowUnknown: true, quickChoices: ["90 g/m²", "110 g/m²", "120 g/m²", "170 g/m²", "200 g/m²", "250 g/m²"].map(value => ({label:value,value})) },
+      { fieldKey: "bagPrint", prompt: "Çantada nasıl bir baskı olsun?", summaryLabel: "Baskı", importance: "quote_critical", rank: 70, inputHint: "select", allowDontCare: true, quickChoices: ["Baskısız", "Tek renk", "İki renk", "Çok renkli"].map(value => ({label:value,value})) },
+      { fieldKey: "designReady", prompt: "Tasarım dosyanız hazır mı?", summaryLabel: "Tasarım", importance: "optional", rank: 44, allowUnknown: true },
+    ],
+  ),
+  printingQuestionContract(
     ["kraft kutu", "kraft karton kutu", "kraft kutusu"],
     ["boxType", "dimensions", "material", "boxPrintCoverage", "boxDieLine", "designReady"],
     [
@@ -7061,7 +7072,7 @@ const PRINTING_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   ),
   printingQuestionContract(
-    ["karton kutu", "mikro oluklu kutu", "tek oluklu kutu", "çift oluklu kutu", "üç oluklu kutu", "kilitli taban kutu", "teleskopik kutu", "pizza kutusu", "şekerleme kutusu", "parfüm kutusu", "e-ticaret kolisi", "display / stand kutu", "separatörlü kutu"],
+    ["karton kutu", "oluklu kutu", "baskılı kutu", "mukavva kutu", "karton koli", "kargo kutusu", "mikro oluklu kutu", "tek oluklu kutu", "çift oluklu kutu", "üç oluklu kutu", "kilitli taban kutu", "teleskopik kutu", "pizza kutusu", "şekerleme kutusu", "parfüm kutusu", "e-ticaret kolisi", "display / stand kutu", "separatörlü kutu"],
     ["boxDimensions", "boxMaterial", "boxPrintCoverage", "boxDieLine", "boxDesignReady"],
     [
       { fieldKey: "boxDimensions", prompt: "Kutunun en × boy × yükseklik ölçüsü nedir?", summaryLabel: "Kutu ölçüsü", importance: "quote_critical", rank: 78, inputHint: "text", allowUnknown: true },
@@ -7072,7 +7083,7 @@ const PRINTING_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   ),
   printingQuestionContract(
-    ["rulo etiket", "yaprak etiket", "şeffaf etiket", "barkod etiketi", "gıda etiketi", "ilaç etiketi", "tekstil etiket", "care label", "güvenlik", "hologram etiket", "termal etiket", "transfer termal etiket"],
+    ["rulo etiket", "sticker", "etiket baskı", "baskılı etiket", "yaprak etiket", "şeffaf etiket", "barkod etiketi", "gıda etiketi", "ilaç etiketi", "tekstil etiket", "care label", "güvenlik", "hologram etiket", "termal etiket", "transfer termal etiket"],
     ["labelDimensions", "labelMaterial", "labelAdhesive", "labelFormat", "labelDesignReady"],
     [
       { fieldKey: "labelDimensions", prompt: "Etiketin en × boy ölçüsü nedir?", summaryLabel: "Etiket ölçüsü", importance: "quote_critical", rank: 78, inputHint: "text", allowUnknown: true },
@@ -7159,7 +7170,7 @@ const PRINTING_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   ),
   printingQuestionContract(
-    ["büyük format baskı", "afiş", "afis", "branda baskı", "branda baski", "roll-up banner", "fuar standı", "fuar standi", "fuar standları", "fuar stantları", "numune / prototip baskı"],
+    ["büyük format baskı", "branda", "afiş", "afis", "branda baskı", "branda baski", "roll-up banner", "fuar standı", "fuar standi", "fuar standları", "fuar stantları", "numune / prototip baskı"],
     ["largeFormatDimensions", "largeFormatPlacement", "largeFormatInstall", "largeFormatDesignReady"],
     [
       { fieldKey: "largeFormatDimensions", prompt: "Baskının en × boy ölçüsü nedir?", summaryLabel: "Ölçü", importance: "quote_critical", rank: 76, inputHint: "text", allowUnknown: true },
@@ -7169,7 +7180,7 @@ const PRINTING_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
     ],
   ),
   printingQuestionContract(
-    ["poşet / torba baskı", "poset / torba baski", "streç / shrink etiket", "strec / shrink etiket", "karton askı / hang tag", "karton aski / hang tag", "sertifika", "kaşe", "kase", "bloknot"],
+    ["poşet / torba baskı", "kraft zarf", "baskılı poşet", "poşet baskı", "poset / torba baski", "streç / shrink etiket", "strec / shrink etiket", "karton askı / hang tag", "karton aski / hang tag", "sertifika", "kaşe", "kase", "bloknot"],
     ["customPrintSpecs", "customPrintMaterial", "customPrintDesignReady"],
     [
       { fieldKey: "customPrintSpecs", prompt: "Ürün ölçüsü ve istediğiniz temel özellikler nelerdir?", summaryLabel: "Ölçü / özellik", importance: "quote_critical", rank: 72, inputHint: "text", allowUnknown: true },
