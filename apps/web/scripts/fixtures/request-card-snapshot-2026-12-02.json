@@ -9,8 +9,8 @@
  "karton çanta": {
   "title": "Karton çanta",
   "opening": "Karton çanta arıyorum.",
-  "root": "",
-  "sure": false,
+  "root": "printing",
+  "sure": true,
   "fields": {
    "productType": "karton çanta"
   }
@@ -18,8 +18,8 @@
  "5000 adet karton çanta": {
   "title": "5000 adet karton çanta",
   "opening": "5000 adet karton çanta arıyorum.",
-  "root": "",
-  "sure": false,
+  "root": "printing",
+  "sure": true,
   "fields": {
    "productType": "karton çanta",
    "quantity": "5000 adet"
@@ -571,14 +571,16 @@
   }
  },
  "oto döşeme deri koltuk kaplama": {
-  "title": "Oto döşeme deri koltuk kaplama",
-  "opening": "Oto döşeme deri koltuk kaplama arıyorum.",
-  "root": "services",
+  "title": "Oto deri koltuk döşeme",
+  "opening": "Oto deri koltuk döşeme arıyorum.",
+  "root": "automotive",
   "sure": true,
   "fields": {
-   "productType": "Koltuk",
+   "productType": "Oto deri koltuk döşeme",
    "needType": "service",
-   "serviceType": "kaplama"
+   "serviceType": "Oto deri koltuk döşeme",
+   "part": "Koltuk",
+   "partSystem": "İç Trim & Güvenlik"
   }
  },
  "Lazer kesim makinesi arıyorum": {
