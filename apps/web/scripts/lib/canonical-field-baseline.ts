@@ -137,7 +137,11 @@
 export const CANONICAL_FIELD_UNIVERSE = 1332;
 
 /** Aynı evrende varsayılan olarak UNKNOWN kalan alan sayısı. */
-export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 975;
+// 15.12.2026 · 6c94dd7 ile 108 giriş karşılaştırıldı. Yalnız auto-12 değişti.
+// “Klima için dış ünite fan motoru” metninde applianceType artık açıkça
+// Klima, productType da Klima. Parça adı ayrı kaldı. İki yüzeyde birer
+// yeni alan var. Kalan 107 girişin değerleri ve bilinmeyenleri aynı.
+export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 974;
 
 /** Aynı evrende projeksiyonun attributes ve constraints kayıt sayısı. */
-export const CANONICAL_PROJECTION_ROWS = 321;
+export const CANONICAL_PROJECTION_ROWS = 322;

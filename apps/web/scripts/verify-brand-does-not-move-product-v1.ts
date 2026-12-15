@@ -115,8 +115,15 @@ check(
 const brandKept = card("samsung klavye arıyorum").brand === "Samsung" && card("tefal ütü arıyorum").brand === "Tefal" && card("lg kulaklık arıyorum").brand === "LG";
 check("the brand is still read on the card", brandKept, [card("samsung klavye arıyorum").brand, card("tefal ütü arıyorum").brand, card("lg kulaklık arıyorum").brand].join(" | "));
 
-/* 4 — ürün adı yoksa marka eskisi gibi belirler. */
-check("with no product named the brand still decides", card("samsung 55").root === "technology" && card("samsung arıyorum").root === "appliances", `${show("samsung 55")} | ${show("samsung arıyorum")}`);
+/* 4 — Sayısal ipucu korunur. Tek başına Samsung veya Bosch, ürün seçtirmez. */
+check("a screen size still gives Samsung a product context", card("samsung 55").root === "technology", show("samsung 55"));
+for (const brand of ["Samsung", "Bosch"]) {
+  const text = brand.toLowerCase() + " arıyorum";
+  const found = card(text);
+  check("an ambiguous brand stays visible without inventing a product or category",
+    found.root === "" && found.product === "" && found.brand === brand &&
+    sure(text) === "UNKNOWN", show(text));
+}
 
 /* 5 — markayı kendi adında taşıyan kanonik ad aynen kalır ("beko loder" bir iş makinesidir). */
 const loader = findCanonicalCategoryClaim("beko loder arıyorum");

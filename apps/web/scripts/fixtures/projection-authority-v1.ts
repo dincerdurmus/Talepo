@@ -86,18 +86,18 @@ export const PROJECTION_AUTHORITY_BASELINE = {
    installation="olsun" çöp kimliği evrenden düştü (attributes+constraints,
    −2; USER_EXPLICIT 205→204; appl-03 payload imzası yenilendi).
    "montaj dahil olsun" tam-ifade yolu etkilenmedi (ölçüldü). */
-  totalIdentities: 572,
+  totalIdentities: 574,
   attributes: {
     UNKNOWN: 0,
     INFERRED: 28,
     VERIFIED: 9,
-    USER_EXPLICIT: 249,
+    USER_EXPLICIT: 250,
   },
   constraints: {
     UNKNOWN: 0,
     INFERRED: 28,
     VERIFIED: 9,
-    USER_EXPLICIT: 249,
+    USER_EXPLICIT: 250,
   },
   /**
    * Aynı `senaryo/alan` çiftinin iki yüzeyde FARKLI otorite taşıdığı kimlik
@@ -284,6 +284,10 @@ export const FROZEN_PROJECTION_AUTHORITY_IDENTITIES: readonly string[] = [
   "auto-11/productType/constraints=USER_EXPLICIT",
   "auto-11/tireSize/attributes=USER_EXPLICIT",
   "auto-11/tireSize/constraints=USER_EXPLICIT",
+  // auto-12 metnindeki “Klima” doğrudan kullanıcı beyanı. Önceden de
+  // farklı olan eski payload imzası bu ekleme kapsamında yenilenmedi.
+  "auto-12/applianceType/attributes=USER_EXPLICIT",
+  "auto-12/applianceType/constraints=USER_EXPLICIT",
   "auto-12/needType/attributes=INFERRED",
   "auto-12/needType/constraints=INFERRED",
   "auto-12/part/attributes=VERIFIED",
