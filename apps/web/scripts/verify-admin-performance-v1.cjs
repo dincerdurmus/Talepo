@@ -42,6 +42,10 @@ async function verify(tx) {
   const ago = min => new Date(now - min * 60_000);
   await tx.user.createMany({ data: ["buyer", "supplier", "seller"].map(id => ({ id, membershipNumber: "test-" + id })) });
   await tx.company.create({ data: { id: "co", name: "QA", slug: "qa", createdById: "seller" } });
+  await tx.company.create({ data: {
+    id: "closed", name: "Closed", slug: "closed", createdById: "seller",
+    createdAt: ago(180), deletedAt: ago(60),
+  } });
   await tx.category.create({ data: { id: "cat", name: "QA", slug: "qa" } });
   const row = (id, age, props = {}) => ({
     id, createdById: "buyer", title: "Private", description: "Body", categoryId: "cat", city: "Bursa",
@@ -49,6 +53,10 @@ async function verify(tx) {
   });
   await tx.request.createMany({ data: Array.from({ length: 10 }, (_, i) => row("r" + i, 2)) });
   const fresh = await api();
+  for (const key of ["companyRegistrations", "companyClosures"]) {
+    assert.equal(fresh.metrics[key], 1, key);
+    assert.equal(fresh.trend.reduce((sum, point) => sum + point[key], 0), fresh.metrics[key], key);
+  }
   assert.equal(fresh.metrics.published, 10);
   assert.equal(fresh.metrics.offerCoverage, 0);
   assert.equal(fresh.metrics.noOffer, 0);

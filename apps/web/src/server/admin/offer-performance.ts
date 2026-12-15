@@ -192,7 +192,8 @@ export async function healthTrend(db: DB, from: Date, to: Date, filters: Request
     WITH events AS (
       SELECT "createdAt" AS ts, 'newUsers' AS name FROM "User"
         WHERE "deletedAt" IS NULL AND "createdAt" BETWEEN ${from} AND ${to}
-      UNION ALL SELECT "createdAt", 'companyRegistrations' FROM "Company" WHERE "createdAt" BETWEEN ${from} AND ${to}
+      UNION ALL SELECT "createdAt", 'companyRegistrations' FROM "Company"
+        WHERE "deletedAt" IS NULL AND "createdAt" BETWEEN ${from} AND ${to}
       UNION ALL SELECT "deletedAt", 'companyClosures' FROM "Company" WHERE "deletedAt" BETWEEN ${from} AND ${to}
       UNION ALL SELECT r."publishedAt", 'published' FROM "Request" r
         WHERE ${sqlScope(filters)} AND r."publishedAt" BETWEEN ${from} AND ${to}
