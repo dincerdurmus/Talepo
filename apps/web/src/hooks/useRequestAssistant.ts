@@ -23,6 +23,12 @@ export function useRequestAssistant(text: string, restore: (text: string) => voi
     const g = generation.current;
     try {
       const r = await fetch("/api/request-assistant", { cache: "no-store" }); const data = await r.json();
+      if (r.status === 401) {
+        setEnabled(false);
+        setConversation(null);
+        setError("");
+        return;
+      }
       if (!r.ok || !data.ok) throw new Error(data.message || "Kayıt yüklenemedi.");
       setEnabled(data.enabled === true);
       setLocalPreview(data.localPreview === true);
@@ -50,6 +56,12 @@ export function useRequestAssistant(text: string, restore: (text: string) => voi
     try {
       const r = await fetch("/api/request-assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await r.json();
+      if (r.status === 401) {
+        setEnabled(false);
+        setConversation(null);
+        setError("");
+        return;
+      }
       if (!r.ok || !data.ok) throw new Error(data.message || "İşlem tamamlanamadı.");
       if (source === textRef.current) setConversation(data.conversation);
       lastAction.current = null;

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { authPageHref } from "@/lib/auth/return-path";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Suspense,
@@ -319,6 +321,9 @@ function TalepOlusturForm() {
 
 function AvailableCategoryForm({ categories }: { categories: import("@/lib/request-category-engine").RequestCategory[] }) {
   const router = useRouter();
+  const { status: sessionStatus } = useSession();
+  const [draftSaveError, setDraftSaveError] = useState(false);
+  const resumeUrgent = useRef(false);
   const searchParams = useSearchParams();
   const queryFromHome = formatBudgetNumbersInText(
     searchParams.get("query")?.trim() ?? "",
@@ -2211,31 +2216,40 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     if (draft.answeredQuestionKeys?.length) setAnsweredQuestionKeys(draft.answeredQuestionKeys);
     if (draft.skippedQuestionKeys?.length) setSkippedQuestionKeys(draft.skippedQuestionKeys);
     pendingAnswerReplayRef.current = draft.canonicalAnswers?.length ? draft.canonicalAnswers : null;
-    hybrid.setText(draft.text);
+    // İlk bağlanmada zamanlayıcı temizlense bile taslak eşzamanlı okunsun.
+    hybrid.resetWithText(draft.text);
     setIntroDecided(true);
     setWizardStep(2);
     setAiCompanionOpen(true);
-    if (draft.pendingPublish) setResumePublishPending(true);
+    if (draft.pendingPublish) {
+      resumeUrgent.current = draft.urgent === true;
+      setResumePublishPending(true);
+    }
   }
 
   /** Dönüşte önerilen yarım talep; kişi "Devam et" demeden yüklenmez. */
   const [savedDraft, setSavedDraft] = useState<RequestDraftSnapshot | null>(null);
+
+  function readGuestPreview() {
+    try {
+      const raw = window.sessionStorage.getItem(PENDING_DRAFT_KEY);
+      if (raw) window.sessionStorage.removeItem(PENDING_DRAFT_KEY);
+      return parseRequestDraft(raw, Date.now(), PENDING_DRAFT_TTL_MS);
+    } catch {
+      return null;
+    }
+  }
 
   // Üyelik dönüşü: saklanan taslağı geri yükle (kurucu, 2026-08-23).
   useEffect(() => {
     if (resumeAttemptedRef.current) return;
     resumeAttemptedRef.current = true;
     try {
-      const raw = window.localStorage.getItem(PENDING_DRAFT_KEY);
+      const guest = readGuestPreview();
+      const raw = guest ? null : window.localStorage.getItem(PENDING_DRAFT_KEY);
       if (raw) window.localStorage.removeItem(PENDING_DRAFT_KEY);
-      const pending = parseRequestDraft(raw, Date.now(), PENDING_DRAFT_TTL_MS);
-      // DIS SISTEM SENKRONIZASYONU. Kaynak React degil, tarayicinin
-      // localStorage'idir: kullanici uye olmak icin sayfadan ayrildiginda
-      // yazdigi metin ve verdigi cevaplar oraya birakilir. Bu effect onlari
-      // React state'ine geri tasir. Deps [] ve resumeAttemptedRef ciftli
-      // kilit oldugu icin tek turda bir kez calisir; anahtar okunur okunmaz
-      // silindiginden tekrar veya yaris uretemez. Kaldirilirsa uyelikten
-      // donen kullanicinin butun cevaplari sessizce kaybolur.
+      const pending = guest ?? parseRequestDraft(raw, Date.now(), PENDING_DRAFT_TTL_MS);
+      // Üyelik dönüşü sekmeye özgüdür. E-posta doğrulaması başka sekmede açılabilir.
       if (pending) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         restoreDraftSnapshot(pending);
@@ -2279,6 +2293,43 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     () => draftAnswersFromFields(hybrid.state?.fields),
     [hybrid.state?.fields],
   );
+  const currentDraft = useCallback((): RequestDraftSnapshot => {
+    return {
+      v: 1,
+      savedAt: Date.now(),
+      text: requestText,
+      manualValues,
+      userNote,
+      commonDraft,
+      realEstateDraft,
+      categoryOverride,
+      categoryLockedByUser,
+      categoryUserChoice,
+      cityTouched,
+      budgetTouched,
+      questionDisplay,
+      supplyAnswer: supplyAnswer === "BUYER" ? "BUYER" : undefined,
+      canonicalAnswers: draftCanonicalAnswers,
+      answeredQuestionKeys,
+      skippedQuestionKeys,
+    };
+  }, [
+    requestText, manualValues, userNote, commonDraft, realEstateDraft,
+    categoryOverride, categoryLockedByUser, categoryUserChoice, cityTouched, budgetTouched,
+    questionDisplay, supplyAnswer, draftCanonicalAnswers, answeredQuestionKeys, skippedQuestionKeys,
+  ]);
+
+  function continueToMembership() {
+    try {
+      const draft = { ...currentDraft(), pendingPublish: true, urgent: publishAsUrgent };
+      window.sessionStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      setDraftSaveError(true);
+      return;
+    }
+    router.push(authPageHref("/kayit", "/talep"));
+  }
+
   const saveDraftNowRef = useRef<() => void>(() => {});
   useEffect(() => {
     saveDraftNowRef.current = () => {
@@ -2289,25 +2340,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         }
         if (requestText.trim().length < 3) return;
         if (pendingAnswerReplayRef.current) return;
-        const snapshot: RequestDraftSnapshot = {
-          v: 1,
-          savedAt: Date.now(),
-          text: requestText,
-          manualValues,
-          userNote,
-          commonDraft,
-          realEstateDraft,
-          categoryOverride,
-          categoryLockedByUser,
-          categoryUserChoice,
-          cityTouched,
-          budgetTouched,
-          questionDisplay,
-          supplyAnswer: supplyAnswer === "BUYER" ? "BUYER" : undefined,
-          canonicalAnswers: draftCanonicalAnswers,
-          answeredQuestionKeys,
-          skippedQuestionKeys,
-        };
+        const snapshot = currentDraft();
         window.localStorage.setItem(REQUEST_DRAFT_KEY, JSON.stringify(snapshot));
       } catch {
         /* depolama kapalıysa taslak tutulmaz, akış değişmez */
@@ -2315,11 +2348,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     };
     const timer = window.setTimeout(() => saveDraftNowRef.current(), 700);
     return () => window.clearTimeout(timer);
-  }, [
-    publishSuccess, introDecided, requestText, manualValues, userNote, commonDraft, realEstateDraft,
-    categoryOverride, categoryLockedByUser, categoryUserChoice, cityTouched, budgetTouched,
-    questionDisplay, supplyAnswer, draftCanonicalAnswers, answeredQuestionKeys, skippedQuestionKeys,
-  ]);
+  }, [publishSuccess, introDecided, requestText, currentDraft]);
   /* Sayfadan çıkarken bekleyen son değişiklik de yazılır. */
   useEffect(() => {
     const flush = () => saveDraftNowRef.current();
@@ -2335,7 +2364,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     shouldGuardLeave({ text: requestText, started: introDecided || requestText.trim().length >= 3, published: Boolean(publishSuccess) }),
   );
 
-  // Taslak hazır olunca kaldığı yerden otomatik yayınla (tek deneme).
+  // Dönüşte yalnız önizlemeyi aç. Yayın için yeniden onay gerekir.
   useEffect(() => {
     // DIS SISTEM SENKRONIZASYONU + TEK-ATIS LATCH. Beklenen olay React
     // icinden gelmiyor: anlama motorunun asenkron sindirimi bitip rawInput
@@ -2361,7 +2390,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         // handlePublishAttempt bunu eksik alan rehberligine cevirir. Eski
         // davranista latch sonuyor ama hicbir sey yapilmiyordu; kullanici
         // yayinlama niyetiyle uye olup donuyor ve hicbir sey gormuyordu.
-        attemptPublish: handlePublishAttempt,
+        attemptPublish: () => {
+          requestPublish("ai");
+          setPublishAsUrgent(resumeUrgent.current);
+        },
         // Basarisiz deneme SESSIZCE YUTULMAZ. Latch bilerek geri acilmaz
         // (otomatik tekrar sonsuz donguye doner); bunun yerine kullaniciya
         // gorunur bir hata gosterilir ve companion acilir, boylece kendi
@@ -3834,9 +3866,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         const emailNotVerified = response.status === 403 && result.code === "EMAIL_NOT_VERIFIED";
         if (response.status === 401 || emailNotVerified) {
           // Kurucu (2026-08-23): üye olmadan doldurulan talep KAYBOLMAZ —
-          // taslağı sakla; giriş/kayıt sonrası geri yüklenip otomatik yayınlanır.
-          // E-posta doğrulanmamışsa da aynı taslak saklanır (2026-12-06): kişi
-          // bağlantıyı açıp döndüğünde talep geri gelir ve yayınlanır.
+          // Giriş veya doğrulama dönüşünde son önizlemeye dön.
           try {
             window.localStorage.setItem(
               PENDING_DRAFT_KEY,
@@ -6110,7 +6140,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               görür.
             </p>
 
-            {publishCategoryCheck ? (
+            {sessionStatus === "authenticated" && publishCategoryCheck ? (
               <div
                 data-testid="publish-category-check"
                 className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5"
@@ -6179,7 +6209,20 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             ) : null}
 
             <div className="mt-6 space-y-2.5">
-              {publishCategoryCheck ? (
+              {sessionStatus === "loading" ? (
+                <p role="status">Oturum kontrol ediliyor…</p>
+              ) : sessionStatus === "unauthenticated" ? (
+                <>
+                  <p className="text-sm leading-6 text-[#264944]">
+                    Talebinizi binlerce gerçek kişiye göstermek için üye olun ve kaldığınız yerden devam edin.
+                  </p>
+                  {draftSaveError && <p role="alert">Taslak saklanamadı. Tarayıcı depolamasına izin verip tekrar deneyin.</p>}
+                  <button type="button" onClick={continueToMembership}
+                    className="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#0d6a63] active:scale-[.98]">
+                    Üye ol ve devam et
+                  </button>
+                </>
+              ) : publishCategoryCheck ? (
                 <>
                   <button
                     type="button"

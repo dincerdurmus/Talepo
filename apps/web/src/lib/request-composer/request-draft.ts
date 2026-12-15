@@ -30,6 +30,7 @@ export type RequestDraftSnapshot = {
   v: 1;
   savedAt: number;
   pendingPublish?: boolean;
+  urgent?: boolean;
   text: string;
   manualValues?: Record<string, string>;
   userNote?: string;
