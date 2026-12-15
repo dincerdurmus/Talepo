@@ -15,4 +15,12 @@ export async function register() {
     "@/lib/observability/env"
   );
   assertProductionEnvironmentHardGate({ exitProcess: true });
+
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { startExpiryReminders } = await import("@/server/notifications/expiry-scheduler");
+    startExpiryReminders(async now => {
+      const { createRequestExpiryNotifications } = await import("@/server/notifications/expiry-notices");
+      return createRequestExpiryNotifications(now);
+    });
+  }
 }

@@ -1,8 +1,32 @@
-# Zamanlanmış işler — bugünkü gerçek durum
+# Zamanlanmış işler
 
-**Son ölçüm: 2026-09-16.**
+## Talep süresi hatırlatmaları · 15 Aralık 2026
 
-## Özet
+Talepo, üretim sunucusu başladıktan üç saniye sonra ilk taramayı yapar.
+Sonraki taramalar birer saat arayla çalışır. Uygulama durduğunda tarama
+durur. Yeniden açılışta hâlâ geçerli olan talepler kontrol edilir.
+
+Son yedi gününe giren açık talepler için talep sahibinin **Bildirimler → Süre
+hatırlatmaları** listesine bir kayıt eklenir. Aynı talep ve aynı bitiş tarihi
+için tekrar kayıt oluşturulmaz. Süre uzatılırsa yeni tarih kendi son yedi
+gününe girdiğinde bir kez daha hatırlatılır. E-posta gönderilmez ve talebin
+durumu değiştirilmez. Her turda en fazla 500 kayıt işlenir. Dolu bir grubun
+ardından beş saniye, işlem hatasında beş dakika beklenir.
+
+**Yönetim → Platform sağlığı → Süre hatırlatmaları** alanından kontrol
+edilebilir. `/api/ready` yanıtında `checks.expiry_reminders.detail` ilk başarılı
+taramadan sonra `active` olur. Bu bilgi yalnızca ilgili uygulama sürecine
+aittir. Teslim edilen bildirimlerin sayısını göstermez.
+
+Zamanlayıcı üretim modundaki Node.js sunucusunda, `NEXTAUTH_URL` veya bu değer
+boşsa `APP_BASE_URL` adresi HTTPS üzerinden talepo.online ya da www.talepo.online
+olduğunda devreye girer. Test, derleme ve önizleme ortamlarında kapalıdır.
+Harici bir zamanlayıcıya geçerken `TALEPO_EXPIRY_REMINDERS=off` ayarlayıp
+uygulamayı yeniden başlatın. Bu ayar yalnızca uygulama içindeki zamanlayıcıyı
+durdurur. Harici `request-expiry` görevi ayrıca eski kayıtların tarihlerini
+tamamlar ve süresi dolmuş talepleri kapatır.
+
+## 16 Eylül 2026 tarihli önceki kurulum notları
 
 Depoda beş zamanlanmış iş rotası var. **Bugüne kadar hiçbiri koşmadı.**
 2026-09-16'da host'tan bağımsız bir zamanlayıcı bağlandı
@@ -32,7 +56,7 @@ koşar.
 Beşi de `CRON_SECRET` ile fail-closed: sır tanımsızsa ya da başlık
 uyuşmazsa 401 döner ve iş koşmaz.
 
-## Şu an bağlı olan: GitHub Actions
+## GitHub Actions yapılandırması (Eylül 2026)
 
 Site `https://talepo.ardakayacan.com` adresinde bir arkadaşın host'unda
 duruyor; Supabase bağlanmadığı için henüz veri tarafı çalışmıyor. Host bizim

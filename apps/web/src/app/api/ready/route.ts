@@ -5,6 +5,7 @@ import {
   validateEnvironment,
 } from "@/lib/observability/env";
 import { evaluateProviderHealth } from "@/lib/observability/provider-health";
+import { expiryReminderHealth } from "@/server/notifications/expiry-scheduler";
 
 /**
  * Readiness — critical dependencies only.
@@ -118,6 +119,7 @@ export async function GET() {
     checks.email_provider = { critical: false, ok: false, detail: "email_status_unavailable" };
   }
 
+  checks.expiry_reminders = { critical: false, ...expiryReminderHealth() };
   const criticalFailed = Object.values(checks).some((c) => c.critical && !c.ok);
   const status = criticalFailed ? "not_ready" : "ready";
 

@@ -22,13 +22,22 @@ function reducer(state: State, action: Action): State {
 }
 
 type Check = { ok: boolean; detail?: string };
-type Checks = Partial<Record<"database" | "email_provider" | "billing_provider", Check>>;
+type Checks = Partial<Record<"database" | "email_provider" | "billing_provider" | "expiry_reminders", Check>>;
 
 function ServiceStatus({ checks }: { checks: Checks | null }) {
   const email = checks?.email_provider;
   const billing = checks?.billing_provider;
+  const reminders = checks?.expiry_reminders;
+  const reminderStatus: Record<string, string> = {
+    active: "Saatlik kontrol çalışıyor. Son 7 güne giren talepler için bir kez uygulama içi bildirim gönderilir.",
+    starting: "İlk kontrol bekleniyor.",
+    retrying: "Kontrol tamamlanamadı. Beş dakika içinde yeniden denenecek.",
+    delayed: "Son kontrol gecikti. Uygulama sürecini kontrol edin.",
+    off: "Uygulama içindeki saatlik kontrol kapalı.",
+  };
   const rows = [
     ["Veritabanı", checks?.database?.ok ? "Bağlantı kuruldu" : checks?.database ? "Bağlantı kurulamadı" : "Kontrol edilemedi", checks?.database?.ok],
+    ["Süre hatırlatmaları", reminderStatus[reminders?.detail ?? ""] ?? "Kontrol edilemedi", reminders?.ok],
     ["E-posta", email?.ok ? "Sağlayıcı ayarlı" : email?.detail?.startsWith("NONE")
       ? "Kapalı. Şifre sıfırlama ve doğrulama e-postaları gönderilemiyor." : "Kontrol edilemedi", email?.ok],
     ["Ödeme", billing?.detail === "NONE" ? "Kapalı. Çevrim içi tahsilat için sağlayıcı gerekli."
@@ -36,7 +45,7 @@ function ServiceStatus({ checks }: { checks: Checks | null }) {
         ? "Sağlayıcı ayarlı" : !billing || billing.detail === "billing_status_unavailable" ? "Kontrol edilemedi" : "Sağlayıcı ayarlarını kontrol edin.",
       billing?.detail === "iyzico:HEALTHY" && billing.ok],
   ] as const;
-  return <section aria-label="Hizmet durumu" className="mt-6 grid gap-3 md:grid-cols-3">
+  return <section aria-label="Hizmet durumu" className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
     {rows.map(([name, desc, ok]) => <div key={name} className="rounded-xl border border-border bg-card p-4">
       <h2 className="font-semibold">{name}</h2>
       <p className={ok ? "mt-2 text-sm text-primary" : "mt-2 text-sm text-amber-900"}>{desc}</p>

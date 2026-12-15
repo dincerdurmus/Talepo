@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { createRequestExpiryNotifications } from "@/server/notifications/create-notification";
+import { createRequestExpiryNotifications } from "@/server/notifications/expiry-notices";
 import { prisma } from "@/lib/prisma";
 import { addOneCalendarMonth, publicRequestExpiryFilter } from "@/server/request/public-visibility";
 

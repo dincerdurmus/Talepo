@@ -107,6 +107,7 @@
     "verify-next-build-boundaries-v1",
     "verify-nonvalue-answer-authority-v1",
     "verify-notifications-v1",
+    "verify-expiry-scheduler-v1",
     "verify-offer-attribution-v1",
     "verify-offer-compare-archive-v1",
     "verify-offer-trust-v1",
