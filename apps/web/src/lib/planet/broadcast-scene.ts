@@ -265,7 +265,7 @@ const TIMELINE: Array<{ at: number; state: PlanetStory }> = [
 ];
 const LOOP = 11.5;
 /** 60 kare/sn tavanı; tarayıcının kare zamanlaması tam 16,67 ms gelmeyebilir, pay bırakılır. */
-const FRAME_FLOOR_MS = 1000 / 60 - 2;
+const FRAME_FLOOR_MS = 1000 / 30 - 1;
 const FOCUS_DURATION = 1.15;
 
 const SNOISE = `
@@ -369,6 +369,7 @@ export function createBroadcastPlanetScene(opts: {
   onStory: (s: PlanetStory) => void;
   onAnchor?: (anchor: PlanetAnchor) => void;
   onReady?: () => void;
+  onLoadError?: () => void;
   /** Kürenin boyutunu belirleyen REFERANS yükseklik (taşmayan kutu). */
   getFocusHeight?: () => number;
 }): BroadcastPlanetHandle {
@@ -1509,6 +1510,7 @@ export function createBroadcastPlanetScene(opts: {
       },
       undefined,
       () => {
+        if (!disposed) opts.onLoadError?.();
         /* Dünya yüklenemedi: sahne boş kalır; React katmanındaki statik
            fallback görünmeye devam eder — hero bozulmaz. */
       },
@@ -1620,8 +1622,6 @@ export function createBroadcastPlanetScene(opts: {
 
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
-    /* 60 kare üstü çizilmez: 120/144 Hz ekranda aynı görüntü iki kat GPU yüküyle
-       çiziliyordu. 60 Hz ekranda hiçbir şey değişmez. */
     if (now - lastNow < FRAME_FLOOR_MS) return;
     /* Dokular parça parça yüklenene dek çizilmez; yoksa ilk kare hepsini birden yükler. */
     if (!warm) {
@@ -1635,12 +1635,7 @@ export function createBroadcastPlanetScene(opts: {
   };
 
   function policyDpr(): number {
-    /* Kurucu DPR politikası: masaüstü min(max(dpr,1.75),2);
-       mobil min(max(dpr,1.5),1.75). Reduced-motion çözünürlüğü DÜŞÜRMEZ. */
-    const raw = window.devicePixelRatio || 1;
-    return small
-      ? Math.min(Math.max(raw, 1.5), 1.75)
-      : Math.min(Math.max(raw, 1.75), 2);
+    return Math.min(window.devicePixelRatio || 1, small ? 1 : 1.25);
   }
 
   /*

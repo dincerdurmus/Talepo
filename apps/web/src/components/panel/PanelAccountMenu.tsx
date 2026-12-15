@@ -9,6 +9,8 @@ import {
   useState,
 } from "react";
 import {
+  ArrowUpRight,
+  X,
   Building2,
   ChevronDown,
   ClipboardList,
@@ -131,10 +133,17 @@ export const PanelAccountMenu = forwardRef<
   }
 
   return (
-    <div {...accountMenu.getRootProps()} className="relative z-50">
+    <div ref={accountMenu.rootRef} className="relative z-50"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") event.currentTarget.querySelector("button")?.focus();
+      }}
+      onBlurCapture={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) accountMenu.close();
+      }}>
       <button
         type="button"
         {...accountMenu.getTriggerProps()}
+        onFocus={undefined}
         aria-label="Hesap menüsü"
         className={`talepo-header-action talepo-header-action--account${
           triggerTone === "ink" ? " talepo-header-action--ink" : ""
@@ -181,37 +190,47 @@ export const PanelAccountMenu = forwardRef<
       </button>
 
       {accountMenu.open && (
-        <div {...accountMenu.getMenuProps()} className="talepo-account-menu">
-          <div className="talepo-account-menu-identity">
-            <p className="talepo-account-menu-name">
-              {displayName}
-              {platformRoleLabel ? (
-                <span className="ml-1.5 text-[11px] font-semibold text-amber-800/75">
-                  {platformRoleLabel}
-                </span>
-              ) : null}
-            </p>
-            {email ? (
-              <p className="talepo-account-menu-meta">{email}</p>
-            ) : null}
-            {membershipNumber ? (
-              <MembershipNumberLabel membershipNumber={membershipNumber} />
-            ) : null}
-            <p className="talepo-account-menu-plan">
-              Plan · {planLabel}
-            </p>
-            {inCompanyContext ? (
-              <p className="talepo-account-menu-context">
-                {isCorporate ? "Kurumsal" : "Firma"} · {companyName ?? "Firma"}
-              </p>
-            ) : null}
+        <div {...accountMenu.getMenuProps()} className="talepo-account-menu talepo-account-compact">
+          <div className="talepo-account-profile">
+            <div className="talepo-account-initials" aria-hidden>{initials.slice(0,2)}</div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-semibold">{displayName}</p>
+              {email && <p className="truncate text-xs text-teal-50/80">{email}</p>}
+            </div>
+            <button type="button" aria-label="Hesap menüsünü kapat" onClick={() => {
+              accountMenu.rootRef.current?.querySelector("button")?.focus();
+              accountMenu.close();
+            }}><X size={18}/></button>
+          </div>
+          <div className="talepo-account-tier">
+            <span>Plan · {planLabel}</span>
+            {membershipNumber && <MembershipNumberLabel membershipNumber={membershipNumber}/>}
           </div>
 
-          <div className="talepo-account-menu-divider talepo-account-menu-section">
-            <p className="talepo-account-menu-eyebrow">
-              Çalışma alanları
-            </p>
+          {platformRole !== "USER" && (
+            <div className="talepo-account-menu-divider talepo-account-menu-section">
+              <Link
+                href="/admin"
+                role="menuitem"
+                onClick={() => accountMenu.close()}
+                className="talepo-account-menu-item talepo-account-menu-item--admin"
+              >
+                <span className="talepo-account-menu-admin-well" aria-hidden="true">
+                  <ShieldCheck />
+                </span>
+                <span className="talepo-account-menu-admin-label">
+                  Admin Paneli
+                </span>
+                <ArrowUpRight className="ml-auto" aria-hidden />
+              </Link>
+            </div>
+          )}
 
+          <details open={!hasCompanies} className="talepo-account-menu-divider talepo-switch">
+            <summary aria-label="Çalışma alanları" className="talepo-workspace-toggle">
+              <span className="truncate">{inCompanyContext ? companyName ?? "Firma" : "Kişisel çalışma alanı"}</span>
+              <span className="text-teal-700">{hasCompanies ? "Değiştir" : "Firma seçenekleri"}</span>
+            </summary>
             <div className="talepo-account-menu-workspace">
               {inCompanyContext ? (
                 <button
@@ -314,9 +333,9 @@ export const PanelAccountMenu = forwardRef<
                 </Link>
               ) : null}
             </div>
-          </div>
+          </details>
 
-          <div className="talepo-account-menu-divider talepo-account-menu-section">
+          <div className="talepo-shortcuts">
             <Link
               href="/panel"
               role="menuitem"
@@ -403,25 +422,6 @@ export const PanelAccountMenu = forwardRef<
               </Link>
             )}
           </div>
-
-          {platformRole !== "USER" && (
-            <div className="talepo-account-menu-divider talepo-account-menu-section">
-              <Link
-                href="/admin"
-                role="menuitem"
-                onClick={() => accountMenu.close()}
-                className="talepo-account-menu-item talepo-account-menu-item--admin"
-              >
-                <span className="talepo-account-menu-admin-well" aria-hidden="true">
-                  <ShieldCheck />
-                </span>
-                <span className="talepo-account-menu-admin-label">
-                  Admin Paneli
-                </span>
-                <span className="talepo-account-menu-admin-mark">Yönetim</span>
-              </Link>
-            </div>
-          )}
 
           <div className="talepo-account-menu-divider">
             <button

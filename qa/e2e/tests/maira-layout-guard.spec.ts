@@ -42,6 +42,7 @@ for(const [width,height] of [[360,800],[390,844],[768,1024],[1440,900]]){
     await expect(page.getByTestId("request-media-count")).toContainText(/0\s*\/\s*1/);
     await expect(page.getByTestId("composer-question-prompt").first()).not.toContainText(/marka/i);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+    await expect(page.getByRole("button",{name:"Maira ile oluştur",exact:true}).first()).toBeAttached();
     expect(interrupted).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });

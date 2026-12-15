@@ -1,4 +1,5 @@
 // Only for the disposable PostgreSQL service in the QA workflow.
+import {changeContentVisibility, canInspectCommerce} from "../src/server/admin/content-visibility";
 import {mock} from "node:test";
 import nextHeaders from "next/headers";
 import assert from "node:assert/strict";
@@ -143,6 +144,26 @@ async function main(){
   assert.equal((await deliverDueStock()).sent,0);
   assert.equal(await stockSummary("empty","buyer"),null);
   assert.equal(await db.offer.count(),2);
+  for (const role of ["USER","SUPPORT","MODERATOR","ANALYST"] as const) assert.equal(canInspectCommerce(role),false);
+  const actor={id:"other",platformRole:"ADMIN" as const};
+  const sample=await db.offer.findFirstOrThrow({where:{requestId:"early"}});
+  const reason="İzole görünürlük kontrolü";
+  assert.equal(await changeContentVisibility({...actor,platformRole:"SUPPORT"},"early",sample.id,true,reason),false);
+  assert.equal(await changeContentVisibility(actor,"due",sample.id,true,reason),false);
+  assert.equal(await changeContentVisibility(actor,"early",null,true,"  "),false);
+  for (const target of [null,sample.id]) {
+    assert(await changeContentVisibility(actor,"early",target,true,reason));
+    assert.equal(await changeContentVisibility(actor,"early",target,true,reason),false);
+    assert(await changeContentVisibility(actor,"early",target,false,reason));
+  }
+  const after=await db.offer.findUniqueOrThrow({where:{id:sample.id}});
+  assert.equal(after.status,sample.status);
+  assert.equal(after.description,sample.description);
+  assert.equal(after.isModerationHidden,false);
+  assert.equal(await db.adminAuditLog.count({where:{actorId:actor.id,reason}}),4);
+  await db.request.update({where:{id:"empty"},data:{status:"PENDING_REVIEW"}});
+  assert.equal(await changeContentVisibility(actor,"empty",null,true,reason),false);
+  console.log("PASS admin access, ownership, hide/restore, audit and review hold");
   console.log("PASS stock lock, notices, simulated checkout, free delivery, retries and races");
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{mock.restoreAll();return db.$disconnect()});

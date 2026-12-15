@@ -5323,3 +5323,147 @@ a.talepo-account-menu-item {
 .tp-corp :is(.talepo-my-requests-banner, .talepo-activity-banner) a.hover\:bg-white:hover {
   background-color: #000000;
 }
+
+.talepo-earth-still {
+  position: absolute;
+  inset: 0;
+  background: url("/covers/turkiye.webp") right center / min(76vw, 1200px) auto no-repeat;
+  mask-image: radial-gradient(ellipse 50% 63% at 81% 52%, black 30%, transparent 94%);
+}
+.talepo-earth-control {
+  position: absolute;
+  z-index: 20;
+  bottom: 1rem;
+  right: 1.25rem;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  color: #d7faf5;
+  background: #09201ed9;
+  border: 1px solid #c5fff52e;
+  border-radius: 2rem;
+  cursor: pointer;
+  font-size: .8rem;
+}
+.talepo-account-menu.talepo-account-compact {
+  width: min(22rem, calc(100vw - 1.5rem));
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100dvh - 5rem - env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+  padding: .55rem;
+  overflow-x: hidden;
+}
+.talepo-workspace-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 44px;
+  padding: 0 .75rem;
+  cursor: pointer;
+  color: #183e38;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.talepo-workspace-toggle::-webkit-details-marker { display: none; }
+.talepo-account-compact .talepo-account-menu-item { min-height: 44px; }
+.talepo-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .25rem;
+}
+.talepo-shortcuts .talepo-account-menu-item {
+  padding-inline: .45rem;
+  gap: .4rem;
+  font-size: .8rem;
+  background: #eef6f4;
+}
+.talepo-shortcuts .talepo-account-menu-item:hover { background: #dcf3ec; }
+@media(max-width: 767px) {
+  .talepo-account-menu.talepo-account-compact {
+    position: fixed;
+    inset: 4.25rem .75rem auto;
+    margin-inline: auto;
+  }
+  .talepo-earth-still {
+    background-position: right bottom;
+    background-size: 112vw auto;
+    mask-image: linear-gradient(transparent 53%, #0009 95%);
+  }
+}
+
+.talepo-account-menu.talepo-account-compact {
+  background: white;
+  border-radius: 1.45rem;
+  box-shadow: 0 24px 72px #02161340, 0 4px 14px #09211e12;
+}
+.talepo-account-profile {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .95rem .5rem 1rem .9rem;
+  border-radius: 1rem;
+  color: white;
+  background: radial-gradient(ellipse at 0% 100%, #107e74, transparent 76%), #092a29;
+}
+.talepo-account-initials {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #c6f6ea;
+  color: #08574f;
+  font-weight: 650;
+}
+.talepo-account-profile button { display: grid; place-items: center; width: 40px; height: 44px; cursor: pointer; }
+.talepo-account-tier {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25rem;
+  padding: .6rem .6rem .5rem;
+}
+.talepo-account-tier > span {
+  color: #086258;
+  font-size: .75rem;
+  padding: .22rem .6rem;
+  background: #ddf8ef;
+  border-radius: 2rem;
+  font-weight: 600;
+}
+.talepo-account-tier > div { margin-top: 0; min-width: 0; }
+.talepo-account-tier p, .talepo-account-tier span.font-mono { color: #44605e; }
+.talepo-account-compact .talepo-account-menu-item--admin {
+  width: 100%;
+  margin: 0;
+  border: none;
+  background: #f1f5f5;
+  color: #103c36;
+}
+.talepo-account-compact .talepo-account-menu-admin-well { background: transparent; border: 0; box-shadow: none; width: 1.15rem; }
+.talepo-account-compact .talepo-account-menu-item--admin svg { color: #12786f; }
+.talepo-account-compact .talepo-account-menu-item--admin:hover { background: #e1f3ef; }
+.talepo-account-compact .talepo-shortcuts { gap: .45rem; padding-block: .25rem .45rem; }
+.talepo-shortcuts .talepo-account-menu-item {
+  flex-direction: column;
+  align-items: start;
+  justify-content: space-between;
+  padding: .7rem .8rem;
+  color: #0c3935;
+  font-weight: 600;
+  min-height: 74px;
+  background: linear-gradient(120deg,#ecf7f4,#f5faf9);
+  border: 1px solid #e2f0ed;
+}
+.talepo-shortcuts .talepo-account-menu-item svg { color:#087b70; width: 19px; height: 19px; }
+.talepo-account-compact .talepo-account-menu-item:focus-visible,
+.talepo-workspace-toggle:focus-visible { outline: 2px solid #078579; outline-offset: -2px; }
+.talepo-account-compact .talepo-account-menu-item--logout { color: #9e3e37; }
+@media(max-height: 700px) {
+  .talepo-shortcuts .talepo-account-menu-item { flex-direction: row; align-items: center; justify-content: start; min-height: 44px; padding: .35rem; }
+}

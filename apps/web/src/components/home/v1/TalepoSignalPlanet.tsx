@@ -32,7 +32,7 @@ const STATUS = [
   "Karşılaştırmaya hazır",
 ] as const;
 
-export function TalepoSignalPlanet() {
+export function TalepoSignalPlanet({ onStatus }: { onStatus: (mode: "live" | "failed") => void }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const beamRef = useRef<SVGLineElement | null>(null);
@@ -53,7 +53,7 @@ export function TalepoSignalPlanet() {
   useEffect(() => {
     const wrap = wrapRef.current;
     const canvas = canvasRef.current;
-    if (!wrap || !canvas || failed) return;
+    if (!wrap || !canvas || failed) { onStatus("failed"); return; }
 
     let handle: BroadcastPlanetHandle | null = null;
     let cancelled = false;
@@ -173,6 +173,7 @@ export function TalepoSignalPlanet() {
         if (cancelled) return;
         if (!planetAssetsConfigured()) {
           /* Lisanslı varlıkların adresi tanımsız — sahne kurulmaz. */
+          onStatus("failed");
           setFailed(true);
           return;
         }
@@ -183,9 +184,11 @@ export function TalepoSignalPlanet() {
           reducedMotion: reduced,
           onAnchor: positionOverlay,
           onStory: setStory,
+          onLoadError: () => { if (!cancelled) onStatus("failed"); },
           onReady: () => {
             if (cancelled) return;
             setReady(true);
+            onStatus("live");
             if (reduced) handle?.renderSingleFrame();
           },
         });
@@ -217,7 +220,7 @@ export function TalepoSignalPlanet() {
         }, 2200);
       })
       .catch(() => {
-        if (!cancelled) setFailed(true);
+        if (!cancelled) { setFailed(true); onStatus("failed"); }
       });
 
     return () => {
