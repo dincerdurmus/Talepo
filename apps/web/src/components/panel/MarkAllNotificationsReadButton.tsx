@@ -1,12 +1,15 @@
 "use client";
 
+import { notificationTopics, type NotificationTopic } from "@/lib/notifications/topics";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CheckCheck, LoaderCircle } from "lucide-react";
 
 export function MarkAllNotificationsReadButton({
   unreadCount,
+  topic,
 }: {
+  topic?: NotificationTopic | null;
   unreadCount: number;
 }) {
   const router = useRouter();
@@ -22,7 +25,8 @@ export function MarkAllNotificationsReadButton({
     setPending(true);
     setError(null);
     try {
-      const response = await fetch("/api/notifications/read-all", {
+      const target = "/api/notifications/read-all";
+      const response = await fetch(topic ? `${target}?konu=${topic}` : target, {
         method: "POST",
       });
       const result = (await response.json()) as { message?: string };
@@ -47,7 +51,7 @@ export function MarkAllNotificationsReadButton({
         type="button"
         onClick={() => void onClick()}
         disabled={disabled}
-        aria-label={`Tüm bildirimleri okundu olarak işaretle (${unreadCount})`}
+        aria-label={`${topic ? notificationTopics[topic] + " konusundaki bildirimleri" : "Tüm bildirimleri"} okundu olarak işaretle (${unreadCount})`}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#0f1f1d]/8 bg-transparent px-3 text-sm font-medium text-[#0f1f1d]/55 transition hover:border-[#0f1f1d]/12 hover:bg-white/80 hover:text-[#0f1f1d]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/30 disabled:cursor-not-allowed disabled:opacity-45"
       >
         {pending ? (
@@ -55,7 +59,7 @@ export function MarkAllNotificationsReadButton({
         ) : (
           <CheckCheck className="h-4 w-4" aria-hidden />
         )}
-        Tümünü okundu işaretle
+        {topic ? "Bu konuyu okundu işaretle" : "Tümünü okundu işaretle"}
       </button>
       {error ? (
         <p className="mt-2 text-xs text-[#8b352b]" role="alert">

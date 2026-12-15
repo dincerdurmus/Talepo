@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 
+import { DomainError } from "@/lib/observability/errors";
+import { assertUserCanAct } from "@/server/auth/assert-user-can-act";
+import { assertSelectedCompanyWriteAccess } from "@/server/company/company-write-access";
 import { entitlementErrorResponse } from "@/lib/api/entitlement-response";
 import { AuthenticationError, requireUser } from "@/server/auth/require-user";
 import { extendRequest } from "@/server/request/extend-request";
@@ -12,6 +15,8 @@ export async function POST(
 ) {
   try {
     const user = await requireUser();
+    await assertUserCanAct(user.id);
+    await assertSelectedCompanyWriteAccess(user.id);
     const { id } = await context.params;
     await request.text().catch(() => "");
     const extended = await extendRequest(user.id, id);
@@ -23,6 +28,9 @@ export async function POST(
   } catch (error) {
     const entitlementResponse = entitlementErrorResponse(error);
     if (entitlementResponse) return entitlementResponse;
+    if (error instanceof DomainError) {
+      return NextResponse.json({ ok: false, message: error.userMessage }, { status: error.status });
+    }
     if (error instanceof AuthenticationError) {
       return NextResponse.json({ ok: false, message: error.message }, { status: 401 });
     }

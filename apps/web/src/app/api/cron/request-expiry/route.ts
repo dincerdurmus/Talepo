@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { createRequestExpiryNotifications } from "@/server/notifications/create-notification";
 import { prisma } from "@/lib/prisma";
 import { addOneCalendarMonth, publicRequestExpiryFilter } from "@/server/request/public-visibility";
 
@@ -37,7 +38,8 @@ export async function GET(request: Request) {
       data: { status: "EXPIRED" },
     });
 
-    return NextResponse.json({ ok: true, backfilled: legacy.length, expired: expired.count });
+    const reminded = await createRequestExpiryNotifications(now);
+    return NextResponse.json({ ok: true, backfilled: legacy.length, expired: expired.count, reminded });
   } catch (error) {
     console.error("[cron/request-expiry]", error);
     return NextResponse.json({ ok: false, message: "İlan süreleri güncellenemedi." }, { status: 500 });

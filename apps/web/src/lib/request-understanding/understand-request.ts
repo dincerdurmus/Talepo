@@ -1,3 +1,4 @@
+import { readNamedTradeProduct } from "./named-trade-product";
 import { LEARNED_ROUTE_EVIDENCE, matchLearnedRoute } from "./learned-routes";
 import { GUIDE_BRAND_EVIDENCE, guideBrandKey, matchGuideBrand } from "./guide-brands";
 import { readExplicitPurchaseQuantity } from "../request-composer/application-fields";
@@ -124,6 +125,7 @@ import { reconcileUnderstanding } from "./reconcile-understanding";
 import {
   reconcileParentIdentityTokens,
   resolveSemanticSubject,
+  subjectKindFromSemantic,
 } from "./semantic-subject";
 import { inferConditionFromContext } from "./condition-inference";
 import type {
@@ -2374,6 +2376,20 @@ function understandRequestPass(
     });
   }
 
+  // Preserve the product name even if the catalog has no root for it.
+  const trade = readNamedTradeProduct(normalizedInput);
+  if (trade && requestSubject.name?.evidence?.includes(trade.family)) {
+    subjectDecision.value = subjectKindFromSemantic(requestSubject.kind.value);
+    subjectDecision.status = requestSubject.kind.status;
+    subjectDecision.confidence = requestSubject.kind.confidence;
+    subjectDecision.evidence = requestSubject.kind.evidence;
+    attributes.productType ??= requestSubject.name;
+    if (trade.family === "cargo-container" && category.value === "machinery") {
+      attributes.machineType ??= requestSubject.name;
+    }
+    if (attributes.brandCandidate?.source !== "STRUCTURED_FIELD") delete attributes.brandCandidate;
+  }
+
   // Strong semantic PART/ACCESSORY/SERVICE overrides intent & subject
   const semKind = requestSubject.kind.value;
   const semConfident =
@@ -2662,7 +2678,10 @@ function understandRequestPass(
     uygulanır; öğrenilen kalıp onları aşamaz.
   */
   /* Kişinin kendi seçtiği kategori (STRUCTURED_FIELD) öğrenilen kalıptan üstündür. */
-  const learnedRoute = structuredCategoryId ? null : matchLearnedRoute(rawInput);
+  const candidate = structuredCategoryId ? null : matchLearnedRoute(rawInput);
+  // A rule learned for a wedding favor does not own the box or label ordered for it.
+  const learnedRoute = candidate && trade?.family !== "wedding-favor" &&
+    readNamedTradeProduct(candidate.phrase)?.family === "wedding-favor" ? null : candidate;
   if (learnedRoute && !(category.value === learnedRoute.categoryId && category.status === "CONFIDENT")) {
     const previous = category.value && category.value !== learnedRoute.categoryId
       ? [{ value: category.value, confidence: Math.min(category.confidence, 0.6), evidence: ["engine-before-learned-route"] }]
@@ -3177,6 +3196,7 @@ function understandRequestPass(
 
   const productType =
     explicitAttributeProductType ??
+    (trade?.inferred && requestSubject.name?.evidence?.includes(trade.family) ? requestSubject.name : undefined) ??
     (/bulaşık\s+deterjanı|bulasik\s+deterjani/iu.test(normalizedInput)
       ? uv("Bulaşık deterjanı", {
           provenance: "EXPLICIT",

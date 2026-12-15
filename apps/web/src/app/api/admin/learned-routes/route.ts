@@ -34,9 +34,12 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => ({}))) as { id?: unknown; action?: unknown };
     const id = typeof body.id === "string" ? body.id.trim() : "";
     const action = body.action === "approve" || body.action === "reject" || body.action === "undo" ? body.action : null;
-    if (!/^[0-9a-f-]{36}$/u.test(id) || !action) return reply({ ok: false, message: "Geçersiz istek." }, 400);
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu.test(id) || !action) return reply({ ok: false, message: "Geçersiz istek." }, 400);
     const changed = await decideLearnedRoute(id, action, admin.id);
-    if (!changed) return reply({ ok: false, message: "Kayıt bulunamadı." }, 404);
+    if (changed === "conflict") return reply({ ok: false, message: "Bu ürün başka bir kategori için onaylı. Önce eski kararı geri alın." }, 409);
+    if (changed === "inactive") return reply({ ok: false, message: "Kategori artık etkin değil. Kategori ayarlarını kontrol edin." }, 409);
+    if (changed === "stale") return reply({ ok: false, message: "Karar değişti. Listeyi yenileyip tekrar deneyin." }, 409);
+    if (changed === "missing") return reply({ ok: false, message: "Kayıt bulunamadı." }, 404);
     return reply({ ok: true });
   } catch (error) {
     return failure(error);

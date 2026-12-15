@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { parseNotificationTopic } from "@/lib/notifications/topics";
 import { NextResponse } from "next/server";
 
 import {
@@ -38,7 +39,14 @@ export async function POST(request: Request) {
         windowMs: 60_000,
       });
 
-      const result = await markAllNotificationsAsRead(user.id);
+      const topics = new URL(request.url).searchParams.getAll("konu");
+      const topic = parseNotificationTopic(topics[0]);
+      if (topics.length && (topics.length !== 1 || !topic)) {
+        return NextResponse.json({ ok: false, message: "Geçersiz bildirim konusu." }, { status: 400 });
+      }
+      const result = topic
+        ? await markAllNotificationsAsRead(user.id, { topic })
+        : await markAllNotificationsAsRead(user.id);
 
       revalidatePath("/panel");
       revalidatePath("/panel/bildirimler");

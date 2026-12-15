@@ -1,104 +1,109 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown, GitCompareArrows } from "lucide-react";
+import { ArrowUpRight, BadgeCheck } from "lucide-react";
 
+import type { IncomingOfferCardData } from "@/components/panel/IncomingOfferCard";
+import { formatOfferMoney } from "@/lib/offer/budget-offer-compare";
+import { formatCompletedTransactionCount } from "@/lib/offer/deal-completion";
+import { formatTrustRatingMeta } from "@/lib/offer/deal-review";
 import type { OfferCompleteness } from "@/lib/offer/offer-completeness";
+import { currentPendingNegotiation } from "@/lib/offer/outgoing-offer-inbox";
+import { REPLY_EXPLANATION, type ProviderTrust } from "@/lib/offer/provider-trust";
 
 type CompareOffer = {
-  id: string;
-  firmName: string;
-  amount: number;
-  deliveryDays: number | null;
+  card: IncomingOfferCardData;
   completeness: OfferCompleteness;
-  verified: boolean;
+  trust?: ProviderTrust;
 };
 
-export function OfferCompareToggle({ offers }: { offers: CompareOffer[] }) {
-  const [open, setOpen] = useState(true);
-
+export function OfferCompareToggle({
+  offers,
+  onSelect,
+}: {
+  offers: CompareOffer[];
+  onSelect: (offerId: string) => void;
+}) {
   if (offers.length < 2) return null;
+  const mixedCurrency = new Set(offers.map(({ card }) => card.currency)).size > 1;
+  const showTiming = offers.some(({ trust }) => trust?.replyBand);
+  const columns = showTiming
+    ? "lg:grid-cols-[1.1fr_1fr_1.3fr_0.9fr_0.55fr]"
+    : "lg:grid-cols-[1.1fr_1fr_1.3fr_0.55fr]";
 
   return (
-    <div className="rounded-2xl border border-teal-800/12 bg-gradient-to-b from-teal-50/80 to-white">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-teal-50/50"
-      >
-        <span className="inline-flex items-center gap-2 text-sm font-semibold text-teal-950">
-          <GitCompareArrows className="h-4 w-4 text-[#0f766e]" />
-          Karşılaştır ({offers.length} teklif · doluluğa göre)
-        </span>
-        <ChevronDown
-          className={`h-4 w-4 text-teal-900/40 transition ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      {open ? (
-        <div className="overflow-x-auto border-t border-teal-900/[0.06] px-2 pb-3 pt-1 sm:px-3">
-          <table className="w-full min-w-[520px] border-collapse text-left text-sm">
-            <thead>
-              <tr className="text-[11px] uppercase tracking-[0.12em] text-teal-950/40">
-                <th className="px-2 py-2.5 font-semibold">Sıra</th>
-                <th className="px-2 py-2.5 font-semibold">Firma</th>
-                <th className="px-2 py-2.5 font-semibold">Tutar</th>
-                <th className="px-2 py-2.5 font-semibold">Teslim</th>
-                <th className="px-2 py-2.5 font-semibold">Doluluk</th>
-              </tr>
-            </thead>
-            <tbody>
-              {offers.map((offer, index) => (
-                <tr
-                  key={offer.id}
-                  className="border-t border-teal-900/[0.05] text-[#0f1f1d]"
+    <>
+      <div aria-hidden className={`hidden gap-4 px-3 pb-2 text-xs font-medium text-teal-950/65 lg:grid ${columns}`}>
+        <span>Satıcı</span>
+        <span>Fiyat ve teslim</span>
+        <span>İşlem geçmişi</span>
+        {showTiming ? <span>Karşı teklife yanıt</span> : null}
+        <span>Doluluk</span>
+      </div>
+      <ol aria-label="Teklif karşılaştırması" className="space-y-2">
+        {offers.map(({ card, trust, completeness }, index) => {
+          const seller = card.companyName || card.submittedByName || "Satıcı";
+          const pending = currentPendingNegotiation(card.negotiations);
+          const rating = trust && formatTrustRatingMeta(trust);
+          return (
+            <li key={card.id} className={`grid items-center gap-x-4 gap-y-2 rounded-xl border border-teal-950/10 bg-white px-3 py-2 text-[13px] text-teal-950 [overflow-wrap:anywhere] ${columns}`}>
+              <div className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => onSelect(card.id)}
+                  className="flex min-h-10 items-center gap-1.5 rounded-md text-left font-semibold text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-teal-700"
+                  aria-label={`${index + 1}. teklif · ${seller} · Ayrıntıları aç`}
                 >
-                  <td className="px-2 py-3">
-                    <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-[#0f1f1d] px-1 text-[11px] font-bold text-white">
-                      #{index + 1}
-                    </span>
-                  </td>
-                  <td className="px-2 py-3">
-                    <p className="font-semibold">{offer.firmName}</p>
-                    {offer.verified ? (
-                      <p className="text-[11px] text-emerald-700">Doğrulanmış</p>
-                    ) : null}
-                  </td>
-                  <td className="px-2 py-3 font-semibold tabular-nums">
-                    {Number.isFinite(offer.amount)
-                      ? `₺${offer.amount.toLocaleString("tr-TR")}`
-                      : "—"}
-                  </td>
-                  <td className="px-2 py-3 text-black/60">
-                    {offer.deliveryDays != null
-                      ? `${offer.deliveryDays} gün`
-                      : "—"}
-                  </td>
-                  <td className="px-2 py-3">
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-teal-900/10">
-                        <div
-                          className="h-full rounded-full bg-[#0f766e]"
-                          style={{
-                            width: `${offer.completeness.score}%`,
-                          }}
-                        />
-                      </div>
-                      <span className="tabular-nums text-xs font-semibold text-teal-950/70">
-                        {offer.completeness.score}%
-                      </span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-1 px-2 text-[11px] leading-5 text-black/40">
-            * Sıralama teklif doluluğuna göre (tutar, süre, açıklama, başlık,
-            geçerlilik). Aynı dolulukta daha uygun fiyat öne çıkar.
-          </p>
-        </div>
-      ) : null}
-    </div>
+                  <span className="text-xs text-slate-500">#{index + 1}</span>
+                  {seller}
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                </button>
+                {card.companyVerified ? (
+                  <span className="inline-flex items-center gap-1 text-xs text-teal-800">
+                    <BadgeCheck className="h-4 w-4 shrink-0" aria-hidden />
+                    Doğrulanmış firma
+                  </span>
+                ) : null}
+              </div>
+              <div>
+                <span className="block font-semibold tabular-nums">{formatOfferMoney(card.amount, card.currency)}</span>
+                {pending ? (
+                  <span className="block text-xs text-amber-900">
+                    {pending.proposedBySide === "BUYER" ? "Öneriniz" : "Satıcının önerisi"} · {formatOfferMoney(pending.amount, pending.currency)}
+                  </span>
+                ) : null}
+                <span className="text-xs text-slate-600">{card.deliveryDays == null ? "Teslim süresi belirtilmedi" : `${card.deliveryDays} günde teslim`}</span>
+              </div>
+              <div>
+                {trust && trust.completedTransactions > 0 ? (
+                  <span className="block">{formatCompletedTransactionCount(trust.completedTransactions)}</span>
+                ) : null}
+                <span className="text-xs text-slate-600">
+                  {trust ? rating || "Henüz alıcı değerlendirmesi yok" : "Geçmiş bilgisi yok"}
+                </span>
+              </div>
+              {showTiming ? (
+                <div className="text-xs text-slate-600">
+                  <span className="lg:sr-only">Karşı teklife yanıt · </span>
+                  {trust?.replyBand ?? "Yeterli veri yok"}
+                </div>
+              ) : null}
+              <div className="text-xs font-medium tabular-nums text-teal-900">
+                <span className="lg:sr-only">Teklif doluluğu </span>
+                %{completeness.score}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <details className="mt-3 text-xs leading-5 text-slate-600">
+        <summary className="cursor-pointer font-medium text-teal-800">Sıralama ve satıcı bilgileri nasıl hesaplanıyor?</summary>
+        <p className="mt-1">
+          Doluluk puanı tutar, teslim süresi, açıklama, başlık ve geçerlilik bilgilerine dayanır. Firma doğrulaması ve ayrıntılı açıklama ek puan getirir.
+          {mixedCurrency ? " Para birimleri farklı olduğu için fiyat sıralamayı etkilemez." : " Eşit puanda ilk teklif tutarı düşük olan önce görünür."}
+        </p>
+        <p>İşlem sayısı iki tarafın da tamamlandığını onayladığı işleri, yıldız puanı ise yayımlanan alıcı değerlendirmelerini gösterir.</p>
+        {showTiming ? <p>{REPLY_EXPLANATION}</p> : null}
+      </details>
+    </>
   );
 }

@@ -4680,6 +4680,14 @@ const MACHINERY_COMMON_CANDIDATE_KEYS = [
 const MACHINERY_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
   PRODUCT_SERVICE_QUESTION_CONTRACT,
   {
+    // Freight containers are transport equipment. Motor power and voltage do not apply.
+    whenProductTypes: ["yük konteyneri"],
+    excludeNeedTypes: ["part", "service"],
+    restrictStandardProfiles: true,
+    allowedCandidateFieldKeys: ["quantity", "condition", "city", "delivery", "budget"],
+    questions: [],
+  },
+  {
     // Protective consumables share the hardware category, not machine specs.
     whenProductTypes: ["koruyucu eldiven"],
     restrictStandardProfiles: true,

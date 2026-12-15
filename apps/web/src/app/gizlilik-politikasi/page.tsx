@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Contact, LegalShell, Section } from "@/components/legal/LegalDocument";
 import { LEGAL_ENTITY } from "@/lib/legal/company-info";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "KVKK Aydınlatma Metni",
   description: "Talepo’da kişisel verilerin hangi amaçlarla kullanıldığı, kimlerle paylaşıldığı ve haklarınız.",
@@ -27,6 +29,7 @@ export default function KvkkAydinlatmaPage() {
         <p><strong>Hesap ve oturum.</strong> Hesabınızı oluşturmak, kimliğinizi doğrulamak ve oturumu sürdürmek için ad, e-posta, varsa telefon, profil resmi, üye numarası, şifre özeti veya sosyal giriş hesabı kimliği ile sağlayıcının verdiği erişim ve yenileme bilgilerini işleriz (m. 5/2-c).</p>
         <p><strong>Firma ve ekip.</strong> Firma profilini ve erişim yetkilerini yönetmek için firma adı, temsilci bilgileri, adres, iletişim, görsel, kategori, ekip rolü ve davet kayıtlarını işleriz. Sözleşmenin tarafı olanlar için m. 5/2-c, diğer temsilci ve üyelerin yetkilerini yönetmek için temel haklarını korumak şartıyla meşru menfaat (m. 5/2-f) esas alınır.</p>
         <p><strong>Talep, teklif ve iletişim.</strong> İlk metin, düzenlenen açıklama, kategori, konum, miktar, bütçe, görsel, fiyat, pazarlık, teslim süresi, mesaj, değerlendirme, kayıtlı arama ve bildirim tercihlerini hizmeti sunmak için kullanırız (m. 5/2-c). Bu bilgiler talebinizi uygun satıcılara göstermeye, teklifleri karşılaştırmaya ve takibinizdeki gelişmeleri iletmeye yarar.</p>
+        <p><strong>Talebin firmalara ulaşması.</strong> Eşleşen bir firmanın üyeleri ilanı firma hesabında açtığında, aynı firmayı bir kez saymak için hesap ve eşleşme bilgileriyle işlem zamanını kaydederiz. Bu kayıtlar hangi taleplerin ilgi görmediğini tespit etmek için kullanılır. Yönetim raporunda talebi açan firma sayısı gösterilir. Bu ölçümü temel hak ve özgürlüklerinizi zedelememek kaydıyla hizmeti iyileştirmeye yönelik meşru menfaatimiz kapsamında yaparız (m. 5/2-f).</p>
         <p><strong>Öneri ve eşleştirme.</strong> Seçtiğiniz işlev için gerekli metin, görsel, ürün özellikleri, asistan yanıtları ve firma tercihleriyle özet, kategori, eşleşme puanı veya teklif taslağı oluşturulabilir (m. 5/2-c). Tahminler görünürlük ve sıralamayı etkileyebilir. Yayımlamadan önce önerileri kontrol edebilirsiniz.</p>
         <p><strong>Üyelik, ödeme ve fatura.</strong> Planı, kotayı, işlem tarihini, tutarı ve ödeme sonucunu haklarınızı tanımlamak için işleriz (m. 5/2-c). Fatura düzenlenmesi ve zorunlu kayıtların saklanması için gerekli ad, adres, vergi ve işlem bilgilerini yasal yükümlülüklerimiz kapsamında kullanırız (m. 5/2-ç).</p>
         <p><strong>Güvenlik ve destek.</strong> Oturum, bağlantı, kullanım, hata ve yönetici işlem kayıtları ile ihlal bildirimlerini sahteciliği önleme, içeriği denetleme ve hataları giderme amaçlarıyla, temel haklarınızı zedelememek şartıyla işleriz (m. 5/2-f). Şikâyet, mesaj, karar ve işlem geçmişini bir hakkın korunması için gerektiğinde (m. 5/2-e), yetkili kurumların hukuka uygun taleplerini karşılamak için ise yükümlülüğümüz ölçüsünde kullanırız (m. 5/2-ç).</p>
@@ -45,7 +48,7 @@ export default function KvkkAydinlatmaPage() {
         {LEGAL_ENTITY.hostingProvider && <p>Barındırma hizmeti · {LEGAL_ENTITY.hostingProvider}</p>}
         {LEGAL_ENTITY.databaseProvider && <p>Veritabanı hizmeti · {LEGAL_ENTITY.databaseProvider}</p>}
         {LEGAL_ENTITY.emailProvider && <p>E-posta hizmeti · {LEGAL_ENTITY.emailProvider}</p>}
-        <p><strong>Yurt dışına aktarım.</strong> Verilerin yurt dışında saklanması veya yurt dışından erişilmesi hâlinde Kanun’un 9. maddesindeki koşullar ayrıca aranır. Yeterlilik kararı veya uygun güvence gibi dayanakların ilgili hizmet özelinde belirlenmesi gerekir. Etkin sağlayıcıların veri merkezleri ve uygulanabilecek aktarım mekanizmalarına ilişkin doğrulama henüz tamamlanmadı.</p>
+        <p><strong>Yurt dışına aktarım.</strong> Verilerin yurt dışında saklanması veya yurt dışından erişilmesi hâlinde Kanun’un 9. maddesindeki koşullar ayrıca aranır. Yeterlilik kararı veya uygun güvence gibi dayanakların ilgili hizmet özelinde belirlenmesi gerekir. {LEGAL_ENTITY.transferNotice ?? "Etkin sağlayıcıların veri merkezleri ve uygulanabilecek aktarım mekanizmalarına ilişkin doğrulama henüz tamamlanmadı."}</p>
         <p>Talep metinlerine, herkese gösterilebilecek görsellere veya asistan alanlarına kimlik belgesi, sağlık bilgisi, banka bilgisi, özel yazışma veya başkalarına ait gereksiz veriler eklemeyin. Otomatik kontroller her bilgiyi tespit edemeyebilir.</p>
       </Section>
       <Section id="cerezler" title="Çerezler ve cihazınızdaki kayıtlar">

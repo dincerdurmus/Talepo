@@ -19,7 +19,7 @@ const navigation: AdminNavigationItem[] = [
   { href: "/admin/companies", label: "Firmalar", icon: "companies", group: "Hesaplar", permission: "analytics.view" },
   { href: "/admin#categories", label: "Kategoriler", icon: "categories", group: "Katalog", permission: "categories.manage" },
   { href: "/admin/curation", label: "Varlık kürasyonu", icon: "curation", group: "Katalog", permission: "analytics.view" },
-  { href: "/admin/ogrenme", label: "Yapay zekâ önerileri", icon: "learning", group: "Katalog", permission: "categories.manage" },
+  { href: "/admin/ogrenme", label: "Maira’nın öğrenme listesi", icon: "learning", group: "Katalog", permission: "categories.manage" },
   { href: "/admin#operations", label: "Operasyon merkezi", icon: "operations", group: "Operasyon", permission: "admin.view" },
   { href: "/admin/notifications", label: "Bildirim akışı", icon: "notifications", group: "Operasyon", permission: "analytics.view" },
   { href: "/admin/notlar", label: "İç notlar", icon: "notes", group: "Operasyon", permission: "admin.view" },

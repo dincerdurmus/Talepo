@@ -2,6 +2,7 @@
 
 import {
   ArrowLeftRight,
+  BadgeCheck,
   Camera,
   Clock,
   Star,
@@ -14,7 +15,7 @@ import {
   formatOfferMoney,
 } from "@/lib/offer/budget-offer-compare";
 import {
-  formatAverageRating,
+  formatTrustRatingMeta,
   type TrustSummary,
 } from "@/lib/offer/deal-review";
 import {
@@ -77,6 +78,7 @@ const STATUS_PILL: Record<
 
 export function IncomingOfferWorkspaceListItem({
   firmName,
+  companyVerified,
   amount,
   currency,
   deliveryDays,
@@ -95,6 +97,7 @@ export function IncomingOfferWorkspaceListItem({
   onSelect,
 }: {
   firmName: string;
+  companyVerified: boolean;
   amount: number;
   currency: string;
   deliveryDays: number | null;
@@ -148,17 +151,14 @@ export function IncomingOfferWorkspaceListItem({
   );
   const messagePreview = previewMessage(description);
 
-  const trustRating =
-    trust?.reviewCount && trust.averageRating != null
-      ? formatAverageRating(trust.averageRating)
-      : null;
+  const trustRating = trust ? formatTrustRatingMeta(trust) : null;
   const trustLine =
     trust && (trust.completedTransactions > 0 || trustRating)
       ? [
+          trustRating,
           trust.completedTransactions > 0
             ? `${trust.completedTransactions} işlem`
             : null,
-          trustRating,
         ]
           .filter(Boolean)
           .join(" · ")
@@ -200,6 +200,12 @@ export function IncomingOfferWorkspaceListItem({
             <span className="min-w-0 truncate text-[13px] font-semibold text-[#0f1f1d]">
               {firmName}
             </span>
+            {companyVerified ? (
+              <span className="inline-flex" title="Doğrulanmış firma">
+                <BadgeCheck aria-hidden className="h-4 w-4 text-teal-700" />
+                <span className="sr-only">Doğrulanmış firma</span>
+              </span>
+            ) : null}
             <span
               className={`inline-flex max-w-full shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight ${STATUS_PILL[tone]}`}
             >
@@ -260,7 +266,7 @@ export function IncomingOfferWorkspaceListItem({
               </span>
             ) : null}
             {trustLine ? (
-              <span className="inline-flex items-center gap-1 text-black/35">
+              <span className="inline-flex items-center gap-1 text-teal-950/75">
                 <span aria-hidden>·</span>
                 {trustRating ? (
                   <Star className="h-3 w-3 shrink-0 text-amber-600/70" aria-hidden />

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, CircleAlert, Loader2, PencilLine } from "
 import type { ReviewDetail } from "@/app/api/admin/moderation/review/[caseId]/route";
 import { Button } from "@/components/ui/button";
 import { REVIEW_LIMITS, type ReviewCorrection } from "@/lib/request/review-correction";
+import { reviewLearningTerm } from "@/lib/request/review-learning";
 import { reviewReasonsFor } from "@/lib/request/review-hold-reasons";
 import { requestMediaSrc } from "@/lib/request/request-media";
 
@@ -58,7 +59,7 @@ function Difference({ name, before, after }: { name: string; before: string; aft
 }
 
 export function ReviewDecision({ detail, caseId, canDecide, onSaved, onBusy }: {
-  detail: ReviewDetail; caseId: string; canDecide: boolean; onSaved: (message: string) => void; onBusy: (busy: boolean) => void;
+  detail: ReviewDetail; caseId: string; canDecide: boolean; onSaved: (message: string, learning?: boolean) => void; onBusy: (busy: boolean) => void;
 }) {
   const { content, category, categories, needsCategory } = detail;
   const canEdit = !!content && canDecide;
@@ -68,6 +69,8 @@ export function ReviewDecision({ detail, caseId, canDecide, onSaved, onBusy }: {
   const [title, setTitle] = useState(detail.title);
   const [description, setDescription] = useState(original);
   const [stage, setStage] = useState<Stage>("inspect");
+  const [suggest, setSuggest] = useState(false);
+  const [term, setTerm] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -84,22 +87,25 @@ export function ReviewDecision({ detail, caseId, canDecide, onSaved, onBusy }: {
     : canEdit && !selected ? "Bu kategori artık kullanılamıyor."
     : correction.title !== undefined && (correction.title.length < REVIEW_LIMITS.title[0] || correction.title.length > REVIEW_LIMITS.title[1]) ? "Başlık 3–160 karakter olmalı."
     : correction.description !== undefined && (correction.description.length < REVIEW_LIMITS.description[0] || correction.description.length > REVIEW_LIMITS.description[1]) ? "Açıklama 10–10.000 karakter olmalı." : "";
+  const canSuggest = canEdit && !!correction.categorySlug && stage === "APPROVE";
+  const phrase = canSuggest && suggest ? reviewLearningTerm(term, title, [content?.owner, content?.company]) : null;
+  const invalidPhrase = canSuggest && suggest && !phrase;
   const noteRequired = rejecting || changed;
   const invalidNote = (noteRequired || note.trim().length > 0) && note.trim().length < REVIEW_LIMITS.reason[0];
 
   function go(next: Stage) {
-    setStage(next); setError(""); setNote("");
+    setStage(next); setError(""); setNote(""); setSuggest(false); setTerm("");
     scroll.current?.scrollTo(0,0);
     scroll.current?.focus();
   }
   async function submit() {
-    if (!canDecide || stage === "inspect" || busy || invalidNote || (!rejecting && issue)) return;
+    if (!canDecide || stage === "inspect" || busy || invalidPhrase || invalidNote || (!rejecting && issue)) return;
     setBusy(true); onBusy(true); setError("");
     try {
       const response = await fetch("/api/admin/moderation", {
         method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: caseId, reviewDecision: stage, expectedUpdatedAt: detail.updatedAt,
-          resolutionNote: note.trim(), ...(!rejecting && changed ? { correction } : {}) }),
+          resolutionNote: note.trim(), ...(phrase ? { learningPhrase: phrase } : {}), ...(!rejecting && changed ? { correction } : {}) }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || result?.ok !== true || !result.outcome?.applied) {
@@ -108,7 +114,11 @@ export function ReviewDecision({ detail, caseId, canDecide, onSaved, onBusy }: {
       }
       const matched = result.outcome.distribution?.matchedCompanyCount;
       const reach = matched > 0 ? " " + matched + " firma eşleşti." : " Henüz doğrulanmış bir firma eşleşmesi yok.";
-      onSaved(rejecting ? "Talep reddedildi. Gerekçe talep sahibine bildirildi." : "“" + title.trim() + "” yayınlandı." + reach);
+      const status = result.outcome.learningStatus;
+      const learning = status === "PENDING" ? " Ürün adı Maira için onay bekliyor."
+        : status === "ACTIVE" ? " Maira bu eşleşmeyi zaten kullanıyor."
+        : status === "REJECTED" ? " Bu eşleşme daha önce reddedilmiş. Önceki karar korundu." : "";
+      onSaved(rejecting ? "Talep reddedildi. Gerekçe talep sahibine bildirildi." : "“" + title.trim() + "” yayınlandı." + reach + learning, !!learning);
     } catch {
       setError("Bağlantı kesildi. Tekrar denemeden önce listeyi yenileyin.");
     } finally { setBusy(false); onBusy(false); }
@@ -158,6 +168,27 @@ export function ReviewDecision({ detail, caseId, canDecide, onSaved, onBusy }: {
             <p className="border-t border-border pt-3 text-muted-foreground">Onayladığınızda talep yayınlanır ve uygun tedarikçilere iletilir.</p>
           </>}
         </section>
+        {canSuggest && <section className={box}>
+          <label className="flex items-start gap-2 font-medium">
+            <input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" disabled={busy}
+              checked={suggest} onChange={event => setSuggest(event.target.checked)} />
+            Maira’ya bu kategori için bir ürün adı öner
+          </label>
+          {suggest && <>
+            <label className="mt-3 block font-medium">Ürün veya hizmet adı
+              <input className={field} type="text" autoComplete="off" value={term} maxLength={48}
+                disabled={busy} onChange={event => setTerm(event.target.value)}
+                aria-describedby="learning-hint" aria-invalid={invalidPhrase && !!term} />
+            </label>
+            <p id="learning-hint" className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              Başlıktan en fazla dört sözcük yazın. Kişi, firma, iletişim bilgisi veya sayı eklemeyin.
+              Bu öneri, öğrenme listesinde ayrıca onaylandığında herkese açık olur.
+            </p>
+            {term && <p role="status" className={"mt-2 text-sm " + (phrase ? "text-primary" : "text-rose-700")}>
+              {phrase ? "“" + phrase + "” → " + selected?.name : "Başlıktaki kısa ürün adını yalnızca harflerle yazın."}
+            </p>}
+          </>}
+        </section>}
         <section className={box}>
           <label className="block font-semibold">{rejecting ? "Ret gerekçesi" : changed ? "Düzeltme gerekçesi" : "Karar notu (isteğe bağlı)"}
             <textarea required={noteRequired} rows={3} className={field} value={note} disabled={busy}
@@ -177,7 +208,7 @@ export function ReviewDecision({ detail, caseId, canDecide, onSaved, onBusy }: {
             <Button disabled={!!issue} onClick={() => go("APPROVE")}>Önizle <ArrowRight /></Button>
           </> : <>
             <Button variant="ghost" disabled={busy} onClick={() => go("inspect")}><ArrowLeft />Geri</Button>
-            <Button variant={rejecting ? "destructive" : "default"} disabled={busy || invalidNote} onClick={submit}>
+            <Button variant={rejecting ? "destructive" : "default"} disabled={busy || invalidNote || invalidPhrase} onClick={submit}>
               {busy ? <Loader2 className="animate-spin" /> : <Check />}{rejecting ? "Reddet ve bildir" : changed ? "Düzelt ve yayınla" : "Onayla ve yayınla"}
             </Button>
           </>}

@@ -18,6 +18,7 @@ export type LearnedRouteRow = {
   categoryId: string;
   status: "PENDING" | "ACTIVE" | "REJECTED";
   confirmations: number;
+  categoryLabel: string | null;
   examples: string[];
   source: string;
   createdAt: Date;
@@ -33,7 +34,9 @@ let loading: Promise<LearnedRoute[]> | null = null;
 export async function loadLearnedRoutes(force = false): Promise<LearnedRoute[]> {
   if (!force && Date.now() - loadedAt < CACHE_MS && loading) return loading;
   loading = prisma.$queryRaw<LearnedRoute[]>`
-    SELECT "phrase", "categoryId" FROM "LearnedRoute" WHERE "status" = 'ACTIVE' ORDER BY length("phrase") DESC LIMIT 2000`
+    SELECT "phrase", "categoryId" FROM "LearnedRoute" WHERE "status" = 'ACTIVE'
+      AND EXISTS (SELECT 1 FROM "Category" c WHERE c."slug" = "LearnedRoute"."categoryId" AND c."isActive")
+    ORDER BY length("phrase") DESC, "phrase", "categoryId" LIMIT 2000`
     .then((routes) => {
       setLearnedRoutes(routes);
       loadedAt = Date.now();
@@ -63,7 +66,8 @@ export async function recordLearningCandidate(input: { phrase: string; categoryI
 
 export async function listLearnedRoutes(): Promise<LearnedRouteRow[]> {
   const rows = await prisma.$queryRaw<Array<Omit<LearnedRouteRow, "examples"> & { examples: unknown }>>`
-    SELECT "id"::text, "phrase", "categoryId", "status", "confirmations", "examples", "source", "createdAt", "updatedAt", "decidedAt"
+    SELECT "id"::text, "phrase", "categoryId", "status", "confirmations", "examples", "source", "createdAt", "updatedAt", "decidedAt",
+      (SELECT c."name" FROM "Category" c WHERE c."slug" = "LearnedRoute"."categoryId") AS "categoryLabel"
     FROM "LearnedRoute"
     ORDER BY CASE "status" WHEN 'PENDING' THEN 0 WHEN 'ACTIVE' THEN 1 ELSE 2 END, "confirmations" DESC, "updatedAt" DESC
     LIMIT 500`;
@@ -75,12 +79,29 @@ export async function listLearnedRoutes(): Promise<LearnedRouteRow[]> {
 }
 
 /** Admin kararı: onayla (ACTIVE), reddet (REJECTED) ya da geri al (PENDING). Liste hemen yenilenir. */
-export async function decideLearnedRoute(id: string, action: "approve" | "reject" | "undo", adminId: string): Promise<boolean> {
+export async function decideLearnedRoute(id: string, action: "approve" | "reject" | "undo", adminId: string) {
   const status = action === "approve" ? "ACTIVE" : action === "reject" ? "REJECTED" : "PENDING";
-  const changed = await prisma.$executeRaw`
-    UPDATE "LearnedRoute"
-    SET "status" = ${status}, "decidedAt" = ${action === "undo" ? null : new Date()}, "decidedBy" = ${action === "undo" ? null : adminId}, "updatedAt" = now()
-    WHERE "id" = ${id}::uuid`;
-  await loadLearnedRoutes(true);
-  return changed > 0;
+  const result = await prisma.$transaction(async tx => {
+    // Lock all alternatives in a stable order. Concurrent approvals for a
+    // phrase must never create two independent active destinations.
+    const choices = await tx.$queryRaw<Pick<LearnedRouteRow, "id" | "status" | "categoryId">[]>`
+      SELECT "id"::text, "status", "categoryId" FROM "LearnedRoute"
+      WHERE "phrase" = (SELECT "phrase" FROM "LearnedRoute" WHERE "id" = ${id}::uuid)
+      ORDER BY "id" FOR UPDATE`;
+    const candidate = choices.find(row => row.id === id.toLowerCase());
+    if (!candidate) return "missing";
+    if ((candidate.status === "PENDING") === (action === "undo")) return "stale";
+    if (action === "approve") {
+      if (choices.some(row => row.status === "ACTIVE")) return "conflict";
+      const category = await tx.category.findUnique({ where: { slug: candidate.categoryId }, select: { isActive: true } });
+      if (!category?.isActive || ["unknown", "unresolved"].includes(candidate.categoryId)) return "inactive";
+    }
+    await tx.$executeRaw`
+      UPDATE "LearnedRoute"
+      SET "status" = ${status}, "decidedAt" = ${action === "undo" ? null : new Date()}, "decidedBy" = ${action === "undo" ? null : adminId}, "updatedAt" = now()
+      WHERE "id" = ${id}::uuid`;
+    return "saved";
+  });
+  if (result === "saved") await loadLearnedRoutes(true);
+  return result;
 }

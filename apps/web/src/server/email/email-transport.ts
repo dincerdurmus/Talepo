@@ -57,7 +57,7 @@ export function resolveEmailTransportConfig(): TransportConfig | null {
 
   const apiKey = (process.env.EMAIL_API_KEY ?? "").trim();
   const fromEmail = (process.env.EMAIL_FROM ?? "").trim();
-  if (!apiKey || !fromEmail) return null;
+  if (!apiKey || !/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(fromEmail)) return null;
 
   const fromName = (process.env.EMAIL_FROM_NAME ?? "Talepo").trim() || "Talepo";
   return { provider, apiKey, fromEmail, fromName };
@@ -74,6 +74,17 @@ export function resolveAppBaseUrl(): string {
   const vercel = process.env.VERCEL_URL?.trim();
   if (vercel) return `https://${vercel.replace(/\/+$/, "")}`;
   return "http://localhost:3000";
+}
+
+export function passwordResetAvailable() {
+  if (!resolveEmailTransportConfig() || (process.env.NEXTAUTH_SECRET?.trim().length ?? 0) < 16) return false;
+  try {
+    const url = new URL(resolveAppBaseUrl());
+    return (url.protocol === "https:" || (process.env.NODE_ENV !== "production" && url.protocol === "http:")) &&
+      !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash;
+  } catch {
+    return false;
+  }
 }
 
 function recipientDomain(address: string): string {

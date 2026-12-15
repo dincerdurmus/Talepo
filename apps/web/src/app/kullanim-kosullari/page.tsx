@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Contact, LegalShell, Section } from "@/components/legal/LegalDocument";
 import { LEGAL_ENTITY } from "@/lib/legal/company-info";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Kullanım koşulları",
   description: "Talepo’da talep, teklif, mesajlaşma, üyelik, abonelik ve başvuru kuralları.",

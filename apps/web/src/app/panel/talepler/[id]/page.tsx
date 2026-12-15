@@ -16,6 +16,7 @@ import { buildOutgoingOffersPath } from "@/lib/offer/outgoing-offer-inbox";
 import { OfferExistingStatus } from "@/components/panel/OfferExistingStatus";
 import { OfferDraftSuggestion } from "@/components/panel/OfferDraftSuggestion";
 import { OfferIntelligenceCard } from "@/components/panel/OfferIntelligenceCard";
+import { MatchedRequestView } from "@/components/panel/MatchedRequestView";
 import { RequestBriefCard } from "@/components/panel/RequestBriefCard";
 import { RequestChangeBanner } from "@/components/panel/RequestChangeBanner";
 import { SmartMatchPanel } from "@/components/panel/SmartMatchPanel";
@@ -271,6 +272,9 @@ export default async function ExploreRequestDetailPage({
 
   return (
     <>
+      {companyId && !isRequestOwner && requestOpenForOffers && companyId !== request.companyId && (
+        <MatchedRequestView requestId={request.id} companyId={companyId} />
+      )}
       <header className="flex items-center justify-between gap-2">
         <Link
           href="/panel/talepler"

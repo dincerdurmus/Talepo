@@ -17,14 +17,11 @@ import {
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth/require-user";
 
-const PAGE_SIZE = 50;
+import {
+  notificationTopics, notificationsHref, parseNotificationTopic, topicWhere,
+} from "@/lib/notifications/topics";
 
-function notificationsHref(unreadOnly: boolean, page = 1) {
-  const params = new URLSearchParams();
-  if (unreadOnly) params.set("filtre", "okunmamis");
-  if (page > 1) params.set("sayfa", String(page));
-  return params.size ? `/panel/bildirimler?${params}` : "/panel/bildirimler";
-}
+const PAGE_SIZE = 50;
 
 export default async function NotificationsPage({
   searchParams,
@@ -36,18 +33,20 @@ export default async function NotificationsPage({
   const sikayet = typeof params.sikayet === "string" ? params.sikayet : null;
   const sikayetBildirimi = typeof params.sikayetBildirimi === "string" ? params.sikayetBildirimi : null;
   const unreadOnly = params.filtre === "okunmamis";
+  const topic = parseNotificationTopic(params.konu);
+  const scoped = { ...topicWhere(topic), userId: user.id };
   const page = typeof params.sayfa === "string" && /^[1-9]\d{0,6}$/.test(params.sayfa)
     ? Number(params.sayfa)
     : 1;
 
   const [rows, pendingInvites, unreadCount, complaintCase, complaintNotice] = await Promise.all([
     prisma.notification.findMany({
-      where: { userId: user.id, ...(unreadOnly ? unreadNotificationWhere : {}) },
+      where: { ...scoped, ...(unreadOnly ? unreadNotificationWhere : {}) },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE + 1,
     }),
-    prisma.companyMember.findMany({
+    topic ? [] : prisma.companyMember.findMany({
       where: {
         userId: user.id,
         status: "INVITED",
@@ -62,7 +61,7 @@ export default async function NotificationsPage({
       },
     }),
     prisma.notification.count({
-      where: { userId: user.id, ...unreadNotificationWhere },
+      where: { ...scoped, ...unreadNotificationWhere },
     }),
     sikayet
       ? prisma.moderationCase.findFirst({
@@ -101,8 +100,9 @@ export default async function NotificationsPage({
   );
   const missingTarget = params.hedef === "bulunamadi";
   const noComplaint = (sikayet || sikayetBildirimi) && !complaintCase && !complaintNotice;
-  const summary =
-    unreadCount > 0
+  const summary = topic
+    ? `${notificationTopics[topic]} · ${unreadCount} okunmamış`
+    : unreadCount > 0
       ? `${unreadCount} okunmamış bildirim`
       : notifications.length > 0 || unreadOnly || page > 1
         ? "Okunmamış bildiriminiz yok."
@@ -113,7 +113,7 @@ export default async function NotificationsPage({
       tone="activity"
       eyebrow="HAREKET"
       title="Bildirimler"
-      description="Talep, teklif ve firma davetlerinizle ilgili güncellemeleri buradan takip edin."
+      description="Teklifleri, mesajları, size uygun talepleri ve yayın süresi hatırlatmalarını takip edin."
       summary={summary}
     >
       {missingTarget ? (
@@ -175,12 +175,35 @@ export default async function NotificationsPage({
         </section>
       ) : null}
 
+      <nav className="mb-3 flex flex-wrap gap-x-1 border-b border-teal-950/10 pb-2" aria-label="Bildirim konusu">
+        {[null, ...Object.keys(notificationTopics)].map((key) => {
+          const value = parseNotificationTopic(key);
+          return (
+            <Link
+              key={value ?? "all"}
+              prefetch={false}
+              href={notificationsHref(value, unreadOnly)}
+              aria-current={value === topic ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold ${value === topic ? "bg-teal-100 text-teal-950" : "text-teal-900/75 hover:bg-white/80"}`}
+            >
+              {value ? notificationTopics[value] : "Tüm konular"}
+            </Link>
+          );
+        })}
+      </nav>
+      {topic === "firsatlar" && (
+        <p className="mb-3 text-sm text-teal-950/75">
+          Takip ettiğiniz aramaların bildirimlerini{" "}
+          <Link className="font-semibold text-teal-900 underline underline-offset-2" href="/panel/takiplerim">Takiplerim</Link>
+          {" "}sayfasından yönetebilirsiniz.
+        </p>
+      )}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <nav className="flex flex-wrap gap-1" aria-label="Bildirim filtresi">
           {[false, true].map((unread) => (
             <Link
               key={String(unread)}
-              href={notificationsHref(unread)}
+              href={notificationsHref(topic, unread)}
               aria-current={unread === unreadOnly ? "page" : undefined}
               className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${unread === unreadOnly ? "bg-teal-900 text-white" : "text-teal-900 hover:bg-white/80"}`}
             >
@@ -188,16 +211,16 @@ export default async function NotificationsPage({
             </Link>
           ))}
         </nav>
-        <MarkAllNotificationsReadButton unreadCount={unreadCount} />
+        <MarkAllNotificationsReadButton key={topic ?? "all"} topic={topic} unreadCount={unreadCount} />
       </div>
 
-      {!notifications.length && (unreadOnly || page > 1) ? (
+      {!notifications.length && (topic || unreadOnly || page > 1) ? (
         <section className="talepo-activity-empty">
           <h2 className="text-lg font-semibold text-teal-950">
-            {unreadOnly && !unreadCount ? "Okunmamış bildirim yok" : "Bu sayfada bildirim yok"}
+            {unreadOnly && !unreadCount ? "Okunmamış bildirim yok" : topic && page === 1 ? "Bu konuda henüz bildirim yok" : "Bu sayfada bildirim yok"}
           </h2>
-          <Link href="/panel/bildirimler" className="talepo-activity-cta talepo-activity-cta--primary">
-            Tüm bildirimleri göster
+          <Link href={notificationsHref(unreadOnly ? topic : null, false)} className="talepo-activity-cta talepo-activity-cta--primary">
+            {unreadOnly && topic ? "Bu konudaki tüm bildirimleri göster" : "Tüm bildirimleri göster"}
           </Link>
         </section>
       ) : notifications.length === 0 ? (
@@ -330,13 +353,13 @@ export default async function NotificationsPage({
       {page > 1 || hasMore ? (
         <nav aria-label="Bildirim sayfaları" className="mt-4 flex flex-wrap items-center justify-center gap-4 text-sm font-medium text-teal-900">
           {page > 1 ? (
-            <Link href={notificationsHref(unreadOnly, page - 1)} className="inline-flex min-h-11 items-center px-2 underline">
+            <Link href={notificationsHref(topic, unreadOnly, page - 1)} className="inline-flex min-h-11 items-center px-2 underline">
               Daha yeni
             </Link>
           ) : null}
           <span aria-current="page">{page}. sayfa</span>
           {hasMore ? (
-            <Link href={notificationsHref(unreadOnly, page + 1)} className="inline-flex min-h-11 items-center px-2 underline">
+            <Link href={notificationsHref(topic, unreadOnly, page + 1)} className="inline-flex min-h-11 items-center px-2 underline">
               Daha eski
             </Link>
           ) : null}
@@ -363,7 +386,8 @@ function formatRelativeTime(date: Date) {
   const diffMs = Date.now() - date.getTime();
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
 
-  if (diffHours < 1) return "Az önce";
+  if (diffMs < 60_000) return "Az önce";
+  if (diffHours < 1) return `${Math.floor(diffMs / 60_000)} dakika önce`;
   if (diffHours < 24) return `${diffHours} saat önce`;
 
   const diffDays = Math.floor(diffHours / 24);
@@ -374,5 +398,6 @@ function formatRelativeTime(date: Date) {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "Europe/Istanbul",
   }).format(date);
 }

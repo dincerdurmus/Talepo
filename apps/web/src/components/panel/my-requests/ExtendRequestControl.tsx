@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 
 /** Yayın süresini uzatma düğmesi (kurucu, 2026-12-02: 30 gün, uzatılabilir). */
-export function ExtendRequestControl({ requestId }: { requestId: string }) {
+export function ExtendRequestControl({ requestId, expired = false }: { requestId: string; expired?: boolean }) {
   const canWrite = useCompanyCanWrite();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -40,7 +40,7 @@ export function ExtendRequestControl({ requestId }: { requestId: string }) {
         disabled={loading}
         className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#0f766e]/30 px-4 text-sm font-semibold text-[#0f766e] disabled:opacity-60"
       >
-        {loading ? "Uzatılıyor…" : "Süreyi 30 gün uzat"}
+        {loading ? "Uzatılıyor…" : expired ? "1 ay yeniden yayımla" : "Süreyi 1 ay uzat"}
       </button>
       {message ? (
         <p role="status" className="text-[12px] text-[#0f1f1d]/60">

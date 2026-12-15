@@ -552,8 +552,12 @@ async function main() {
         join(__dirname, "..", "src", "app", "api", "admin", "health", "route.ts"),
         "utf8",
       );
+      const QUEUE = readFileSync(
+        join(__dirname, "..", "src", "server", "admin", "offer-performance.ts"),
+        "utf8",
+      );
       assert.ok(
-        /matches:\s*\{\s*none:\s*\{\}\s*\}/.test(ROUTE),
+        /matches:\s*\{\s*none:\s*\{\}\s*\}/.test(QUEUE) && ROUTE.includes('queueScope("zeroReach"'),
         "hiç eşleşmesi olmayan talep sayılmıyor — kaza yolu görünmez kalıyor",
       );
       assert.ok(

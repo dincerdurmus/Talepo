@@ -1,5 +1,10 @@
 /** D-0032: request visibility, case closure and owner notification commit together. */
-import { type PlatformRole } from "@/lib/auth/platform-admin";
+import { randomUUID } from "node:crypto";
+
+import { hasAdminPermission, type PlatformRole } from "@/lib/auth/platform-admin";
+import { reviewLearningTerm } from "@/lib/request/review-learning";
+import type { Prisma } from "@/generated/prisma/client";
+import type { LearnedRouteRow } from "@/server/request-understanding/learned-routes-store";
 import { sanitizeCommercialText } from "@/lib/membership/contact-filter";
 import { sanitizeRawInput } from "@/lib/request/raw-input";
 import { REVIEW_LIMITS, isReviewCategory, requiresCategoryChoice, type ReviewCorrection } from "@/lib/request/review-correction";
@@ -17,6 +22,7 @@ const activeCases = ["OPEN", "INVESTIGATING"] as const;
 export type ReviewHoldOutcome = {
   requestId: string;
   applied: boolean;
+  learningStatus?: LearnedRouteRow["status"];
   distribution: { matchedCompanyCount: number; notifiedUserCount: number };
 };
 type DecisionInput = {
@@ -28,6 +34,7 @@ type DecisionInput = {
   actorRole?: PlatformRole;
   expectedUpdatedAt?: string;
   correction?: unknown;
+  learningPhrase?: unknown;
 };
 
 export class ReviewHoldDecisionError extends Error {
@@ -70,8 +77,33 @@ function checkedCorrection(input: DecisionInput, decision: "APPROVE" | "REJECT")
   return result;
 }
 
+/** The case and its optional suggestion are committed together. An earlier
+ * decision always wins. Never copy buyer text to the examples column. */
+async function recordReviewCandidate(
+  tx: Prisma.TransactionClient,
+  input: { phrase: string; categoryId: string },
+): Promise<Pick<LearnedRouteRow, "id" | "status">> {
+  const [row] = await tx.$queryRaw<Pick<LearnedRouteRow, "id" | "status">[]>`
+    INSERT INTO "LearnedRoute" ("id", "phrase", "categoryId", "status", "confirmations", "source")
+    VALUES (${randomUUID()}::uuid, ${input.phrase}, ${input.categoryId}, 'PENDING', 1, 'review')
+    ON CONFLICT ("phrase", "categoryId") DO UPDATE SET
+      "confirmations" = "LearnedRoute"."confirmations" + 1,
+      "source" = CASE WHEN "LearnedRoute"."source" = 'review' THEN 'review' ELSE 'mixed' END,
+      "updatedAt" = now()
+    RETURNING "id"::text, "status"`;
+  if (!row) throw new Error("Missing learning decision");
+  return row;
+}
+
 async function decideHeldRequest(input: DecisionInput, decision: "APPROVE" | "REJECT"): Promise<ReviewHoldOutcome> {
   const correction = checkedCorrection(input, decision);
+  const suggest = input.learningPhrase !== undefined;
+  if (suggest && (!input.actorRole || !hasAdminPermission(input.actorRole, "categories.manage"))) {
+    throw new ReviewHoldDecisionError("Öğrenme önerisi için kategori yönetimi yetkisi gerekiyor.", 403);
+  }
+  if (suggest && (decision !== "APPROVE" || !correction?.categorySlug)) {
+    throw new ReviewHoldDecisionError("Yalnızca kategori düzeltirken bir ürün adı önerebilirsiniz.", 400);
+  }
   const reason = input.reason?.trim() || (decision === "APPROVE" && !correction ? "İnceleme sonucu yayınlanması uygun bulundu." : "");
   if (reason.length < REVIEW_LIMITS.reason[0] || reason.length > REVIEW_LIMITS.reason[1]) throw new ReviewHoldDecisionError("Karar gerekçesi 5 ile 2000 karakter arasında olmalı.", 400);
   const conflict = { requestId: input.requestId, applied: false, distribution: { matchedCompanyCount: 0, notifiedUserCount: 0 } };
@@ -83,6 +115,8 @@ async function decideHeldRequest(input: DecisionInput, decision: "APPROVE" | "RE
       id: true, title: true, createdById: true, status: true, moderationHiddenById: true, updatedAt: true,
       description: true, professionalDescription: true, rawInput: true,
       category: { select: { id: true, slug: true, isActive: true } },
+      createdBy: suggest && { select: { name: true } },
+      company: suggest && { select: { name: true } },
     },
   });
   // A previous rejection keeps the request hidden and is a completed decision.
@@ -95,6 +129,10 @@ async function decideHeldRequest(input: DecisionInput, decision: "APPROVE" | "RE
     throw new ReviewHoldDecisionError("Düzeltilen metin Talepo'nun yayın kapsamına uygun değil.", 400);
   }
   const reclassify = !!correction?.categorySlug && correction.categorySlug !== current.category.slug;
+  const phrase = suggest ? reviewLearningTerm(input.learningPhrase, title, [current.createdBy?.name, current.company?.name]) : null;
+  if (suggest && (!phrase || !acceptsPublicCopy(phrase))) {
+    throw new ReviewHoldDecisionError("Başlıkta geçen, kişisel bilgi içermeyen kısa bir ürün adı yazın.", 400);
+  }
   const answers = reclassify ? await prisma.requestFieldValue.findMany({
     where: { requestId: current.id },
     select: { field: { select: { key: true } }, textValue: true, numberValue: true, booleanValue: true, jsonValue: true },
@@ -104,6 +142,7 @@ async function decideHeldRequest(input: DecisionInput, decision: "APPROVE" | "RE
     ? reviewProjection(correction.categorySlug, sourceText, answers.map(row => ({ ...row, key: row.field.key })))
     : undefined;
   const now = new Date();
+  let learningStatus: ReviewHoldOutcome["learningStatus"];
   const applied = await prisma.$transaction(async (tx) => {
     const moderationCase = input.caseId ? await tx.moderationCase.findUnique({ where: { id: input.caseId } }) : null;
     if (input.caseId && (!moderationCase || moderationCase.subjectType !== "REQUEST" || moderationCase.subjectId !== current.id ||
@@ -119,6 +158,9 @@ async function decideHeldRequest(input: DecisionInput, decision: "APPROVE" | "RE
       throw new ReviewHoldDecisionError("Seçilen kategori kullanılamıyor. Listeyi yenileyip etkin bir kategori seçin.", 409);
     }
 
+    if (phrase && !reclassify && !requiresCategoryChoice(moderationCase?.details ?? null, current.category)) {
+      throw new ReviewHoldDecisionError("Öneri için bir kategori değişikliği gerekiyor.", 400);
+    }
     const changed = await tx.request.updateMany({
       where: { id: current.id, status: REVIEW_HOLD_STATUS, updatedAt: current.updatedAt, publishedAt: null, deletedAt: null, moderationHiddenById: null },
       data: decision === "APPROVE" ? {
@@ -155,6 +197,8 @@ async function decideHeldRequest(input: DecisionInput, decision: "APPROVE" | "RE
       message: decision === "APPROVE" ? `“${title}” başlıklı talebiniz ${correction ? "yönetici düzenlemesiyle yayınlandı. Güncel halini inceleyebilirsiniz." : "kontrolden geçti ve yayınlandı."}` : `“${current.title}” başlıklı talebiniz yayınlanamadı. Gerekçe: ${reason}`,
       actionUrl: `/panel/taleplerim/${current.id}`, requestId: current.id,
     } });
+    const candidate = phrase ? await recordReviewCandidate(tx, { phrase, categoryId: category.slug }) : null;
+    learningStatus = candidate?.status;
     await writeAdminAudit(tx, {
       actorId: input.adminUserId, targetUserId: current.createdById, action: "MODERATION_CASE_UPDATED", reason,
       before: {
@@ -165,7 +209,8 @@ async function decideHeldRequest(input: DecisionInput, decision: "APPROVE" | "RE
         requestStatus: decision === "APPROVE" ? "PUBLISHED" : REVIEW_HOLD_STATUS, caseStatus: "RESOLVED", reviewDecision: decision,
         ...(correction ? { categorySlug: category.slug, title, description, professionalDescription } : {}),
       },
-      metadata: { caseId: input.caseId ?? null, subjectType: "REQUEST", subjectId: current.id, reviewDecision: decision },
+      metadata: { caseId: input.caseId ?? null, subjectType: "REQUEST", subjectId: current.id, reviewDecision: decision,
+        ...(candidate ? { learningCandidateId: candidate.id, learningStatus: candidate.status } : {}) },
       request: input.request,
     });
     return true;
@@ -180,7 +225,7 @@ async function decideHeldRequest(input: DecisionInput, decision: "APPROVE" | "RE
     }
   }
   if (applied) log.info(decision === "APPROVE" ? "request.review_hold.approved" : "request.review_hold.rejected", { outcome: "success", requestId: input.requestId, context: { adminUserId: input.adminUserId } });
-  return { requestId: input.requestId, applied, distribution };
+  return { requestId: input.requestId, applied, distribution, ...(learningStatus ? { learningStatus } : {}) };
 }
 
 export function approveHeldRequest(input: DecisionInput): Promise<ReviewHoldOutcome> {

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 
 import { createNotification } from "../notifications/create-notification";
-import { getSendableConversation } from "./conversation-access";
+import { getSendableConversation, messageRecipients } from "./conversation-access";
 import { MessageValidationError } from "./errors";
 import { describeContactInfo } from "@/lib/membership/contact-filter";
 import { PRE_ACCEPT_MESSAGE_CAP_PER_SIDE } from "./pre-accept-questions";
@@ -66,24 +66,17 @@ export async function sendMessage(
       data: { lastReadAt: now },
     });
 
-    return created;
-  });
-
-  const recipients = access.participant.conversation.participants
-    .map((item) => item.userId)
-    .filter((id): id is string => Boolean(id && id !== userId));
-
-  await Promise.all(
-    recipients.map((recipientId) =>
-      createNotification({
+    for (const recipientId of await messageRecipients(tx, conversationId, userId)) {
+      await createNotification({
         userId: recipientId,
         type: "NEW_MESSAGE",
         title: "Yeni mesajınız var",
         message: `“${access.request.title}” sohbetinde yeni mesaj.`,
         actionUrl: `/panel/mesajlar/${conversationId}`,
-      }),
-    ),
-  );
+      }, tx);
+    }
+    return created;
+  });
 
   return message;
 }

@@ -4,7 +4,7 @@ import { encodeGroupFileName, sanitizeUserFileName } from "@/lib/message/attachm
 import { prisma } from "@/lib/prisma";
 
 import { createNotification } from "../notifications/create-notification";
-import { getSendableConversation } from "./conversation-access";
+import { getSendableConversation, messageRecipients } from "./conversation-access";
 import { moderateMessageImage } from "./moderate-message-image";
 import { MessageValidationError } from "./errors";
 
@@ -123,29 +123,18 @@ export async function sendImageMessages(
       data: { lastReadAt: now },
     });
 
+    const photoLabel = created.length === 1 ? "yeni fotoğraf" : `${created.length} yeni fotoğraf`;
+    for (const recipientId of await messageRecipients(tx, conversationId, userId)) {
+      await createNotification({
+        userId: recipientId,
+        type: "NEW_MESSAGE",
+        title: "Yeni mesajınız var",
+        message: `“${access.request.title}” sohbetinde ${photoLabel}.`,
+        actionUrl: `/panel/mesajlar/${conversationId}`,
+      }, tx);
+    }
     return created;
   });
-
-  const recipients = access.participant.conversation.participants
-    .map((item) => item.userId)
-    .filter((id): id is string => Boolean(id && id !== userId));
-
-  const photoLabel =
-    messages.length === 1 ? "yeni fotoğraf" : `${messages.length} yeni fotoğraf`;
-
-  if (recipients.length > 0) {
-    await Promise.all(
-      recipients.map((recipientId) =>
-        createNotification({
-          userId: recipientId,
-          type: "NEW_MESSAGE",
-          title: "Yeni mesajınız var",
-          message: `“${access.request.title}” sohbetinde ${photoLabel}.`,
-          actionUrl: `/panel/mesajlar/${conversationId}`,
-        }),
-      ),
-    );
-  }
 
   return messages;
 }

@@ -20,13 +20,17 @@ const REGISTRY_KEY = "__talepoLearnedRoutes";
 
 type Compiled = { phrase: string; categoryId: string; pattern: RegExp };
 
-export function normalizeLearnedPhrase(value: string): string {
+export function normalizeLearnedText(value: string): string {
   return value
     .toLocaleLowerCase("tr-TR")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .replace(/\s+/gu, " ")
     .trim()
-    .slice(0, 60);
+    .replace(/(?<![\p{L}\p{N}])nik[aâ]h [sş]ekeri/gu, "nikah şekeri");
+}
+
+export function normalizeLearnedPhrase(value: string): string {
+  return normalizeLearnedText(value).slice(0, 60);
 }
 
 /** Öğrenilebilir ürün adı: en az üç harf, en çok dört sözcük. */
@@ -62,7 +66,7 @@ export function learnedRouteCount(): number {
 export function matchLearnedRoute(text: string): LearnedRoute | null {
   const list = (globalThis as Record<string, unknown>)[REGISTRY_KEY] as Compiled[] | undefined;
   if (!Array.isArray(list) || list.length === 0) return null;
-  const normalized = normalizeLearnedPhrase(text);
+  const normalized = normalizeLearnedText(text);
   for (const route of list) {
     if (route.pattern.test(normalized)) return { phrase: route.phrase, categoryId: route.categoryId };
   }

@@ -3,6 +3,8 @@
  * Run: npx tsx scripts/verify-notifications-v1.ts
  */
 import { readFileSync } from "node:fs";
+import { notificationsHref, parseNotificationTopic, topicWhere } from "../src/lib/notifications/topics";
+import { requestExtensionState } from "../src/server/request/public-visibility";
 import { join } from "node:path";
 
 import {
@@ -32,6 +34,21 @@ function check(name: string, ok: boolean, detail?: string) {
     console.log(`FAIL — ${msg}`);
   }
 }
+
+check("filter preserves unread and page", notificationsHref("mesajlar", true, 2) === "/panel/bildirimler?konu=mesajlar&filtre=okunmamis&sayfa=2");
+check("filter accepts only known topics", parseNotificationTopic("sure") === "sure"
+  && ["__proto__", "constructor", "all", ["mesajlar"]].every((value) => parseNotificationTopic(value) === null));
+check("message and expiry filters are disjoint", topicWhere("mesajlar").type === "NEW_MESSAGE" && topicWhere("sure").type === "GENERAL");
+check("match filter includes saved alerts", topicWhere("firsatlar").OR?.length === 2);
+
+const now = new Date("2026-02-28T10:00:00Z");
+const expired = { status: "EXPIRED", publishedAt: new Date("2026-01-28T10:00:00Z"), expiresAt: now };
+check("persisted expiry permits manual renewal with a calendar month", requestExtensionState(expired, now).nextExpiresAt?.toISOString() === "2026-03-28T10:00:00.000Z");
+check("expiry cannot revive non-public requests", [
+  { publishedAt: null }, { isModerationHidden: true }, { categoryPausedAt: now }, { deletedAt: now },
+  { category: { isActive: false } }, { status: "DRAFT" }, { status: "PENDING_REVIEW" },
+  { status: "CANCELLED" }, { status: "COMPLETED" }, { status: "IN_PROGRESS" }, { status: "OFFER_SELECTED" },
+].every((patch) => !requestExtensionState({ ...expired, ...patch }, now).canExtend));
 
 const root = join(__dirname, "..");
 function read(rel: string) {
@@ -188,6 +205,11 @@ console.log("\n=== UNREAD AUTHORITY ===\n");
 console.log("\n=== SOURCE ===\n");
 {
   const redirect = read("src/app/panel/bildirimler/r/[id]/page.tsx");
+  check("new offer verifies ownership and focuses the correct offer",
+    redirect.includes("loadBuyerIncomingOfferById(userId, notice.offerId)") &&
+    redirect.includes("buildIncomingRequestWorkspacePath({ requestId: offer.requestId, teklif: offer.id })"));
+  check("stale conversation stops before a 404", redirect.includes("conversationId, leftAt: null") &&
+    redirect.includes("participant ? destination : NOTIFICATION_MISSING_TARGET_HREF"));
   const list = read("src/app/panel/bildirimler/page.tsx");
   const mark = read("src/server/notifications/mark-notifications-read.ts");
   const api = read("src/app/api/notifications/read-all/route.ts");

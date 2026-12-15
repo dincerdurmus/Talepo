@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Building2, ChartNoAxesCombined, ChevronRight, ClipboardCheck, FileText, FolderTree, HandCoins, ShieldCheck, StickyNote, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { AdminDailySummary } from "@/components/admin/AdminDailySummary";
 import { AdminActivityChart } from "@/components/admin/AdminActivityChart";
 import { hasAdminPermission, type PlatformRole } from "@/lib/auth/platform-admin";
 
@@ -22,6 +23,9 @@ export function AdminOverview({ role, counts, dateLabel }: { role: PlatformRole;
         </span>
         <span>İncelemeyi aç <ArrowRight size={16} /></span>
       </Link>}
+    {analytics && hasAdminPermission(role, "requests.view") && hasAdminPermission(role, "offers.view") && (
+      <AdminDailySummary learning={hasAdminPermission(role, "categories.manage")} setup={role === "SUPER_ADMIN"} />
+    )}
     <section className="admin-metrics" aria-label="Platform toplamları">
       {hasAdminPermission(role, "requests.view") && <Metric href="/admin/requests" icon={FileText} label="Talepler" value={counts.requestCount} />}
       {hasAdminPermission(role, "offers.view") && <Metric href="/admin/offers" icon={HandCoins} label="Teklifler" value={counts.offerCount} />}

@@ -39,7 +39,7 @@ export function mapIncomingOfferCardData(
     status: offer.status,
     companyName: offer.company?.name ?? null,
     companyVerified: Boolean(offer.company?.isVerified),
-    submittedByName: offer.submittedBy.name,
+    submittedByName: offer.company ? null : offer.submittedBy.name,
     conversationId: offer.conversation?.id ?? null,
     mediaIds: offer.media.map((item) => item.id),
     negotiations: mapNegotiations(offer.negotiations),

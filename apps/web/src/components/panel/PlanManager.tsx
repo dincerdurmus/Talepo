@@ -188,8 +188,7 @@ export function PlanManager({
     canMutateBilling &&
     (Boolean(billing?.mockBillingEnabled) ||
       billing?.providerStatus === "MOCK_DEV" ||
-      billing?.providerStatus === "IYZICO_READY" ||
-      billing?.providerStatus === "IYZICO_CONFIGURED");
+      billing?.providerStatus === "IYZICO_READY");
 
   const publicPlanId = getPublicFacingPlanId(
     entitlements.storedPlanTier,

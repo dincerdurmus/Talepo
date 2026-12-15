@@ -23,7 +23,8 @@ import {
   resolveOfferCardStatusHeader,
   resolveOfferPriceCaption,
 } from "@/lib/offer/offer-card-status";
-import type { TrustSummary } from "@/lib/offer/deal-review";
+import { REPLY_EXPLANATION, type ProviderTrust } from "@/lib/offer/provider-trust";
+import { formatOfferMoney } from "@/lib/offer/budget-offer-compare";
 import type { OfferCompleteness } from "@/lib/offer/offer-completeness";
 import type { OfferNegotiationDto } from "@/lib/offer/offer-negotiation";
 import { currentPendingNegotiation } from "@/lib/offer/outgoing-offer-inbox";
@@ -45,17 +46,6 @@ export type IncomingOfferCardData = {
   mediaIds: string[];
   negotiations: OfferNegotiationDto[];
 };
-
-function formatMoneyLabel(amount: number, currency: string) {
-  return new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency:
-      currency === "USD" || currency === "EUR" || currency === "GBP"
-        ? currency
-        : "TRY",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 function sellerInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -82,7 +72,7 @@ export function IncomingOfferCard({
   actionable?: boolean;
   completeness?: OfferCompleteness;
   rank?: number;
-  trust?: TrustSummary;
+  trust?: ProviderTrust;
   highlightNegotiationId?: string | null;
   isUnread?: boolean;
   compareStripLayout?: boolean;
@@ -98,7 +88,7 @@ export function IncomingOfferCard({
   const [panelBusy, setPanelBusy] = useState<string | null>(null);
   const [negotiationSent, setNegotiationSent] = useState(false);
 
-  const firmName = offer.companyName || offer.submittedByName || "Firma";
+  const firmName = offer.companyName || offer.submittedByName || "Satıcı";
   const amount = offer.amount;
   const pendingNegotiation = currentPendingNegotiation(offer.negotiations);
   const acceptedNegotiation = offer.negotiations.find(
@@ -109,7 +99,7 @@ export function IncomingOfferCard({
     acceptedNegotiationAmount: acceptedNegotiation?.amount ?? null,
   });
   const originalLabel = Number.isFinite(amount)
-    ? formatMoneyLabel(amount, offer.currency)
+    ? formatOfferMoney(amount, offer.currency)
     : undefined;
   const awaiting = ["SUBMITTED", "VIEWED"].includes(offer.status);
   const myPending =
@@ -149,7 +139,7 @@ export function IncomingOfferCard({
       ? commercialAmount
       : amount;
   const decisionAmountLabel = Number.isFinite(displayAmount)
-    ? formatMoneyLabel(displayAmount, offer.currency)
+    ? formatOfferMoney(displayAmount, offer.currency)
     : undefined;
   const priceCaption = resolveOfferPriceCaption("buyer", {
     status: offer.status,
@@ -219,23 +209,34 @@ export function IncomingOfferCard({
           {offer.title ? (
             <p className="truncate text-xs text-black/40">{offer.title}</p>
           ) : null}
-          {trust ? (
-            <div className="mt-1">
-              <TrustSummaryBadge summary={trust} />
-            </div>
-          ) : null}
         </div>
         {isUnread ? (
           <span className="rounded-full bg-[#0f766e] px-2 py-0.5 text-[11px] font-semibold text-white">
             Yeni
           </span>
         ) : null}
-        {offer.companyVerified ? (
-          <span className="text-[11px] font-medium text-emerald-700">
-            Doğrulanmış firma
-          </span>
-        ) : null}
       </div>
+      {trust || offer.companyVerified ? (
+        <div className={`mt-2 flex flex-wrap items-center gap-2 text-xs text-teal-950/75 ${compareStripLayout ? "order-1" : ""}`}>
+          {offer.companyVerified ? (
+            <span className="font-medium text-emerald-800">Doğrulanmış firma</span>
+          ) : null}
+          {trust ? (
+            <>
+              <TrustSummaryBadge summary={trust} />
+              {!trust.reviewCount ? <span>Henüz alıcı değerlendirmesi yok</span> : null}
+              {trust.replyBand ? (
+                <details className="basis-full">
+                  <summary className="cursor-pointer font-medium text-teal-800">
+                    Karşı teklife yanıt süresi · {trust.replyBand}
+                  </summary>
+                  <p className="mt-1 max-w-prose leading-5">{REPLY_EXPLANATION}</p>
+                </details>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      ) : null}
 
       {isUnread ? (
         <p className={`sr-only ${compareStripLayout ? "order-1" : ""}`}>Okunmadı</p>
@@ -252,7 +253,7 @@ export function IncomingOfferCard({
           }`}
         >
           {Number.isFinite(displayAmount)
-            ? formatMoneyLabel(displayAmount, offer.currency)
+            ? formatOfferMoney(displayAmount, offer.currency)
             : "—"}
         </p>
         <p
@@ -346,7 +347,7 @@ export function IncomingOfferCard({
             pendingCounter={
               canRespond && pendingNegotiation
                 ? {
-                    amountLabel: formatMoneyLabel(
+                    amountLabel: formatOfferMoney(
                       pendingNegotiation.amount,
                       offer.currency,
                     ),

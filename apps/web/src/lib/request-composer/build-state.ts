@@ -896,7 +896,8 @@ export function mapUnderstandingToFields(
   const fields: Record<string, CanonicalFieldState> = {};
   const raw = withoutRejectedRequestClauses(result.rawInput ?? "");
 
-  const screenSize = extractScreenSize(raw);
+  // In freight equipment, 40' means feet; it is not a screen diagonal.
+  const screenSize = result.requestSubject.kind.evidence?.includes("cargo-container") ? null : extractScreenSize(raw);
   const resolution = extractResolution(raw);
   const productHint = requiresProductContext(result) ? null : resolveProductHint(result);
 

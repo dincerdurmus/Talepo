@@ -80,12 +80,18 @@ export function requestPublicationState(request: RequestPublication, now = new D
 export const REQUEST_EXTENSION_WINDOW_DAYS = 7;
 
 export function requestExtensionState(
-  request: Pick<RequestPublication, "status" | "publishedAt" | "expiresAt" | "deletedAt">,
+  request: RequestPublication,
   now = new Date(),
 ): { canExtend: boolean; expiresAt: Date | null; nextExpiresAt: Date | null } {
   const open = PUBLIC_REQUEST_OPEN_STATUSES.some((status) => status === request.status);
   const expiry = request.expiresAt ?? (request.publishedAt ? addOneCalendarMonth(request.publishedAt) : null);
-  if (!open || !expiry || request.deletedAt) return { canExtend: false, expiresAt: expiry, nextExpiresAt: null };
+  // The expiry job persists EXPIRED. A previously public request must still
+  // be renewable after that transition, but a never-published row must not.
+  const elapsed = request.status === "EXPIRED" && expiry && expiry <= now;
+  if ((!open && !elapsed) || !expiry || !request.publishedAt || request.publishedAt > now ||
+      request.deletedAt || request.isModerationHidden || request.categoryPausedAt || request.category?.isActive === false) {
+    return { canExtend: false, expiresAt: expiry, nextExpiresAt: null };
+  }
   const windowMs = REQUEST_EXTENSION_WINDOW_DAYS * 86_400_000;
   if (expiry.getTime() - now.getTime() > windowMs) return { canExtend: false, expiresAt: expiry, nextExpiresAt: null };
   return { canExtend: true, expiresAt: expiry, nextExpiresAt: addOneCalendarMonth(expiry > now ? expiry : now) };

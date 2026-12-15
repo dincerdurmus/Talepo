@@ -1,6 +1,8 @@
+import { EXPIRY_NOTICE_TITLE } from "./topics";
 import type { LucideIcon } from "lucide-react";
 import {
   Bell,
+  CalendarClock,
   CheckCircle2,
   Eye,
   Handshake,
@@ -15,6 +17,7 @@ import {
 } from "lucide-react";
 
 export type NotificationIconKind =
+  | "expiry"
   | "message"
   | "offer"
   | "update"
@@ -32,6 +35,7 @@ export function notificationIconKind(
   type: string,
   title: string,
 ): NotificationIconKind {
+  if (type === "GENERAL" && title === EXPIRY_NOTICE_TITLE) return "expiry";
   if (type === "NEW_MESSAGE") return "message";
   if (type === "NEW_OFFER" && title === "Teklif güncellendi") return "update";
   if (type === "NEW_OFFER") return "offer";
@@ -60,6 +64,7 @@ export function notificationIconKind(
 }
 
 export const NOTIFICATION_ICONS: Record<NotificationIconKind, LucideIcon> = {
+  expiry: CalendarClock,
   message: MessageCircle,
   offer: Tag,
   update: RefreshCw,

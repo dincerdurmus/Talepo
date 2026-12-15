@@ -102,15 +102,25 @@ export function evaluateIyzicoBillingReadiness(
   if (!config.merchantId) reasons.push("missing_merchant_id");
   if (!config.callbackBaseUrl) reasons.push("missing_callback_base_url");
 
-  const premium =
-    env.TALEPO_IYZICO_PLAN_PREMIUM_MONTHLY?.trim() ||
-    env.TALEPO_PRICE_PREMIUM?.trim();
+  // Professional is the only publicly purchasable plan. Legacy Premium
+  // references may still be used for existing subscription reconciliation.
   const professional =
     env.TALEPO_IYZICO_PLAN_PROFESSIONAL_MONTHLY?.trim() ||
     env.TALEPO_PRICE_PROFESSIONAL?.trim();
-  if (!premium) reasons.push("missing_plan_premium");
   if (!professional) reasons.push("missing_plan_professional");
 
+  if (nodeEnv === "production") {
+    try {
+      const callback = new URL(config.callbackBaseUrl || "");
+      if (callback.protocol !== "https:" || callback.username || callback.password ||
+          callback.search || callback.hash || callback.pathname !== "/") {
+        reasons.push("invalid_callback");
+      }
+    } catch {
+      if (config.callbackBaseUrl) reasons.push("invalid_callback");
+    }
+    if (config.baseUrl !== IYZICO_PRODUCTION_BASE_URL) reasons.push("invalid_production_endpoint");
+  }
   if (nodeEnv === "production" && config.environment !== "production") {
     reasons.push("sandbox_credentials_in_production");
   }

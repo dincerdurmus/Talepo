@@ -21,16 +21,16 @@ import { OfferCompareToggle } from "@/components/panel/OfferCompareToggle";
 import { OfferDecisionStrip } from "@/components/panel/OfferDecisionStrip";
 import { OfferGroupLiveUnreadProvider } from "@/components/panel/OfferGroupLiveUnreadContext";
 import type { IncomingRequestSummaryData } from "@/components/panel/IncomingOfferCompareGroup";
-import { compareOffersByCompleteness } from "@/lib/offer/offer-completeness";
+import type { OfferCompleteness } from "@/lib/offer/offer-completeness";
 import { canArchiveOffer } from "@/lib/offer/offer-archive";
 import { isActionRequiredOffer } from "@/lib/offer/offer-card-status";
 import { buildIncomingRequestWorkspacePath, type IncomingOfferInboxFilter } from "@/lib/offer/incoming-offer-inbox";
-import type { TrustSummary } from "@/lib/offer/deal-review";
+import type { ProviderTrust } from "@/lib/offer/provider-trust";
 
 type WorkspaceOffer = {
   card: IncomingOfferCardData;
-  trust?: TrustSummary;
-  completeness?: ReturnType<typeof compareOffersByCompleteness>[number]["completeness"];
+  trust?: ProviderTrust;
+  completeness?: OfferCompleteness;
   rank?: number;
   actionable: boolean;
 };
@@ -129,18 +129,9 @@ export function IncomingOfferWorkspace({
     node?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [initialOfferId]);
 
-  const rankedForCompare = compareOffersByCompleteness(
-    offers
-      .filter((row) => ["SUBMITTED", "VIEWED"].includes(row.card.status))
-      .map((row) => ({
-        id: row.card.id,
-        amount: row.card.amount,
-        currency: row.card.currency,
-        deliveryDays: row.card.deliveryDays,
-        description: row.card.description,
-        mediaCount: row.card.mediaIds.length,
-        companyVerified: row.card.companyVerified,
-      })),
+  // Keep the server's completeness calculation and order, including validity and title.
+  const rankedForCompare = offers.flatMap(({ card, completeness, trust, actionable }) =>
+    actionable && completeness ? [{ card, completeness, trust }] : [],
   );
 
   const selectedUnread = selected ? unreadSet.has(selected.card.id) : false;
@@ -247,19 +238,12 @@ export function IncomingOfferWorkspace({
               className="border-t border-teal-900/8 bg-white/70 px-3.5 py-3 sm:px-4"
             >
               <OfferCompareToggle
-                offers={rankedForCompare.map((row) => {
-                  const source = offers.find((item) => item.card.id === row.id);
-                  const card = source?.card;
-                  return {
-                    id: row.id,
-                    firmName:
-                      card?.companyName || card?.submittedByName || "Firma",
-                    amount: row.amount,
-                    deliveryDays: row.deliveryDays,
-                    completeness: row.completeness,
-                    verified: card?.companyVerified ?? false,
-                  };
-                })}
+                offers={rankedForCompare}
+                onSelect={(id) => {
+                  setCompareOpen(false);
+                  selectOffer(id);
+                  window.requestAnimationFrame(() => detailHeadingRef.current?.focus());
+                }}
               />
             </div>
           ) : null}
@@ -282,11 +266,12 @@ export function IncomingOfferWorkspace({
           </h2>
           {offers.map((row) => {
             const firmName =
-              row.card.companyName || row.card.submittedByName || "Firma";
+              row.card.companyName || row.card.submittedByName || "Satıcı";
             return (
               <div key={row.card.id} id={`workspace-offer-${row.card.id}`}>
                 <IncomingOfferWorkspaceListItem
                   firmName={firmName}
+                  companyVerified={row.card.companyVerified}
                   amount={row.card.amount}
                   currency={row.card.currency}
                   deliveryDays={row.card.deliveryDays}

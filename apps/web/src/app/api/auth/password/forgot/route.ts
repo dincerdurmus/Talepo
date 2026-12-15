@@ -5,7 +5,7 @@ import {
   assertRateLimit,
   clientKeyFromRequest,
 } from "@/lib/observability/rate-limit";
-import { resolveEmailTransportConfig } from "@/server/email/email-transport";
+import { passwordResetAvailable } from "@/server/email/email-transport";
 import { requestPasswordReset } from "@/server/auth/password-reset";
 
 /**
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const answer = NextResponse.json({
     ok: true,
     message:
-      "Bu adres kayıtlıysa şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.",
+      "Bu adres şifreli bir hesaba bağlıysa sıfırlama bağlantısı e-postayla iletilecektir. Gelen kutunuzu ve spam klasörünü kontrol edin.",
   });
 
   try {
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     });
 
     // This global check precedes any lookup and is identical for every address.
-    if (!resolveEmailTransportConfig()) {
+    if (!passwordResetAvailable()) {
       return NextResponse.json({
         ok: false,
         message: "Şu anda şifre sıfırlama e-postası gönderemiyoruz. Lütfen daha sonra tekrar deneyin.",

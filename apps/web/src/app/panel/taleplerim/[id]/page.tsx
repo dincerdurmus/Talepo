@@ -18,6 +18,7 @@ import {
 import { DeleteRequestButton } from "@/components/panel/DeleteRequestButton";
 import { ComplaintForm } from "@/components/panel/ComplaintForm";
 import { CloneRequestAsDraftControl } from "@/components/panel/my-requests/CloneRequestAsDraftControl";
+import { ExtendRequestControl } from "@/components/panel/my-requests/ExtendRequestControl";
 import { ConcludedProcessPanel } from "@/components/panel/my-requests/ConcludedProcessPanel";
 import { IncomingOffersTransitionCard } from "@/components/panel/my-requests/IncomingOffersTransitionCard";
 import { UrgentBroadcastBanner } from "@/components/panel/UrgentBroadcastBanner";
@@ -41,7 +42,7 @@ import { REQUEST_MEDIA_WRITABLE_STATUSES } from "@/lib/request/request-media";
 import { canCloneRequestAsDraft } from "@/server/request/clone-request-as-draft";
 import { canEditRequestStatus } from "@/server/request/update-request";
 import { canDeleteRequestStatus } from "@/server/request/delete-request";
-import { requestPublicationState } from "@/server/request/public-visibility";
+import { requestExtensionState, requestPublicationState } from "@/server/request/public-visibility";
 
 const statusLabels: Record<string, string> = {
   DRAFT: "Taslak",
@@ -137,6 +138,7 @@ export default async function RequestDetailPage({
 
   const now = new Date();
   const publication = requestPublicationState(request, now);
+  const extension = requestExtensionState(request, now);
   const effectiveStatus = publication.status;
   const editable = canEditRequestStatus(effectiveStatus);
   const deletable = canDeleteRequestStatus(effectiveStatus);
@@ -318,6 +320,19 @@ export default async function RequestDetailPage({
         </div>
       </section>
 
+      {extension.canExtend && extension.expiresAt && extension.nextExpiresAt ? (
+        <section className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-900/10 bg-teal-50 px-5 py-4">
+          <div className="text-sm text-teal-950">
+            <h2 className="font-semibold">{effectiveStatus === "EXPIRED" ? "Yayın süreniz doldu" : "Yayın süreniz dolmak üzere"}</h2>
+            <p className="mt-1">
+              {effectiveStatus === "EXPIRED"
+                ? `Yeniden yayımlarsanız talebiniz ${formatExpiry(extension.nextExpiresAt)} tarihine kadar açık kalır.`
+                : `Yayın bitişi ${formatExpiry(extension.expiresAt)}. Uzatırsanız yeni bitiş tarihi ${formatExpiry(extension.nextExpiresAt)} olur.`}
+            </p>
+          </div>
+          <ExtendRequestControl requestId={request.id} expired={effectiveStatus === "EXPIRED"} />
+        </section>
+      ) : null}
       {stockCounts ? <StockPreview key={stockCounts.freeAt} {...stockCounts} requestId={request.id} offersHref={incomingOffersHref}/> : lowReach && !urgentBroadcastMode ? <QuietHint kind="boost"/> : null}
       {urgentBroadcastMode ? (
         <UrgentBroadcastBanner
@@ -560,4 +575,10 @@ function formatDate(date: Date) {
     month: "long",
     year: "numeric",
   }).format(date);
+}
+
+function formatExpiry(value: Date) {
+  return new Intl.DateTimeFormat("tr-TR", {
+    dateStyle: "long", timeStyle: "short", timeZone: "Europe/Istanbul",
+  }).format(value) + " (TSİ)";
 }

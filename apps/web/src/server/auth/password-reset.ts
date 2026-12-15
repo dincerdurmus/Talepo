@@ -163,7 +163,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
   if (!token) return;
 
   const url = `${resolveAppBaseUrl()}/sifre-sifirla?token=${encodeURIComponent(token)}`;
-  await sendEmail({
+  const delivery = await sendEmail({
     to: user.email,
     subject: "Talepo şifre sıfırlama",
     text: [
@@ -180,6 +180,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
     ].join("\n"),
   });
 
+  if (!delivery.sent) return;
   log.info("auth.password_reset.requested", {
     outcome: "success",
     context: { recipientDomain: user.email.split("@")[1] ?? "?" },

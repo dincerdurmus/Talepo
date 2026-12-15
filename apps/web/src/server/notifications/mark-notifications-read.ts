@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 
+import { topicWhere, type NotificationTopic } from "@/lib/notifications/topics";
 import { prisma } from "@/lib/prisma";
 import { unreadNotificationWhere } from "@/lib/notifications/unread";
 
@@ -45,7 +46,7 @@ export type NotificationReadClient = {
  */
 export async function markAllNotificationsAsRead(
   userId: string,
-  options: MarkNotificationsReadOptions = {},
+  options: MarkNotificationsReadOptions & { topic?: NotificationTopic } = {},
 ) {
   const now = new Date();
 
@@ -53,6 +54,7 @@ export async function markAllNotificationsAsRead(
 
   const result = await db.notification.updateMany({
     where: {
+      ...topicWhere(options.topic ?? null),
       userId,
       ...unreadNotificationWhere,
     },

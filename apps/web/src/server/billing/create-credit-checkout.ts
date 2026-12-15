@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import type { BillingSubjectRef } from "@/lib/billing/types";
 
 import { assertCanMutateBilling } from "./assert-billing-permission";
-import { getBillingProvider } from "./get-provider";
+import { assertCheckoutAvailable, getBillingProvider } from "./get-provider";
 
 const log = createSubsystemLogger("billing");
 
@@ -29,6 +29,7 @@ export async function createCreditCheckout(input: {
     });
   }
 
+  assertCheckoutAvailable();
   const provider = getBillingProvider();
   const session = await provider.createCreditPurchase({
     subject: input.subject,

@@ -7,12 +7,19 @@ function harness() {
   let state = {
     request: { id: "request-1", title: "İnceleme talebi", createdById: "owner-1", status: "PENDING_REVIEW", category: { id: "cat-1", slug: "printing", isActive: true }, updatedAt: new Date(), description: "Eski açıklama", professionalDescription: "Eski sunum", rawInput: "Özgün metin", deletedAt: null, publishedAt: null, visibleToSuppliersAt: null, expiresAt: null, isModerationHidden: true, moderationHiddenAt: null, moderationHiddenById: null, moderationReason: null },
     item: { id: "case-1", isComplaint: false, subjectType: "REQUEST", subjectId: "request-1", category: "REQUEST_REVIEW", status: "OPEN", priority: "MEDIUM", targetUserId: "owner-1", targetUser: null, reporterId: null, reporter: null, assigneeId: null, assignee: null, createdAt: new Date(), updatedAt: new Date(), resolvedAt: null, internalNote: null, resolutionNote: null },
-    notifications: [], audits: [],
+    notifications: [], audits: [], suggestions: [],
   };
   const flags = { role: "ADMIN", mfa: true, failNotification: false, failAudit: false, failDistribution: false, distributions: 0, warnings: 0 };
   const pick = (row, select) => !select ? structuredClone(row) : Object.fromEntries(Object.keys(select).map(key => [key, structuredClone(row[key])]));
   const matches = (row, where) => Object.entries(where).every(([key, value]) => value === undefined || (value instanceof Date ? +row[key] === +value : value && typeof value === "object" && "in" in value ? value.in.includes(row[key]) : row[key] === value));
   const db = {
+    $queryRaw: async (sql, id, phrase, categoryId) => {
+      assert.match(sql.join(""), /INSERT INTO "LearnedRoute"/);
+      assert.match(sql.join(""), /'PENDING'/);
+      assert.doesNotMatch(sql.join(""), /"examples"|SET\s+"status"/);
+      state.suggestions.push({ phrase, categoryId });
+      return [{ id, status: flags.learningStatus ?? "PENDING" }];
+    },
     category: { findUnique: async ({ where }) => where.slug === "absent" ? null : {
       slug: where.slug, isActive: where.slug !== "archived", id: where.slug === "printing" ? "cat-1" : "cat-2",
     } },
@@ -228,6 +235,48 @@ async function main() {
   await check("Audit failure rolls back all changes before any distribution", async () => {
     const h = harness(); const before = structuredClone(h.state); h.flags.failAudit = true;
     assert.equal((await h.patch(approval)).status, 500); assert.deepEqual(h.state, before); assert.equal(h.flags.distributions, 0);
+  });
+  await check("A category correction suggests only a separately typed term, pending separate approval", async () => {
+    const ordinary = harness();
+    assert.equal((await ordinary.patch(approval)).status, 200);
+    assert.deepEqual(ordinary.state.suggestions, []);
+    const h = harness();
+    const input = { ...approval, correction: { title: "200 adet Nikâh şekeri", categorySlug: "dugun-hediyeleri" }, learningPhrase: " Nikah  şekeri " };
+    const response = await h.patch(input);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).outcome.learningStatus, "PENDING");
+    assert.deepEqual(h.state.suggestions, [{ phrase: "nikah şekeri", categoryId: "dugun-hediyeleri" }]);
+    assert.equal(h.state.audits[0].metadata.learningStatus, "PENDING");
+    assert.equal((await h.patch(input)).status, 409);
+    assert.equal(h.state.suggestions.length, 1);
+  });
+  await check("Terms require a changed category, sufficient permissions, a clean title match, and approval", async () => {
+    const h = harness();
+    h.state.request.createdBy = { name: "Örnek Kişi" };
+    h.state.request.company = { name: "Örnek Firma" };
+    for (const learningPhrase of [null, {}, "", "İsterseniz bu uzun metni okuyun", "Başka ürün", "WhatsApp", "Örnek Kişi", "Örnek Firma", "Eposta@example.com", "tel 0011223344", "ürün arıyorum"]) {
+      const correction = { ...approval.correction, title: typeof learningPhrase === "string" && learningPhrase !== "Başka ürün" ? "Ürün " + learningPhrase : "Nikah şekeri" };
+      assert.equal((await h.patch({ ...approval, correction, learningPhrase })).status, 400);
+    }
+    const withTerm = { ...approval, learningPhrase: "Nikah şekeri" };
+    assert.equal((await h.patch({ ...withTerm, correction: { title: "Nikah şekeri" } })).status, 400);
+    assert.equal((await h.patch({ ...withTerm, correction: { ...approval.correction, categorySlug: "printing" } })).status, 400);
+    assert.equal((await h.patch({ ...withTerm, correction: undefined, reviewDecision: "REJECT" })).status, 400);
+    h.flags.role = "SUPPORT";
+    assert.equal((await h.patch(withTerm)).status, 403);
+    assert.equal(h.state.item.status, "OPEN"); assert.deepEqual(h.state.suggestions, []);
+  });
+  await check("Suggestions preserve prior decisions and roll back with failed approvals", async () => {
+    for (const learningStatus of ["REJECTED", "ACTIVE"]) {
+      const h = harness();
+      h.flags.learningStatus = learningStatus;
+      const res = await h.patch({ ...approval, learningPhrase: "nikah şekeri" });
+      assert.equal((await res.json()).outcome.learningStatus, learningStatus);
+    }
+    const h = harness();
+    h.flags.failAudit = true;
+    assert.equal((await h.patch({ ...approval, learningPhrase: "nikah şekeri" })).status, 500);
+    assert.deepEqual(h.state.suggestions, []); assert.equal(h.state.item.status, "OPEN");
   });
   await check("Unknown billing drift is not rendered as zero or healthy", async () => {
     const h = harness(); const { healthMetricDisplay, healthMetricSummary } = h.load("src/lib/admin-health-presentation.ts");

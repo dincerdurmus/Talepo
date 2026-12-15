@@ -15,6 +15,6 @@ export async function GET() {
   const routes = await loadLearnedRoutes().catch(() => []);
   return NextResponse.json(
     { ok: true, routes: routes.map((route) => ({ phrase: route.phrase, categoryId: route.categoryId })) },
-    { headers: { "Cache-Control": "public, max-age=300" } },
+    { headers: { "Cache-Control": "private, no-store" } },
   );
 }

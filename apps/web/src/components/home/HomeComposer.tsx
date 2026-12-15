@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { ArrowRight, CarFront, Factory, Package, Pencil, PenTool, Sparkles, X } from "lucide-react";
+import { setLearnedRoutes, type LearnedRoute } from "@/lib/request-understanding/learned-routes";
 import type { HomeSummary } from "./home-request-summary";
 import styles from "./HomeComposer.module.css";
 
@@ -14,6 +15,21 @@ const examples = [
 ];
 
 function MairaPreview({ query, append }: { query: string; append: (text: string) => void }) {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    // Fetch only the approved dictionary. No draft is sent from the homepage.
+    const controller = new AbortController();
+    fetch("/api/learned-routes", { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then((data: { routes?: LearnedRoute[] } | null) => {
+        if (!controller.signal.aborted && Array.isArray(data?.routes)) {
+          setLearnedRoutes(data.routes);
+          setLoaded(true);
+        }
+      })
+      .catch(() => {}); // Local analysis still works offline.
+    return () => controller.abort();
+  }, []);
   const [result, setResult] = useState<{ query: string; summary: HomeSummary } | null>(null);
   useEffect(() => {
     let current = true;
@@ -27,7 +43,7 @@ function MairaPreview({ query, append }: { query: string; append: (text: string)
       }
     }, 280);
     return () => { current = false; window.clearTimeout(timer); };
-  }, [query]);
+  }, [query, loaded]);
   const summary = result?.query === query ? result.summary : null;
   const question = summary?.question;
   return (

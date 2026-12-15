@@ -41,6 +41,10 @@ export function homeRequestSummary(text: string): HomeSummary {
     const answer = value(key);
     if (answer) rows.push([label, answer]);
   }
+  if (!category && understanding.requestSubject.name?.evidence?.includes("wedding-favor")) {
+    rows.unshift(["Ürün", understanding.requestSubject.name.value]);
+    return { rows, note: "Yalnızca kutu veya etiket arıyorsanız metne ekleyin. Nikâh şekeri için kategori seçmeden de devam edebilirsiniz." };
+  }
   if (!category) {
     return { rows, note: "Kategori henüz netleşmedi. Birkaç ayrıntı ekleyebilir veya sonraki adımda kategori seçebilirsiniz." };
   }

@@ -11,6 +11,7 @@ type Row = {
   id: string;
   phrase: string;
   categoryId: string;
+  categoryLabel: string | null;
   status: "PENDING" | "ACTIVE" | "REJECTED";
   confirmations: number;
   examples: string[];
@@ -77,13 +78,14 @@ export function AdminLearnedRoutes() {
     <div data-testid="admin-learned-routes">
       <Link href="/admin" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" />
-        Admin panele dön
+        Yönetim paneline dön
       </Link>
-      <h1 className="mt-5 text-3xl font-semibold">Yapay zekâdan öğrenilenler</h1>
+      <h1 className="mt-5 text-3xl font-semibold">Maira’nın öğrenme listesi</h1>
       <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-        Kişiler talep sayfasında yapay zekânın önerdiği kategoriyi seçtikçe ürün adları burada birikir. Onayladığınız ad kural
-        motorunun hafızasına girer: o ad geçen yeni talepler yapay zekâya sorulmadan bu kategoriye gider. Reddedilen ad hiçbir şeyi
-        değiştirmez. Her karar geri alınabilir.
+        Burada talep incelemesinde önerilen ürün adlarını ve kullanıcıların seçtiği kategori önerilerini görebilirsiniz.
+        Onayladığınız ürün adları herkese açık olur ve Maira yeni talepleri bu kategoriye yönlendirebilir.
+        Kişisel bilgi içeren veya birden çok kategoriye uyan adları reddedin. Kararları geri alabilirsiniz.
+        Değişiklikler yeni taleplere birkaç dakika içinde yansır.
       </p>
       {error ? <p className="mt-4 text-sm font-medium text-red-600">{error}</p> : null}
       {rows === null && !error ? <p className="mt-6 text-sm text-muted-foreground">Yükleniyor…</p> : null}
@@ -94,13 +96,13 @@ export function AdminLearnedRoutes() {
           {pending.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Bekleyen kalıp yok.</p> : null}
           <ul className="mt-3 space-y-3">
             {pending.map((row) => (
-              <LearnedRow key={row.id} row={row} busy={busyId === row.id} onDecide={decide} />
+              <LearnedRow key={row.id} row={row} busy={busyId !== null} onDecide={decide} />
             ))}
           </ul>
           <h2 className="mt-8 text-lg font-semibold">Karar verilenler ({decided.length})</h2>
           <ul className="mt-3 space-y-3">
             {decided.map((row) => (
-              <LearnedRow key={row.id} row={row} busy={busyId === row.id} onDecide={decide} />
+              <LearnedRow key={row.id} row={row} busy={busyId !== null} onDecide={decide} />
             ))}
           </ul>
         </>
@@ -123,9 +125,10 @@ function LearnedRow({
     <li data-testid="learned-route-row" className="rounded-2xl border border-border p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-base font-semibold">{row.phrase}</p>
+          <p className="text-base font-semibold [overflow-wrap:anywhere]">{row.phrase}</p>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {category?.label ?? row.categoryId} · {row.confirmations} talepte seçildi · {STATUS_TEXT[row.status]}
+            {row.categoryLabel ?? category?.label ?? row.categoryId} · {row.confirmations} öneri · {STATUS_TEXT[row.status]}
+            {row.source === "review" ? " · Yönetici düzeltmesi" : row.source === "mixed" ? " · Yönetici ve kullanıcı önerisi" : ""}
             {row.source === "measurement" ? " · ölçümden" : ""}
           </p>
         </div>
@@ -150,7 +153,7 @@ function LearnedRow({
         </div>
       </div>
       {row.examples.length ? (
-        <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+        <ul className="mt-2 space-y-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">
           {row.examples.map((example) => (
             <li key={example}>“{example}”</li>
           ))}

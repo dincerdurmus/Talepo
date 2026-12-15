@@ -74,14 +74,14 @@ export function MyRequestCard({ request }: { request: MyRequestCardModel }) {
           </p>
         </div>
       </Link>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Link
           href={request.primaryCta.href}
           className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#115e59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]/40"
         >
           {request.primaryCta.label}
         </Link>
-        {request.canExtend ? <ExtendRequestControl requestId={request.id} /> : null}
+        {request.canExtend ? <ExtendRequestControl requestId={request.id} expired={request.status === "EXPIRED"} /> : null}
         {showOverflow ? <MyRequestOverflowMenu request={request} /> : null}
       </div>
     </article>

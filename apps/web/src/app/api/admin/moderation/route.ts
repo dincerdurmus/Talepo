@@ -77,12 +77,12 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const admin = await requirePlatformAdmin("moderation.manage");
-    const body = await request.json() as { id?: string; status?: string; priority?: string; resolutionNote?: string; internalNote?: string; assigneeId?: string | null; enforcement?: string; reviewDecision?: string; expectedUpdatedAt?: string; correction?: unknown };
+    const body = await request.json() as { id?: string; status?: string; priority?: string; resolutionNote?: string; internalNote?: string; assigneeId?: string | null; enforcement?: string; reviewDecision?: string; expectedUpdatedAt?: string; correction?: unknown; learningPhrase?: unknown };
     if (body?.resolutionNote !== undefined && typeof body.resolutionNote !== "string" ||
         body?.internalNote !== undefined && typeof body.internalNote !== "string") {
       return NextResponse.json({ ok: false, message: "Geçerli bir karar notu yazın." }, { status: 400 });
     }
-    if (body?.correction !== undefined && body.reviewDecision !== "APPROVE") {
+    if ((body?.correction !== undefined || body?.learningPhrase !== undefined) && body.reviewDecision !== "APPROVE") {
       return NextResponse.json({ ok: false, message: "Düzeltmeler yalnız onay sırasında kaydedilebilir." }, { status: 400 });
     }
     if (typeof body?.id !== "string" || !body.id) return NextResponse.json({ ok: false, message: "Kayıt seçilmedi." }, { status: 400 });
@@ -111,7 +111,7 @@ export async function PATCH(request: Request) {
       const input = {
         requestId: current.subjectId, adminUserId: admin.id, actorRole: admin.platformRole, caseId: current.id,
         reason: body.reviewDecision ? body.resolutionNote?.trim() ?? "" : reason, request,
-        expectedUpdatedAt: body.expectedUpdatedAt ?? held?.updatedAt.toISOString(), correction: body.correction,
+        expectedUpdatedAt: body.expectedUpdatedAt ?? held?.updatedAt.toISOString(), correction: body.correction, learningPhrase: body.learningPhrase,
       };
       const outcome = reviewDecision === "APPROVE" ? await approveHeldRequest(input) : await rejectHeldRequest(input);
       if (!outcome.applied) return NextResponse.json({ ok: false, message: "Bu talep için karar zaten verilmiş veya kayıt değişmiş. Listeyi yenileyin." }, { status: 409 });

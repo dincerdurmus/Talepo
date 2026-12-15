@@ -2,33 +2,43 @@
  * bilgileri ziyaretçiye açıkça belirtilir. Gizli değer kullanmayın. */
 export type LegalPlaceholder = string | null;
 
+// Only intentionally public information. No account details or provider keys.
+// These fields can be set on the server without committing personal data.
+function publicField(name: string, email = false): LegalPlaceholder {
+  const value = process.env["TALEPO_LEGAL_" + name]?.trim();
+  if (!value || value.length > 1400 || /[\r\n]/.test(value)) return null;
+  if (email && !/^[^\s@?#&%]+@[^\s@?#&%]+\.[^\s@?#&%]+$/.test(value)) return null;
+  return value;
+}
+
 export const LEGAL_ENTITY = {
   /** Ticaret unvanı — ör. "Talepo Teknoloji A.Ş." */
-  legalName: null as LegalPlaceholder,
+  legalName: publicField("NAME"),
   /** Açık adres */
-  address: null as LegalPlaceholder,
+  address: publicField("ADDRESS"),
   /** MERSİS numarası */
   mersis: null as LegalPlaceholder,
   /** Vergi dairesi ve numarası */
   taxOffice: null as LegalPlaceholder,
   /** KEP adresi */
-  kep: null as LegalPlaceholder,
+  kep: publicField("KEP"),
   /** VERBİS kayıt numarası (kayıt yükümlülüğü varsa) */
   verbis: null as LegalPlaceholder,
   /** KVKK başvurularının geleceği e-posta */
-  kvkkEmail: null as LegalPlaceholder,
+  kvkkEmail: publicField("KVKK_EMAIL", true),
   /** Genel destek e-postası */
-  supportEmail: null as LegalPlaceholder,
+  supportEmail: publicField("SUPPORT_EMAIL", true),
   /** Uyuşmazlıkta yetkili mahkeme/icra şehri */
   jurisdictionCity: null as LegalPlaceholder,
   /** Metinlerin yürürlük tarihi — ör. "1 Ekim 2026" */
-  effectiveDate: null as LegalPlaceholder,
+  effectiveDate: publicField("EFFECTIVE_DATE"),
   /** Barındırma sağlayıcısı ve veri merkezi bölgesi */
-  hostingProvider: null as LegalPlaceholder,
+  hostingProvider: publicField("HOSTING"),
   /** Veritabanı sağlayıcısı ve veri merkezi bölgesi */
-  databaseProvider: null as LegalPlaceholder,
+  databaseProvider: publicField("DATABASE"),
   /** E-posta bildirim sağlayıcısı unvanı */
-  emailProvider: null as LegalPlaceholder,
+  emailProvider: publicField("EMAIL_PROVIDER"),
+  transferNotice: publicField("TRANSFER_NOTICE"),
   /** İlan edilen fiyatlar KDV dahil mi? */
   vatIncluded: null as LegalPlaceholder,
 } as const;
@@ -50,6 +60,7 @@ export const LEGAL_ENTITY_LABELS: Record<LegalEntityKey, string> = {
   hostingProvider: "barındırma sağlayıcısı",
   databaseProvider: "veritabanı sağlayıcısı",
   emailProvider: "e-posta sağlayıcısı",
+  transferNotice: "veri merkezleri ve yurt dışına aktarım bilgisi",
   vatIncluded: "KDV dahil/hariç",
 };
 

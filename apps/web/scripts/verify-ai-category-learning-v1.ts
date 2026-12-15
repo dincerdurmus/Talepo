@@ -15,6 +15,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { homeRequestSummary } from "../src/components/home/home-request-summary";
+import { registerRuntimeCategories } from "../src/lib/request-category-engine";
 import { aiRouteForPublish, decideCategoryWithAi, type AiRouteReading } from "../src/lib/request-composer/v2/ai-category-decision";
 import { isPublishedCategoryBacked, requestPublishDisposition } from "../src/lib/request-understanding/publish-disposition";
 import { isLearnablePhrase, matchLearnedRoute, normalizeLearnedPhrase, setLearnedRoutes } from "../src/lib/request-understanding/learned-routes";
@@ -127,6 +129,25 @@ check(
   "with an empty list the engine is unchanged",
   JSON.stringify(understandRequest({ rawInput: sample }).category) === JSON.stringify(before),
 );
+
+registerRuntimeCategories([{ slug: "dugun-hediyeleri", name: "Düğün Hediyeleri" }]);
+setLearnedRoutes([{ phrase: "nikah şekeri", categoryId: "dugun-hediyeleri" }]);
+check(
+  "approved wedding favors use an active custom root in the composer and home preview",
+  ["Nikâh şekeri", "Nikah şekeri", "nikah sekeri", "İstanbul için 500 adet isim baskılı nikah şekeri istiyorum."].every(
+    rawInput => understandRequest({ rawInput }).category.value === "dugun-hediyeleri" &&
+      homeRequestSummary(rawInput).rows.some(([key, value]) => key === "Kategori" && value === "Düğün Hediyeleri"),
+  ),
+);
+check(
+  "a wedding favor rule cannot hijack orders for boxes or labels",
+  ["Nikâh şekeri kutusu", "Nikah şekeri için etiket"].every(
+    rawInput => understandRequest({ rawInput }).category.value === "printing",
+  ),
+);
+setLearnedRoutes([]);
+registerRuntimeCategories([]);
+check("undo removes the learned route", matchLearnedRoute("Nikâh şekeri") === null);
 
 /* 4. Sunucu, sayfa ve admin. */
 const schema = read("src/server/request/request-schema.ts");

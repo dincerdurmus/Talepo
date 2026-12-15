@@ -5,6 +5,9 @@ import {
   type TrustSummary,
 } from "@/lib/offer/deal-review";
 import { prisma } from "@/lib/prisma";
+import type { ProviderTrust } from "@/lib/offer/provider-trust";
+import { providerResponseBands } from "@/server/offer/provider-response";
+import { BILATERAL_COMPLETED_WHERE } from "@/lib/offer/deal-completion";
 import {
   countCompletedTransactions,
   loadCompletedTransactionCounts,
@@ -20,14 +23,6 @@ export type TrustComment = {
 export type TrustSummaryWithComments = TrustSummary & {
   recentComments: TrustComment[];
 };
-
-function emptySummary(completedTransactions = 0): TrustSummaryWithComments {
-  return {
-    ...emptyTrustSummary(),
-    completedTransactions,
-    recentComments: [],
-  };
-}
 
 function fromAgg(
   completedTransactions: number,
@@ -171,24 +166,26 @@ export async function loadProviderTrustSummaries(input: {
 }) {
   const personalIds = [...new Set(input.personalUserIds.filter(Boolean))];
   const companyIds = [...new Set(input.companyIds.filter(Boolean))];
-  const personal = new Map<string, TrustSummary>();
-  const company = new Map<string, TrustSummary>();
+  const personal = new Map<string, ProviderTrust>();
+  const company = new Map<string, ProviderTrust>();
 
-  for (const id of personalIds) personal.set(id, emptySummary());
-  for (const id of companyIds) company.set(id, emptySummary());
+  for (const id of personalIds) personal.set(id, emptyTrustSummary());
+  for (const id of companyIds) company.set(id, emptyTrustSummary());
 
   const visible = revealedReviewWhere();
-  const [completedCounts, reviews] = await Promise.all([
+  const [completedCounts, reviews, responses] = await Promise.all([
     loadCompletedTransactionCounts({
       personalUserIds: personalIds,
       companyIds,
     }),
     personalIds.length || companyIds.length
-      ? prisma.dealReview.findMany({
+      ? prisma.dealReview.groupBy({
+          by: ["targetType", "targetUserId", "targetCompanyId"],
           where: {
             reviewerSide: "BUYER",
             AND: [
               visible,
+              { dealOutcome: BILATERAL_COMPLETED_WHERE },
               {
                 OR: [
                   ...(personalIds.length
@@ -211,57 +208,38 @@ export async function loadProviderTrustSummaries(input: {
               },
             ],
           },
-          select: {
-            rating: true,
-            targetType: true,
-            targetUserId: true,
-            targetCompanyId: true,
-          },
+          _avg: { rating: true },
+          _count: { _all: true },
         })
       : Promise.resolve([]),
+    providerResponseBands(prisma, personalIds, companyIds),
   ]);
 
   for (const [id, n] of completedCounts.personal) {
-    personal.set(id, { ...emptySummary(n) });
+    personal.set(id, { ...emptyTrustSummary(), completedTransactions: n });
   }
   for (const [id, n] of completedCounts.company) {
-    company.set(id, { ...emptySummary(n) });
+    company.set(id, { ...emptyTrustSummary(), completedTransactions: n });
   }
 
-  const buckets = new Map<string, { sum: number; count: number }>();
   for (const row of reviews) {
-    const key =
-      row.targetType === "COMPANY" && row.targetCompanyId
-        ? `c:${row.targetCompanyId}`
-        : row.targetUserId
-          ? `u:${row.targetUserId}`
-          : null;
-    if (!key) continue;
-    const bucket = buckets.get(key) ?? { sum: 0, count: 0 };
-    bucket.sum += row.rating;
-    bucket.count += 1;
-    buckets.set(key, bucket);
+    const isCompany = row.targetType === "COMPANY";
+    const id = isCompany ? row.targetCompanyId : row.targetUserId;
+    const providers = isCompany ? company : personal;
+    if (!id || row._avg.rating == null) continue;
+    const current = providers.get(id);
+    if (!current) continue;
+    providers.set(id, {
+      ...current,
+      reviewCount: row._count._all,
+      averageRating: roundAverageRating(row._avg.rating),
+    });
   }
 
-  for (const [key, bucket] of buckets) {
-    const avg = roundAverageRating(bucket.sum / bucket.count);
-    if (key.startsWith("c:")) {
-      const id = key.slice(2);
-      const current = company.get(id) ?? emptySummary();
-      company.set(id, {
-        ...current,
-        reviewCount: bucket.count,
-        averageRating: avg,
-      });
-    } else {
-      const id = key.slice(2);
-      const current = personal.get(id) ?? emptySummary();
-      personal.set(id, {
-        ...current,
-        reviewCount: bucket.count,
-        averageRating: avg,
-      });
-    }
+  for (const { company: isCompany, provider, replyBand } of responses) {
+    const providers = isCompany ? company : personal;
+    const trust = providers.get(provider);
+    if (trust && replyBand) providers.set(provider, { ...trust, replyBand });
   }
 
   return { personal, company };
@@ -269,11 +247,11 @@ export async function loadProviderTrustSummaries(input: {
 
 export function trustForOfferProvider(
   maps: {
-    personal: Map<string, TrustSummary>;
-    company: Map<string, TrustSummary>;
+    personal: Map<string, ProviderTrust>;
+    company: Map<string, ProviderTrust>;
   },
   offer: { company?: { id: string } | null; submittedBy: { id: string } },
-): TrustSummary {
+): ProviderTrust {
   if (offer.company) {
     return maps.company.get(offer.company.id) ?? emptyTrustSummary();
   }

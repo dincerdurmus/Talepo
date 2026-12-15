@@ -33,6 +33,7 @@ import { mergePositionIntoPartName } from "@/lib/catalog/part-display";
 import { classifyTaxonomyPhrase, maskPlaceWords } from "@/lib/taxonomy/phrase-classification";
 import { classifyNumbers } from "./number-role";
 import { clamp01, uv } from "./provenance";
+import { readNamedTradeProduct } from "./named-trade-product";
 import { readTireRequestContext } from "./tire-request-context";
 import type {
   ParentEntityKind,
@@ -854,6 +855,24 @@ function resolveSemanticSubjectCore(
       parentEntity: parent,
       relationship: decision("VEHICLE_REQUEST", 0.9, ["forced-vehicle"]),
       relation: decision("UNKNOWN", 0.4, []),
+    };
+  }
+
+  const trade = readNamedTradeProduct(rawText);
+  if (trade) {
+    const printed = trade.categoryId === "printing";
+    const name = uv(trade.label, {
+      provenance: trade.inferred ? "INFERRED" : "EXPLICIT",
+      source: trade.inferred ? "DETERMINISTIC_INFERENCE" : "NORMALIZED_EXPLICIT",
+      confidence: trade.inferred ? 0.8 : 0.95,
+      evidence: [trade.family],
+    });
+    return {
+      kind: decision(printed ? "MANUFACTURED_ITEM" : trade.categoryId === "machinery" ? "INDUSTRIAL_EQUIPMENT" : "PRODUCT", name.confidence, [trade.family]),
+      name,
+      displayPhrase: name,
+      relationship: decision(printed ? "MANUFACTURE_REQUEST" : "PRODUCT_REQUEST", name.confidence, [trade.family]),
+      relation: decision(printed ? "MANUFACTURED_AS" : "UNKNOWN", printed ? 0.9 : 0.4, []),
     };
   }
 

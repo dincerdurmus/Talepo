@@ -27,7 +27,7 @@ export default async function AdminLearningPage() {
   if (!verifyMfaSession((await cookies()).get(ADMIN_MFA_COOKIE)?.value, admin.id)) notFound();
 
   return (
-    <AdminShell name={admin.name} role={admin.platformRole} title="Yapay zekâdan öğrenilenler">
+    <AdminShell name={admin.name} role={admin.platformRole} title="Maira’nın öğrenme listesi">
       <AdminLearnedRoutes />
     </AdminShell>
   );

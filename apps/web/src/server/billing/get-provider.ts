@@ -17,7 +17,7 @@ const noneProvider: BillingProvider = {
     throw new BillingError({
       code: BillingErrorCode.PAYMENT_PROVIDER_REQUIRED,
       userMessage:
-        "Ödeme sağlayıcısı henüz bağlanmadı. Production ödeme için provider yapılandırması gerekir.",
+        "Şu anda ödeme alamıyoruz. Planınızda değişiklik yapılmadı.",
     });
   },
   async createCreditPurchase() {
@@ -114,4 +114,15 @@ export function getBillingProviderStatus(): {
     billingReady: false,
     readinessReasons: ["provider_none"],
   };
+}
+
+// Gate new purchases only. Cancellation, existing payments and webhook
+// reconciliation must still work during a configuration incident.
+export function assertCheckoutAvailable() {
+  if (process.env.NODE_ENV === "production" && !getBillingProviderStatus().billingReady) {
+    throw new BillingError({
+      code: BillingErrorCode.PAYMENT_PROVIDER_UNAVAILABLE,
+      userMessage: "Şu anda ödeme alamıyoruz. Herhangi bir ücret alınmadı.",
+    });
+  }
 }

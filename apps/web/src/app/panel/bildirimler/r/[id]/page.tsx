@@ -8,6 +8,9 @@ import {
   resolveNotificationDestination,
 } from "@/lib/notifications/destination";
 import { NotificationReadRedirect } from "@/components/panel/NotificationReadRedirect";
+import { buildIncomingRequestWorkspacePath } from "@/lib/offer/incoming-offer-inbox";
+import { getCompanyWorkspace } from "@/lib/panel/company-workspace";
+import { loadBuyerIncomingOfferById } from "@/server/offer/load-buyer-incoming-offers";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/auth/require-user";
 import { publicRequestWhere } from "@/server/request/public-visibility";
@@ -60,6 +63,7 @@ export default async function NotificationRedirectPage({
       : await assertDestinationReachable(
           user.id,
           resolveNotificationDestination(notification),
+          notification,
         );
 
   return (
@@ -76,7 +80,33 @@ function complaintIdFromActionUrl(actionUrl: string | null) {
   return match?.[1] ?? null;
 }
 
-async function assertDestinationReachable(userId: string, destination: string) {
+async function assertDestinationReachable(
+  userId: string,
+  destination: string,
+  notice: { type: string; offerId: string | null; requestId: string | null },
+) {
+  // Both old and new NEW_OFFER rows carry the offer id but target the generic list.
+  if (notice.type === "NEW_OFFER" && notice.offerId) {
+    const offer = await loadBuyerIncomingOfferById(userId, notice.offerId);
+    if (!offer || (notice.requestId && offer.requestId !== notice.requestId)) {
+      return NOTIFICATION_MISSING_TARGET_HREF;
+    }
+    return buildIncomingRequestWorkspacePath({ requestId: offer.requestId, teklif: offer.id });
+  }
+
+  const conversationId = /^\/panel\/mesajlar\/([^/?#]+)/.exec(destination)?.[1];
+  if (conversationId) {
+    const workspace = await getCompanyWorkspace(userId);
+    const participant = await prisma.conversationParticipant.findFirst({
+      where: {
+        conversationId, leftAt: null,
+        OR: [{ userId }, ...(workspace ? [{ companyId: workspace.companyId }] : [])],
+      },
+      select: { id: true },
+    });
+    return participant ? destination : NOTIFICATION_MISSING_TARGET_HREF;
+  }
+
   const ownedRequestId = parseOwnedRequestDetailPath(destination);
   if (ownedRequestId) {
     const request = await prisma.request.findFirst({

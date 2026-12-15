@@ -1,5 +1,6 @@
 import { assertCompanyWriteAccess, assertSelectedCompanyWriteAccess } from "@/server/company/company-write-access";
 import { getCompanyWorkspace } from "@/lib/panel/company-workspace";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 import { MessageValidationError } from "./errors";
@@ -39,9 +40,6 @@ export async function getSendableConversation(userId: string, conversationId: st
                 },
               },
             },
-          },
-          participants: {
-            select: { userId: true },
           },
         },
       },
@@ -90,4 +88,13 @@ export async function getSendableConversation(userId: string, conversationId: st
     offerAccepted,
     canNegotiate: false,
   };
+}
+
+/** Only active members of this conversation may receive the subject in a notification. */
+export async function messageRecipients(tx: Prisma.TransactionClient, conversationId: string, senderId: string) {
+  const recipients = await tx.conversationParticipant.findMany({
+    where: { conversationId, leftAt: null, userId: { not: senderId } },
+    select: { userId: true },
+  });
+  return [...new Set(recipients.flatMap(({ userId }) => userId ? [userId] : []))];
 }

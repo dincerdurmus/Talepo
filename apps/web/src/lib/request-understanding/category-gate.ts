@@ -18,6 +18,7 @@ import {
   CATEGORY_DECISION,
   decisionStatus,
 } from "./confidence-config";
+import { readNamedTradeProduct } from "./named-trade-product";
 import { foldTr } from "./tr-fold";
 import { markOutOfTaxonomy } from "@/lib/request-decisions/out-of-taxonomy";
 import { BABY_BRANDS, FURNITURE_BRANDS } from "@/lib/ai/parser/brand-catalog";
@@ -270,6 +271,11 @@ function gateCategoryCore(
   intent: RequestIntent,
 ): UnderstandingDecision<string> {
   const foldedInput = foldTr(rawInput);
+  const trade = readNamedTradeProduct(rawInput);
+  if (trade) {
+    if (!trade.categoryId) return markOutOfTaxonomy(0, [trade.family]);
+    return { value: trade.categoryId, confidence: trade.inferred ? 0.8 : 0.95, status: "CONFIDENT", evidence: [trade.family] };
+  }
   // Dar bağlamlar için önce talep fiilini, yeri ve bütçeyi ayır. Ürün
   // veya model belirtilmişse normal katalog kararı geçerli kalır.
   if (/\b(?:bosch|samsung|inverter|bisiklet|bisikleti|priz|otel|surucu)\b/u.test(foldedInput)) {

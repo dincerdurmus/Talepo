@@ -79,7 +79,7 @@ export async function loadBuyerIncomingOffers(userId: string) {
             },
           },
         },
-        company: { select: { id: true, name: true, isVerified: true } },
+        company: { select: { id: true, name: true, isVerified: true, status: true, deletedAt: true } },
         submittedBy: { select: { id: true, name: true } },
         conversation: { select: { id: true } },
         media: {
@@ -88,12 +88,23 @@ export async function loadBuyerIncomingOffers(userId: string) {
         },
         negotiations: offerNegotiationListInclude,
       },
-    }) as Promise<BuyerIncomingOfferRow[]>,
+    }),
     listArchivedOfferIds({ userId, companyId: null }),
     listUnreadIncomingOfferIds(userId),
   ]);
 
-  return { offers, archivedOfferIds, unreadOfferIds };
+  const visible: BuyerIncomingOfferRow[] = offers.map((offer) => {
+    const { company } = offer;
+    return {
+      ...offer,
+      company: company && {
+        id: company.id,
+        name: company.name,
+        isVerified: company.isVerified && company.status === "ACTIVE" && !company.deletedAt,
+      },
+    };
+  });
+  return { offers: visible, archivedOfferIds, unreadOfferIds };
 }
 
 export async function loadBuyerIncomingOfferById(
