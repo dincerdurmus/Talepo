@@ -133,6 +133,9 @@ export async function PATCH(
     const { id } = await params;
     const body = (await request.json()) as Record<string, unknown>;
 
+    if ("cost" in body || "currency" in body) {
+      throw new OfferValidationError(["Gönderilen teklifin fiyat koşulları değiştirilemez."]);
+    }
     const amountProvided = Object.prototype.hasOwnProperty.call(body, "amount");
     const deliveryDaysProvided = Object.prototype.hasOwnProperty.call(
       body,

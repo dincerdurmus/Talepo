@@ -1,4 +1,4 @@
-import { matchCompanyToRequest } from "./smart-matching";
+import { matchCompanyToRequests } from "./smart-matching";
 
 export type RequestMatchPreview = {
   requestId: string;
@@ -13,18 +13,9 @@ export async function batchMatchCompanyRequests(
   const map = new Map<string, RequestMatchPreview>();
   const unique = [...new Set(requestIds)].slice(0, 50);
 
-  await Promise.all(
-    unique.map(async (requestId) => {
-      const result = await matchCompanyToRequest(companyId, requestId);
-      if (result && result.score > 0) {
-        map.set(requestId, {
-          requestId,
-          score: result.score,
-          reasons: result.reasons,
-        });
-      }
-    }),
-  );
+  for (const { requestId, score, reasons } of await matchCompanyToRequests(companyId, unique)) {
+    if (score > 0) map.set(requestId, { requestId, score, reasons });
+  }
 
   return map;
 }

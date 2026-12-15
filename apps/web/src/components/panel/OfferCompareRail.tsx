@@ -76,6 +76,7 @@ export function OfferCompareRail({
   offer,
   amount,
   currency,
+  costWarning,
   budgetMin,
   budgetMax,
   requestCurrency,
@@ -84,11 +85,12 @@ export function OfferCompareRail({
   offer: OfferCardInput;
   amount: number;
   currency: string;
+  costWarning?: string | null;
   budgetMin?: number | string | null;
   budgetMax?: number | string | null;
   requestCurrency?: string | null;
 }) {
-  const { turn, decisionAmount, diff, showTurnHint } = useCompareRailData({
+  const { turn, decisionAmount, diff: priceDiff, showTurnHint } = useCompareRailData({
     viewer,
     offer,
     amount,
@@ -98,6 +100,9 @@ export function OfferCompareRail({
     requestCurrency,
   });
 
+  const diff = costWarning && !currentPendingNegotiation(offer.negotiations)
+    ? { deltaLabel: "Kapsamı teyit edin", relativeLabel: "Bütçe farkı hesaplanmadı", tone: "neutral" as const }
+    : priceDiff;
   return (
     <>
       {/* Mobile: compact horizontal terazi card */}

@@ -10,6 +10,7 @@ import {
   buildUserVerifiedIndicators,
 } from "@/lib/profile/verified-indicators";
 import { prisma } from "@/lib/prisma";
+import { providerHistories } from "@/server/offer/provider-history";
 import {
   getCompanyTrustSummary,
   getUserTrustSummary,
@@ -61,12 +62,19 @@ export async function getPublicUserProfile(
     if (!options?.conversationId) {
       throw new PublicProfileAccessError("Profil bulunamadı.", 404);
     }
-    await assertConversationParticipantAccess(
+    const offer = await assertConversationParticipantAccess(
       viewerUserId,
       options.conversationId,
     );
+    if (offer.request.createdById === targetUserId) return loadUserProfile(targetUserId, false);
+    if (offer.companyId || offer.submittedById !== targetUserId) {
+      throw new PublicProfileAccessError("Profil bulunamadı.", 404);
+    }
   }
+  return loadUserProfile(targetUserId, true);
+}
 
+async function loadUserProfile(targetUserId: string, asProvider: boolean): Promise<PublicUserProfileDto> {
   const user = await prisma.user.findFirst({
     where: { id: targetUserId, deletedAt: null, status: "ACTIVE" },
     select: {
@@ -86,7 +94,7 @@ export async function getPublicUserProfile(
     throw new PublicProfileAccessError("Profil bulunamadı.", 404);
   }
 
-  const [trust, expertiseCategories, ratingDistribution] = await Promise.all([
+  const [trust, expertiseCategories, ratingDistribution, history] = await Promise.all([
     getUserTrustSummary(user.id),
     loadUserCategories(user.id),
     ratingDistributionForTarget({
@@ -94,6 +102,7 @@ export async function getPublicUserProfile(
       targetUserId: user.id,
       reviewerSide: "BUYER",
     }),
+    asProvider ? providerHistories(prisma, [user.id], []) : [],
   ]);
 
   const verifiedIndicators = buildUserVerifiedIndicators({
@@ -110,6 +119,7 @@ export async function getPublicUserProfile(
     locationLabel: formatParticipantLocation(user.city, user.country),
     memberSinceLabel: formatMemberSince(user.createdAt),
     expertiseCategories,
+    providerHistory: history[0]?.history,
     trust: {
       completedTransactions: trust.completedTransactions,
       reviewCount: trust.reviewCount,
@@ -129,11 +139,21 @@ export async function getPublicCompanyProfile(
     representativeUserId?: string | null;
   },
 ): Promise<PublicCompanyProfileDto> {
-  await assertConversationParticipantAccess(
+  const offer = await assertConversationParticipantAccess(
     viewerUserId,
     options.conversationId,
   );
+  if (companyId !== offer.companyId ||
+      (options.representativeUserId && options.representativeUserId !== offer.submittedById)) {
+    throw new PublicProfileAccessError("Profil bulunamadı.", 404);
+  }
+  return loadCompanyProfile(companyId, options.representativeUserId);
+}
 
+async function loadCompanyProfile(
+  companyId: string,
+  representativeUserId?: string | null,
+): Promise<PublicCompanyProfileDto> {
   const company = await prisma.company.findFirst({
     where: { id: companyId, deletedAt: null },
     select: {
@@ -145,6 +165,7 @@ export async function getPublicCompanyProfile(
       district: true,
       country: true,
       isVerified: true,
+      status: true,
       createdAt: true,
     },
   });
@@ -153,19 +174,7 @@ export async function getPublicCompanyProfile(
     throw new PublicProfileAccessError("Profil bulunamadı.", 404);
   }
 
-  let representativeName: string | null = null;
-  let representativeAvatarUrl: string | null = null;
-
-  if (options.representativeUserId) {
-    const rep = await prisma.user.findFirst({
-      where: { id: options.representativeUserId, deletedAt: null },
-      select: { name: true, image: true },
-    });
-    representativeName = rep?.name?.trim() || null;
-    representativeAvatarUrl = rep?.image ?? null;
-  }
-
-  const [trust, expertiseCategories, ratingDistribution] = await Promise.all([
+  const [trust, expertiseCategories, ratingDistribution, history, rep] = await Promise.all([
     getCompanyTrustSummary(company.id),
     loadCompanyCategories(company.id),
     ratingDistributionForTarget({
@@ -173,10 +182,15 @@ export async function getPublicCompanyProfile(
       targetCompanyId: company.id,
       reviewerSide: "BUYER",
     }),
+    providerHistories(prisma, [], [company.id]),
+    representativeUserId ? prisma.user.findFirst({
+      where: { id: representativeUserId, deletedAt: null, status: "ACTIVE" },
+      select: { name: true, image: true },
+    }) : null,
   ]);
 
   const verifiedIndicators = buildCompanyVerifiedIndicators({
-    isVerified: company.isVerified,
+    isVerified: company.isVerified && company.status === "ACTIVE",
   });
 
   return {
@@ -186,12 +200,13 @@ export async function getPublicCompanyProfile(
     avatarUrl: company.logoUrl,
     accountType: "company",
     companyName: company.name,
-    representativeName,
-    representativeAvatarUrl,
+    representativeName: rep?.name?.trim() || null,
+    representativeAvatarUrl: rep?.image ?? null,
     biography: company.description,
     locationLabel: formatParticipantLocation(company.city, company.country),
     memberSinceLabel: formatMemberSince(company.createdAt),
     expertiseCategories,
+    providerHistory: history[0]?.history,
     trust: {
       completedTransactions: trust.completedTransactions,
       reviewCount: trust.reviewCount,
@@ -207,44 +222,11 @@ export async function getConversationCounterpartProfile(
   viewerUserId: string,
   conversationId: string,
 ): Promise<PublicProfileDto> {
-  await assertConversationParticipantAccess(viewerUserId, conversationId);
-
-  const conversation = await prisma.conversation.findUnique({
-    where: { id: conversationId },
-    select: {
-      offer: {
-        select: {
-          companyId: true,
-          company: { select: { id: true, name: true } },
-          submittedById: true,
-          request: { select: { createdById: true } },
-        },
-      },
-    },
-  });
-
-  if (!conversation) {
-    throw new PublicProfileAccessError("Profil bulunamadı.", 404);
-  }
-
-  const { offer } = conversation;
-  const isBuyer = offer.request.createdById === viewerUserId;
-
-  if (isBuyer) {
-    if (offer.companyId && offer.company) {
-      return getPublicCompanyProfile(viewerUserId, offer.company.id, {
-        conversationId,
-        representativeUserId: offer.submittedById,
-      });
-    }
-    return getPublicUserProfile(viewerUserId, offer.submittedById, {
-      conversationId,
-    });
-  }
-
-  return getPublicUserProfile(viewerUserId, offer.request.createdById, {
-    conversationId,
-  });
+  const offer = await assertConversationParticipantAccess(viewerUserId, conversationId);
+  const target = offer.request.createdById === viewerUserId
+    ? offer.submittedById
+    : offer.request.createdById;
+  return loadParticipantProfile(offer, target);
 }
 
 export async function resolvePublicProfileByUserId(
@@ -252,45 +234,21 @@ export async function resolvePublicProfileByUserId(
   targetUserId: string,
   conversationId: string,
 ): Promise<PublicProfileDto> {
-  await assertConversationParticipantAccess(viewerUserId, conversationId);
+  const offer = await assertConversationParticipantAccess(viewerUserId, conversationId);
+  return loadParticipantProfile(offer, targetUserId);
+}
 
-  const conversation = await prisma.conversation.findUnique({
-    where: { id: conversationId },
-    select: {
-      offer: {
-        select: {
-          companyId: true,
-          submittedById: true,
-          request: { select: { createdById: true } },
-        },
-      },
-    },
-  });
-
-  if (!conversation) {
+// Bind the target to the same offer that established conversation access.
+// A company representative's personal seller history is never substituted.
+function loadParticipantProfile(
+  offer: Awaited<ReturnType<typeof assertConversationParticipantAccess>>,
+  targetUserId: string,
+) {
+  if (targetUserId === offer.request.createdById) return loadUserProfile(targetUserId, false);
+  if (targetUserId !== offer.submittedById) {
     throw new PublicProfileAccessError("Profil bulunamadı.", 404);
   }
-
-  const { offer } = conversation;
-  const participants = new Set([
-    offer.request.createdById,
-    offer.submittedById,
-  ]);
-
-  if (!participants.has(targetUserId)) {
-    throw new PublicProfileAccessError("Profil bulunamadı.", 404);
-  }
-
-  if (
-    offer.companyId &&
-    targetUserId === offer.submittedById &&
-    offer.request.createdById !== targetUserId
-  ) {
-    return getPublicCompanyProfile(viewerUserId, offer.companyId, {
-      conversationId,
-      representativeUserId: offer.submittedById,
-    });
-  }
-
-  return getPublicUserProfile(viewerUserId, targetUserId, { conversationId });
+  return offer.companyId
+    ? loadCompanyProfile(offer.companyId, offer.submittedById)
+    : loadUserProfile(targetUserId, true);
 }

@@ -393,17 +393,25 @@ export async function loadCompletedTransactionCounts(input: {
   const personalIds = [...new Set(input.personalUserIds.filter(Boolean))];
   const companyIds = [...new Set(input.companyIds.filter(Boolean))];
 
-  await Promise.all([
-    ...personalIds.map(async (userId) => {
-      personal.set(
-        userId,
-        await countCompletedTransactions({ personalProviderUserId: userId }),
-      );
-    }),
-    ...companyIds.map(async (companyId) => {
-      company.set(companyId, await countCompletedTransactions({ companyId }));
-    }),
-  ]);
+  if (!personalIds.length && !companyIds.length) return { personal, company };
+  for (const id of personalIds) personal.set(id, 0);
+  for (const id of companyIds) company.set(id, 0);
+
+  // Same lifetime criteria as countCompletedTransactions, in one trip per inbox.
+  const rows = await prisma.$queryRaw<{ company: boolean; provider: string; total: number }[]>`
+    SELECT d."companyId" IS NOT NULL AS company,
+           COALESCE(d."companyId", o."submittedById") AS provider, count(*)::int AS total
+    FROM "DealOutcome" d JOIN "Offer" o ON o.id = d."offerId"
+    WHERE (d."companyId" = ANY(${companyIds}::text[])
+          OR (d."companyId" IS NULL AND o."companyId" IS NULL AND o."submittedById" = ANY(${personalIds}::text[])))
+      AND d.status = 'COMPLETED' AND d."confirmationLevel" = 'BOTH_CONFIRMED'
+      AND d."completedAt" IS NOT NULL AND d."buyerConfirmedAt" IS NOT NULL
+      AND d."supplierConfirmedAt" IS NOT NULL
+    GROUP BY 1, 2
+  `;
+  for (const row of rows) {
+    (row.company ? company : personal).set(row.provider, row.total);
+  }
 
   return { personal, company };
 }

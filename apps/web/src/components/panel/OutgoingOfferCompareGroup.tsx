@@ -1,3 +1,4 @@
+import { costComparisonWarning } from "@/lib/offer/offer-cost";
 import type { IncomingRequestSummaryData } from "@/components/panel/IncomingOfferCompareGroup";
 import { RequestCompareSummary } from "@/components/panel/IncomingOfferCompareGroup";
 import { CollapsibleOfferGroup } from "@/components/panel/CollapsibleOfferGroup";
@@ -100,6 +101,7 @@ export function OutgoingOfferCompareGroup({
             offer={cardInput}
             amount={offer.amount}
             currency={offer.currency}
+            costWarning={costComparisonWarning([offer], request.quantityLabel)}
             budgetMin={request.budgetMin}
             budgetMax={request.budgetMax}
             requestCurrency={request.currency}

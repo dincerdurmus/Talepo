@@ -8,6 +8,10 @@ export type OfferGroup = {
 };
 
 export type OfferPerformance = {
+  threeSellers: number;
+  confirmedDeals: number;
+  buyers: number;
+  repeatBuyers: number;
   covered: number;
   medianFirstOfferMinutes: number | null;
   byCategory: OfferGroup[];

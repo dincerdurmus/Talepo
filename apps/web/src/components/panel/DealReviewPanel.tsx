@@ -12,6 +12,11 @@ import {
   DEAL_REVIEW_WINDOW_HINT,
   type DealReviewDto,
 } from "@/lib/offer/deal-review";
+import {
+  FULFILMENT_QUESTIONS,
+  MIN_HISTORY_BUYERS,
+  type FulfilmentAnswers,
+} from "@/lib/offer/provider-trust";
 
 function StarRow({ rating }: { rating: number }) {
   return (
@@ -29,6 +34,7 @@ function StarRow({ rating }: { rating: number }) {
 
 export function DealReviewPanel({
   dealOutcomeId,
+  buyer = false,
   existingReview,
   oppositeReview = null,
   canCreateReview: suppliedCanCreateReview = true,
@@ -37,6 +43,7 @@ export function DealReviewPanel({
   compact = false,
 }: {
   dealOutcomeId: string;
+  buyer?: boolean;
   existingReview: DealReviewDto | null;
   oppositeReview?: DealReviewDto | null;
   canCreateReview?: boolean;
@@ -54,6 +61,7 @@ export function DealReviewPanel({
   const [expanded, setExpanded] = useState(false);
   const [rating, setRating] = useState(existingReview?.rating ?? 0);
   const [comment, setComment] = useState(existingReview?.comment ?? "");
+  const [fulfilment, setFulfilment] = useState<FulfilmentAnswers>({});
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(Boolean(existingReview));
@@ -176,6 +184,7 @@ export function DealReviewPanel({
           dealOutcomeId,
           rating,
           comment: comment.trim() || null,
+          fulfilment: buyer ? fulfilment : undefined,
         }),
       });
       const data = (await res.json()) as { message?: string };
@@ -243,6 +252,39 @@ export function DealReviewPanel({
           );
         })}
       </div>
+
+      {buyer ? (
+        <details className="mt-3 rounded-xl border border-teal-900/10 bg-white px-3 text-xs text-teal-950">
+          <summary className="cursor-pointer py-3 font-semibold">
+            Teslimat, fiyat ve sorun çözümü (isteğe bağlı)
+          </summary>
+          <p className="leading-5 text-teal-950/75">
+            Yanıtlarınız tek tek gösterilmez. Her soru için en az {MIN_HISTORY_BUYERS} farklı alıcı
+            yanıt verdiğinde toplu sonuçlar gösterilir. Sorun yaşamadıysanız son soruyu atlayın.
+          </p>
+          {FULFILMENT_QUESTIONS.map(({ key, question }) => (
+            <fieldset key={key} className="my-3 min-w-0" disabled={submitting}>
+              <legend className="font-medium leading-5">{question}</legend>
+              <div className="mt-1 grid grid-cols-3 gap-1">
+                {[true, false, undefined].map(answer => (
+                  <label key={String(answer)} className="cursor-pointer">
+                    <input
+                      type="radio"
+                      name={`${panelId}-${key}`}
+                      checked={fulfilment[key] === answer}
+                      onChange={() => setFulfilment(previous => ({ ...previous, [key]: answer }))}
+                      className="peer sr-only"
+                    />
+                    <span className="flex min-h-11 items-center justify-center rounded-lg border border-teal-900/15 peer-checked:bg-teal-900 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-teal-600 peer-focus-visible:ring-offset-1">
+                      {answer === undefined ? "Atla" : answer ? "Evet" : "Hayır"}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </details>
+      ) : null}
 
       <label className="mt-3 block">
         <span className="text-xs font-medium text-black/45">Yorum ekleyin</span>

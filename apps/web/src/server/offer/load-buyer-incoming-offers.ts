@@ -1,3 +1,4 @@
+import { offerCostObservation } from "@/lib/offer/offer-cost";
 import { prisma } from "@/lib/prisma";
 import { listUnreadIncomingOfferIds } from "@/lib/offer/offer-event-unread";
 import { offerNegotiationListInclude } from "@/lib/offer/offer-negotiation";
@@ -6,6 +7,7 @@ import { listArchivedOfferIds } from "@/server/offer/offer-archive-service";
 export type BuyerIncomingOfferRow = {
   id: string;
   amount: unknown;
+  priceObservations?: Array<{ metadata: unknown }>;
   currency: string;
   deliveryDays: number | null;
   title: string | null;
@@ -60,6 +62,7 @@ export async function loadBuyerIncomingOffers(userId: string) {
       },
       orderBy: { createdAt: "desc" },
       include: {
+        priceObservations: offerCostObservation,
         request: {
           select: {
             id: true,

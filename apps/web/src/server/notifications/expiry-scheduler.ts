@@ -7,11 +7,10 @@ type State = { started: number; lastSuccess?: number; retrying: boolean };
 const host = globalThis as typeof globalThis & { talepoExpiryTimer?: State };
 type Schedule = (tick: () => Promise<void>, delay: number) => void;
 
-export function remindersEnabled(env: Record<string, string | undefined>) {
+export function isLiveTalepoServer(env: Record<string, string | undefined>) {
   if (env.NODE_ENV !== "production" || env.NEXT_PHASE === "phase-production-build" ||
       env.NEXT_QA_DIST_DIR || env.CI || env.VERCEL ||
-      (env.TALEPO_ENVIRONMENT && env.TALEPO_ENVIRONMENT !== "production") ||
-      env.TALEPO_EXPIRY_REMINDERS === "off") return false;
+      (env.TALEPO_ENVIRONMENT && env.TALEPO_ENVIRONMENT !== "production")) return false;
   // Never infer production from a request Host header or a local next start.
   try {
     const url = new URL(env.NEXTAUTH_URL?.trim() || env.APP_BASE_URL?.trim() || "");
@@ -20,6 +19,10 @@ export function remindersEnabled(env: Record<string, string | undefined>) {
   } catch {
     return false;
   }
+}
+
+export function remindersEnabled(env: Record<string, string | undefined>) {
+  return isLiveTalepoServer(env) && env.TALEPO_EXPIRY_REMINDERS !== "off";
 }
 
 export function expiryReminderHealth(now = Date.now()) {

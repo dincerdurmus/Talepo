@@ -1,3 +1,5 @@
+import { Prisma } from "@/generated/prisma/client";
+import { offerCostKey, offerCostObservation, readOfferCost } from "@/lib/offer/offer-cost";
 import { canAccessRequest } from "@/lib/membership/assert-entitlement";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { hasFeature } from "@/lib/membership/entitlements";
@@ -92,6 +94,7 @@ export async function getRequestOfferIntelligence(input: {
       id: true,
       amount: true,
       currency: true,
+      priceObservations: offerCostObservation,
     },
   });
 
@@ -102,12 +105,24 @@ export async function getRequestOfferIntelligence(input: {
   const viewerAmount = toMoney(Number(viewerOffer.amount));
   const currency = viewerOffer.currency;
 
+  const key = offerCostKey(readOfferCost(viewerOffer));
+  const hasTerms = viewerOffer.priceObservations.some(({ metadata }) =>
+    metadata && typeof metadata === "object" && "offerCostV1" in metadata);
+  if (hasTerms && !key) {
+    return emptyOfferIntelligence("INSUFFICIENT_SAMPLE", { otherCount: 0, viewerAmount, currency });
+  }
+
+  // Keep legacy quotes in their own cohort. Never mix them with a known
+  // all-in price or reveal stats across different quantities or units.
   const others = await prisma.offer.findMany({
     where: {
       requestId: request.id,
       id: { not: viewerOffer.id },
       status: { in: [...OFFER_INTELLIGENCE_STATUSES] },
       currency,
+      priceObservations: key
+        ? { some: { sourceType: "TALEPO_OFFER", metadata: { path: ["comparisonKeyV1"], equals: key } } }
+        : { none: { sourceType: "TALEPO_OFFER", metadata: { path: ["offerCostV1"], not: Prisma.DbNull } } },
     },
     select: { amount: true },
   });

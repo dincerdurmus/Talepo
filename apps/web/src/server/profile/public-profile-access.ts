@@ -15,7 +15,7 @@ export class PublicProfileAccessError extends Error {
 export async function assertConversationParticipantAccess(
   viewerUserId: string,
   conversationId: string,
-): Promise<void> {
+) {
   const workspace = await getCompanyWorkspace(viewerUserId);
 
   const participant = await prisma.conversationParticipant.findFirst({
@@ -27,12 +27,25 @@ export async function assertConversationParticipantAccess(
         ...(workspace ? [{ companyId: workspace.companyId }] : []),
       ],
     },
-    select: { id: true },
+    select: {
+      conversation: {
+        select: {
+          offer: {
+            select: {
+              submittedById: true,
+              companyId: true,
+              request: { select: { createdById: true } },
+            },
+          },
+        },
+      },
+    },
   });
 
   if (!participant) {
     throw new PublicProfileAccessError("Profil bulunamadı.", 404);
   }
+  return participant.conversation.offer;
 }
 
 /** Self-access is always allowed for own profile editing/view. */

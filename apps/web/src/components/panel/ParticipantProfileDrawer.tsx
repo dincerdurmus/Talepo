@@ -23,6 +23,7 @@ import {
   ProfileTrustPublicSections,
 } from "@/components/panel/profile/ProfileTrustSurface";
 import type { PublicProfileDto } from "@/lib/profile/public-profile";
+import { ProviderHistoryDetails } from "@/components/panel/ProviderHistoryDetails";
 import { shouldShowTrustCompactEmpty } from "@/lib/profile/trust-surface";
 
 type ParticipantProfileDrawerProps = {
@@ -108,6 +109,7 @@ export function ParticipantProfileDrawer({
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
+    const trigger = triggerRef?.current;
     closeRef.current?.focus();
 
     function onKey(event: KeyboardEvent) {
@@ -118,7 +120,7 @@ export function ParticipantProfileDrawer({
       if (event.key === "Tab" && panelRef.current) {
         const focusable = [
           ...panelRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+            'button:not([disabled]), a[href], summary, input, select, textarea, [tabindex]:not([tabindex="-1"])',
           ),
         ].filter((node) => !node.hasAttribute("disabled"));
         if (focusable.length === 0) return;
@@ -137,8 +139,8 @@ export function ParticipantProfileDrawer({
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      if (triggerRef?.current) {
-        triggerRef.current.focus();
+      if (trigger?.isConnected) {
+        trigger.focus();
       } else {
         previous?.focus?.();
       }
@@ -264,6 +266,7 @@ export function ParticipantProfileDrawer({
               </div>
             ) : null}
 
+            <ProviderHistoryDetails history={profile.providerHistory} />
             <ProfileTrustDrawerFollowUp trust={profile.trust} />
 
             {profile.biography ? (
@@ -435,6 +438,7 @@ export function PublicProfileCard({
         </section>
       ) : null}
 
+      <ProviderHistoryDetails history={profile.providerHistory} />
       {showTrustSections ? (
         <ProfileTrustPublicSections profile={profile} />
       ) : null}

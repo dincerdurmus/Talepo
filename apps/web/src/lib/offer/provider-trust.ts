@@ -6,6 +6,7 @@ export const MIN_REPLY_BUYERS = 5;
 export type ProviderTrust = TrustSummary & {
   /** Coarse time band only. Never send individual negotiations or exact times. */
   replyBand?: string | null;
+  history?: ProviderHistory;
 };
 
 export const REPLY_EXPLANATION =
@@ -20,3 +21,22 @@ export function sellerReplyBand(seconds: number | null): string | null {
   if (seconds < 72 * 3600) return "1–3 gün";
   return "3 gün ve üzeri";
 }
+
+export const HISTORY_WINDOW_DAYS = 365;
+export const MIN_HISTORY_BUYERS = 5;
+
+export const FULFILMENT_QUESTIONS = [
+  { key: "onTime", label: "Zamanında teslim", question: "Teslimat veya hizmet söz verilen sürede tamamlandı mı?" },
+  { key: "agreedPrice", label: "Anlaşılan fiyata uyum", question: "Satıcı anlaştığınız son fiyata uydu mu?" },
+  { key: "resolved", label: "Sorun çözümü", question: "Sorun yaşadıysanız satıcı sorunu çözdü mü?" },
+] as const;
+
+export type FulfilmentAnswers = Partial<Record<typeof FULFILMENT_QUESTIONS[number]["key"], boolean>>;
+
+type BuyerShare = { yes: number; total: number };
+export type ProviderHistory = {
+  repeat: BuyerShare;
+  onTime: BuyerShare | null;
+  agreedPrice: BuyerShare | null;
+  resolved: BuyerShare | null;
+};

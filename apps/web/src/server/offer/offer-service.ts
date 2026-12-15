@@ -1,3 +1,4 @@
+import { calculateOfferCost, offerCostObservation } from "@/lib/offer/offer-cost";
 import { assertCompanyWriteAccess, assertSelectedCompanyWriteAccess } from "@/server/company/company-write-access";
 import type { Prisma } from "@/generated/prisma/client";
 import {
@@ -56,6 +57,7 @@ type CreateOfferInput = {
   requestId: string;
   description: string;
   amount: number;
+  cost?: unknown;
   deliveryDays?: number;
   title?: string;
   /**
@@ -134,6 +136,8 @@ export async function findSupplierOfferOnRequest(
         status: true,
         description: true,
         amount: true,
+        currency: true,
+        priceObservations: offerCostObservation,
         deliveryDays: true,
         title: true,
         conversation: { select: { id: true } },
@@ -158,6 +162,8 @@ export async function findSupplierOfferOnRequest(
       status: true,
       description: true,
       amount: true,
+      currency: true,
+      priceObservations: offerCostObservation,
       deliveryDays: true,
       title: true,
       conversation: { select: { id: true } },
@@ -232,6 +238,10 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
 
   if (!input.requestId) issues.push("Talep bilgisi eksik.");
   issues.push(...validateOfferFields(input));
+  const cost = calculateOfferCost(input.cost);
+  if (input.cost !== undefined && (!cost || cost.amountCents / 100 !== input.amount)) {
+    issues.push("Teklif tutarı ile fiyat, miktar, KDV veya nakliye bilgileri uyuşmuyor.");
+  }
 
   if (issues.length) {
     throw new OfferValidationError(issues);
@@ -264,6 +274,7 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
     select: {
       id: true,
       title: true,
+      currency: true,
       createdById: true,
       visibleToSuppliersAt: true,
       // DW-2 köprüsü: kategori + il (il yalnız kanonik çözümleyiciden geçer).
@@ -274,6 +285,10 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
 
   if (!request) {
     throw new OfferValidationError(["Talep bulunamadı veya teklife kapalı."]);
+  }
+
+  if (cost && cost.terms.currency !== request.currency) {
+    throw new OfferValidationError(["Teklif para birimi talep ile aynı olmalı."]);
   }
 
   try {
@@ -312,6 +327,14 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
     requestId: input.requestId,
     companyId,
     attributionTouch: input.attributionTouch,
+  });
+
+  const notice = (offerId: string) => ({
+    userId: request.createdById, type: "NEW_OFFER" as const,
+    title: "Talebinize yeni teklif geldi",
+    message: `“${request.title}” talebinize yeni bir teklif gönderildi.`,
+    actionUrl: "/panel/gelen-teklifler", requestId: request.id,
+    offerId, companyId: companyId ?? undefined,
   });
 
   let offer;
@@ -356,7 +379,8 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
         companyId,
         title: input.title?.trim() || null,
         description: sanitizedDescription,
-        amount: input.amount,
+        amount: cost ? cost.amountCents / 100 : input.amount,
+        currency: cost?.terms.currency,
         deliveryDays: input.deliveryDays,
         status: "SUBMITTED",
         submittedAt: now,
@@ -371,7 +395,14 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
       },
     });
 
-    await automation?.attach(tx,created.id);
+    // The original terms and the commercial amount must commit together.
+    if (cost) await recordOfferPriceObservation(created.id, tx, cost);
+    if (automation) {
+      await automation.attach(tx, created.id);
+      // Automatic offers and both in-app notices commit together. Never
+      // dispatch an email or start an external delivery on the timer's behalf.
+      await tx.notification.create({ data: notice(created.id) });
+    }
     await persistOfferAttribution(tx, created.id, attribution);
 
     await tx.request.update({
@@ -428,23 +459,16 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
     throw error;
   }
 
-  try {
-    await createNotification({
-      userId: request.createdById,
-      type: "NEW_OFFER",
-      title: "Talebinize yeni teklif geldi",
-      message: `“${request.title}” talebinize yeni bir teklif gönderildi.`,
-      actionUrl: `/panel/gelen-teklifler`,
-      requestId: request.id,
-      offerId: offer.id,
-      companyId: companyId ?? undefined,
-    });
-  } catch (notificationError) {
-    console.error("[createOffer] Bildirim oluşturulamadı:", notificationError);
+  if (!automation) {
+    try {
+      await createNotification(notice(offer.id));
+    } catch (notificationError) {
+      console.error("[createOffer] Bildirim oluşturulamadı:", notificationError);
+    }
   }
 
   try {
-    await recordOfferPriceObservation(offer.id);
+    if (!cost) await recordOfferPriceObservation(offer.id);
   } catch (observationError) {
     log.warn("provider.price.failed", {
       outcome: "failure",

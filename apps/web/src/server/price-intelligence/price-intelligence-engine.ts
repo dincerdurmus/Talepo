@@ -53,6 +53,25 @@ export type PriceIntelligenceQuery = {
   canonicalStrategy?: PriceStrategyResolution | null;
 };
 
+// This engine reports TRY statistics. Exclude partial and quantity-specific
+// quotes, including the accepted/confirmed signals linked to the same offer.
+const marketPriceFilter = {
+  currency: "TRY" as const,
+  OR: [
+    { offerId: null },
+    {
+      offer: {
+        priceObservations: {
+          none: {
+            sourceType: "TALEPO_OFFER" as const,
+            metadata: { path: ["excludeMarketV1"], equals: true },
+          },
+        },
+      },
+    },
+  ],
+};
+
 const WINDOW_OPTIONS = [7, 30, 90, 180, 365] as const;
 
 function resolveWindowDays(days?: number): number {
@@ -127,6 +146,7 @@ export async function getPriceIntelligence(
 
   const rawObservations = await prisma.priceObservation.findMany({
     where: {
+      ...marketPriceFilter,
       categoryId: query.categoryId,
       observedAt: { gte: since },
       ...(query.productFingerprint
@@ -228,7 +248,7 @@ export async function getPriceIntelligence(
           : 0.7;
 
       const liveObs: ObsRow[] = external.observations
-        .filter((o) => o.currency === "TRY" || o.currency === "TRY")
+        .filter((o) => o.currency === "TRY")
         .map((o) => ({
           price: o.price,
           sourceType: "EXTERNAL_LISTING" as const,
@@ -358,6 +378,7 @@ export async function getProductSignalDebug(input: {
   const grouped = await prisma.priceObservation.groupBy({
     by: ["sourceType"],
     where: {
+      ...marketPriceFilter,
       categoryId: input.categoryId,
       ...(input.productFingerprint
         ? { productFingerprint: input.productFingerprint }
@@ -372,6 +393,7 @@ export async function getProductSignalDebug(input: {
   for (const row of grouped) {
     const prices = await prisma.priceObservation.findMany({
       where: {
+        ...marketPriceFilter,
         categoryId: input.categoryId,
         sourceType: row.sourceType,
         ...(input.productFingerprint

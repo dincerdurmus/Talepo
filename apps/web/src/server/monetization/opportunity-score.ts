@@ -63,6 +63,10 @@ export async function scoreOpportunity(
 
   if (input.companyId) {
     const match = await matchCompanyToRequest(input.companyId, request.id);
+    // Urgency or a high budget must not override a profile incompatibility.
+    if (match && match.score === 0) {
+      return { score: 0, classification: "NORMAL", reasons: match.reasons };
+    }
     if (match && match.score >= 50) {
       score += Math.round(match.score * 0.25);
       reasons.push("Firma ile güçlü eşleşme");

@@ -1,4 +1,5 @@
 import type { TrustSummary } from "@/lib/offer/deal-review";
+import type { ProviderHistory } from "@/lib/offer/provider-trust";
 
 export type PublicRatingDistribution = Record<1 | 2 | 3 | 4 | 5, number>;
 
@@ -21,6 +22,7 @@ export type PublicUserProfileDto = {
   memberSinceLabel: string;
   expertiseCategories: string[];
   trust: TrustSummary;
+  providerHistory?: ProviderHistory;
   verifiedIndicators: string[];
   ratingDistribution: PublicRatingDistribution;
   recentVisibleReviews: PublicVisibleReview[];
@@ -40,6 +42,7 @@ export type PublicCompanyProfileDto = {
   memberSinceLabel: string;
   expertiseCategories: string[];
   trust: TrustSummary;
+  providerHistory?: ProviderHistory;
   verifiedIndicators: string[];
   ratingDistribution: PublicRatingDistribution;
   recentVisibleReviews: PublicVisibleReview[];

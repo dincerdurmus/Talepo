@@ -1,3 +1,4 @@
+import { PreviousPurchase } from "@/components/panel/my-requests/PreviousPurchase";
 import { notFound, redirect } from "next/navigation";
 
 import {
@@ -92,9 +93,12 @@ export default async function EditMyRequestPage({
   };
 
   return (
-    <EditRequestForm
-      initial={initial}
-      cloneSuccess={query.yeni === "1"}
-    />
+    <>
+      {request.status === "DRAFT" && <PreviousPurchase userId={user.id} requestId={request.id} />}
+      <EditRequestForm
+        initial={initial}
+        cloneSuccess={query.yeni === "1"}
+      />
+    </>
   );
 }

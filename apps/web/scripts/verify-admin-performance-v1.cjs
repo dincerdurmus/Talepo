@@ -117,6 +117,23 @@ async function verify(tx) {
   await api("queue=oops", 400);
   await api("queue=all&page=0", 400);
   await api("from=2026-01-01&to=2020-01-01", 400);
+  assert.deepEqual([data.performance.threeSellers, data.performance.confirmedDeals,
+    data.performance.buyers, data.performance.repeatBuyers], [0, 0, 1, 1]);
+  await tx.user.createMany({data:["firstBuyer","thirdSeller"].map(id=>({id, membershipNumber:"test-"+id}))});
+  await tx.request.create({data:row("first", 60, {createdById:"firstBuyer"})});
+  const accepted = await tx.offer.findFirstOrThrow({where:{requestId:"answered", status:"ACCEPTED"}});
+  const deal = await tx.dealOutcome.create({data:{
+    requestId:"answered", offerId:accepted.id, buyerUserId:"buyer", companyId:"co",
+    confirmationLevel:"BUYER_CONFIRMED", buyerConfirmedAt:ago(10), status:"COMPLETED", completedAt:ago(8),
+  }});
+  await tx.offer.create({data:offer("answered", 100, { companyId:"co", submittedById:"thirdSeller", status:"WITHDRAWN" })});
+  const partial = (await api()).performance;
+  assert.deepEqual([partial.threeSellers,partial.confirmedDeals,partial.buyers,partial.repeatBuyers],[0,0,2,1]);
+  await tx.offer.create({data:offer("answered", 110, {submittedById:"thirdSeller"})});
+  await tx.dealOutcome.update({where:{id:deal.id},data:{confirmationLevel:"BOTH_CONFIRMED",supplierConfirmedAt:ago(8)}});
+  const complete = (await api()).performance;
+  assert.deepEqual([complete.threeSellers,complete.confirmedDeals,complete.buyers,complete.repeatBuyers],[1,1,2,1]);
+  assert.equal((await api("city=ankara")).performance.repeatBuyers,0);
   role = "ANALYST";
   assert.equal((await api("queue=all&page=2")).items[0].title, null);
   role = "MODERATOR";

@@ -28,6 +28,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { assertNegotiationWriteAccess, resolveNegotiationActorSide } from "@/server/offer/offer-negotiation-access";
 import { BILATERAL_COMPLETED_WHERE } from "@/lib/offer/deal-completion";
+import { reviewFeedbackCode, reviewFeedbackReceipt } from "@/server/offer/provider-history";
 
 function toDto(row: {
   id: string;
@@ -117,6 +118,7 @@ export async function createDealReview(input: {
   dealOutcomeId: string;
   rating: unknown;
   comment?: string | null;
+  fulfilment?: unknown;
 }) {
   if (!isValidDealRating(input.rating)) {
     throw new DomainError({
@@ -192,6 +194,7 @@ export async function createDealReview(input: {
     });
   }
 
+  const feedback = reviewFeedbackCode(side, input.fulfilment);
   const target = resolveDealReviewTarget(
     {
       companyId: deal.offer.companyId,
@@ -207,8 +210,17 @@ export async function createDealReview(input: {
 
       const fresh = await tx.dealOutcome.findUniqueOrThrow({
         where: { id: deal.id },
-        select: { completedAt: true },
+        select: {
+          status: true, confirmationLevel: true, completedAt: true,
+          buyerConfirmedAt: true, supplierConfirmedAt: true,
+        },
       });
+      if (!dealIsReviewEligible(fresh)) {
+        throw new DomainError({
+          code: DomainErrorCode.VALIDATION_FAILED,
+          userMessage: DEAL_REVIEW_NOT_ELIGIBLE_MESSAGE,
+        });
+      }
       if (isDealReviewDeadlineElapsed(fresh.completedAt)) {
         throw new DomainError({
           code: DomainErrorCode.VALIDATION_FAILED,
@@ -238,6 +250,11 @@ export async function createDealReview(input: {
         },
       });
 
+      if (feedback) {
+        await tx.idempotencyRecord.create({
+          data: reviewFeedbackReceipt(input.userId, created.id, feedback),
+        });
+      }
       const sides = await tx.dealReview.findMany({
         where: { dealOutcomeId: deal.id },
         select: { reviewerSide: true },

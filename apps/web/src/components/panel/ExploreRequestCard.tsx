@@ -114,7 +114,7 @@ export function ExploreRequestCard({
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
             {typeof matchScore === "number" && matchScore > 0 ? (
               <span className="inline-flex items-center rounded-full bg-teal-800/10 px-2 py-0.5 font-semibold tabular-nums text-teal-900">
-                Eşleşme %{Math.round(matchScore)}
+                Uyum puanı · {Math.round(matchScore)}/100
               </span>
             ) : null}
             {reasons.map((reason) => (

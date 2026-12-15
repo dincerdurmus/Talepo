@@ -1,3 +1,5 @@
+import { resolveOfferCommercialAmount } from "@/lib/offer/commercial-amount";
+import { offerCostKey, type OfferCost } from "@/lib/offer/offer-cost";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { PriceSignalType } from "@/lib/price-intelligence/types";
@@ -30,10 +32,11 @@ export type RecordObservationInput = {
 
 /**
  * Idempotent price observation recorder.
- * Failures must not break primary commercial flows (callers use void + catch).
+ * Legacy analytics are best effort. Structured offer terms use the caller’s transaction.
  */
 export async function recordPriceObservation(
   input: RecordObservationInput,
+  db: Prisma.TransactionClient = prisma,
 ): Promise<{ created: boolean; id: string }> {
   const normalized =
     input.title != null
@@ -47,7 +50,7 @@ export async function recordPriceObservation(
         })
       : null;
 
-  const row = await prisma.priceObservation.upsert({
+  const row = await db.priceObservation.upsert({
     where: { idempotencyKey: input.idempotencyKey },
     create: {
       sourceType: input.sourceType,
@@ -127,8 +130,12 @@ export async function recordRequestPriceObservation(requestId: string) {
   });
 }
 
-export async function recordOfferPriceObservation(offerId: string) {
-  const offer = await prisma.offer.findUnique({
+export async function recordOfferPriceObservation(
+  offerId: string,
+  db: Prisma.TransactionClient = prisma,
+  cost?: OfferCost,
+) {
+  const offer = await db.offer.findUnique({
     where: { id: offerId },
     select: {
       id: true,
@@ -150,8 +157,12 @@ export async function recordOfferPriceObservation(offerId: string) {
     },
   });
 
-  if (!offer) return;
+  if (!offer) {
+    if (cost) throw new Error("Teklif fiyat bilgileri kaydedilemedi.");
+    return;
+  }
 
+  const comparisonKey = offerCostKey(cost);
   await recordPriceObservation({
     sourceType: "TALEPO_OFFER",
     requestId: offer.requestId,
@@ -168,8 +179,14 @@ export async function recordOfferPriceObservation(offerId: string) {
       key: fv.field.key,
       value: fv.textValue,
     })),
+    // A quantity-specific quote must never become a single-item market signal.
+    metadata: cost ? {
+      offerCostV1: cost.terms,
+      comparisonKeyV1: comparisonKey,
+      excludeMarketV1: !comparisonKey || cost.terms.quantity !== 1 || cost.terms.unit !== "adet",
+    } : undefined,
     idempotencyKey: `TALEPO_OFFER:${offer.id}`,
-  });
+  }, db);
 }
 
 export async function recordAcceptedOfferObservation(offerId: string) {
@@ -180,6 +197,11 @@ export async function recordAcceptedOfferObservation(offerId: string) {
       requestId: true,
       amount: true,
       currency: true,
+      negotiations: {
+        where: { status: "ACCEPTED" },
+        select: { amount: true },
+        take: 1,
+      },
       request: {
         select: {
           title: true,
@@ -203,7 +225,10 @@ export async function recordAcceptedOfferObservation(offerId: string) {
     offerId: offer.id,
     categoryId: offer.request.categoryId,
     categorySlug: offer.request.category.slug,
-    price: offer.amount.toNumber(),
+    price: resolveOfferCommercialAmount({
+      offerAmount: offer.amount.toString(),
+      acceptedNegotiationAmount: offer.negotiations[0]?.amount.toString(),
+    }),
     currency: offer.currency,
     location: [offer.request.city, offer.request.district].filter(Boolean).join(", ") || null,
     title: offer.request.title,

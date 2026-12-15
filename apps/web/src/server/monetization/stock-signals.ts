@@ -1,3 +1,5 @@
+import { explicitQuantity, preferenceConflict } from "@/lib/monetization/company-match-preference";
+import { preferenceKey, readCompanyPreferences } from "@/server/company/matching-preferences";
 import {isCandidateCompatibleWithProjection} from "@/lib/discovery/evaluate-filter";
 import {listAllProfiles} from "@/lib/request-composer/v2/question-profiles";
 import {inventoryCandidateBag} from "@/lib/inventory/attributes-envelope";
@@ -5,10 +7,10 @@ import {neutral,validKey,productKey} from "@/lib/inventory/stock-details";
 import {buildDiscoveryProjectionFromState} from "@/lib/discovery/build-projection";
 import {createTextOnlyState} from "@/lib/request-composer";
 import {containsBlockedContactInfo} from "@/lib/membership/contact-filter";
-import {detailKeys,detailFit,releaseTime,type Details} from "@/lib/inventory/stock-details";
+import {DAY_MS,detailKeys,detailFit,releaseTime,type Details} from "@/lib/inventory/stock-details";
 import {applyCanonicalBillingEvent} from "@/server/billing/apply-billing-event";
 import {stockTestEnabled,hasStockAccess} from "@/server/billing/stock-access";
-import {createOffer} from "@/server/offer/offer-service";
+import {createOffer,OfferValidationError,OfferQuotaExceededError} from "@/server/offer/offer-service";
 import { createHash } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { parseDiscoveryProjection } from "@/lib/discovery";
@@ -25,7 +27,7 @@ import { publicRequestWhere } from "@/server/request/public-visibility";
 const profileLabels=new Map(listAllProfiles().filter(p=>validKey(p.fieldKey)).map(p=>[p.fieldKey,p.summaryLabel]));
 const measuredKeys=new Set([...detailKeys,...profileLabels.keys()]);
 const requestFields = {
-  rawInput:true,title:true,category:{select:{slug:true}},
+  rawInput:true,title:true,categoryId:true,city:true,category:{select:{slug:true}},
   publishedAt:true,expiresAt:true,deadlineAt:true,budgetMax:true,currency:true,fieldValues:{select:{jsonValue:true,textValue:true,numberValue:true,field:{select:{key:true}}}},
   id: true, createdById: true, companyId: true, discoveryProjection: true,
   offers: { where: { status: { not: "DRAFT" } }, select: { companyId: true } },
@@ -71,7 +73,7 @@ export async function eligibleInventoryCompanyIds(excludeUser: string, companyId
 }
 
 function openRequests(): Prisma.RequestWhereInput {
-  return { ...publicRequestWhere(), ...REVIEW_HOLD_GUARD, createdBy: {status:"ACTIVE",deletedAt:null},
+  return { ...publicRequestWhere(), ...REVIEW_HOLD_GUARD, cancelledAt:null, completedAt:null, createdBy: {status:"ACTIVE",deletedAt:null},
     OR: [{deadlineAt:null},{deadlineAt:{gt:new Date()}}] };
 }
 
@@ -196,6 +198,32 @@ export function stockQuote(d:Demand,i:Stock):Candidate|null{
   return {freeAt,ends,fit,label:signal.label,id:i.id,companyId:i.companyId,seller:signal.seller,days:terms.days,quantity,total,near:total>budget,photo:a.stockPhoto??null};
 }
 
+// A supplier's explicit response supersedes their standing inventory instructions.
+// Re-check after locking the match in the same transaction as the new offer.
+async function excludedPairs(db: Prisma.TransactionClient, demands: Demand[], sellerIds: string[]) {
+  const excluded = new Set<string>();
+  if (!demands.length || !sellerIds.length) return excluded;
+  const requestIds = demands.map(d => d.id);
+  const sellers = [...new Set(sellerIds)];
+  const preferences = await readCompanyPreferences(db, sellers, [...new Set(demands.map(d => d.categoryId))]);
+  for (const d of demands) {
+    const qty = explicitQuantity(d.fieldValues);
+    for (const seller of sellers) {
+      const pref = preferences.get(preferenceKey(seller, d.categoryId));
+      if (preferenceConflict(pref, d.city, qty)) excluded.add(JSON.stringify([d.id, seller]));
+    }
+  }
+  const rows = await db.$queryRaw<{requestId:string;companyId:string}[]>`
+    SELECT m."requestId", m."companyId"
+    FROM "RequestMatch" m JOIN "Request" r ON r.id = m."requestId"
+    JOIN "IdempotencyRecord" d ON d.id = 'decline-' || m.id
+    WHERE m."requestId" IN (${Prisma.join(requestIds)})
+      AND d.scope = 'request.decline' AND d."resourceId" = r.id
+      AND d."createdAt" >= r."publishedAt"`;
+  for (const r of rows) excluded.add(JSON.stringify([r.requestId,r.companyId]));
+  return excluded;
+}
+
 async function candidates(requestId:string,userId:string){
   const demand=await prisma.request.findFirst({where:{...openRequests(),id:requestId,createdById:userId},select:requestFields});
   const best=new Map<string,Candidate>();
@@ -207,7 +235,9 @@ async function candidates(requestId:string,userId:string){
       if(!prior||c.freeAt<prior.freeAt||(c.freeAt===prior.freeAt&&c.total<prior.total))best.set(c.companyId,c);
     }
   }
-  return [...best.values()];
+  if (!demand || !best.size) return [];
+  const declined = await excludedPairs(prisma, [demand], [...best.keys()]);
+  return [...best.values()].filter(c => !declined.has(JSON.stringify([requestId,c.companyId])));
 }
 
 // The only data crossing the locked server component boundary is aggregate counts.
@@ -222,10 +252,13 @@ export async function stockSummary(requestId:string,userId:string){
     percent:best.fit.percent,matched:best.fit.verified.length,missing:best.fit.unknown.length};
 }
 
-export async function openStockOffers(requestId:string,buyer:string,mode:"scheduled"|"instant"="scheduled"){
+class StockChanged extends Error {}
+
+export async function openStockOffers(requestId:string,buyer:string,mode:"scheduled"|"instant"="scheduled",onFailure?:()=>void){
   if(mode==="instant"&&!stockTestEnabled())throw Error("Disabled");
-  const paid=await hasStockAccess(buyer,requestId);
   const items=await candidates(requestId,buyer);
+  if (!items.length) return 0;
+  const paid=items.some(c=>c.freeAt>Date.now()) && await hasStockAccess(buyer,requestId);
   let created=0;
   for(const c of items){
     const charge=!paid && c.freeAt>Date.now();
@@ -233,14 +266,18 @@ export async function openStockOffers(requestId:string,buyer:string,mode:"schedu
     const missing=c.fit.unknown.length?" Bilgisi eksik olanlar: "+c.fit.unknown.join(", ")+".":"";
     try{
       await createOffer(c.seller,{requestId,description:`Gizli Envanter · %${c.fit.percent} uyum. Toplam ${c.quantity} adet. Uyuşan bilgiler: ${c.fit.verified.join(", ")}.${missing}`,
-        amount:c.total/100,deliveryDays:c.days,title:c.label.slice(0,120)},{
+        amount:c.total/100,deliveryDays:c.days,title:c.label.slice(0,120),
+        cost:{currency:"TRY",basis:"TOTAL",amountCents:c.total,quantity:c.quantity,unit:"adet",
+          scope:"UNKNOWN",vat:"UNKNOWN",vatRateBps:null,shipping:"UNKNOWN",shippingCents:null}},{
         companyId:c.companyId,
         async verify(tx){
           await tx.$queryRaw`SELECT id FROM "Request" WHERE id=${requestId} FOR UPDATE`;
           await tx.$queryRaw`SELECT id FROM "CompanyInventoryItem" WHERE id=${c.id} FOR UPDATE`;
+          await tx.$queryRaw`SELECT id FROM "RequestMatch" WHERE "requestId"=${requestId} AND "companyId"=${c.companyId} FOR UPDATE`;
           const d=await tx.request.findFirst({where:{...openRequests(),id:requestId,createdById:buyer},select:requestFields});
           const i=await tx.companyInventoryItem.findFirst({where:{id:c.id,isActive:true,company:inventoryCompanyWhere()},select:stockFields});
-          if(!d||!i||JSON.stringify(stockQuote(d,i))!==JSON.stringify(c))throw Error("Stock changed");
+          if(!d||!i||JSON.stringify(stockQuote(d,i))!==JSON.stringify(c))throw new StockChanged();
+          if ((await excludedPairs(tx, [d], [c.companyId])).has(JSON.stringify([requestId,c.companyId]))) throw new StockChanged();
         },
         async attach(tx,offerId){
           if(charge && c.freeAt>Date.now())await applyCanonicalBillingEvent({eventType:"STOCK_ACCESS_TEST",tx,buyer,requestId});
@@ -252,6 +289,8 @@ export async function openStockOffers(requestId:string,buyer:string,mode:"schedu
       });
       created++;
     }catch(error){
+      if (error instanceof StockChanged || error instanceof OfferValidationError || error instanceof OfferQuotaExceededError) continue;
+      onFailure?.();
       console.warn("stock.offer.skipped",error instanceof Error?error.name:"unknown");
     }
   }
@@ -272,10 +311,12 @@ function notice(demand: Demand, userId: string, companyId?: string): Prisma.Noti
 
 // One in-app notice per recipient and request. Retries use the same primary key.
 async function deliver(demands: Demand[], items: Stock[]) {
+  const declined = await excludedPairs(prisma, demands, items.map(i => i.companyId));
   const notices = new Map<string, Prisma.NotificationCreateManyInput>();
   const key = (requestId: string, userId: string) => JSON.stringify([requestId,userId]);
   for (const demand of demands) {
     for (const item of items) {
+      if (declined.has(JSON.stringify([demand.id,item.companyId]))) continue;
       const signal = stockSignal(demand,item);
       if (!signal) continue;
       const quote=signal.label?stockQuote(demand,item):null;
@@ -347,20 +388,59 @@ export async function onStockSaved(companyId: string, ids: string[]) {
   }
 }
 
-// The scheduler and a buyer returning to the page use the same transaction and duplicate checks.
-export async function deliverDueStock(){
-  let cursor="",sent=0,checked=0;
-  while(true){
-    const rows:{id:string;createdById:string}[]=await prisma.request.findMany({
-      where:{...openRequests(),id:{gt:cursor},publishedAt:{not:null},budgetMax:{gt:0},currency:"TRY",
-        OR:[{fieldValues:{some:{field:{key:"quantity"}}}},{category:{slug:{in:["real-estate","automotive","services"]}}}]},
-      orderBy:{id:"asc"},take:50,select:{id:true,createdById:true}
-    });
-    for(const row of rows){
-      checked++;
-      sent+=await openStockOffers(row.id,row.createdById);
-    }
-    if(rows.length<50)return {checked,sent};
-    cursor=rows[rows.length-1].id;
+// Coarse prefilter only. Eligibility, amounts and BOTH clocks are validated again
+// by the same code used when a buyer returns, including inside the transaction.
+export async function deliverStockPage(after = "") {
+  const now = new Date();
+  const cutoff = now.getTime() - DAY_MS;
+  const limit = 30;
+  const rows = await prisma.$queryRaw<{id:string;createdById:string}[]>`
+    WITH available AS MATERIALIZED (
+      SELECT DISTINCT i."companyId", i.attributes #>> '{__discoveryProjection,primaryLeafId}' AS leaf,
+        (i.attributes ->> 'stockSubject' IS NOT NULL) AS named
+      FROM "CompanyInventoryItem" i
+      JOIN "CompanyAddonEntitlement" a ON a."companyId" = i."companyId"
+      JOIN "Company" c ON c.id = i."companyId"
+      WHERE i."isActive" AND i.quantity > 0 AND i.unit = 'adet'
+        AND c.status = 'ACTIVE' AND c."deletedAt" IS NULL AND a."hiddenInventoryEnabled"
+        AND (a."hiddenInventoryExpiresAt" IS NULL OR a."hiddenInventoryExpiresAt" > ${now.toISOString()}::timestamp)
+        AND i.attributes @> '{"stockPreview":true}'::jsonb
+        AND (i.attributes #> '{autoTerms,since}') <= to_jsonb(${cutoff}::bigint)
+    )
+    SELECT r.id, r."createdById" FROM "Request" r
+    WHERE r.id > ${after} AND r.status IN ('PUBLISHED','RECEIVING_OFFERS')
+      AND r."publishedAt" <= ${new Date(cutoff).toISOString()}::timestamp AND NOT r."isModerationHidden"
+      AND r."deletedAt" IS NULL AND r."cancelledAt" IS NULL AND r."completedAt" IS NULL
+      AND r."categoryPausedAt" IS NULL AND (r."deadlineAt" IS NULL OR r."deadlineAt" > ${now.toISOString()}::timestamp)
+      AND coalesce(r."expiresAt", r."publishedAt" + interval '1 month') > ${now.toISOString()}::timestamp
+      AND r."budgetMax" > 0 AND r.currency = 'TRY'
+      AND EXISTS (
+        SELECT 1 FROM available i WHERE
+          (i.leaf = r."discoveryProjection" ->> 'primaryLeafId'
+            OR (i.named AND r."discoveryProjection" ->> 'primaryLeafId' IS NULL))
+          AND i."companyId" IS DISTINCT FROM r."companyId"
+          AND NOT EXISTS (SELECT 1 FROM "Offer" o WHERE o."requestId" = r.id
+            AND o."companyId" = i."companyId" AND o.status <> 'DRAFT')
+      )
+    ORDER BY r.id LIMIT ${limit + 1}`;
+  let sent = 0, failed = false;
+  const page = rows.slice(0,limit);
+  for (const row of page) {
+    sent += await openStockOffers(row.id, row.createdById, "scheduled", () => { failed = true; });
   }
+  return { checked:page.length, sent, failed, nextCursor:rows.length > limit ? page[limit-1].id : "" };
+}
+
+// Retain the authenticated manual catch-up endpoint.
+export async function deliverDueStock() {
+  let cursor = "", sent = 0, checked = 0, failed = false;
+  do {
+    const page = await deliverStockPage(cursor);
+    checked += page.checked;
+    sent += page.sent;
+    failed ||= page.failed;
+    cursor = page.nextCursor;
+  } while (cursor);
+  if (failed) throw new Error("Stock scan incomplete");
+  return { checked, sent };
 }

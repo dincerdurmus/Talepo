@@ -22,7 +22,7 @@ function reducer(state: State, action: Action): State {
 }
 
 type Check = { ok: boolean; detail?: string };
-type Checks = Partial<Record<"database" | "email_provider" | "billing_provider" | "expiry_reminders", Check>>;
+type Checks = Partial<Record<"database" | "email_provider" | "billing_provider" | "expiry_reminders" | "stock_release" | "no_offer_followup" | "reorder_reminders", Check>>;
 
 function ServiceStatus({ checks }: { checks: Checks | null }) {
   const email = checks?.email_provider;
@@ -33,11 +33,16 @@ function ServiceStatus({ checks }: { checks: Checks | null }) {
     starting: "İlk kontrol bekleniyor.",
     retrying: "Kontrol tamamlanamadı. Beş dakika içinde yeniden denenecek.",
     delayed: "Son kontrol gecikti. Uygulama sürecini kontrol edin.",
-    off: "Uygulama içindeki saatlik kontrol kapalı.",
+    off: "Otomatik kontrol kapalı.",
   };
+  const status = (check: Check | undefined, description: string) =>
+    check?.ok ? description : reminderStatus[check?.detail ?? ""] ?? "Kontrol edilemedi";
   const rows = [
     ["Veritabanı", checks?.database?.ok ? "Bağlantı kuruldu" : checks?.database ? "Bağlantı kurulamadı" : "Kontrol edilemedi", checks?.database?.ok],
     ["Süre hatırlatmaları", reminderStatus[reminders?.detail ?? ""] ?? "Kontrol edilemedi", reminders?.ok],
+    ["Gizli Envanter", status(checks?.stock_release, "24 saatini dolduran eşleşmeler her dakika kontrol ediliyor."), checks?.stock_release?.ok],
+    ["Teklifsiz talepler", status(checks?.no_offer_followup, "12 ve 48 saatlik öneriler saatte bir kontrol ediliyor."), checks?.no_offer_followup?.ok],
+    ["Tekrar alım", status(checks?.reorder_reminders, "Alıcıların seçtiği hatırlatmalar saatte bir kontrol ediliyor."), checks?.reorder_reminders?.ok],
     ["E-posta", email?.ok ? "Sağlayıcı ayarlı" : email?.detail?.startsWith("NONE")
       ? "Kapalı. Şifre sıfırlama ve doğrulama e-postaları gönderilemiyor." : "Kontrol edilemedi", email?.ok],
     ["Ödeme", billing?.detail === "NONE" ? "Kapalı. Çevrim içi tahsilat için sağlayıcı gerekli."

@@ -1,3 +1,5 @@
+import { offerCostObservation, readOfferCost } from "@/lib/offer/offer-cost";
+import { formatOfferMoney } from "@/lib/offer/budget-offer-compare";
 import { QuietHint } from "@/components/panel/QuietHint";
 import Link from "next/link";
 import { requestPublicationState } from "@/server/request/public-visibility";
@@ -157,6 +159,7 @@ export default async function OffersPage({
     where: { ...scope, id: { in: ids } },
     orderBy,
     include: {
+      priceObservations: offerCostObservation,
       request: {
         select: {
           id: true,
@@ -385,7 +388,7 @@ export default async function OffersPage({
             id: offer.id,
             title: offer.request.title,
             meta: [offer.request.category.name, offer.request.city].filter(Boolean).join(" · "),
-            amountLabel: formatOfferAmount(Number(offer.amount), offer.currency),
+            amountLabel: formatOfferMoney(Number(offer.amount), offer.currency),
             sentLabel: (offer.submittedAt ?? offer.createdAt).toLocaleDateString("tr-TR", {
               day: "numeric",
               month: "short",
@@ -436,6 +439,7 @@ export default async function OffersPage({
               id: offer.id,
               requestId: offer.request.id,
               amount: Number(offer.amount),
+              cost: readOfferCost(offer),
               currency: offer.currency,
               deliveryDays: offer.deliveryDays,
               title: offer.title,
@@ -485,12 +489,4 @@ export default async function OffersPage({
       ) : null}
     </OfferInboxShell>
   );
-}
-
-function formatOfferAmount(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat("tr-TR", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
-  } catch {
-    return `${Math.round(amount).toLocaleString("tr-TR")} ${currency}`;
-  }
 }

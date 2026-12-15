@@ -251,7 +251,9 @@ export function ConversationShell({
               />
               {dealCompleted ? (
                 <DealReviewPanel
+                  key={dealOutcome.id}
                   compact
+                  buyer={dealRole === "buyer"}
                   dealOutcomeId={dealOutcome.id}
                   existingReview={reviewState.ownReview}
                   oppositeReview={reviewState.oppositeReview}

@@ -1,3 +1,4 @@
+import { readOfferCost } from "@/lib/offer/offer-cost";
 import { formatRequestQuantity } from "@/lib/offer/budget-offer-compare";
 import type { IncomingOfferCardData } from "@/components/panel/IncomingOfferCard";
 import type { IncomingRequestSummaryData } from "@/components/panel/IncomingOfferCompareGroup";
@@ -32,6 +33,7 @@ export function mapIncomingOfferCardData(
   return {
     id: offer.id,
     amount: Number(offer.amount),
+    cost: readOfferCost(offer),
     currency: offer.currency,
     deliveryDays: offer.deliveryDays,
     title: offer.title,
@@ -78,6 +80,7 @@ export function mapIncomingRequestOfferRow(offer: BuyerIncomingOfferRow) {
   return {
     id: offer.id,
     amount: Number(offer.amount),
+    cost: readOfferCost(offer),
     currency: offer.currency,
     deliveryDays: offer.deliveryDays,
     status: offer.status,

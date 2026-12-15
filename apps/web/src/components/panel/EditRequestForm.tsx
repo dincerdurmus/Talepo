@@ -643,7 +643,9 @@ export function EditRequestForm({
               Talebimi düzelt
             </h1>
             <p className="mt-1 text-sm text-teal-950/45">
-              Metni veya alanları güncelleyin, sonra kaydedin.
+              {initial.status === "DRAFT"
+                ? "Henüz yayında değil. Miktarı, teslim yerini, tarihi ve bütçeyi kontrol edin. Yayımladığınızda yeni talebiniz tekliflere açılır."
+                : "Metni veya alanları güncelleyin, sonra kaydedin."}
             </p>
           </div>
         </div>
@@ -875,7 +877,7 @@ export function EditRequestForm({
             ) : (
               <Save className="h-4 w-4" />
             )}
-            Değişiklikleri kaydet
+            {initial.status === "DRAFT" ? "Talebi yayımla" : "Değişiklikleri kaydet"}
           </button>
           <Link
             href={`/panel/taleplerim/${initial.id}`}

@@ -16,8 +16,11 @@ import {
 import { OfferDraftAiButton } from "@/components/panel/OfferDraftAiButton";
 import { OfferPhotoPicker, type PendingOfferPhoto } from "@/components/panel/OfferPhotoPicker";
 import { OfferMediaThumbStrip } from "@/components/panel/OfferMediaThumbStrip";
-import { TrMoneyInput } from "@/components/ui/TrMoneyInput";
-import { formatTrNumber, parseTrNumber } from "@/lib/format/tr-number";
+import { OfferCostFields, initialCostFields, parseCostFields } from "@/components/panel/OfferCostFields";
+import { OfferCostSummary } from "@/components/panel/OfferCostSummary";
+import { formatOfferMoney } from "@/lib/offer/budget-offer-compare";
+import type { OfferCost } from "@/lib/offer/offer-cost";
+import { formatTrNumber } from "@/lib/format/tr-number";
 import {
   OFFER_ATTRIBUTION_TOUCH_PARAM,
   readAttributionTouchFromSearchParams,
@@ -34,6 +37,8 @@ type ExistingOfferValues = {
   id: string;
   description: string;
   amount: number;
+  cost?: OfferCost | null;
+  currency?: string;
   deliveryDays: number | null;
   title?: string | null;
   media?: { id: string }[];
@@ -44,6 +49,7 @@ type OfferFormProps = {
   entitlements: EntitlementDTO;
   categorySlug?: string;
   budgetMin?: number | null;
+  currency?: string;
   existingOffer?: ExistingOfferValues | null;
   /** Server-passed signed touch; falls back to ?acq= in the URL. */
   attributionTouch?: string | null;
@@ -105,14 +111,6 @@ function getPlaceholders(categorySlug?: string, budgetMin?: number | null) {
   };
 }
 
-function formatTry(amount: number) {
-  return new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 function resolveInitialOfferFields(
   requestId: string,
   existingOffer: ExistingOfferValues | null,
@@ -122,7 +120,7 @@ function resolveInitialOfferFields(
     return {
       title: existingOffer.title?.trim() || "",
       description: existingOffer.description,
-      amount: formatTrNumber(existingOffer.amount),
+      amount: existingOffer.amount.toLocaleString("tr-TR"),
       deliveryDays: existingOffer.deliveryDays
         ? String(existingOffer.deliveryDays)
         : "",
@@ -136,7 +134,7 @@ function resolveInitialOfferFields(
       return {
         title: draft.title?.trim() || "",
         description: draft.description,
-        amount: formatTrNumber(draft.amount),
+        amount: draft.amount.toLocaleString("tr-TR"),
         deliveryDays: draft.deliveryDays ? String(draft.deliveryDays) : "",
         draftApplied: true,
       };
@@ -210,6 +208,7 @@ export function OfferForm({
   entitlements,
   categorySlug,
   budgetMin,
+  currency = "TRY",
   existingOffer = null,
   attributionTouch: attributionTouchProp = null,
 }: OfferFormProps) {
@@ -232,6 +231,10 @@ export function OfferForm({
   const [title, setTitle] = useState(initialFields.title);
   const [description, setDescription] = useState(initialFields.description);
   const [amount, setAmount] = useState(initialFields.amount);
+  const [costFields, setCostFields] = useState(initialCostFields);
+  const parsedCost = parseCostFields(costFields, amount, currency);
+  const cost = existingOffer ? existingOffer.cost : parsedCost.cost;
+  const parsedAmount = existingOffer?.amount ?? (cost ? cost.amountCents / 100 : NaN);
   const [deliveryDays, setDeliveryDays] = useState(initialFields.deliveryDays);
   const [error, setError] = useState<string | null>(null);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
@@ -276,10 +279,7 @@ export function OfferForm({
 
   function validateFields(): string | null {
     if (!isRevise) {
-      const parsedAmount = parseTrNumber(amount);
-      if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-        return "Geçerli bir teklif tutarı girin.";
-      }
+      if (parsedCost.error) return parsedCost.error;
       if (deliveryDays) {
         const days = Number(deliveryDays);
         if (!Number.isFinite(days) || days <= 0) {
@@ -356,7 +356,8 @@ export function OfferForm({
           body: JSON.stringify({
             requestId,
             description,
-            amount: parseTrNumber(amount),
+            amount: parsedAmount,
+            cost: cost?.terms,
             deliveryDays: deliveryDays ? Number(deliveryDays) : null,
             title: trimmedTitle || undefined,
             deferMediaFinalize: photos.length > 0,
@@ -416,7 +417,6 @@ export function OfferForm({
     }
   }
 
-  const parsedAmount = parseTrNumber(amount);
   const deliveryNum = deliveryDays ? Number(deliveryDays) : null;
   const completeness = scoreOfferCompleteness(
     {
@@ -470,9 +470,10 @@ export function OfferForm({
               </p>
               <p className="mt-1 text-[22px] font-semibold tracking-tight text-[#0f1f1d]">
                 {Number.isFinite(parsedAmount) && parsedAmount > 0
-                  ? formatTry(parsedAmount)
+                  ? formatOfferMoney(parsedAmount, existingOffer?.currency ?? currency)
                   : "—"}
               </p>
+              <OfferCostSummary cost={cost} />
             </div>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#0f1f1d]/40">
@@ -648,14 +649,15 @@ export function OfferForm({
         {isRevise ? (
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <span className={labelClass}>Tutar (₺)</span>
+              <span className={labelClass}>Tutar</span>
               <p
                 className={`${fieldClass} flex items-center font-semibold text-[#0f1f1d]`}
               >
                 {Number.isFinite(parsedAmount) && parsedAmount > 0
-                  ? formatTry(parsedAmount)
+                  ? formatOfferMoney(parsedAmount, existingOffer?.currency ?? currency)
                   : "—"}
               </p>
+              <OfferCostSummary cost={cost} />
               <p className={`mt-1.5 ${helperClass}`}>
                 Teklif tutarı gönderimden sonra değiştirilemez.
               </p>
@@ -673,26 +675,24 @@ export function OfferForm({
             </div>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className={labelClass}>Tutar (₺)</span>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[14px] font-semibold text-[#536b68]">
-                  ₺
-                </span>
-                <TrMoneyInput
-                  required
-                  value={amount}
-                  onValueChange={setAmount}
-                  placeholder={placeholders.amount}
-                  className={`${fieldClass} pl-8`}
-                />
-              </div>
-            </label>
+          <div className="space-y-4">
+            <OfferCostFields
+              fields={costFields}
+              onChange={setCostFields}
+              amount={amount}
+              onAmountChange={setAmount}
+              currency={currency}
+              placeholder={placeholders.amount}
+              cost={parsedCost.cost}
+              disabled={Boolean(createdOfferId)}
+              fieldClass={fieldClass}
+              labelClass={labelClass}
+            />
             <label className="block">
               <span className={labelClass}>{placeholders.deliveryLabel}</span>
               <input
                 inputMode="numeric"
+                disabled={Boolean(createdOfferId)}
                 value={deliveryDays}
                 onChange={(event) => setDeliveryDays(event.target.value)}
                 placeholder={placeholders.delivery}

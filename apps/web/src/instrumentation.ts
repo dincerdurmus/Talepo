@@ -22,5 +22,20 @@ export async function register() {
       const { createRequestExpiryNotifications } = await import("@/server/notifications/expiry-notices");
       return createRequestExpiryNotifications(now);
     });
+    const { startMarketplaceJobs } = await import("@/server/notifications/marketplace-scheduler");
+    startMarketplaceJobs({
+      async stock(after) {
+        const { deliverStockPage } = await import("@/server/monetization/stock-signals");
+        return deliverStockPage(after);
+      },
+      async followup(now) {
+        const { runNoOfferFollowup } = await import("@/server/request/no-offer-followup");
+        return runNoOfferFollowup(now);
+      },
+      async reorder(now) {
+        const { deliverReorderReminders } = await import("@/server/request/reorder-reminders");
+        return deliverReorderReminders(now);
+      },
+    });
   }
 }

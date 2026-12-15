@@ -1,3 +1,4 @@
+import { costComparisonWarning, type OfferCost } from "@/lib/offer/offer-cost";
 import { resolveOfferCommercialAmount } from "@/lib/offer/commercial-amount";
 import {
   classifyIncomingOfferInbox,
@@ -19,6 +20,7 @@ export type IncomingRequestOfferRow = Omit<
 > & {
   id: string;
   amount: number;
+  cost?: OfferCost | null;
   currency: string;
   deliveryDays: number | null;
   createdAt: Date | string;
@@ -37,6 +39,7 @@ export type IncomingRequestSummary = {
   categorySlug: string | null;
   categoryName: string | null;
   budgetLabel: string | null;
+  quantityLabel?: string | null;
   budgetMin: number | null;
   budgetMax: number | null;
   currency: string;
@@ -138,6 +141,11 @@ export function aggregateIncomingRequestGroups(input: {
   }
 
   return [...byRequest.values()].map((group) => {
+    const mixedCurrency = group.offers.some((offer) => offer.currency !== group.request.currency);
+    const hasStructuredQuote = group.offers.some((offer) => offer.cost);
+    if (mixedCurrency || (hasStructuredQuote && costComparisonWarning(group.offers, group.request.quantityLabel))) {
+      group.priceMin = group.priceMax = null;
+    }
     const priceRangeLabel =
       group.priceMin != null && group.priceMax != null
         ? group.priceMin === group.priceMax

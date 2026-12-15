@@ -1,3 +1,5 @@
+import { DomainError } from "@/lib/observability/errors";
+import { assertUserCanAct } from "@/server/auth/assert-user-can-act";
 import { entitlementErrorResponse } from "@/lib/api/entitlement-response";
 import { NextResponse } from "next/server";
 import { parseAvailableRequestInput } from "@/server/request/parse-available-request";
@@ -19,6 +21,8 @@ export async function PATCH(
 ) {
   try {
     const user = await requireUser();
+    // Editing a draft publishes it, so enforce the same account controls as POST.
+    await assertUserCanAct(user.id);
     const { id } = await context.params;
     const body = await request.json();
     /* Güncelleme de bir yazma yoludur: aynı demet burada da bir kez çekilir. */
@@ -39,6 +43,9 @@ export async function PATCH(
   } catch (error) {
     const entitlementResponse = entitlementErrorResponse(error);
     if (entitlementResponse) return entitlementResponse;
+    if (error instanceof DomainError) {
+      return NextResponse.json({ ok: false, message: error.userMessage }, { status: error.status });
+    }
     if (error instanceof AuthenticationError) {
       return NextResponse.json(
         { ok: false, message: error.message },

@@ -1,5 +1,8 @@
 "use client";
 
+import { OfferCostSummary } from "@/components/panel/OfferCostSummary";
+import type { OfferCost } from "@/lib/offer/offer-cost";
+
 import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 
 import Link from "next/link";
@@ -31,6 +34,7 @@ export type OutgoingOfferCardData = {
   id: string;
   requestId: string;
   amount: number;
+  cost?: OfferCost | null;
   currency: string;
   deliveryDays: number | null;
   title: string | null;
@@ -219,6 +223,10 @@ export function OutgoingOfferCard({
               : "—"}
           </p>
         )}
+        <OfferCostSummary
+          cost={offer.cost}
+          negotiated={Boolean(pendingNegotiation || acceptedNegotiation)}
+        />
       </div>
 
       <div className={sectionOrder}>

@@ -423,7 +423,12 @@ export default async function ExploreRequestsPage({
     );
     requests = requests.map((row) => {
       const preview = matchMap.get(row.id);
-      if (!preview) return row;
+      // The distribution score only routed this listing. Never reuse it as
+      // a current profile score when a preference rules the listing out.
+      if (!preview) return {
+        ...row, matchScore: null,
+        matchReason: row.matchReason?.startsWith("Olası kategori") ? row.matchReason : null,
+      };
       return {
         ...row,
         matchScore: preview.score,
@@ -451,9 +456,12 @@ export default async function ExploreRequestsPage({
   if (hasSmartMatching && tab === "matched" && requests.length > 0) {
     const fitProfile = await loadFitProfile(fitOwner);
     if (fitProfile?.rankable) {
-      const fits = await readFreshFits(fitOwner, fitProfile.profileHash, requests);
+      // Keep every listing visible. An older AI assessment cannot promote a
+      // listing after the company pauses the category or changes its criteria.
+      const candidates = companyId ? requests.filter(row => (row.matchScore ?? 0) > 0) : requests;
+      const fits = await readFreshFits(fitOwner, fitProfile.profileHash, candidates);
       requests = orderBySmartFit(requests, fits);
-      smartMissingIds = requests.filter((row) => !fits.has(row.id)).map((row) => row.id);
+      smartMissingIds = candidates.filter((row) => !fits.has(row.id)).map((row) => row.id);
       smartFitReasons = new Map(
         [...fits]
           .filter(([, fit]) => fit.score >= SMART_MATCH_REASON_FROM && fit.reason)

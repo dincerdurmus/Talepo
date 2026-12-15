@@ -1,5 +1,6 @@
 "use client";
 
+import { costComparisonWarning } from "@/lib/offer/offer-cost";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
@@ -148,6 +149,7 @@ export function IncomingOfferWorkspace({
 
   const metaLine = [
     request.city,
+    request.quantityLabel,
     request.budgetLabel,
   ]
     .filter(Boolean)
@@ -186,6 +188,7 @@ export function IncomingOfferWorkspace({
                     {request.city}
                   </span>
                 ) : null}
+                {request.quantityLabel ? <span>{request.quantityLabel}</span> : null}
                 {request.budgetLabel ? (
                   <span className="inline-flex items-center gap-0.5">
                     <Wallet className="h-3 w-3" aria-hidden />
@@ -239,6 +242,7 @@ export function IncomingOfferWorkspace({
             >
               <OfferCompareToggle
                 offers={rankedForCompare}
+                requestedQuantity={request.quantityLabel}
                 onSelect={(id) => {
                   setCompareOpen(false);
                   selectOffer(id);
@@ -274,6 +278,7 @@ export function IncomingOfferWorkspace({
                   companyVerified={row.card.companyVerified}
                   amount={row.card.amount}
                   currency={row.card.currency}
+                  costWarning={costComparisonWarning([row.card], request.quantityLabel)}
                   deliveryDays={row.card.deliveryDays}
                   status={row.card.status}
                   negotiations={row.card.negotiations}
@@ -336,6 +341,7 @@ export function IncomingOfferWorkspace({
                   }}
                   amount={selected.card.amount}
                   currency={selected.card.currency}
+                  costWarning={costComparisonWarning([selected.card], request.quantityLabel)}
                   budgetMin={request.budgetMin}
                   budgetMax={request.budgetMax}
                   requestCurrency={request.currency}

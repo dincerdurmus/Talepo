@@ -1,3 +1,4 @@
+import { PurchaseMemoryProvider } from "@/components/panel/my-requests/BuyerReorder";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CompanyReadOnlyNotice } from "@/components/panel/CompanyWriteScope";
@@ -11,15 +12,15 @@ export default async function RequestCreationLayout({ children }: { children: Re
   const { assertCompanyMembership } = await import("@/lib/panel/company-workspace");
   const { AuthenticationError, requireUser } = await import("@/server/auth/require-user");
   const options = await getCompanyContextOptions();
-  if (!options.companyId || options.preferUserSubject) return children;
+  const companyId = options.preferUserSubject ? null : options.companyId ?? null;
   let user;
   try {
     user = await requireUser();
   } catch (error) {
-    if (error instanceof AuthenticationError) return children;
+    if (error instanceof AuthenticationError || !companyId) return children;
     throw error;
   }
-  const membership = await assertCompanyMembership(user.id, options.companyId);
+  const membership = companyId ? await assertCompanyMembership(user.id, companyId) : null;
   if (membership && !canMutateCompanyWorkspace(membership.role)) {
     return (
       <main className="mx-auto max-w-2xl px-5 py-16">
@@ -30,5 +31,9 @@ export default async function RequestCreationLayout({ children }: { children: Re
       </main>
     );
   }
-  return children;
+  const { loadSavedPurchases } = await import("@/server/request/reorder");
+  const purchases = await loadSavedPurchases({ userId: user.id, companyId }).catch(() => []);
+  const memories = purchases.filter((row) => row.saved && row.fields.length > 0);
+  if (!memories.length) return children;
+  return <PurchaseMemoryProvider purchases={memories}>{children}</PurchaseMemoryProvider>;
 }

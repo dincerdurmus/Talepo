@@ -7,6 +7,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import type { ProviderTrust } from "@/lib/offer/provider-trust";
 import { providerResponseBands } from "@/server/offer/provider-response";
+import { providerHistories } from "@/server/offer/provider-history";
 import { BILATERAL_COMPLETED_WHERE } from "@/lib/offer/deal-completion";
 import {
   countCompletedTransactions,
@@ -173,7 +174,7 @@ export async function loadProviderTrustSummaries(input: {
   for (const id of companyIds) company.set(id, emptyTrustSummary());
 
   const visible = revealedReviewWhere();
-  const [completedCounts, reviews, responses] = await Promise.all([
+  const [completedCounts, reviews, responses, histories] = await Promise.all([
     loadCompletedTransactionCounts({
       personalUserIds: personalIds,
       companyIds,
@@ -213,6 +214,7 @@ export async function loadProviderTrustSummaries(input: {
         })
       : Promise.resolve([]),
     providerResponseBands(prisma, personalIds, companyIds),
+    providerHistories(prisma, personalIds, companyIds),
   ]);
 
   for (const [id, n] of completedCounts.personal) {
@@ -240,6 +242,12 @@ export async function loadProviderTrustSummaries(input: {
     const providers = isCompany ? company : personal;
     const trust = providers.get(provider);
     if (trust && replyBand) providers.set(provider, { ...trust, replyBand });
+  }
+
+  for (const { company: isCompany, provider, history } of histories) {
+    const providers = isCompany ? company : personal;
+    const trust = providers.get(provider);
+    if (trust) providers.set(provider, { ...trust, history });
   }
 
   return { personal, company };

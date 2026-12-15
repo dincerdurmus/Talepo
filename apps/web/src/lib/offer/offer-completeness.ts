@@ -111,6 +111,7 @@ export function scoreOfferCompleteness(
 
 export function compareOffersByCompleteness<T extends OfferCompletenessInput>(
   offers: T[],
+  allowPriceTie = true,
 ): Array<T & { completeness: OfferCompleteness }> {
   // Different currencies have no common price scale. Preserve server order on ties.
   const sameCurrency = new Set(offers.map((offer) => offer.currency)).size === 1;
@@ -123,7 +124,7 @@ export function compareOffersByCompleteness<T extends OfferCompletenessInput>(
       if (b.completeness.score !== a.completeness.score) {
         return b.completeness.score - a.completeness.score;
       }
-      if (!sameCurrency) return 0;
+      if (!sameCurrency || !allowPriceTie) return 0;
       const aAmount = Number(a.amount);
       const bAmount = Number(b.amount);
       if (Number.isFinite(aAmount) && Number.isFinite(bAmount)) {

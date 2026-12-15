@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 
+export const REORDER_NOTICE_TITLE = "Düzenli alım hatırlatması";
 export const EXPIRY_NOTICE_TITLE = "Talebinizin süresi dolmak üzere";
 
 export const notificationTopics = {
@@ -33,7 +34,7 @@ export function topicWhere(topic: NotificationTopic | null): Prisma.Notification
         { type: "GENERAL", title: "Yeni talep alarmınızla eşleşti" },
       ] };
     case "sure":
-      return { type: "GENERAL", title: EXPIRY_NOTICE_TITLE };
+      return { type: "GENERAL", title: { in: [EXPIRY_NOTICE_TITLE, REORDER_NOTICE_TITLE] } };
     default:
       return {};
   }

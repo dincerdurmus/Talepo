@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePlatformAdmin } from "@/server/auth/require-platform-admin";
 import { canInspectCommerce, changeContentVisibility } from "@/server/admin/content-visibility";
 import { REVIEW_HOLD_STATUS } from "@/lib/request/review-hold";
+import { RequestRecovery } from "./RequestRecovery";
 
 async function moderate(form: FormData) {
   "use server";
@@ -74,6 +75,7 @@ export async function Review({id, offer, page, result}: {id:string; offer?:strin
       {held && request.moderationHiddenById ? <p className="mt-3 text-rose-800">Yayın reddedildi · {request.moderationReason}</p> : held ? <Link className="text-primary" href={"/admin/inceleme?request=" + encodeURIComponent(id)}>Bekleyen incelemeyi aç</Link> :
         <Control requestId={id} hidden={request.isModerationHidden} reason={request.moderationReason}/>}
     </article>
+    {!held && !offer && <RequestRecovery id={id} actor={admin} />}
     <div className="flex flex-wrap justify-between gap-3"><h2 className="text-xl font-semibold">{offer ? "Seçilen teklif" : "Teklifler"}</h2>
       {offer && <Link className="text-primary" href={path}>Tüm teklifleri göster</Link>}
     </div>

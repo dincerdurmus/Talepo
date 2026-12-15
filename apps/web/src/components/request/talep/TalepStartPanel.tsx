@@ -14,6 +14,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
+import { PurchaseMemory } from "@/components/panel/my-requests/BuyerReorder";
 import { ConnectImport } from "./ConnectImport";
 import { ArrowUp, ChevronRight } from "lucide-react";
 
@@ -182,6 +183,7 @@ export function TalepStartPanel({
         </h1>
 
         {notice}
+        {!notice && !text.trim() && <PurchaseMemory />}
 
         <form
           onSubmit={(event) => {

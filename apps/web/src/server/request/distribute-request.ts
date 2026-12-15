@@ -1,3 +1,6 @@
+import { explicitQuantity, preferenceConflict, type QuantityField } from "@/lib/monetization/company-match-preference";
+import { preferenceKey, readCompanyPreferences, type PreferenceReader } from "@/server/company/matching-preferences";
+import { declinedMatchIds } from "./decline-feedback";
 import { requestCityMatchesCompanyCity } from "@/lib/geo/location-match";
 import { COMPANY_STORED_WRITE_ROLES } from "@/lib/membership/company-permissions";
 import { payingWorkspaceWhere } from "@/lib/membership/paying-workspace";
@@ -45,6 +48,11 @@ import {
 export type DistributeResult = {
   matchedCompanyCount: number;
   notifiedUserCount: number;
+};
+
+const quantityFields = {
+  where: { field: { key: { in: ["quantity", "unit", "quantityUnit"] } } },
+  select: { textValue: true, numberValue: true, field: { select: { key: true } } },
 };
 
 function normalizeCity(value: string | null | undefined) {
@@ -112,6 +120,8 @@ export async function distributeRequestToCompanies(
         city: true,
         createdById: true,
         visibleToSuppliersAt: true,
+        publishedAt: true,
+        fieldValues: quantityFields,
         rawInput: true,
         description: true,
         discoveryProjection: true,
@@ -204,6 +214,7 @@ export async function distributeRequestToCompanies(
         id: true,
         name: true,
         city: true,
+        requestMatches: { where: { requestId }, select: { id: true } },
         planTier: true,
       },
       orderBy: { createdAt: "asc" },
@@ -264,6 +275,7 @@ export async function distributeRequestToCompanies(
               id: true,
               name: true,
               city: true,
+              requestMatches: { where: { requestId }, select: { id: true } },
               planTier: true,
             },
             take: 300,
@@ -279,6 +291,19 @@ export async function distributeRequestToCompanies(
       });
     }
 
+    // Apply preferences after the existing paid-workspace and rescue gates.
+    // A supplier opt-out must never trigger a broader city-wide fallback.
+    const candidates = [...categoryLinked, ...cityLinked];
+    const [preferences, declined] = await Promise.all([
+      readCompanyPreferences(prisma, candidates.map(c => c.id), scanCategory ? [scanCategory.id] : []),
+      declinedMatchIds(prisma, request.id, request.publishedAt,
+        candidates.flatMap(c => c.requestMatches?.map(match => match.id) ?? [])),
+    ]);
+    const eligible = (company: (typeof candidates)[number]) =>
+      !company.requestMatches?.some(match => declined.has(match.id)) &&
+      !preferenceConflict(scanCategory && preferences.get(preferenceKey(company.id, scanCategory.id)),
+        request.city, explicitQuantity(request.fieldValues));
+
     const scored = new Map<
       string,
       {
@@ -290,6 +315,7 @@ export async function distributeRequestToCompanies(
     >();
 
     for (const company of categoryLinked) {
+      if (!eligible(company)) continue;
       if (tentativeCategory) {
         scored.set(company.id, {
           companyId: company.id,
@@ -313,6 +339,7 @@ export async function distributeRequestToCompanies(
     let cityOnlyAdded = 0;
     for (const company of cityLinked) {
       if (cityOnlyAdded >= 40) break;
+      if (!eligible(company)) continue;
       if (!citiesMatch(request.city, company.city)) continue;
       if (scored.has(company.id)) continue;
       scored.set(company.id, {
@@ -542,15 +569,10 @@ export async function distributeRequestToCompanies(
       await prisma.notification.createMany({ data: notifications });
     }
 
-    /**
-     * E-POSTA GÖRÜNÜMÜ (2026-09-16). Panel içi bildirim kanonik kayıttır;
-     * aynı satırlar e-posta olarak da denenir. Non-blocking ve asla
-     * fırlatmaz: sağlayıcı yoksa tek satır "skipped" yazar, hata tek
-     * alıcıyı düşürür. Alıcı adresleri o modülde okunur; bu dosyanın
-     * veri erişim yüzeyi değişmez. Yazma bloğunun DIŞINDA durur, çünkü o
-     * blok verify-fanout-telemetry-v1 ile bayt bayt mühürlüdür.
-     */
-    if (notifications.length > 0) {
+    // Talepo currently delivers matches only in the application. Even if a
+    // provider is configured independently, no recipient may be contacted.
+    const matchEmailDeliveryEnabled = false;
+    if (matchEmailDeliveryEnabled && notifications.length > 0) {
       void deliverMatchEmails({
         requestId: request.id,
         notifications,
@@ -635,6 +657,7 @@ export const BACKFILL_ELIGIBLE_COMPANY_STATUSES = [
 
 /** Backfill'in ihtiyaç duyduğu en dar istemci yüzeyi (KB-22 Dilim 2). */
 export type BackfillClient = {
+  idempotencyRecord?: PreferenceReader["idempotencyRecord"];
   company: {
     findFirst: (args: unknown) => Promise<{
       id: string;
@@ -651,6 +674,7 @@ export type BackfillClient = {
         city: string | null;
         categoryId: string;
         category: { name: string };
+        fieldValues?: QuantityField[];
       }[]
     >;
   };
@@ -747,7 +771,8 @@ export async function backfillMatchesForCompany(
      * aday olur, böylece her tur kalan gerçekten azalır.
      */
     failureStage = "scan_candidates";
-    const candidates = await db.request.findMany({
+    const loadCandidates = (after?: string) => db.request.findMany({
+      ...(after ? { cursor: { id: after }, skip: 1 } : {}),
       where: {
         deletedAt: null,
         status: { in: ["PUBLISHED", "RECEIVING_OFFERS"] },
@@ -763,13 +788,18 @@ export async function backfillMatchesForCompany(
         city: true,
         categoryId: true,
         category: { select: { name: true } },
+        fieldValues: quantityFields,
       },
       take: 100,
       /* Deterministik sıra: eşitlikte `id` tamamlayıcıdır (KB-22 Dilim 2). */
       orderBy: [{ publishedAt: "desc" }, { id: "asc" }],
     });
 
+    let candidates = await loadCandidates();
     const candidateScan = executedScan("backfill_scan", candidates.length);
+    const preferences = candidates.length && db.idempotencyRecord
+      ? await readCompanyPreferences({ idempotencyRecord: db.idempotencyRecord }, [companyId], categoryIds)
+      : new Map();
 
     const rows: {
       requestId: string;
@@ -778,20 +808,32 @@ export async function backfillMatchesForCompany(
       matchReason: string;
     }[] = [];
 
-    for (const request of candidates) {
-      if (!categoryIds.includes(request.categoryId)) continue;
-      const cityHit = citiesMatch(request.city, company.city);
-      const score = cityHit ? 100 : 80;
-      const matchReason = cityHit
-        ? `Kategori (${request.category.name}) + şehir`
-        : `Kategori (${request.category.name})`;
+    // Filtered rows stay unmatched. Page past them so 100 declined jobs
+    // cannot permanently starve every older eligible request.
+    let cursor: string | undefined;
+    while (candidates.length) {
+      for (const request of candidates) {
+        if (rows.length === 100) break;
+        if (!categoryIds.includes(request.categoryId)) continue;
+        if (preferenceConflict(preferences.get(preferenceKey(companyId, request.categoryId)),
+            request.city, explicitQuantity(request.fieldValues))) continue;
+        const cityHit = citiesMatch(request.city, company.city);
+        const score = cityHit ? 100 : 80;
+        const matchReason = cityHit
+          ? `Kategori (${request.category.name}) + şehir`
+          : `Kategori (${request.category.name})`;
 
-      rows.push({
-        requestId: request.id,
-        companyId,
-        score,
-        matchReason,
-      });
+        rows.push({
+          requestId: request.id,
+          companyId,
+          score,
+          matchReason,
+        });
+      }
+      const last = candidates.at(-1)?.id;
+      if (rows.length === 100 || candidates.length < 100 || !last || last === cursor) break;
+      cursor = last;
+      candidates = await loadCandidates(cursor);
     }
 
     if (rows.length === 0) {

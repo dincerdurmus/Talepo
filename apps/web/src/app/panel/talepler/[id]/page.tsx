@@ -19,6 +19,8 @@ import { OfferIntelligenceCard } from "@/components/panel/OfferIntelligenceCard"
 import { MatchedRequestView } from "@/components/panel/MatchedRequestView";
 import { RequestBriefCard } from "@/components/panel/RequestBriefCard";
 import { RequestChangeBanner } from "@/components/panel/RequestChangeBanner";
+import { DeclineFeedback } from "@/components/panel/DeclineFeedback";
+import { getCompanyDecline } from "@/server/request/decline-feedback";
 import { SmartMatchPanel } from "@/components/panel/SmartMatchPanel";
 import { WatchlistToggle } from "@/components/panel/WatchlistToggle";
 import { OfferSendCta } from "@/components/panel/OfferSendCta";
@@ -181,7 +183,7 @@ export default async function ExploreRequestDetailPage({
   const hasSmartMatching = hasFeature(entitlements.features, "smart_matching");
   const hasWatchlist = hasFeature(entitlements.features, "watchlist");
 
-  const [companyProfile, watchlistItem, requestChanges, smartMatch] =
+  const [companyProfile, watchlistItem, requestChanges, smartMatch, decline] =
     companyId
       ? await Promise.all([
           prisma.company.findFirst({
@@ -213,8 +215,11 @@ export default async function ExploreRequestDetailPage({
           hasSmartMatching
             ? matchCompanyToRequest(companyId, request.id)
             : Promise.resolve(null),
+          canWrite && !existingOffer && !isRequestOwner && requestOpenForOffers && companyId !== request.companyId
+            ? getCompanyDecline(prisma, user.id, request.id, entitlements)
+            : Promise.resolve(null),
         ])
-      : [null, null, [], null];
+      : [null, null, [], null, null];
 
   const profileReadiness = companyProfile
     ? assessCompanyProfileReadiness({
@@ -532,6 +537,10 @@ export default async function ExploreRequestDetailPage({
         ) : (
           <OfferSendCta href={teklifHref} />
         )}
+        {companyId && decline ? (
+          <DeclineFeedback key={decline.matchId + decline.reason} companyId={companyId}
+            requestId={request.id} initialReason={decline.reason} />
+        ) : null}
         {!isRequestOwner && existingOffer ? (
           <Link
             href={buildOutgoingOffersPath({ filter: "all", teklif: existingOffer.id })}

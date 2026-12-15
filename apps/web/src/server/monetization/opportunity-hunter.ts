@@ -11,7 +11,7 @@ import { prisma } from "@/lib/prisma";
 
 import { matchRequestToAlertRules } from "./alert-matching";
 import { matchRequestToInventory } from "./inventory-matching";
-import { matchCompanyToRequest } from "./smart-matching";
+import { matchRequestToCompanies } from "./smart-matching";
 import { REVIEW_HOLD_GUARD } from "@/lib/request/review-hold";
 
 export { canAssignOpportunities } from "./opportunity-assignment";
@@ -103,32 +103,11 @@ export async function runAutomaticOpportunityHunter(
     }
   }
 
-  const corporateCompanies = await prisma.company.findMany({
-    where: {
-      deletedAt: null,
-      planTier: "CORPORATE",
-      status: { in: ["ACTIVE", "PENDING_VERIFICATION"] },
-    },
-    select: { id: true },
-    take: 100,
-  });
-
-  for (const company of corporateCompanies) {
-    const already = results.some(
-      (r) => r.companyId === company.id && r.source === "COMPANY_PROFILE",
-    );
-    if (already) continue;
-
-    const match = await matchCompanyToRequest(company.id, requestId);
-    if (match && match.score >= 50) {
-      results.push({
-        companyId: company.id,
-        requestId,
-        source: "COMPANY_PROFILE",
-        score: match.score,
-        reasons: match.reasons,
-      });
-    }
+  // Apply the same profile gates and load preferences for the entire
+  // candidate set in one query, rather than re-reading each firm separately.
+  const profileMatches = await matchRequestToCompanies(requestId, { corporateOnly: true, minScore: 50 });
+  for (const match of profileMatches) {
+    results.push({ ...match, source: "COMPANY_PROFILE" });
   }
 
   for (const row of results) {

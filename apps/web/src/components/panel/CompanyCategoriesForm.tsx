@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { LoaderCircle, Tags } from "lucide-react";
 
@@ -89,6 +90,7 @@ export function CompanyCategoriesForm({
   aiEnabled = false,
   scope = "company",
 }: CompanyCategoriesFormProps) {
+  const router = useRouter();
   const text = SCOPE_TEXT[scope];
   const [slugs, setSlugs] = useState(initialSlugs);
   const [busy, setBusy] = useState(false);
@@ -130,6 +132,7 @@ export function CompanyCategoriesForm({
         setError(data.message ?? "Güncellenemedi.");
         return;
       }
+      if (scope === "company") router.refresh();
       const chosen = keywords.filter((keyword) => keyword.on).map((keyword) => keyword.text);
       if (chosen.length > 0) {
         /* Takip kelimeleri tek uyarı kuralına yazılır; kelimelerden biri geçen yeni talep bildirilir. */

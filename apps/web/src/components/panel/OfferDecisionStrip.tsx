@@ -23,6 +23,7 @@ export function OfferDecisionStrip({
   offer,
   amount,
   currency,
+  costWarning,
   budgetMin,
   budgetMax,
   requestCurrency,
@@ -31,6 +32,7 @@ export function OfferDecisionStrip({
   offer: OfferCardInput;
   amount: number;
   currency: string;
+  costWarning?: string | null;
   budgetMin?: number | string | null;
   budgetMax?: number | string | null;
   requestCurrency?: string | null;
@@ -60,7 +62,7 @@ export function OfferDecisionStrip({
   const negotiationUnchanged =
     isNegotiationDiff && diff.relativeLabel === "İlk teklifle aynı";
 
-  const showDiffColumn = !(isNegotiationDiff && negotiationUnchanged);
+  const showDiffColumn = isNegotiationDiff ? !negotiationUnchanged : !costWarning;
   const diffLabel = isNegotiationDiff ? "Pazarlık farkı" : "Bütçe farkı";
 
   const turnTone =

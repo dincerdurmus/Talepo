@@ -26,6 +26,35 @@ uygulamayı yeniden başlatın. Bu ayar yalnızca uygulama içindeki zamanlayıc
 durdurur. Harici `request-expiry` görevi ayrıca eski kayıtların tarihlerini
 tamamlar ve süresi dolmuş talepleri kapatır.
 
+## Stok teklifleri ve alım takibi · 15 Aralık 2026
+
+Aşağıdaki işler de yalnızca aynı üretim sunucusu çalışırken yürür.
+Sunucu durursa ilk tarama yeniden açılışta yapılır. Ek bir Hostinger görevi
+gerekmez. Görevler e-posta göndermez. Uygulama içinden ayarlanan her görev
+ayrı çalışır. Kapatmak için ilgili ayarı sunucuda tanımlayıp yeniden başlatın.
+
+| Yönetim paneli | İlk tarama ve sıklık | Sağlık bilgisi | Kapatma ayarı |
+| --- | --- | --- | --- |
+| Gizli Envanter | 5 saniye sonra, dakikada bir | `stock_release` | `TALEPO_STOCK_RELEASE=off` |
+| Teklifsiz talepler | 10 saniye sonra, saatte bir | `no_offer_followup` | `TALEPO_NO_OFFER_FOLLOWUP=off` |
+| Tekrar alım | 15 saniye sonra, saatte bir | `reorder_reminders` | `TALEPO_REORDER_REMINDERS=off` |
+
+Stok taraması yalnızca 24 saati dolduran talepleri ve otomatik teklif
+yetkilerini dikkate alır. Otuz taleplik gruplar arasında üç saniye bekler.
+Son kontroller teklif oluşturma işlemi içinde tekrarlanır. Bu tarama
+ücret tahsil etmez. Alıcının sayfayı açması gerekmez.
+
+Teklif gelmeyen uygun taleplerde 12–24 saat arasında ayrıntı kontrolü,
+şehir belirtilmişse 48–72 saat arasında bölge önerisi gösterilir. Her aşama
+için en fazla bir uygulama içi bildirim üretilir. Bölge kendiliğinden değişmez.
+Tekrar alım bildirimleri yalnızca alıcı seçtiğinde 30, 60 veya 90 günde
+bir gelir. Geçmiş dönemlerin bildirimleri topluca gönderilmez.
+
+`/api/ready` altındaki `checks` alanı her iş için ilk başarılı taramadan
+sonra `active` döndürür. `retrying` yeni denemeyi, `delayed` taramanın
+geciktiğini belirtir. Bunlar uygulama sürecinin durumunu bildirir.
+Tekil bir teklifin ulaştığını doğrulamak için ilgili talebi inceleyin.
+
 ## 16 Eylül 2026 tarihli önceki kurulum notları
 
 Depoda beş zamanlanmış iş rotası var. **Bugüne kadar hiçbiri koşmadı.**

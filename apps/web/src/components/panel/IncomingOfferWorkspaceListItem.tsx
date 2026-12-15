@@ -81,6 +81,7 @@ export function IncomingOfferWorkspaceListItem({
   companyVerified,
   amount,
   currency,
+  costWarning,
   deliveryDays,
   status,
   negotiations,
@@ -100,6 +101,7 @@ export function IncomingOfferWorkspaceListItem({
   companyVerified: boolean;
   amount: number;
   currency: string;
+  costWarning?: string | null;
   deliveryDays: number | null;
   status: string;
   negotiations: OfferCardInput["negotiations"];
@@ -225,7 +227,9 @@ export function IncomingOfferWorkspaceListItem({
                 ? formatOfferMoney(displayAmount, currency)
                 : "—"}
             </span>
-            {budgetDelta ? (
+            {costWarning ? (
+              <span className="mt-1 block text-[11px] text-amber-900">{costWarning}</span>
+            ) : budgetDelta ? (
               <span className="mt-1 block text-[11px] font-medium text-black/40">
                 {budgetDelta}
               </span>

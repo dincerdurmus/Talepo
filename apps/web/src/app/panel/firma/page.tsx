@@ -3,6 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Building2, Boxes, Users } from "lucide-react";
 
+import { CompanyMatchingPreferences } from "@/components/panel/CompanyMatchingPreferences";
+import { TURKEY_IL_NAMES } from "@/lib/geo/turkey-districts";
+import { preferenceKey, readCompanyPreferences } from "@/server/company/matching-preferences";
 import { CompanyCategoriesForm } from "@/components/panel/CompanyCategoriesForm";
 import { CompanySettingsForm } from "@/components/panel/CompanySettingsForm";
 import { PersonalPlanMismatchBanner } from "@/components/panel/PersonalPlanMismatchBanner";
@@ -60,8 +63,12 @@ export default async function FirmaAyarlariPage() {
 
   const categoryRows = await prisma.companyCategory.findMany({
     where: { companyId: workspace.companyId },
-    select: { category: { select: { slug: true, name: true, isActive: true } } },
+    select: { category: { select: { id: true, slug: true, name: true, isActive: true } } },
   });
+  const editableCategories = categoryRows.map((row) => row.category).filter((category) => category.isActive);
+  const preferences = canEdit
+    ? await readCompanyPreferences(prisma, [workspace.companyId], editableCategories.map((category) => category.id))
+    : null;
   const activeCategorySlugs = categoryRows.map((row) => row.category.slug);
 
   return (
@@ -124,6 +131,13 @@ export default async function FirmaAyarlariPage() {
         <CompanyCategoriesForm
           initialSlugs={activeCategorySlugs}
           aiEnabled={entitlements.features.ai_offer_assistant === true}
+        />
+        <CompanyMatchingPreferences
+          companyId={workspace.companyId}
+          categories={editableCategories.map(({ id, name, slug }) => ({
+            id, name, slug, preference: preferences?.get(preferenceKey(workspace.companyId, id)) ?? null,
+          }))}
+          provinces={TURKEY_IL_NAMES}
         />
       </div> : (
         <div className="rounded-[24px] border border-black/[0.06] bg-white p-6">

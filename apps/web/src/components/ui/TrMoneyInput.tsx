@@ -16,6 +16,8 @@ type TrMoneyInputProps = Omit<
   onValueChange?: (formatted: string) => void;
   /** Keep non-numeric text (budget ranges / labels) as-is */
   allowFreeText?: boolean;
+  /** Keep the decimal separator intact for callers that validate cents. */
+  allowDecimals?: boolean;
 };
 
 function toDefaultString(
@@ -33,6 +35,7 @@ export function TrMoneyInput({
   defaultValue,
   onValueChange,
   allowFreeText = false,
+  allowDecimals = false,
   ...rest
 }: TrMoneyInputProps) {
   const isControlled = value !== undefined;
@@ -41,17 +44,19 @@ export function TrMoneyInput({
     <input
       {...rest}
       type="text"
-      inputMode="numeric"
+      inputMode={allowDecimals ? "decimal" : "numeric"}
       value={isControlled ? value : undefined}
       defaultValue={
         isControlled
           ? undefined
-          : toDefaultString(defaultValue, allowFreeText)
+          : allowDecimals
+            ? defaultValue?.toLocaleString("tr-TR")
+            : toDefaultString(defaultValue, allowFreeText)
       }
       onChange={(event) => {
-        const formatted = formatTrNumberInput(event.target.value, {
-          allowFreeText,
-        });
+        const formatted = allowDecimals
+          ? event.target.value
+          : formatTrNumberInput(event.target.value, { allowFreeText });
         if (!isControlled) {
           event.target.value = formatted;
         }

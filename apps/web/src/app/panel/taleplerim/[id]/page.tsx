@@ -1,3 +1,8 @@
+import { BuyerRecovery } from "@/components/panel/my-requests/BuyerRecovery";
+import { BuyerReorder } from "@/components/panel/my-requests/BuyerReorder";
+import { PreviousPurchase } from "@/components/panel/my-requests/PreviousPurchase";
+import { getCompanyContextOptions } from "@/lib/membership/company-context";
+import { loadReorderSettings } from "@/server/request/reorder";
 import { QuietHint } from "@/components/panel/QuietHint";
 import { StockPreview } from "@/components/panel/StockPreview";
 import { stockSummary } from "@/server/monetization/stock-signals";
@@ -72,7 +77,7 @@ export default async function RequestDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ "acil-yayin"?: string }>;
+  searchParams: Promise<{ "acil-yayin"?: string; recovery?: string }>;
 }) {
   const user = await requireUser();
   const { id } = await params;
@@ -142,7 +147,10 @@ export default async function RequestDetailPage({
   const effectiveStatus = publication.status;
   const editable = canEditRequestStatus(effectiveStatus);
   const deletable = canDeleteRequestStatus(effectiveStatus);
-  const cloneable = canCloneRequestAsDraft(effectiveStatus);
+  const reorder = effectiveStatus === "COMPLETED" ? await loadReorderSettings({
+    userId: user.id, companyId: (await getCompanyContextOptions()).companyId ?? null,
+  }, request.id) : null;
+  const cloneable = !reorder && canCloneRequestAsDraft(effectiveStatus);
   const concluded = MY_REQUEST_CONCLUDED_STATUSES.has(effectiveStatus) || effectiveStatus === "EXPIRED";
   const processHistory = concluded
     ? buildConcludedProcessHistory({
@@ -320,6 +328,11 @@ export default async function RequestDetailPage({
         </div>
       </section>
 
+      {reorder && <BuyerReorder data={reorder} key={request.id} />}
+      {(published || request.status === "DRAFT") && (
+        <PreviousPurchase userId={user.id} requestId={request.id}
+          offers={published ? request.offers : undefined} offersHref={incomingOffersHref} />
+      )}
       {extension.canExtend && extension.expiresAt && extension.nextExpiresAt ? (
         <section className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-900/10 bg-teal-50 px-5 py-4">
           <div className="text-sm text-teal-950">
@@ -333,6 +346,7 @@ export default async function RequestDetailPage({
           <ExtendRequestControl requestId={request.id} expired={effectiveStatus === "EXPIRED"} />
         </section>
       ) : null}
+      {published && <BuyerRecovery requestId={request.id} userId={user.id} result={query.recovery} />}
       {stockCounts ? <StockPreview key={stockCounts.freeAt} {...stockCounts} requestId={request.id} offersHref={incomingOffersHref}/> : lowReach && !urgentBroadcastMode ? <QuietHint kind="boost"/> : null}
       {urgentBroadcastMode ? (
         <UrgentBroadcastBanner

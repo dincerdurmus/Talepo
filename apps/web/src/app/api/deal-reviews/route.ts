@@ -28,6 +28,7 @@ export async function POST(request: Request) {
       dealOutcomeId?: string;
       rating?: unknown;
       comment?: string | null;
+      fulfilment?: unknown;
       targetUserId?: string;
       targetCompanyId?: string;
     };
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
       dealOutcomeId: body.dealOutcomeId,
       rating: body.rating,
       comment: body.comment,
+      fulfilment: body.fulfilment,
     });
 
     revalidatePath("/panel/mesajlar");

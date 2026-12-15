@@ -1,3 +1,6 @@
+import { PurchaseMemory } from "@/components/panel/my-requests/BuyerReorder";
+import { getCompanyContextOptions } from "@/lib/membership/company-context";
+import { loadSavedPurchases } from "@/server/request/reorder";
 import { MyRequestCard } from "@/components/panel/my-requests/MyRequestCard";
 import { MyRequestsFilterBar } from "@/components/panel/my-requests/MyRequestsFilterBar";
 import {
@@ -23,7 +26,11 @@ export default async function MyRequestsPage({
   const user = await requireUser();
   const query = await searchParams;
   const filter = parseMyRequestsFilter(query.durum);
-  const { cards, hasOpenUrgentWithoutNudge } = await loadMyRequestsHome(user.id);
+  const { companyId } = await getCompanyContextOptions();
+  const [{ cards, hasOpenUrgentWithoutNudge }, purchases] = await Promise.all([
+    loadMyRequestsHome(user.id),
+    loadSavedPurchases({ userId: user.id, companyId: companyId ?? null }),
+  ]);
   const counts = countMyRequestFilters(cards);
   const visible = filterMyRequests(cards, filter);
 
@@ -38,6 +45,7 @@ export default async function MyRequestsPage({
           ) : null
         }
       >
+        <PurchaseMemory purchases={purchases} />
         {visible.length === 0 ? (
           <MyRequestsEmpty filter={filter} totalCount={counts.all} />
         ) : (

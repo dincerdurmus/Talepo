@@ -1,3 +1,4 @@
+import { costComparisonWarning } from "@/lib/offer/offer-cost";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -120,6 +121,7 @@ export default async function IncomingOfferRequestWorkspacePage({
       ...offer,
       companyVerified: Boolean(offer.company?.isVerified),
     })),
+    !costComparisonWarning(pending.map(mapIncomingOfferCardData), requestSummary.quantityLabel),
   );
 
   const workspaceOffers = [

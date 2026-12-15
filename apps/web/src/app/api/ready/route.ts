@@ -5,6 +5,7 @@ import {
   validateEnvironment,
 } from "@/lib/observability/env";
 import { evaluateProviderHealth } from "@/lib/observability/provider-health";
+import { marketplaceHealth } from "@/server/notifications/marketplace-scheduler";
 import { expiryReminderHealth } from "@/server/notifications/expiry-scheduler";
 
 /**
@@ -120,6 +121,9 @@ export async function GET() {
   }
 
   checks.expiry_reminders = { critical: false, ...expiryReminderHealth() };
+  for (const job of ["stock_release", "no_offer_followup", "reorder_reminders"] as const) {
+    checks[job] = { critical: false, ...marketplaceHealth(job) };
+  }
   const criticalFailed = Object.values(checks).some((c) => c.critical && !c.ok);
   const status = criticalFailed ? "not_ready" : "ready";
 

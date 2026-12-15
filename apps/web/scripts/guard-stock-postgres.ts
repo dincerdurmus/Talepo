@@ -7,7 +7,8 @@ import {prisma as db} from "../src/lib/prisma";
 import {createTextOnlyState} from "../src/lib/request-composer";
 import {buildDiscoveryProjectionFromState} from "../src/lib/discovery/build-projection";
 import {buildInventoryAttributesForWrite} from "../src/server/monetization/inventory-projection";
-import {stockSummary,onPublishedDemand,onStockSaved,openStockOffers,deliverDueStock} from "../src/server/monetization/stock-signals";
+import {stockSummary,onPublishedDemand,onStockSaved,openStockOffers,deliverDueStock,deliverStockPage} from "../src/server/monetization/stock-signals";
+import { preferenceKey } from "../src/server/company/matching-preferences";
 import {hasStockAccess} from "../src/server/billing/stock-access";
 import {registerUserWithPassword} from "../src/server/auth/register-user";
 import {issuePasswordResetToken,completePasswordReset} from "../src/server/auth/password-reset";
@@ -164,6 +165,31 @@ async function main(){
   await db.request.update({where:{id:"empty"},data:{status:"PENDING_REVIEW"}});
   assert.equal(await changeContentVisibility(actor,"empty",null,true,reason),false);
   console.log("PASS admin access, ownership, hide/restore, audit and review hold");
+  await demand("scheduled",now-day-1000);
+  await demand("fresh",now);
+  await demand("declined",now-day-1000);
+  const match = await db.requestMatch.create({data:{companyId:"co",requestId:"declined"}});
+  await db.idempotencyRecord.create({data:{id:"decline-"+match.id,userId:"seller",scope:"request.decline",
+    key:"CAPACITY:"+match.id,resourceId:"declined"}});
+  await db.companyInventoryItem.updateMany({where:{companyId:"co"},data:{quantity:5,
+    attributes:{...item.attributes,autoTerms:{...item.attributes.autoTerms,since:now}}}});
+  assert.equal((await deliverStockPage()).sent,0);
+  await db.companyInventoryItem.updateMany({where:{companyId:"co"},data:{attributes:item.attributes}});
+  assert.equal(await stockSummary("declined","buyer"),null);
+  const prefId = preferenceKey("co","cat");
+  await db.idempotencyRecord.create({data:{id:prefId,userId:"seller",scope:"company.matching-preference",
+    key:"stock-test",resourceId:JSON.stringify({minUnits:3,cities:[],specialties:[],paused:false})}});
+  assert.equal((await deliverStockPage()).sent,0);
+  assert.equal(await stockSummary("scheduled","buyer"),null);
+  await db.idempotencyRecord.delete({where:{id:prefId}});
+  const pages = await Promise.all([deliverStockPage(),deliverStockPage()]);
+  assert.equal(pages.reduce((n,p)=>n+p.sent,0),1);
+  assert(pages.every(p=>!p.failed && !p.nextCursor));
+  await verify("scheduled");
+  assert.equal((await deliverStockPage()).sent,0);
+  assert.equal(await db.offer.count({where:{requestId:{in:["empty","declined","fresh"]}}}),0);
+  assert.equal(await db.billingEvent.count(),1);
+  console.log("PASS unattended stock release, both clocks, decline, review hold and duplicate workers");
   console.log("PASS stock lock, notices, simulated checkout, free delivery, retries and races");
 }
 main().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{mock.restoreAll();return db.$disconnect()});

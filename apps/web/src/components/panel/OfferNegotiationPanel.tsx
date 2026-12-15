@@ -13,7 +13,8 @@ import {
 
 import { NegotiationTimeline } from "@/components/panel/NegotiationTimeline";
 import { TrMoneyInput } from "@/components/ui/TrMoneyInput";
-import { formatTrNumber, parseTrNumber } from "@/lib/format/tr-number";
+import { parseOfferCents } from "@/lib/offer/offer-cost";
+import { formatOfferMoney } from "@/lib/offer/budget-offer-compare";
 import { resolveOfferCommercialAmount } from "@/lib/offer/commercial-amount";
 import {
   buildNegotiationHistory,
@@ -37,14 +38,6 @@ type OfferNegotiationPanelProps = {
   onProposeSuccess?: () => void;
   bargainCopy?: boolean;
 };
-
-function formatMoneyLabel(amount: number, currency: string) {
-  return new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: currency === "USD" || currency === "EUR" || currency === "GBP" ? currency : "TRY",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
 
 function sideLabel(
   side: OfferNegotiationDto["proposedBySide"],
@@ -145,8 +138,8 @@ export function OfferNegotiationPanel({
   }
 
   function submitPropose() {
-    const parsed = parseTrNumber(amount);
-    if (!Number.isFinite(parsed) || parsed <= 0) {
+    const cents = parseOfferCents(amount);
+    if (!cents) {
       setError(
         bargainCopy
           ? "Geçerli bir fiyat girin."
@@ -154,7 +147,7 @@ export function OfferNegotiationPanel({
       );
       return;
     }
-    void post("propose", parsed);
+    void post("propose", cents / 100);
   }
 
   const proposeCta = bargainCopy ? "Pazarlık yap" : "Karşı teklif ver";
@@ -226,7 +219,7 @@ export function OfferNegotiationPanel({
             ) : null}
           </div>
           <p className={`mt-1 text-[1.05rem] font-semibold tabular-nums tracking-tight ${currentTone}`}>
-            {formatMoneyLabel(currentAmount, currency)}
+            {formatOfferMoney(currentAmount, currency)}
           </p>
           <p className="mt-0.5 text-[12px] font-medium text-[#0f1f1d]/60">
             {currentCaption}
@@ -301,7 +294,7 @@ export function OfferNegotiationPanel({
             {pending === "accept" ? (
               <LoaderCircle className="h-4 w-4 animate-spin" />
             ) : pendingRow ? (
-              `Kabul et · ${formatMoneyLabel(pendingRow.amount, currency)}`
+              `Kabul et · ${formatOfferMoney(pendingRow.amount, currency)}`
             ) : (
               "Kabul et"
             )}
@@ -340,10 +333,15 @@ export function OfferNegotiationPanel({
         <div className="mt-2.5 rounded-xl border border-teal-900/10 bg-[#f7faf9] p-3 motion-safe:animate-[txn-morph-in_280ms_cubic-bezier(0.22,1,0.36,1)_forwards]">
           <p className="text-sm font-medium text-[#0f1f1d]">{formTitle}</p>
           <p className="mt-1 text-[11px] leading-5 text-black/45">{formHelp}</p>
+          <p className="mt-1 text-xs leading-5 text-teal-950">
+            Yeni toplam tutarı {currency} olarak girin. İlk teklifin KDV ve nakliye koşullarını karşı tarafla teyit edin.
+          </p>
           <TrMoneyInput
+            allowDecimals
+            maxLength={22}
             value={amount}
             onValueChange={setAmount}
-            placeholder={formatTrNumber(originalAmount)}
+            placeholder={originalAmount.toLocaleString("tr-TR")}
             aria-label={bargainCopy ? "Yeni pazarlık fiyatı" : "Karşı teklif tutarı"}
             className="mt-2 h-11 w-full rounded-xl border border-teal-900/10 bg-white px-3.5 text-sm outline-none focus:border-teal-700/25 focus:ring-2 focus:ring-teal-700/10"
           />

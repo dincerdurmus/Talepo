@@ -1,5 +1,8 @@
 "use client";
 
+import { OfferCostSummary } from "@/components/panel/OfferCostSummary";
+import type { OfferCost } from "@/lib/offer/offer-cost";
+
 import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 
 import Link from "next/link";
@@ -17,6 +20,7 @@ import { OfferNegotiationPanel } from "@/components/panel/OfferNegotiationPanel"
 import { OfferWaitingFooter } from "@/components/panel/OfferWaitingFooter";
 import { useOfferGroupLiveUnread } from "@/components/panel/OfferGroupLiveUnreadContext";
 import { TrustSummaryBadge } from "@/components/panel/TrustSummaryBadge";
+import { ProviderHistoryDetails } from "@/components/panel/ProviderHistoryDetails";
 import { resolveOfferCommercialAmount } from "@/lib/offer/commercial-amount";
 import {
   isActionRequiredOffer,
@@ -32,6 +36,7 @@ import { currentPendingNegotiation } from "@/lib/offer/outgoing-offer-inbox";
 export type IncomingOfferCardData = {
   id: string;
   amount: number;
+  cost?: OfferCost | null;
   currency: string;
   deliveryDays: number | null;
   title: string | null;
@@ -225,6 +230,7 @@ export function IncomingOfferCard({
             <>
               <TrustSummaryBadge summary={trust} />
               {!trust.reviewCount ? <span>Henüz alıcı değerlendirmesi yok</span> : null}
+              <ProviderHistoryDetails history={trust.history} />
               {trust.replyBand ? (
                 <details className="basis-full">
                   <summary className="cursor-pointer font-medium text-teal-800">
@@ -274,6 +280,10 @@ export function IncomingOfferCard({
             {priceCaption}
           </p>
         ) : null}
+        <OfferCostSummary
+          cost={offer.cost}
+          negotiated={Boolean(pendingNegotiation || acceptedNegotiation)}
+        />
       </div>
 
       <div className={sectionOrder}>

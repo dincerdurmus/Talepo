@@ -17,13 +17,13 @@ export const LEGAL_ENTITY = {
   /** Açık adres */
   address: publicField("ADDRESS"),
   /** MERSİS numarası */
-  mersis: null as LegalPlaceholder,
+  mersis: publicField("MERSIS"),
   /** Vergi dairesi ve numarası */
-  taxOffice: null as LegalPlaceholder,
+  taxOffice: publicField("TAX_OFFICE"),
   /** KEP adresi */
   kep: publicField("KEP"),
   /** VERBİS kayıt numarası (kayıt yükümlülüğü varsa) */
-  verbis: null as LegalPlaceholder,
+  verbis: publicField("VERBIS"),
   /** KVKK başvurularının geleceği e-posta */
   kvkkEmail: publicField("KVKK_EMAIL", true),
   /** Genel destek e-postası */

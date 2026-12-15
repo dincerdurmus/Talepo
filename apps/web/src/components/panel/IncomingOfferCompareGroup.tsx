@@ -1,3 +1,4 @@
+import { costComparisonWarning } from "@/lib/offer/offer-cost";
 import Link from "next/link";
 import { type ReactNode } from "react";
 import { ArrowRight, MapPin, Package, Wallet } from "lucide-react";
@@ -263,6 +264,7 @@ export function IncomingOfferCompareGroup({
               }}
               amount={row.offer.amount}
               currency={row.offer.currency}
+              costWarning={costComparisonWarning([row.offer], request.quantityLabel)}
               budgetMin={request.budgetMin}
               budgetMax={request.budgetMax}
               requestCurrency={request.currency}

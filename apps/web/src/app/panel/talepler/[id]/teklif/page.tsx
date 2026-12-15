@@ -1,3 +1,4 @@
+import { readOfferCost } from "@/lib/offer/offer-cost";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -192,6 +193,7 @@ export default async function OfferRequestPage({
               }
             >
               <OfferForm
+                currency={request.currency}
                 requestId={request.id}
                 entitlements={entitlementDto}
                 categorySlug={categorySlug}
@@ -205,6 +207,8 @@ export default async function OfferRequestPage({
                         id: existingOffer.id,
                         description: existingOffer.description,
                         amount: Number(existingOffer.amount),
+                        currency: existingOffer.currency,
+                        cost: readOfferCost(existingOffer),
                         deliveryDays: existingOffer.deliveryDays,
                         title: existingOffer.title,
                         media: existingOffer.media,

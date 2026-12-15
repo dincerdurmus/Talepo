@@ -63,14 +63,17 @@ export async function offerVolume(db: DB, from: Date, to: Date, filters: Request
   return { ...row, acceptanceRate: percent(row.accepted, row.offers) };
 }
 
-type GroupRow = OfferGroup & { kind: "category" | "city" | "total"; categoryId: string | null };
+type GroupRow = OfferGroup & Pick<OfferPerformance, "threeSellers" | "confirmedDeals" | "buyers" | "repeatBuyers"> & { kind: "category" | "city" | "total"; categoryId: string | null };
 
 // Each request contributes just once to coverage and to the median, regardless
 // of seller count. Ignore invalid time sequences rather than inventing a zero.
 export async function requestPerformance(db: DB, from: Date, to: Date, filters: RequestFilters) {
   const rows = await db.$queryRaw<GroupRow[]>`
     WITH cohort AS (
-      SELECT r.id, r."categoryId", c.name AS category,
+      SELECT r.id, r."categoryId", c.name AS category, r."createdById" AS buyer,
+        count(*) OVER (PARTITION BY r."createdById") AS requests_by_buyer,
+        count(DISTINCT coalesce('c:' || o."companyId", 'u:' || o."submittedById")) AS sellers,
+        bool_or(d.id IS NOT NULL) AS confirmed,
         coalesce(${provinceLookup}::jsonb ->> lower(translate(trim(split_part(r.city, '/', 1)),
           'İIÇÖŞÜĞıçöşüğ', 'iicosugicosug')), 'Diğer / belirtilmedi') AS city,
         count(o.id)::int AS offers,
@@ -78,6 +81,10 @@ export async function requestPerformance(db: DB, from: Date, to: Date, filters: 
           - r."publishedAt")) / 60.0 AS minutes
       FROM "Request" r JOIN "Category" c ON c.id = r."categoryId"
       LEFT JOIN "Offer" o ON o."requestId" = r.id AND ${sentSql}
+      LEFT JOIN "DealOutcome" d ON d."offerId" = o.id AND d."requestId" = r.id
+        AND d."buyerUserId" = r."createdById" AND d.status = 'COMPLETED'
+        AND d."confirmationLevel" = 'BOTH_CONFIRMED' AND d."completedAt" IS NOT NULL
+        AND d."buyerConfirmedAt" IS NOT NULL AND d."supplierConfirmedAt" IS NOT NULL
       WHERE ${sqlScope(filters)} AND r."publishedAt" BETWEEN ${from} AND ${to}
       GROUP BY r.id, c.name
     ), grouped AS (
@@ -85,10 +92,15 @@ export async function requestPerformance(db: DB, from: Date, to: Date, filters: 
                   WHEN grouping(city) = 0 THEN 'city' ELSE 'total' END AS kind,
         "categoryId", coalesce(category, city, '') AS label, count(*)::int AS published,
         count(*) FILTER (WHERE offers > 0)::int AS covered, coalesce(sum(offers), 0)::int AS offers,
+        count(*) FILTER (WHERE sellers >= 3)::int AS "threeSellers",
+        count(*) FILTER (WHERE confirmed)::int AS "confirmedDeals",
+        count(DISTINCT buyer)::int AS buyers,
+        count(DISTINCT buyer) FILTER (WHERE requests_by_buyer >= 2)::int AS "repeatBuyers",
         percentile_cont(0.5) WITHIN GROUP (ORDER BY minutes::float8) AS "medianFirstOfferMinutes"
       FROM cohort GROUP BY GROUPING SETS ((), ("categoryId", category), (city))
     )
-    SELECT kind, "categoryId", label, published, covered, offers, "medianFirstOfferMinutes"
+    SELECT kind, "categoryId", label, published, covered, offers, "medianFirstOfferMinutes",
+      "threeSellers", "confirmedDeals", buyers, "repeatBuyers"
     FROM (SELECT *, row_number() OVER (PARTITION BY kind ORDER BY published DESC, label, "categoryId") AS position FROM grouped) ranked
     WHERE position <= 10 ORDER BY kind, position`;
   const total = rows.find(row => row.kind === "total")!;
@@ -96,6 +108,8 @@ export async function requestPerformance(db: DB, from: Date, to: Date, filters: 
   const summary = ({ label, published, covered, offers, medianFirstOfferMinutes }: GroupRow): OfferGroup =>
     ({ label, published, covered, offers, medianFirstOfferMinutes });
   const performance: OfferPerformance = {
+    threeSellers: total.threeSellers, confirmedDeals: total.confirmedDeals,
+    buyers: total.buyers, repeatBuyers: total.repeatBuyers,
     covered: total.covered, medianFirstOfferMinutes: total.medianFirstOfferMinutes,
     byCategory: categories.map(summary), byCity: rows.filter(row => row.kind === "city").map(summary),
   };

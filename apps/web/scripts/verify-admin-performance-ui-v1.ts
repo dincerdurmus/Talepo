@@ -20,7 +20,7 @@ const data: PerformanceData = {
   metrics: { published: 10, offerCoverage: 20, offers: 8, acceptanceRate: 12.5, noOffer: 1, zeroReach: 2 },
   periodDays: 30, lastUpdatedAt: "2026-12-15T03:00:00.000Z", canAccessQueue: true,
   performance: {
-    covered: 2, medianFirstOfferMinutes: 125,
+    covered: 2, medianFirstOfferMinutes: 125, threeSellers: 1, confirmedDeals: 1, buyers: 6, repeatBuyers: 2,
     byCategory: [{ label: "Ambalaj", published: 10, covered: 2, offers: 8, medianFirstOfferMinutes: 125 }],
     byCity: [],
   },
@@ -34,6 +34,10 @@ const admin = render(true);
 assert.match(admin, /id="teklif-performansi"/);
 assert.match(admin, /2 sa 5 dk/);
 assert.match(admin, /%12,5/);
+assert.match(admin, /%33,3/);
+assert.match(admin, /2 \/ 6 alıcı/);
+assert.match(admin, /Karşılıklı tamamlanan işler/);
+assert.match(admin, /Pilot hedefleri/);
 assert.match(admin, /2 \/ 10 talep teklif aldı/);
 assert.match(admin, /id="performans-talepleri"/);
 assert.match(admin, /Talepler yükleniyor/);

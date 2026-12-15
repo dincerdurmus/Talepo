@@ -22,6 +22,8 @@ const queues = {
 } as const;
 
 const number = (n: number) => n.toLocaleString("tr-TR");
+const share = (n: number, total: number) => total > 0
+  ? (n / total).toLocaleString("tr-TR", { style: "percent", maximumFractionDigits: 1 }) : "—";
 const date = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
 const button = "inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium text-primary hover:bg-accent disabled:cursor-default disabled:opacity-40";
 
@@ -63,7 +65,23 @@ export function OfferPerformancePanel({ data, queue, onQueueChange }: {
           ? `Bu dönemde gönderilen ${number(metrics.offers)} teklifin bugüne kadar kabul edilen kısmı.`
           : "Bu dönemde teklif gönderilmedi."}</dd>
       </div>
+      {([
+        ["En az üç satıcıdan teklif", performance.threeSellers, metrics.published, "talep", "Aynı firmanın farklı teklifleri bir kez sayılır."],
+        ["Karşılıklı tamamlanan işler", performance.confirmedDeals, metrics.published, "talep", "İşin tamamlandığını hem alıcı hem satıcı doğruladı."],
+        ["Yeniden talep açanlar", performance.repeatBuyers, performance.buyers, "alıcı", "Seçilen dönemde en az iki talep yayımlayan alıcılar."],
+      ] as const).map(([title, count, total, unit, description]) =>
+        <div key={title} className="rounded-xl border border-border bg-card p-4">
+          <dt className="text-sm font-medium">{title}</dt>
+          <dd className="my-1 text-3xl font-semibold tracking-tight">{share(count, total)}</dd>
+          <dd className="text-xs leading-5 text-muted-foreground">
+            {total > 0 && <span className="block font-medium text-foreground">{number(count)} / {number(total)} {unit}</span>}
+            {description}
+          </dd>
+        </div>)}
     </dl>
+    <p className="mt-3 text-xs leading-5 text-muted-foreground">
+      Pilot hedefleri · En az bir teklif %85 · Üç ayrı satıcı %60 · İlk teklif medyanı 60 dakikanın altında · Karşılıklı tamamlama %30 · Yeniden talep %40
+    </p>
     <div className="mt-3 grid gap-2 lg:grid-cols-3">
       {(["zeroReach", "noOffer", "all"] as const).map(key => {
         const { metric, label, hint, icon: Icon } = queues[key];

@@ -87,10 +87,14 @@ export async function POST(request: Request) {
 
       const body = (await request.json()) as Record<string, unknown>;
 
+      if (body.cost !== undefined && typeof body.amount !== "number") {
+        throw new OfferValidationError(["Teklif tutarı geçersiz."]);
+      }
       const offer = await createOffer(user.id, {
         requestId: String(body.requestId ?? ""),
         description: String(body.description ?? ""),
         amount: Number(body.amount),
+        cost: body.cost,
         deliveryDays: body.deliveryDays ? Number(body.deliveryDays) : undefined,
         title: body.title ? String(body.title) : undefined,
         deferMediaFinalize: body.deferMediaFinalize === true,
