@@ -54,6 +54,7 @@ export default async function InventoryPage() {
         canImport={Boolean(workspace.features.inventory_import)}
         initialItems={items.map((item) => ({
           id: item.id,
+          stockPreview: (item.attributes as {stockPreview?:boolean}|null)?.stockPreview === true,
           title: item.name || item.title || "",
           categoryLabel: item.categoryLabel,
           quantity: item.quantity,

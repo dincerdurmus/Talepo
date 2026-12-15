@@ -3,6 +3,7 @@ import { COMPANY_STORED_WRITE_ROLES } from "@/lib/membership/company-permissions
 import { payingWorkspaceWhere } from "@/lib/membership/paying-workspace";
 import { getPlanDefinition } from "@/lib/membership/plans";
 import { prisma } from "@/lib/prisma";
+import { onPublishedDemand } from "@/server/monetization/stock-signals";
 import { publicRequestWhere } from "./public-visibility";
 import { isSystemCategorySlug } from "@/lib/request/raw-input";
 import { runAutomaticOpportunityHunter } from "@/server/monetization/opportunity-hunter";
@@ -371,7 +372,8 @@ export async function distributeRequestToCompanies(
        * bilmeden teklif bekliyordu. Teslim non-blocking'dir ve kendi
        * hatasını yutar; bir bildirim yazılamadı diye yayımlama düşmez.
        */
-      void notifyZeroReach({
+      const reachedStock = await onPublishedDemand(request.id).catch(() => console.warn("[stock] match unavailable"));
+      if (!reachedStock) void notifyZeroReach({
         requestId: request.id,
         buyerUserId: request.createdById,
         requestTitle: request.title,
@@ -574,6 +576,7 @@ export async function distributeRequestToCompanies(
       });
     }
 
+    await onPublishedDemand(request.id).catch(() => console.warn("[stock] match unavailable"));
     // V2: background opportunity hunter (alert rules, inventory, profile).
     // Non-blocking — queue-ready service boundary.
     void runAutomaticOpportunityHunter(request.id).catch((error) => {

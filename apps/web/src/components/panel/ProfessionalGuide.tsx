@@ -59,7 +59,7 @@ export function ProfessionalGuide({ features }: { features?: Partial<Record<Feat
               <span className="col-start-1 text-sm text-white/85 sm:col-start-2 sm:text-base">{tool.benefit}</span>
               <ChevronDown aria-hidden className="col-start-2 row-span-2 row-start-1 size-5 group-open:rotate-180 sm:col-start-3 sm:row-span-1" />
             </summary>
-            <div className="max-w-2xl pb-5 text-sm leading-6 text-white/85 sm:ml-[10.75rem]">
+            <div id={`rehber-${tool.key}`} className="scroll-mt-40 max-w-2xl pb-5 text-sm leading-6 text-white/85 sm:ml-[10.75rem]">
               <p>{tool.how}</p>
               {features?.[tool.key] && <Link className="mt-2 inline-flex min-h-11 items-center font-semibold text-teal-200 underline underline-offset-4" href={tool.href}>{tool.action}</Link>}
             </div>

@@ -1,3 +1,6 @@
+import type { Prisma } from "@/generated/prisma/client";
+import { onStockSaved } from "@/server/monetization/stock-signals";
+import { buildInventoryAttributesForWrite } from "@/server/monetization/inventory-projection";
 import { NextResponse } from "next/server";
 
 import { hasHiddenInventoryAccess } from "@/lib/membership/hidden-inventory-access";
@@ -10,7 +13,13 @@ import { AuthenticationError, requireUser } from "@/server/auth/require-user";
 
 type Params = { params: Promise<{ id: string }> };
 
-export async function DELETE(_request: Request, { params }: Params) {
+export function DELETE(request: Request, context: Params) {
+  return changeStock(request, context, "remove");
+}
+export function PATCH(request: Request, context: Params) {
+  return changeStock(request, context, "visibility");
+}
+async function changeStock(request: Request, { params }: Params, action: "remove" | "visibility") {
   try {
     const user = await requireUser();
     const { id } = await params;
@@ -33,14 +42,13 @@ export async function DELETE(_request: Request, { params }: Params) {
     const membership = await assertCompanyMembership(user.id, workspace.companyId);
     if (!membership || membership.role === "VIEWER") {
       return NextResponse.json(
-        { ok: false, message: "Envanter silme yetkiniz yok." },
+        { ok: false, message: "Envanteri düzenleme yetkiniz yok." },
         { status: 403 },
       );
     }
 
     const existing = await prisma.companyInventoryItem.findFirst({
-      where: { id, companyId: workspace.companyId },
-      select: { id: true },
+      where: { id, companyId: workspace.companyId, isActive: true },
     });
 
     if (!existing) {
@@ -50,18 +58,28 @@ export async function DELETE(_request: Request, { params }: Params) {
       );
     }
 
-    await prisma.companyInventoryItem.update({
-      where: { id },
-      data: { isActive: false },
-    });
-
-    return NextResponse.json({ ok: true });
+    const where = {id, companyId: workspace.companyId, isActive: true, updatedAt: existing.updatedAt};
+    const preview = action === "visibility" ? (await request.json())?.stockPreview : false;
+    if (typeof preview !== "boolean") {
+      return NextResponse.json({ok:false, message:"Gösterim tercihini kontrol et."},{status:400});
+    }
+    let data: Prisma.CompanyInventoryItemUpdateManyMutationInput = { isActive: false };
+    if (action === "visibility") {
+      const { attributes } = buildInventoryAttributesForWrite(existing, existing.attributes);
+      data = { attributes: {
+        ...attributes, stockPreview: preview, stockAuthor: attributes.stockAuthor ?? user.id,
+      } as Prisma.InputJsonValue };
+    }
+    const updated = await prisma.companyInventoryItem.updateMany({where,data});
+    if (!updated.count) return NextResponse.json({ok:false,message:"Stok değişti. Sayfayı yenile."},{status:409});
+    const scanned = !preview || await onStockSaved(workspace.companyId,[id]).then(()=>true).catch(()=>false);
+    return NextResponse.json({ok:true,scanned});
   } catch (error) {
     if (error instanceof AuthenticationError) {
       return NextResponse.json({ ok: false, message: error.message }, { status: 401 });
     }
     return NextResponse.json(
-      { ok: false, message: "Silinemedi." },
+      { ok: false, message: "Stok güncellenemedi." },
       { status: 500 },
     );
   }

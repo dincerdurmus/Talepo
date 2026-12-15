@@ -103,7 +103,7 @@ export function HomeOnePlans() {
           </div>
           <details className="rounded-2xl bg-white/5 ring-1 ring-white/10">
             <summary className="cursor-pointer px-5 py-4 font-medium">Ek hizmetler ve fiyatları</summary>
-            <div className="space-y-5 border-t border-white/10 p-5 text-sm leading-6 text-white/80">
+            <div id="ek-hizmetler" className="scroll-mt-40 space-y-5 border-t border-white/10 p-5 text-sm leading-6 text-white/80">
               <p>Bu seçenekler ayrı ücretlendirilir. Teklif ve öne çıkarma paketleri şu an satışa kapalıdır.</p>
               {[
                 { title: "Ek teklif hakkı", intro: "Aylık teklif hakkı biten Bireysel üyeler için tek seferlik ek hak. Profesyonel üyeler zaten sınırsız teklif verebilir.", items: Object.values(OFFER_CREDIT_PACKS) },

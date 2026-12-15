@@ -2,7 +2,7 @@
 
 import { useCompanyCanWrite, CompanyReadOnlyNotice } from "@/components/panel/CompanyWriteScope";
 
-import Link from "next/link";
+import { QuietHint } from "@/components/panel/QuietHint";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Send, X } from "lucide-react";
@@ -573,13 +573,8 @@ export function OfferForm({
           </div>
         )}
 
-        {quotaExceeded && (
-          <div className="rounded-[14px] bg-[#fffbeb] px-3.5 py-2.5 text-sm text-[#78350f]">
-            Teklif hakkınız doldu.{" "}
-            <Link href="/panel/plan" className="font-semibold underline">
-              Planı yükselt
-            </Link>
-          </div>
+        {!isRevise && (quotaExceeded || entitlements.quota.remaining === 0) && !entitlements.quota.isUnlimited && (
+          <div><p className="text-sm text-slate-700">Bu dönem için teklif hakkın kalmadı.</p><QuietHint kind="credit"/></div>
         )}
 
         <div className="flex flex-col gap-2.5">
@@ -796,14 +791,9 @@ export function OfferForm({
         </div>
       )}
 
-      {quotaExceeded && (
-        <div className="rounded-[14px] bg-[#fffbeb] px-3.5 py-2.5 text-sm text-[#78350f]">
-          Teklif hakkınız doldu.{" "}
-          <Link href="/panel/plan" className="font-semibold underline">
-            Planı yükselt
-          </Link>
-        </div>
-      )}
+      {!isRevise && (quotaExceeded || entitlements.quota.remaining === 0) && !entitlements.quota.isUnlimited && (
+          <div><p className="text-sm text-slate-700">Bu dönem için teklif hakkın kalmadı.</p><QuietHint kind="credit"/></div>
+        )}
 
       <div className="flex justify-stretch pt-2 sm:justify-end">
         <button

@@ -1,0 +1,49 @@
+/** Offline contract. Uses the real composer, inventory builder and compatibility gate. */
+import assert from "node:assert/strict";
+import { createTextOnlyState } from "../src/lib/request-composer";
+import { buildDiscoveryProjectionFromState } from "../src/lib/discovery/build-projection";
+import { buildInventoryAttributesForWrite } from "../src/server/monetization/inventory-projection";
+import { stockSignal } from "../src/server/monetization/stock-signals";
+
+const demand = {
+  id:"req", companyId:null, createdById:"buyer", offers:[],
+  discoveryProjection: JSON.parse(JSON.stringify(buildDiscoveryProjectionFromState(
+    createTextOnlyState("Samsung Galaxy S24 telefon arıyorum"),
+  ))),
+};
+const owner = {role:"OWNER", userId:"owner", user:{planTier:"PROFESSIONAL",planExpiresAt:null}} as const;
+const writer = {role:"MEMBER", userId:"writer", user:{planTier:"STANDARD",planExpiresAt:null}} as const;
+const addon = {id:"addon",companyId:"co",hiddenInventoryEnabled:true,hiddenInventoryExpiresAt:null,
+  extraSeatsPurchased:0,extraSeatsExpiresAt:null,createdAt:new Date(),updatedAt:new Date()};
+const company = {
+  id:"co",planTier:"STANDARD" as const,planExpiresAt:null, members:[owner,writer],addonEntitlement:addon,
+};
+function stock(model="Galaxy S24", stockPreview=true) {
+  const {attributes} = buildInventoryAttributesForWrite({
+    name:"telefon",brand:"Samsung",model,categoryLabel:"Teknoloji",sku:"secret",quantity:5,
+  });
+  return {id:"item",companyId:"co",company,quantity:5,
+    attributes:JSON.parse(JSON.stringify({...attributes,stockAuthor:"writer",stockPreview}))};
+}
+
+const item = stock();
+assert.deepEqual(stockSignal(demand,item),{seller:"writer",label:"Samsung Galaxy S24 Cep Telefonu"});
+assert.deepEqual(stockSignal(demand,stock(undefined,false)),{seller:"writer",label:null});
+assert.equal(stockSignal(demand,stock("Galaxy A50")),null);
+assert.equal(stockSignal(demand,{...item,quantity:0}),null);
+assert.equal(stockSignal({...demand,companyId:"co"},item),null);
+assert.equal(stockSignal({...demand,createdById:"owner"},item),null);
+assert.equal(stockSignal({...demand,offers:[{companyId:"co"}]},item),null);
+assert.equal(stockSignal({...demand,discoveryProjection:null},item),null);
+assert.equal(stockSignal(demand,{...item,company:{...company,addonEntitlement:null}}),null);
+assert.equal(stockSignal(demand,{...item,company:{...company,addonEntitlement:{
+  ...addon,hiddenInventoryExpiresAt:new Date(0),
+}}}),null);
+assert.equal(stockSignal(demand,{...item,company:{...company,members:[writer]}}),null);
+assert.equal(stockSignal(demand,{...item,company:{...company,members:[owner,{...writer,role:"VIEWER"}]}})?.seller,"owner");
+for (const [name,categoryLabel] of [["ofis sandalyesi","Mobilya"],["buzdolabı","Beyaz Eşya"]]) {
+  const leaf = buildDiscoveryProjectionFromState(createTextOnlyState(name+" arıyorum")).primaryLeafId;
+  assert.ok(leaf);
+  assert.equal(buildInventoryAttributesForWrite({name,categoryLabel}).projection.primaryLeafId,leaf);
+}
+console.log("verify-stock-signals-v1: PASS");

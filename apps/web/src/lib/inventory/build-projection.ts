@@ -3,6 +3,7 @@
  * Uses Master Taxonomy + browse semantic role — no LLM, no request composer.
  */
 
+import { findCanonicalCategoryClaim } from "@/lib/taxonomy/phrase-classification";
 import { searchTaxonomyNodes } from "@/lib/discovery/search-taxonomy";
 import { resolveBrowseSemanticRole } from "@/lib/request-composer/browse-semantic-role";
 import {
@@ -10,6 +11,7 @@ import {
   getSubcategoryTaxonomyNode,
   getTaxonomyAncestorIds,
   getTaxonomyNode,
+  getTaxonomyNodesByCategory,
   resolveTaxonomyAlias,
 } from "@/lib/taxonomy";
 
@@ -66,6 +68,7 @@ function slugifyTr(label: string): string {
 function inferCategoryId(input: InventoryProjectionInput, text: string): string | null {
   if (input.taxonomyCategoryId?.trim()) return input.taxonomyCategoryId.trim();
   const label = fold(input.categoryLabel ?? "");
+  if (/mobilya|furniture/.test(label)) return "furniture";
   if (/otomotiv|araç|arac|yedek\s*par/.test(label) || /alfa|golf|volkswagen|bmw|mercedes/.test(text)) {
     return "automotive";
   }
@@ -279,7 +282,10 @@ export function buildInventoryDiscoveryProjection(
       .join(" "),
   );
 
-  const categoryId = inferCategoryId(input, text);
+  // Prefer a complete catalog name to a partial search hit (e.g. office vs office chair).
+  const claim = findCanonicalCategoryClaim(name);
+  const exact = claim?.kind === "unique" && claim.coversCore ? claim : null;
+  const categoryId = inferCategoryId(input, text) ?? exact?.categoryId ?? null;
   const subcategorySlug = inferSubcategorySlug(input, categoryId, text);
   const subject = inferSubject(input, categoryId, subcategorySlug, text);
   const partLabel = extractPartLabel(name + " " + (input.notes ?? ""), input);
@@ -292,6 +298,17 @@ export function buildInventoryDiscoveryProjection(
     partLabel,
     name,
   );
+
+  if (subject === "WHOLE_PRODUCT" && categoryId) {
+    const exactNodes = getTaxonomyNodesByCategory(categoryId).filter(node =>
+      node.status === "active" && fold(node.canonicalName) === fold(name));
+    const node = exactNodes.length === 1 ? exactNodes[0] :
+      exact?.categoryId === categoryId ? exact.node : null;
+    if (node) {
+      tax.primaryLeafId = node.id;
+      tax.taxonomyNodeIds = uniqueIds([...getTaxonomyAncestorIds(node.id).reverse(), node.id]);
+    }
+  }
 
   const compatibilityTarget = buildCompatibilityTarget(
     subject,

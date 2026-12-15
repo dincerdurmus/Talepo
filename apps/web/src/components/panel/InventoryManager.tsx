@@ -6,7 +6,17 @@ import { FormEvent, useState } from "react";
 import { Boxes, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+function PreviewChoice() {
+  return <label className="my-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-[#eaf6f1] p-4 text-sm text-teal-950">
+    <input type="checkbox" name="stockPreview" className="mt-1 size-5 shrink-0 accent-teal-800" />
+    <span><strong>Uyumlu ürünü talep sahibine göster</strong>
+      <span className="mt-1 block leading-6">Alıcı yalnız kendi talebindeki ürün bilgilerini ve bir eşleşme olduğunu görür. Firma adı, adet, fiyat ve notların gizli kalır. Otomatik teklif verilmez.</span>
+    </span>
+  </label>;
+}
+
 export type InventoryItemDTO = {
+  stockPreview?: boolean;
   id: string;
   title: string;
   categoryLabel: string | null;
@@ -38,9 +48,10 @@ export function InventoryManager({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [importMessage, setImportMessage] = useState<string | null>(null);
+  const [saved, setSaved] = useState("");
   const [form, setForm] = useState({
     title: "",
-    categoryLabel: "Mobilya ve Ofis",
+    categoryLabel: "", brand: "", model: "",
     quantity: "1",
     unit: "adet",
     city: "",
@@ -48,7 +59,7 @@ export function InventoryManager({
     notes: "",
   });
 
-  async function onCreate(event: FormEvent) {
+  async function onCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError(null);
@@ -58,6 +69,8 @@ export function InventoryManager({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          stockPreview: new FormData(event.currentTarget).has("stockPreview"),
+          brand: form.brand, model: form.model,
           title: form.title,
           categoryLabel: form.categoryLabel,
           quantity: Number(form.quantity),
@@ -70,6 +83,7 @@ export function InventoryManager({
       const data = (await response.json()) as {
         ok: boolean;
         message?: string;
+        scanned?: boolean;
         item?: InventoryItemDTO;
       };
 
@@ -78,10 +92,11 @@ export function InventoryManager({
         return;
       }
 
+      setSaved(data.scanned ? "Ürün kaydedildi. Uygun talepleri Bildirimler’de takip edebilirsin." : "Ürün kaydedildi ancak talep taraması tamamlanamadı.");
       setItems((current) => [data.item!, ...current]);
       setForm({
         title: "",
-        categoryLabel: "Mobilya ve Ofis",
+        categoryLabel: "", brand: "", model: "",
         quantity: "1",
         unit: "adet",
         city: "",
@@ -97,7 +112,7 @@ export function InventoryManager({
     }
   }
 
-  async function onImportCsv(event: FormEvent) {
+  async function onImportCsv(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canImport) return;
     setBusy(true);
@@ -107,11 +122,13 @@ export function InventoryManager({
       const response = await fetch("/api/monetization/inventory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "import", csv: csvText }),
+        body: JSON.stringify({ action: "import", csv: csvText, stockPreview: new FormData(event.currentTarget).has("stockPreview") }),
       });
       const data = (await response.json()) as {
         ok?: boolean;
         message?: string;
+        scanned?: boolean;
+        result?: {created:number; updated:number; skipped:number; errors:unknown[]};
         created?: number;
         updated?: number;
         skipped?: number;
@@ -121,11 +138,15 @@ export function InventoryManager({
         setError(data.message ?? "İçe aktarma başarısız.");
         return;
       }
+      const totals = data.result ?? data;
       setImportMessage(
-        `Oluşturulan: ${data.created ?? 0} · Güncellenen: ${data.updated ?? 0} · Atlanan: ${data.skipped ?? 0}${
-          data.errors?.length ? ` · Hata: ${data.errors.length}` : ""
+        `Oluşturulan: ${totals.created ?? 0} · Güncellenen: ${totals.updated ?? 0} · Atlanan: ${totals.skipped ?? 0}${
+          totals.errors?.length ? ` · Hata: ${totals.errors.length}` : ""
         }`,
       );
+      setSaved(data.scanned ? "Eşleşmeleri Bildirimler’de takip edebilirsin." : "Talep taraması tamamlanamadı.");
+      const refresh = await fetch("/api/company/inventory").then(r=>r.ok?r.json():null).catch(()=>null);
+      if (refresh?.items) setItems(refresh.items.map((i:InventoryItemDTO & {attributes?:{stockPreview?:boolean}})=>({...i,stockPreview:i.attributes?.stockPreview===true})));
       setImportOpen(false);
       router.refresh();
     } catch {
@@ -133,6 +154,22 @@ export function InventoryManager({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function changeVisibility(item: InventoryItemDTO) {
+    setBusy(true);
+    setError(null);
+    const stockPreview = !item.stockPreview;
+    try {
+      const response = await fetch(`/api/company/inventory/${item.id}`, {
+        method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify({stockPreview}),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) { setError(data.message ?? "Tercih güncellenemedi."); return; }
+      setItems(rows => rows.map(row => row.id === item.id ? {...row,stockPreview} : row));
+      setSaved(!stockPreview ? "Alıcıya gösterim kapatıldı." : data.scanned ? "Alıcıya gösterim açıldı." : "Tercih kaydedildi ancak talep taraması tamamlanamadı.");
+      router.refresh();
+    } catch { setError("Bağlantı hatası."); } finally { setBusy(false); }
   }
 
   async function onRemove(id: string) {
@@ -159,8 +196,8 @@ export function InventoryManager({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-black/45">
-          {companyName} stokları · talep eşleştirmesinde kullanılır
+        <p className="text-sm text-slate-700">
+          {companyName} stokları
         </p>
         <div className="flex flex-wrap gap-2">
           {canWrite && canImport ? (
@@ -188,6 +225,8 @@ export function InventoryManager({
         <p className="text-xs font-medium text-teal-800">{importMessage}</p>
       ) : null}
 
+      {saved && <p role="status" className="text-sm text-teal-900">{saved}</p>}
+      <p className="text-sm leading-6 text-slate-700">Uygun bir talep bulunduğunda ürünü ekleyen yetkiliye Talepo içinde bildirim gider. Kişi artık yetkili değilse firma sahibi bilgilendirilir.</p>
       {importOpen && canImport ? (
         <form
           onSubmit={onImportCsv}
@@ -203,6 +242,8 @@ export function InventoryManager({
             rows={6}
             className="mt-3 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 font-mono text-xs outline-none"
           />
+          <PreviewChoice />
+          <p className="mb-2 text-xs leading-5">Bu seçim güncellenen satırlar dahil tüm aktarıma uygulanır.</p>
           <button
             type="submit"
             disabled={busy || !canWrite}
@@ -219,37 +260,37 @@ export function InventoryManager({
           className="rounded-[24px] border border-black/[0.06] bg-white p-5 shadow-sm"
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block sm:col-span-2">
-              <span className="text-xs font-medium text-black/40">Ürün adı</span>
+            <label className="block min-w-0 sm:col-span-2">
+              <span className="text-xs font-medium text-slate-700">Ürün adı</span>
               <input
                 required
                 value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                 placeholder="Örn. Mesh ofis sandalyesi"
-                className="mt-1.5 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-sm outline-none focus:border-teal-700/40"
+                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none focus:border-teal-700/40"
               />
             </label>
-            <label className="block">
-              <span className="text-xs font-medium text-black/40">Kategori</span>
+            <label className="block min-w-0">
+              <span className="text-xs font-medium text-slate-700">Kategori</span>
               <input
                 value={form.categoryLabel}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, categoryLabel: e.target.value }))
                 }
-                className="mt-1.5 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-sm outline-none"
+                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none"
               />
             </label>
-            <label className="block">
-              <span className="text-xs font-medium text-black/40">Şehir</span>
+            <label className="block min-w-0">
+              <span className="text-xs font-medium text-slate-700">Şehir</span>
               <input
                 value={form.city}
                 onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
                 placeholder="İstanbul"
-                className="mt-1.5 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-sm outline-none"
+                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none"
               />
             </label>
-            <label className="block">
-              <span className="text-xs font-medium text-black/40">Adet</span>
+            <label className="block min-w-0">
+              <span className="text-xs font-medium text-slate-700">Adet</span>
               <input
                 required
                 type="number"
@@ -258,29 +299,35 @@ export function InventoryManager({
                 onChange={(e) =>
                   setForm((f) => ({ ...f, quantity: e.target.value }))
                 }
-                className="mt-1.5 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-sm outline-none"
+                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none"
               />
             </label>
-            <label className="block">
-              <span className="text-xs font-medium text-black/40">SKU</span>
+            <label className="block min-w-0">
+              <span className="text-xs font-medium text-slate-700">SKU</span>
               <input
                 value={form.sku}
                 onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
-                placeholder="OPS-MESH-01"
-                className="mt-1.5 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-sm outline-none"
+                placeholder="İsteğe bağlı stok kodu"
+                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none"
               />
             </label>
-            <label className="block sm:col-span-2">
-              <span className="text-xs font-medium text-black/40">Not</span>
+            {(["brand","model"] as const).map(key => <label key={key} className="block min-w-0">
+              <span className="text-xs font-medium text-slate-700">{key === "brand" ? "Marka" : "Model"}</span>
+              <input value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}
+                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base" />
+            </label>)}
+            <label className="block min-w-0 sm:col-span-2">
+              <span className="text-xs font-medium text-slate-700">Özel not</span>
               <textarea
                 value={form.notes}
                 onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                 rows={2}
                 placeholder="Renk, ölçü, montaj bilgisi…"
-                className="mt-1.5 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-sm outline-none"
+                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none"
               />
             </label>
           </div>
+          <PreviewChoice />
           {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
           <div className="mt-4 flex gap-2">
             <button
@@ -301,7 +348,7 @@ export function InventoryManager({
         </form>
       )}
 
-      {items.length === 0 ? (
+      {items.length === 0 ? open || importOpen ? null : (
         <div className="rounded-[28px] border border-black/[0.06] bg-white p-8 text-center shadow-sm">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e7f7f2] text-teal-800">
             <Boxes className="h-5 w-5" />
@@ -319,14 +366,15 @@ export function InventoryManager({
               key={item.id}
               className="rounded-[22px] border border-black/[0.06] bg-white p-5 shadow-sm"
             >
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-3 [overflow-wrap:anywhere]">
                 <div>
-                  <p className="font-semibold">{item.title}</p>
+                  <p className="font-semibold [overflow-wrap:anywhere]">{item.title}</p>
                   <p className="mt-1 text-xs text-black/45">
                     {[item.categoryLabel, item.city, item.sku]
                       .filter(Boolean)
                       .join(" · ") || "Stok kalemi"}
                   </p>
+                  <p className="mt-2 text-xs text-teal-800">{item.stockPreview ? "Eşleşince alıcıya gösterilir" : "Yalnız firma içi"}</p>
                   {item.notes && (
                     <p className="mt-2 text-sm text-black/50">{item.notes}</p>
                   )}
@@ -346,6 +394,11 @@ export function InventoryManager({
                   </button>
                 </div>
               </div>
+              {canWrite && <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 border-t border-black/5 pt-3 text-sm text-teal-950">
+                <input type="checkbox" className="size-5 shrink-0 accent-teal-800" checked={!!item.stockPreview} disabled={busy}
+                  onChange={()=> void changeVisibility(item)} />
+                <span>Uyumlu talebin sahibine anonim ürün kartı göster<span className="sr-only"> · {item.title}</span></span>
+              </label>}
             </article>
           ))}
         </div>

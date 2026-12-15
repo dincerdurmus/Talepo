@@ -45,7 +45,7 @@ export function parseInventoryCsv(text: string): InventoryImportRow[] {
 
 export function validateInventoryRow(row: InventoryImportRow): string | null {
   if (!row.name?.trim()) return "Ürün adı zorunlu.";
-  if (row.quantity !== undefined && (!Number.isFinite(row.quantity) || row.quantity < 1)) {
+  if (row.quantity !== undefined && (!Number.isSafeInteger(row.quantity) || row.quantity < 1 || row.quantity > 2147483647)) {
     return "Geçersiz adet.";
   }
   if (row.price !== undefined && (!Number.isFinite(row.price) || row.price < 0)) {
@@ -57,6 +57,7 @@ export function validateInventoryRow(row: InventoryImportRow): string | null {
 export async function importInventoryRows(
   companyId: string,
   rows: InventoryImportRow[],
+  tracking?: { author:string; ids:string[]; preview:boolean },
 ): Promise<InventoryImportResult> {
   const result: InventoryImportResult = {
     created: 0,
@@ -118,15 +119,16 @@ export async function importInventoryRows(
             price: row.price ?? null,
             city,
             categoryLabel,
-            attributes: nextAttrs as Prisma.InputJsonValue,
+            attributes: { ...nextAttrs, stockPreview: tracking?.preview === true, stockAuthor: tracking?.author ?? null } as Prisma.InputJsonValue,
           },
         });
+        tracking?.ids.push(existing.id);
         result.updated += 1;
         continue;
       }
     }
 
-    await prisma.companyInventoryItem.create({
+    const inserted = await prisma.companyInventoryItem.create({
       data: {
         companyId,
         name,
@@ -138,9 +140,10 @@ export async function importInventoryRows(
         price: row.price ?? null,
         city,
         categoryLabel,
-        attributes: attributes as Prisma.InputJsonValue,
+        attributes: { ...attributes, stockPreview: tracking?.preview === true, stockAuthor: tracking?.author ?? null } as Prisma.InputJsonValue,
       },
     });
+    tracking?.ids.push(inserted.id);
     result.created += 1;
   }
 

@@ -1,3 +1,5 @@
+import { eligibleInventoryCompanyIds } from "./stock-signals";
+import { publicRequestWhere } from "@/server/request/public-visibility";
 /**
  * Inventory ↔ request matching — canonical projection evaluator primary.
  * Token overlap is LEGACY_FALLBACK only (never beats subject/taxonomy conflict).
@@ -112,7 +114,7 @@ function legacyTokenMatch(input: {
     `${input.request.title} ${input.request.description}`.toLowerCase();
   const label = input.item.name || input.item.title || "";
   let score = 0;
-  const reasons: string[] = ["LEGACY_FALLBACK"];
+
 
   if (
     input.item.categoryId &&
@@ -151,9 +153,10 @@ export async function matchRequestToInventory(
   requestId: string,
   companyId?: string,
 ): Promise<InventoryMatch[]> {
-  const request = await prisma.request.findUnique({
-    where: { id: requestId, ...REVIEW_HOLD_GUARD },
+  const request = await prisma.request.findFirst({
+    where: { ...publicRequestWhere(), id: requestId, ...REVIEW_HOLD_GUARD },
     select: {
+      createdById: true,
       id: true,
       categoryId: true,
       title: true,
@@ -169,28 +172,13 @@ export async function matchRequestToInventory(
     request.discoveryProjection,
   );
 
-  // Bound candidates: Corporate companies only when scanning globally
-  let companyIds: string[] | undefined;
-  if (companyId) {
-    companyIds = [companyId];
-  } else {
-    const corporate = await prisma.company.findMany({
-      where: {
-        deletedAt: null,
-        planTier: "CORPORATE",
-        status: { in: ["ACTIVE", "PENDING_VERIFICATION"] },
-      },
-      select: { id: true },
-      take: 100,
-    });
-    companyIds = corporate.map((c) => c.id);
-    if (!companyIds.length) return [];
-  }
+  const companyIds = await eligibleInventoryCompanyIds(request.createdById,companyId);
+  if (!companyIds.length) return [];
 
   // Bound by company + active; evaluate in-app (JSON projection not indexed in V1).
   const items = await prisma.companyInventoryItem.findMany({
     where: {
-      isActive: true,
+      isActive: true, quantity: { gt: 0 },
       companyId: { in: companyIds },
     },
     select: {

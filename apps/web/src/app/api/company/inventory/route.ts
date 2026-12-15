@@ -1,3 +1,4 @@
+import { onStockSaved } from "@/server/monetization/stock-signals";
 import { NextResponse } from "next/server";
 
 import type { Prisma } from "@/generated/prisma/client";
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
     }
 
     const body = (await request.json()) as {
+      stockPreview?: boolean;
       title?: string;
       categoryLabel?: string;
       quantity?: number;
@@ -106,7 +108,7 @@ export async function POST(request: Request) {
     }
 
     const quantity = Number(body.quantity ?? 1);
-    if (!Number.isFinite(quantity) || quantity < 1) {
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 2147483647) {
       return NextResponse.json(
         { ok: false, message: "Geçerli bir adet girin." },
         { status: 400 },
@@ -142,11 +144,12 @@ export async function POST(request: Request) {
         sku: body.sku?.trim() || null,
         city,
         notes,
-        attributes: attributes as Prisma.InputJsonValue,
+        attributes: { ...attributes, stockAuthor:user.id, stockPreview: body.stockPreview === true } as Prisma.InputJsonValue,
       },
     });
 
-    return NextResponse.json({ ok: true, item });
+    const scanned = await onStockSaved(workspace.companyId,[item.id]).then(()=>true).catch(()=>false);
+    return NextResponse.json({ ok: true, item: { ...item, attributes: undefined, stockPreview:body.stockPreview === true }, scanned });
   } catch (error) {
     if (error instanceof AuthenticationError) {
       return NextResponse.json({ ok: false, message: error.message }, { status: 401 });

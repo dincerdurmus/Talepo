@@ -1,3 +1,4 @@
+import { QuietHint } from "@/components/panel/QuietHint";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Building2 } from "lucide-react";
@@ -95,6 +96,7 @@ export default async function FirmaAyarlariPage() {
       </p>
 
       {canManageCompany(workspace.role) ? <div className="space-y-5">
+        {!workspace.features.hidden_inventory && activeCategorySlugs.length >= 3 && <QuietHint kind="inventory"/>}
         <CompanySettingsForm
           initial={{
             name: company.name,

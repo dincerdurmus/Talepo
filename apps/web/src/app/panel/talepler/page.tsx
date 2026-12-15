@@ -1,3 +1,4 @@
+import { QuietHint } from "@/components/panel/QuietHint";
 import Link from "next/link";
 import { ArrowRight, PencilLine } from "lucide-react";
 
@@ -772,6 +773,10 @@ export default async function ExploreRequestsPage({
           </p>
         ) : null}
 
+        {!showInterestPicker && !hasSavedSearches && (params.q?.trim() || categoryFilter)
+          ? <QuietHint kind="track" search={JSON.stringify([params.q?.trim(),categoryFilter,companyId])}/>
+          : !showInterestPicker && !entitlements.features.talepo_radar && !requests.length && !filtersActive && tab === "newest"
+            ? <QuietHint kind="radar"/> : null}
         {!showInterestPicker && requests.length === 0 ? (
           <EmptyState
             variant={

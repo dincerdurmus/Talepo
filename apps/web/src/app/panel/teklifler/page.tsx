@@ -1,3 +1,4 @@
+import { QuietHint } from "@/components/panel/QuietHint";
 import Link from "next/link";
 import { requestPublicationState } from "@/server/request/public-visibility";
 import { redirect } from "next/navigation";
@@ -480,7 +481,9 @@ export default async function OffersPage({
         </section>
       )}
 
-      {offers.length > 0 ? (
+      {intelligenceHubMode === "locked" ? !archiveView && listed.some(o => ["SUBMITTED","VIEWED"].includes(o.status)) ? (
+        <QuietHint kind="price"/>
+      ) : null : offers.length > 0 ? (
         <OfferIntelligenceHub
           mode={intelligenceHubMode}
           readyItems={readyIntelligence}

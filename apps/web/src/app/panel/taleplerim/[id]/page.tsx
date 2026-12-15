@@ -1,3 +1,6 @@
+import { QuietHint } from "@/components/panel/QuietHint";
+import { StockPreview } from "@/components/panel/StockPreview";
+import { buyerStockLabel } from "@/server/monetization/stock-signals";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -132,7 +135,8 @@ export default async function RequestDetailPage({
   /* Sahibin kendi talebi: örnek görseller ve talep fotosu burada yönetilir. */
   const requestMedia = await listRequestMediaForDisplay(request.id);
 
-  const publication = requestPublicationState(request);
+  const now = new Date();
+  const publication = requestPublicationState(request, now);
   const effectiveStatus = publication.status;
   const editable = canEditRequestStatus(effectiveStatus);
   const deletable = canDeleteRequestStatus(effectiveStatus);
@@ -180,6 +184,10 @@ export default async function RequestDetailPage({
   const statusChipClass =
     statusStyles[effectiveStatus] ?? "border-black/10 bg-black/[0.04] text-black/55";
   const offerCount = request.offers.length;
+  const published = publication.isPublished;
+  const stockLabel = published ? await buyerStockLabel(request.id,user.id).catch(()=>null) : null;
+  const lowReach = published && !request.isFeatured && !offerCount && request.publishedAt &&
+    now.getTime() - request.publishedAt.getTime() >= 48*3600000;
   const incomingOffersHref = buildIncomingRequestWorkspacePath({
     requestId: request.id,
   });
@@ -310,6 +318,7 @@ export default async function RequestDetailPage({
         </div>
       </section>
 
+      {stockLabel ? <StockPreview label={stockLabel} offersHref={offerCount ? incomingOffersHref : undefined}/> : lowReach && !urgentBroadcastMode ? <QuietHint kind="boost"/> : null}
       {urgentBroadcastMode ? (
         <UrgentBroadcastBanner
           requestId={request.id}

@@ -1,4 +1,5 @@
 import { assertSelectedCompanyWriteAccess } from "@/server/company/company-write-access";
+import { onStockSaved } from "@/server/monetization/stock-signals";
 import { NextResponse } from "next/server";
 
 import { entitlementErrorResponse } from "@/lib/api/entitlement-response";
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       action?: string;
       csv?: string;
+      stockPreview?: boolean;
       requestId?: string;
     };
 
@@ -26,8 +28,11 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, message: "CSV içeriği zorunlu." }, { status: 400 });
       }
       const rows = parseInventoryCsv(body.csv);
-      const result = await importInventoryRows(ctx.companyId, rows);
-      return NextResponse.json({ ok: true, result });
+      await requireCompanyFeature(user.id, "hidden_inventory");
+      const ids:string[]=[];
+      const result = await importInventoryRows(ctx.companyId, rows,{author:user.id,ids,preview:body.stockPreview===true});
+      const scanned = await onStockSaved(ctx.companyId,ids).then(()=>true).catch(()=>false);
+      return NextResponse.json({ ok: true, result, scanned });
     }
 
     if (body.action === "match" && body.requestId) {
