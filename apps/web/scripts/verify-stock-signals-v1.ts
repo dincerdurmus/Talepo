@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createTextOnlyState } from "../src/lib/request-composer";
 import { buildDiscoveryProjectionFromState } from "../src/lib/discovery/build-projection";
 import { buildInventoryAttributesForWrite } from "../src/server/monetization/inventory-projection";
-import { stockSignal } from "../src/server/monetization/stock-signals";
+import { stockSignal,stockQuote } from "../src/server/monetization/stock-signals";
 
 const demand = {
   id:"req", companyId:null, createdById:"buyer", offers:[],
@@ -46,4 +46,23 @@ for (const [name,categoryLabel] of [["ofis sandalyesi","Mobilya"],["buzdolabı",
   assert.ok(leaf);
   assert.equal(buildInventoryAttributesForWrite({name,categoryLabel}).projection.primaryLeafId,leaf);
 }
+
+import {Prisma} from "../src/generated/prisma/client";
+import {stockReceipt} from "../src/server/billing/stock-access";
+const authorized={...item,unit:"adet",attributes:{...item.attributes,autoTerms:{author:"writer",cents:5500,days:3}}};
+const buyer={...demand,currency:"TRY" as const,budgetMax:new Prisma.Decimal(100),
+  fieldValues:[{field:{key:"quantity"},textValue:"2 adet",numberValue:null}]};
+assert.equal(stockQuote(buyer,{...item,unit:"adet"}),null);
+assert.equal(stockQuote(buyer,authorized)?.total,11000);
+assert.equal(stockQuote(buyer,authorized)?.near,true);
+assert.equal(stockQuote({...buyer,budgetMax:new Prisma.Decimal(110)},authorized)?.near,false);
+assert.equal(stockQuote({...buyer,budgetMax:new Prisma.Decimal("99.99")},authorized),null);
+assert.equal(stockQuote({...buyer,budgetMax:null},authorized),null);
+assert.equal(stockQuote({...buyer,fieldValues:[]},authorized),null);
+assert.equal(stockQuote(buyer,{...authorized,quantity:1}),null);
+assert.equal(stockQuote(buyer,{...authorized,unit:"kg"}),null);
+assert.equal(stockQuote(buyer,{...authorized,company:{...company,members:[owner]}}),null);
+const receipt=stockReceipt("alice","r1");
+assert.notEqual(receipt.providerEventId,stockReceipt("bob","r1").providerEventId);
+assert.notEqual(receipt.providerEventId,stockReceipt("alice","r2").providerEventId);
 console.log("verify-stock-signals-v1: PASS");

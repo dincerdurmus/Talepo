@@ -1,3 +1,4 @@
+import { listingFields } from "@/server/monetization/stock-listing";
 import type { Prisma } from "@/generated/prisma/client";
 import { onStockSaved } from "@/server/monetization/stock-signals";
 import { buildInventoryAttributesForWrite } from "@/server/monetization/inventory-projection";
@@ -59,21 +60,21 @@ async function changeStock(request: Request, { params }: Params, action: "remove
     }
 
     const where = {id, companyId: workspace.companyId, isActive: true, updatedAt: existing.updatedAt};
-    const preview = action === "visibility" ? (await request.json())?.stockPreview : false;
-    if (typeof preview !== "boolean") {
-      return NextResponse.json({ok:false, message:"Gösterim tercihini kontrol et."},{status:400});
-    }
-    let data: Prisma.CompanyInventoryItemUpdateManyMutationInput = { isActive: false };
-    if (action === "visibility") {
-      const { attributes } = buildInventoryAttributesForWrite(existing, existing.attributes);
-      data = { attributes: {
-        ...attributes, stockPreview: preview, stockAuthor: attributes.stockAuthor ?? user.id,
-      } as Prisma.InputJsonValue };
+    const body=action==="visibility"?await request.json():{};
+    const preview=body.autoOffer===true;
+    let data: Prisma.CompanyInventoryItemUpdateManyMutationInput={isActive:false};
+    if(action==="visibility"){
+      if(typeof body.autoOffer!=="boolean" || body.version!==existing.updatedAt.toISOString())
+        return NextResponse.json({ok:false,message:"Kayıt değişti. Sayfayı yenile."},{status:409});
+      const {attributes}=buildInventoryAttributesForWrite(existing,existing.attributes);
+      const listing=await listingFields(body,user.id,attributes.stockPhoto).catch(()=>null);
+      if(!listing) return NextResponse.json({ok:false,message:"Fotoğrafı, fiyatı ve teslim süresini kontrol et."},{status:400});
+      data={attributes:{...attributes,...listing,stockPreview:preview,stockAuthor:user.id} as Prisma.InputJsonValue};
     }
     const updated = await prisma.companyInventoryItem.updateMany({where,data});
     if (!updated.count) return NextResponse.json({ok:false,message:"Stok değişti. Sayfayı yenile."},{status:409});
     const scanned = !preview || await onStockSaved(workspace.companyId,[id]).then(()=>true).catch(()=>false);
-    return NextResponse.json({ok:true,scanned});
+    return NextResponse.json({ok:true,scanned,item:await prisma.companyInventoryItem.findFirst({where:{id,companyId:workspace.companyId}})});
   } catch (error) {
     if (error instanceof AuthenticationError) {
       return NextResponse.json({ ok: false, message: error.message }, { status: 401 });

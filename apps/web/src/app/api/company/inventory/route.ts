@@ -1,3 +1,4 @@
+import { listingFields } from "@/server/monetization/stock-listing";
 import { onStockSaved } from "@/server/monetization/stock-signals";
 import { NextResponse } from "next/server";
 
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
     }
 
     const body = (await request.json()) as {
-      stockPreview?: boolean;
+      autoOffer?: boolean;
       title?: string;
       categoryLabel?: string;
       quantity?: number;
@@ -131,6 +132,8 @@ export async function POST(request: Request) {
       sku: body.sku?.trim() || null,
     });
 
+    const listing=await listingFields(body,user.id).catch(()=>null);
+    if(!listing) return NextResponse.json({ok:false,message:"Fotoğrafı, fiyatı ve teslim süresini kontrol et."},{status:400});
     const item = await prisma.companyInventoryItem.create({
       data: {
         companyId: workspace.companyId,
@@ -144,12 +147,12 @@ export async function POST(request: Request) {
         sku: body.sku?.trim() || null,
         city,
         notes,
-        attributes: { ...attributes, stockAuthor:user.id, stockPreview: body.stockPreview === true } as Prisma.InputJsonValue,
+        attributes: { ...attributes,...listing, stockAuthor:user.id, stockPreview: !!listing.autoTerms } as Prisma.InputJsonValue,
       },
     });
 
     const scanned = await onStockSaved(workspace.companyId,[item.id]).then(()=>true).catch(()=>false);
-    return NextResponse.json({ ok: true, item: { ...item, attributes: undefined, stockPreview:body.stockPreview === true }, scanned });
+    return NextResponse.json({ ok: true, item: { ...item, attributes: item.attributes }, scanned });
   } catch (error) {
     if (error instanceof AuthenticationError) {
       return NextResponse.json({ ok: false, message: error.message }, { status: 401 });

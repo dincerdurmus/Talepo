@@ -1,3 +1,6 @@
+import {applyCanonicalBillingEvent} from "@/server/billing/apply-billing-event";
+import {stockTestEnabled,hasStockAccess} from "@/server/billing/stock-access";
+import {createOffer} from "@/server/offer/offer-service";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { parseDiscoveryProjection } from "@/lib/discovery";
@@ -12,6 +15,7 @@ import { REVIEW_HOLD_GUARD } from "@/lib/request/review-hold";
 import { publicRequestWhere } from "@/server/request/public-visibility";
 
 const requestFields = {
+  budgetMax:true,currency:true,fieldValues:{where:{field:{key:{in:["quantity","quantityUnit"]}}},select:{textValue:true,numberValue:true,field:{select:{key:true}}}},
   id: true, createdById: true, companyId: true, discoveryProjection: true,
   offers: { where: { status: { not: "DRAFT" } }, select: { companyId: true } },
 } satisfies Prisma.RequestSelect;
@@ -26,7 +30,7 @@ const companyFields = {
 type Company = Prisma.CompanyGetPayload<{select: typeof companyFields}>;
 type Demand = Prisma.RequestGetPayload<{select: typeof requestFields}>;
 const stockFields = {
-  id:true, attributes: true, quantity: true, companyId: true, company: { select: companyFields },
+  id:true, unit:true, attributes: true, quantity: true, companyId: true, company: { select: companyFields },
 } satisfies Prisma.CompanyInventoryItemSelect;
 type Stock = Prisma.CompanyInventoryItemGetPayload<{select: typeof stockFields}>;
 
@@ -60,7 +64,7 @@ function openRequests(): Prisma.RequestWhereInput {
     OR: [{deadlineAt:null},{deadlineAt:{gt:new Date()}}] };
 }
 
-export function stockSignal(demand: Demand, item: Stock) {
+export function stockSignal(demand: Omit<Demand,"budgetMax"|"currency"|"fieldValues">, item: Omit<Stock,"unit">) {
   const { company } = item;
   if (item.quantity < 1 || !eligibleCompany(company) || demand.companyId === company.id ||
       company.members.some(m => m.userId === demand.createdById) ||
@@ -110,19 +114,75 @@ async function* stockPages(demand: Demand, previewOnly = false) {
   }
 }
 
-// A detail page is always read-only. Re-check access and stock even for an old notification.
-export async function buyerStockLabel(requestId: string, userId: string) {
-  const demand = await prisma.request.findFirst({
-    where: { ...openRequests(), id:requestId, createdById:userId }, select: requestFields,
-  });
-  if (!demand) return null;
-  for await (const items of stockPages(demand,true)) {
-    for (const item of items) {
-      const label = stockSignal(demand,item)?.label;
-      if (label) return label;
+type Candidate={label:string;id:string;companyId:string;seller:string;days:number;quantity:number;total:number;near:boolean;photo:string|null};
+export function stockQuote(d:Demand,i:Stock):Candidate|null{
+  const signal=stockSignal(d,i);
+  const a=i.attributes as {autoTerms?:{days:number;cents:number;author:string};stockPhoto?:string};
+  const terms=a?.autoTerms;
+  if(!signal?.label||!terms||terms.author!==signal.seller||d.currency!=="TRY"||i.unit!=="adet")return null;
+  const field=(key:string)=>d.fieldValues.find(v=>v.field.key===key);
+  const value=field("quantity");
+  const unit=field("quantityUnit")?.textValue?.trim().toLowerCase();
+  const raw=String(value?.textValue||value?.numberValue||"").trim();
+  const quantity=Number(/^(\d+)\s*(?:adet|tane)?$/i.exec(raw)?.[1]);
+  const budget=Math.round(Number(d.budgetMax)*100);
+  const total=quantity*terms.cents;
+  if((unit&&!["adet","tane"].includes(unit))||!Number.isSafeInteger(quantity)||quantity<1||quantity>i.quantity||
+    !Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(budget)||budget<=0||BigInt(total)*BigInt(10)>BigInt(budget)*BigInt(11)||
+    !Number.isInteger(terms.days)||terms.days<1||terms.days>365)return null;
+  return {label:signal.label,id:i.id,companyId:i.companyId,seller:signal.seller,days:terms.days,quantity,total,near:total>budget,photo:a.stockPhoto??null};
+}
+
+async function candidates(requestId:string,userId:string){
+  const demand=await prisma.request.findFirst({where:{...openRequests(),id:requestId,createdById:userId},select:requestFields});
+  const best=new Map<string,Candidate>();
+  if(demand)for await(const items of stockPages(demand,true)){
+    for(const item of items){
+      const c=stockQuote(demand,item);
+      if(c && (best.get(c.companyId)?.total??Infinity)>c.total)best.set(c.companyId,c);
     }
   }
-  return null;
+  return [...best.values()];
+}
+
+// The only data crossing the locked server component boundary is aggregate counts.
+export async function stockSummary(requestId:string,userId:string){
+  const items=await candidates(requestId,userId);
+  if(!items.length)return null;
+  const near=items.filter(c=>c.near).length;
+  return {near,within:items.length-near,enabled:stockTestEnabled(),paid:await hasStockAccess(userId,requestId)};
+}
+
+export async function openStockOffers(requestId:string,buyer:string){
+  if(!stockTestEnabled())throw Error("Disabled");
+  const items=await candidates(requestId,buyer);
+  let created=0;
+  for(const c of items){
+    try{
+      await createOffer(c.seller,{requestId,description:`Gizli Envanter üzerinden otomatik teklif. Toplam ${c.quantity} adet ürün için geçerlidir.`,
+        amount:c.total/100,deliveryDays:c.days,title:c.label.slice(0,120)},{
+        companyId:c.companyId,
+        async verify(tx){
+          await tx.$queryRaw`SELECT id FROM "Request" WHERE id=${requestId} FOR UPDATE`;
+          await tx.$queryRaw`SELECT id FROM "CompanyInventoryItem" WHERE id=${c.id} FOR UPDATE`;
+          const d=await tx.request.findFirst({where:{...openRequests(),id:requestId,createdById:buyer},select:requestFields});
+          const i=await tx.companyInventoryItem.findFirst({where:{id:c.id,isActive:true,company:inventoryCompanyWhere()},select:stockFields});
+          if(!d||!i||JSON.stringify(stockQuote(d,i))!==JSON.stringify(c))throw Error("Stock changed");
+        },
+        async attach(tx,offerId){
+          await applyCanonicalBillingEvent({eventType:"STOCK_ACCESS_TEST",tx,buyer,requestId});
+          if(c.photo)await tx.offerMedia.create({data:{offerId,storageKey:c.photo,mimeType:"image/webp",
+            byteLength:Buffer.from(c.photo.split(",")[1],"base64").length}});
+          await tx.notification.create({data:{userId:c.seller,companyId:c.companyId,requestId,offerId,type:"GENERAL",
+            title:"Otomatik teklifin gönderildi",message:"Teklifini ve pazarlık durumunu Tekliflerim bölümünden takip edebilirsin.",actionUrl:"/panel/teklifler"}});
+        }
+      });
+      created++;
+    }catch(error){
+      console.warn("stock.offer.skipped",error instanceof Error?error.name:"unknown");
+    }
+  }
+  return created;
 }
 
 function notice(demand: Demand, userId: string, companyId?: string): Prisma.NotificationCreateManyInput {
@@ -146,7 +206,7 @@ async function deliver(demands: Demand[], items: Stock[]) {
       const signal = stockSignal(demand,item);
       if (!signal) continue;
       notices.set(key(demand.id,signal.seller),notice(demand,signal.seller,item.companyId));
-      if (signal.label) notices.set(key(demand.id,demand.createdById),notice(demand,demand.createdById));
+      if (signal.label && stockQuote(demand,item)) notices.set(key(demand.id,demand.createdById),notice(demand,demand.createdById));
     }
   }
   if (!notices.size) return false;

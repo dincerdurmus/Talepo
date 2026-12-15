@@ -6,17 +6,10 @@ import { FormEvent, useState } from "react";
 import { Boxes, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-function PreviewChoice() {
-  return <label className="my-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-[#eaf6f1] p-4 text-sm text-teal-950">
-    <input type="checkbox" name="stockPreview" className="mt-1 size-5 shrink-0 accent-teal-800" />
-    <span><strong>Uyumlu ürünü talep sahibine göster</strong>
-      <span className="mt-1 block leading-6">Alıcı yalnız kendi talebindeki ürün bilgilerini ve bir eşleşme olduğunu görür. Firma adı, adet, fiyat ve notların gizli kalır. Otomatik teklif verilmez.</span>
-    </span>
-  </label>;
-}
-
+import { StockTerms,readTerms } from "./StockTerms";
 export type InventoryItemDTO = {
-  stockPreview?: boolean;
+  updatedAt:string;
+  attributes?:{stockPhoto?:string;autoTerms?:{days:number;cents:number}}|null;
   id: string;
   title: string;
   categoryLabel: string | null;
@@ -69,7 +62,7 @@ export function InventoryManager({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          stockPreview: new FormData(event.currentTarget).has("stockPreview"),
+          ...readTerms(event.currentTarget),
           brand: form.brand, model: form.model,
           title: form.title,
           categoryLabel: form.categoryLabel,
@@ -122,7 +115,7 @@ export function InventoryManager({
       const response = await fetch("/api/monetization/inventory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "import", csv: csvText, stockPreview: new FormData(event.currentTarget).has("stockPreview") }),
+        body: JSON.stringify({ action: "import", csv: csvText }),
       });
       const data = (await response.json()) as {
         ok?: boolean;
@@ -146,7 +139,7 @@ export function InventoryManager({
       );
       setSaved(data.scanned ? "Eşleşmeleri Bildirimler’de takip edebilirsin." : "Talep taraması tamamlanamadı.");
       const refresh = await fetch("/api/company/inventory").then(r=>r.ok?r.json():null).catch(()=>null);
-      if (refresh?.items) setItems(refresh.items.map((i:InventoryItemDTO & {attributes?:{stockPreview?:boolean}})=>({...i,stockPreview:i.attributes?.stockPreview===true})));
+      if (refresh?.items) setItems(refresh.items);
       setImportOpen(false);
       router.refresh();
     } catch {
@@ -156,18 +149,19 @@ export function InventoryManager({
     }
   }
 
-  async function changeVisibility(item: InventoryItemDTO) {
+  async function changeVisibility(item: InventoryItemDTO,event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setBusy(true);
     setError(null);
-    const stockPreview = !item.stockPreview;
+    const terms=readTerms(event.currentTarget);
     try {
       const response = await fetch(`/api/company/inventory/${item.id}`, {
-        method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify({stockPreview}),
+        method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify({...terms,version:item.updatedAt}),
       });
       const data = await response.json();
       if (!response.ok || !data.ok) { setError(data.message ?? "Tercih güncellenemedi."); return; }
-      setItems(rows => rows.map(row => row.id === item.id ? {...row,stockPreview} : row));
-      setSaved(!stockPreview ? "Alıcıya gösterim kapatıldı." : data.scanned ? "Alıcıya gösterim açıldı." : "Tercih kaydedildi ancak talep taraması tamamlanamadı.");
+      setItems(rows=>rows.map(row=>row.id===item.id?data.item:row));
+      setSaved(!data.scanned?"Kaydedildi ancak tarama tamamlanamadı.":"Ürün tercihleri kaydedildi.");
       router.refresh();
     } catch { setError("Bağlantı hatası."); } finally { setBusy(false); }
   }
@@ -242,7 +236,7 @@ export function InventoryManager({
             rows={6}
             className="mt-3 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 font-mono text-xs outline-none"
           />
-          <PreviewChoice />
+          <p className="my-3 text-sm">CSV ile güncellenen ürünlerde otomatik teklif izni kaldırılır. Fotoğraf korunur. Aktarımdan sonra her ürünü ayrı düzenleyebilirsin.</p>
           <p className="mb-2 text-xs leading-5">Bu seçim güncellenen satırlar dahil tüm aktarıma uygulanır.</p>
           <button
             type="submit"
@@ -327,7 +321,7 @@ export function InventoryManager({
               />
             </label>
           </div>
-          <PreviewChoice />
+          <StockTerms/>
           {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
           <div className="mt-4 flex gap-2">
             <button
@@ -374,7 +368,7 @@ export function InventoryManager({
                       .filter(Boolean)
                       .join(" · ") || "Stok kalemi"}
                   </p>
-                  <p className="mt-2 text-xs text-teal-800">{item.stockPreview ? "Eşleşince alıcıya gösterilir" : "Yalnız firma içi"}</p>
+                  <p className="mt-2 text-xs text-teal-800">{item.attributes?.autoTerms ? "Otomatik teklif açık" : "Yalnız firma içi"}</p>
                   {item.notes && (
                     <p className="mt-2 text-sm text-black/50">{item.notes}</p>
                   )}
@@ -394,11 +388,13 @@ export function InventoryManager({
                   </button>
                 </div>
               </div>
-              {canWrite && <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 border-t border-black/5 pt-3 text-sm text-teal-950">
-                <input type="checkbox" className="size-5 shrink-0 accent-teal-800" checked={!!item.stockPreview} disabled={busy}
-                  onChange={()=> void changeVisibility(item)} />
-                <span>Uyumlu talebin sahibine anonim ürün kartı göster<span className="sr-only"> · {item.title}</span></span>
-              </label>}
+              {canWrite && <details key={item.updatedAt} className="mt-3 border-t border-black/5">
+              <summary className="cursor-pointer py-3 text-sm font-semibold text-teal-900">Fotoğraf ve teklif ayarları</summary>
+              <form onSubmit={e=>void changeVisibility(item,e)}>
+                <StockTerms item={{photo:item.attributes?.stockPhoto,autoOffer:!!item.attributes?.autoTerms,days:item.attributes?.autoTerms?.days,price:item.attributes?.autoTerms?String(item.attributes.autoTerms.cents/100):undefined}}/>
+                <button disabled={busy} className="min-h-11 rounded-full bg-teal-800 px-5 text-sm text-white">Değişiklikleri kaydet</button>
+              </form>
+            </details>}
             </article>
           ))}
         </div>

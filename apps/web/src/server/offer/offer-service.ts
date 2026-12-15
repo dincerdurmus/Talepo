@@ -222,8 +222,11 @@ async function readBonusCreditsInTx(tx: Tx, ctx: EntitlementContext) {
   return user?.bonusOfferCredits ?? 0;
 }
 
-export async function createOffer(userId: string, input: CreateOfferInput) {
-  await assertSelectedCompanyWriteAccess(userId);
+export async function createOffer(userId: string, input: CreateOfferInput, automation?:{
+  companyId:string; verify:(tx:Tx)=>Promise<void>; attach:(tx:Tx,offerId:string)=>Promise<void>
+}) {
+  if(automation) await assertCompanyWriteAccess(userId,automation.companyId);
+  else await assertSelectedCompanyWriteAccess(userId);
   const started = Date.now();
   const issues: string[] = [];
 
@@ -236,7 +239,7 @@ export async function createOffer(userId: string, input: CreateOfferInput) {
 
   const entitlements = await resolveEntitlements(
     userId,
-    await getCompanyContextOptions(),
+    automation ? {companyId:automation.companyId} : await getCompanyContextOptions(),
   );
 
   try {
@@ -285,6 +288,7 @@ export async function createOffer(userId: string, input: CreateOfferInput) {
   const companyId =
     entitlements.subject.type === "company" ? entitlements.subject.id : null;
 
+  if(automation && companyId!==automation.companyId) throw Error("Inactive seller");
   const existingOffer = await prisma.offer.findFirst({
     where: {
       requestId: input.requestId,
@@ -315,6 +319,7 @@ export async function createOffer(userId: string, input: CreateOfferInput) {
     offer = await prisma.$transaction(async (tx) => {
     // Serialize concurrent offer submissions for the same quota subject.
     await lockEntitlementSubject(tx, entitlements);
+    await automation?.verify(tx);
 
     // Re-check duplicate under lock (app-level); DB partial unique is the hard gate.
     const raced = await tx.offer.findFirst({
@@ -366,6 +371,7 @@ export async function createOffer(userId: string, input: CreateOfferInput) {
       },
     });
 
+    await automation?.attach(tx,created.id);
     await persistOfferAttribution(tx, created.id, attribution);
 
     await tx.request.update({

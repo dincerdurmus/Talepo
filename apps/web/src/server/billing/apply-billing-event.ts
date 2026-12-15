@@ -1,3 +1,5 @@
+import {stockReceipt,stockTestEnabled} from "./stock-access";
+type StockTestEvent={eventType:"STOCK_ACCESS_TEST";buyer:string;requestId:string;tx:Prisma.TransactionClient};
 import type { Prisma } from "@/generated/prisma/client";
 import { createSubsystemLogger } from "@/lib/observability/logger";
 import {
@@ -33,8 +35,14 @@ export type ApplyBillingEventResult = {
  * Idempotent on provider+providerEventId.
  */
 export async function applyCanonicalBillingEvent(
-  event: CanonicalBillingEvent,
+  event: CanonicalBillingEvent | StockTestEvent,
 ): Promise<ApplyBillingEventResult> {
+  if(event.eventType==="STOCK_ACCESS_TEST"){
+    if(!stockTestEnabled()) throw Error("Test checkout disabled");
+    const result=await event.tx.billingEvent.createMany({data:[{...stockReceipt(event.buyer,event.requestId),
+      processedAt:new Date(),safeMetadata:{requestId:event.requestId,amountMinor:4900,currency:"TRY",simulation:true}}],skipDuplicates:true});
+    return {outcome:result.count?"processed":"duplicate"};
+  }
   const existing = await prisma.billingEvent.findUnique({
     where: {
       provider_providerEventId: {
