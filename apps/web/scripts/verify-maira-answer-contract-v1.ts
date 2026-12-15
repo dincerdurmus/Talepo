@@ -1094,11 +1094,13 @@ function scheduleFor(
    * davetiye ve klasörle aynı DÖRT soruyu paylaşıyordu; o ailenin sözleşmesi
    * yerinde kaldı, yalnız kartvizit kendi ailesine ayrıldı.
    * 415→422 / 410→417 / 413→420.
+   * Kraft kutu: kutu tipi, malzeme, baskı ve bıçak izi (+4).
+   * Tasarım mevcut printDesignReadyOptions kontrolünde kalır.
   */
   gate(
     "P0-profil-alani-sayisi",
-    profilesWithChoices.length === 422,
-    `quickChoices taşıyan alan sayısı ${profilesWithChoices.length} (beklenen 422)`,
+    profilesWithChoices.length === 426,
+    `quickChoices taşıyan alan sayısı ${profilesWithChoices.length} (beklenen 426)`,
   );
 
   let lost = 0;
@@ -1157,13 +1159,13 @@ function scheduleFor(
   gate("P1-toplam-kayip", lost === 0, `${lost} alanda seçenek kaybı sürüyor`);
   gate(
     "P6-profil-kaynakli-kontrol-sayisi",
-    profileSourced === 417,
-    `profil kaynaklı kontrol ${profileSourced} (beklenen 417)`,
+    profileSourced === 421,
+    `profil kaynaklı kontrol ${profileSourced} (beklenen 421)`,
   );
   gate(
     "P7-drift-single-choice",
-    (dist.single_choice ?? 0) === 420,
-    `single_choice ${dist.single_choice ?? 0} (beklenen 420 = 417 profil + machinery/condition ailesi)`,
+    (dist.single_choice ?? 0) === 424,
+    `single_choice ${dist.single_choice ?? 0} (beklenen 424 = 421 profil + machinery/condition ailesi)`,
   );
   gate(
     "P7b-drift-text-fallback",

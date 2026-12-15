@@ -16,7 +16,7 @@ export { AI_MONTHLY_QUOTA } from "./ai-quota-core";
 export async function aiUsesThisMonth(userId: string, now = new Date()): Promise<number> {
   const rows = await prisma.$queryRaw<Array<{ count: number }>>`
     SELECT count(*)::int AS count FROM "AiUsage"
-    WHERE "userId" = ${userId} AND "createdAt" >= ${istanbulMonthStart(now)}`;
+    WHERE "userId" = ${userId} AND "feature" NOT LIKE 'illustration:%' AND "createdAt" >= ${istanbulMonthStart(now)}`;
   return Number(rows[0]?.count ?? 0);
 }
 

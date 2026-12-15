@@ -7049,6 +7049,18 @@ function printingQuestionContract(
 
 const PRINTING_PRODUCT_QUESTION_CONTRACTS: ProductQuestionContract[] = [
   printingQuestionContract(
+    ["kraft kutu", "kraft karton kutu", "kraft kutusu"],
+    ["boxType", "dimensions", "material", "boxPrintCoverage", "boxDieLine", "designReady"],
+    [
+      { fieldKey: "boxType", prompt: "Nasıl bir kraft kutu istiyorsunuz?", summaryLabel: "Kutu tipi", importance: "quote_critical", rank: 82, inputHint: "select", allowDontCare: true, quickChoices: ["Katlanır kutu", "Kapaklı kutu", "Oluklu mukavva kutu", "Çekmeceli kutu"].map(value => ({ label: value, value })) },
+      { fieldKey: "dimensions", prompt: "Kutunun en × boy × yükseklik ölçüsü nedir?", summaryLabel: "Kutu ölçüsü", importance: "quote_critical", rank: 78, inputHint: "text", allowUnknown: true },
+      { fieldKey: "material", prompt: "Kutu malzemesi ve dayanımı nasıl olmalı?", summaryLabel: "Malzeme", importance: "quote_critical", rank: 72, inputHint: "select", allowDontCare: true, quickChoices: [{ label: "Kraft karton", value: "Kraft" }, { label: "Karton / bristol", value: "Karton" }, { label: "Mikro oluklu", value: "Mikro oluklu" }, { label: "Çift oluklu", value: "Çift oluklu" }] },
+      { fieldKey: "boxPrintCoverage", prompt: "Baskı kapsamı nedir?", summaryLabel: "Baskı", importance: "quote_critical", rank: 66, inputHint: "select", allowDontCare: true, quickChoices: [{ label: "Baskısız", value: "Baskısız" }, { label: "Tek renk", value: "Tek renk" }, { label: "Çok renkli", value: "Çok renkli" }, { label: "İç ve dış baskı", value: "İç / dış baskı" }] },
+      { fieldKey: "boxDieLine", prompt: "Bıçak izi / kesim kalıbı hazır mı?", summaryLabel: "Bıçak izi", importance: "quote_critical", rank: 60, inputHint: "select", allowDontCare: true, quickChoices: [{ label: "Hazır", value: "Hazır" }, { label: "Hazırlanacak", value: "Hazırlanacak" }, { label: "Standart kutu yeterli", value: "Standart" }] },
+      { fieldKey: "designReady", prompt: "Tasarım dosyanız hazır mı?", summaryLabel: "Tasarım", importance: "optional", rank: 44, allowUnknown: true },
+    ],
+  ),
+  printingQuestionContract(
     ["karton kutu", "mikro oluklu kutu", "tek oluklu kutu", "çift oluklu kutu", "üç oluklu kutu", "kilitli taban kutu", "teleskopik kutu", "pizza kutusu", "şekerleme kutusu", "parfüm kutusu", "e-ticaret kolisi", "display / stand kutu", "separatörlü kutu"],
     ["boxDimensions", "boxMaterial", "boxPrintCoverage", "boxDieLine", "boxDesignReady"],
     [

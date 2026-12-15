@@ -138,6 +138,7 @@ const FIELD_ALLOWED_CATEGORIES: Record<string, ReadonlySet<string>> = {
   upholsteryIssue: new Set(["services"]),
   upholsteryFabric: new Set(["services"]),
   boxDimensions: new Set(["printing"]),
+  boxType: new Set(["printing"]),
   boxMaterial: new Set(["printing"]),
   boxPrintCoverage: new Set(["printing"]),
   boxDieLine: new Set(["printing"]),

@@ -153,14 +153,14 @@ export function ReadingSentence({
             key={`e-${segment.key}-${index}`}
             data-testid="maira-reading-entity"
             data-entity-key={segment.key}
-            data-entity-label={segment.label}
+            data-entity-label={segment.key === "quantity" || segment.label === "Satın alma miktarı ve birimi" ? "Miktar" : segment.label}
             data-on={on ? "true" : "false"}
             /* Yumuşatma kanonik hareket tablosundan; burada eğri uydurulmaz. */
             style={quote ? undefined : { transitionTimingFunction: EASE_REVEAL }}
             className={
               quote
                 ? "relative mx-0 rounded-md bg-transparent px-0 text-[#0f1f1d] shadow-[inset_0_-1px_0_rgba(15,118,110,0.28)]"
-                : `relative -mx-[3px] rounded-md px-[3px] py-[2px] text-inherit transition-all duration-300 ${
+                : `relative inline-flex max-w-full flex-col align-bottom leading-[1.45] [overflow-wrap:anywhere] rounded-md px-[3px] py-[2px] text-inherit transition-all duration-300 ${
                     on ? "bg-[#e4f1ee]" : "bg-transparent"
                   }`
             }
@@ -168,11 +168,11 @@ export function ReadingSentence({
             {!quote ? (
               <span
                 aria-hidden
-                className={`pointer-events-none absolute left-[3px] top-[-1.3em] whitespace-nowrap font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#0f766e] transition-all duration-300 ${
+                className={`pointer-events-none block max-w-full whitespace-normal leading-4 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-[#0f766e] transition-all duration-300 ${
                   on ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
                 }`}
               >
-                {segment.label}
+                {segment.key === "quantity" || segment.label === "Satın alma miktarı ve birimi" ? "Miktar" : segment.label}
               </span>
             ) : null}
             {/*

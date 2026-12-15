@@ -5,6 +5,8 @@
  * denetime ve üyelik kilidine bağlar. Bayt veritabanında, satırın kendi
  * kolonunda saklanır (gerekçe aşağıda, `writeFile`).
  */
+import { DomainError, DomainErrorCode } from "@/lib/observability/errors";
+import { REQUEST_MEDIA_LIMIT_MESSAGE, REQUEST_MEDIA_MAX_COUNT } from "@/lib/request/request-media";
 import { randomBytes } from "node:crypto";
 
 import { hasAdminPermission, type PlatformRole } from "@/lib/auth/platform-admin";
@@ -104,7 +106,13 @@ const deps: RequestMediaDeps = {
     });
   },
   async createMedia(row) {
-    await prisma.requestMedia.create({ data: row });
+    await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "Request" WHERE "id" = ${row.requestId} FOR UPDATE`;
+      if (await tx.requestMedia.count({ where: { requestId: row.requestId } }) >= REQUEST_MEDIA_MAX_COUNT) {
+        throw new DomainError({ code: DomainErrorCode.VALIDATION_FAILED, userMessage: REQUEST_MEDIA_LIMIT_MESSAGE });
+      }
+      await tx.requestMedia.create({ data: row });
+    });
   },
   async deleteMedia(mediaId) {
     await prisma.requestMedia.delete({ where: { id: mediaId } });

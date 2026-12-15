@@ -22,7 +22,7 @@ for (const title of ["10.000 adet kraft kutu", "kraft kutu", "karton kutu", "kar
   const profiles = listProfilesForCategory(context);
   assert.ok(!profiles.some(q => q.fieldKey === "brand"));
   if (title.includes("kraft")) {
-    for (const key of ["dimensions", "designReady", "material"]) {
+    for (const key of ["dimensions", "designReady", "material", "boxPrintCoverage", "boxType", "boxDieLine"]) {
       assert.ok(profiles.some(q => q.fieldKey === key) && menu.list.some(q => q.key === key), key);
     }
   }
@@ -34,7 +34,13 @@ for (const title of ["10.000 adet kraft kutu", "kraft kutu", "karton kutu", "kar
         productType: context.productType, designReady: "Tasarım hazır", material: "Kraft" },
     });
     assert.ok(!result.visible.some(q => /^(brand|brandPreference|model)$/.test(q.fieldKey)), title);
-    if (title.includes("kraft")) assert.ok(result.visible.some(q => q.fieldKey === "dimensions"), title);
+    if (title.includes("kraft")) {
+      const keys = result.visible.map(q => q.fieldKey);
+      const recommended = result.recommended.map(q => q.fieldKey);
+      for (const key of ["boxType", "dimensions", "boxPrintCoverage"]) assert.ok(recommended.includes(key), title + " recommended: " + recommended.join());
+      for (const key of ["boxType", "dimensions", "boxPrintCoverage"]) assert.ok(keys.includes(key), title + " " + keys.join());
+      assert.ok(!keys.includes("material") && !keys.includes("designReady"));
+    }
   }
 }
 console.log("verify-printing-questions-v1: PASS");

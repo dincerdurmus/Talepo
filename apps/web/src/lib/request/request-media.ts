@@ -4,7 +4,7 @@
  * "İnsanlar taleplerinde örnek görsel yüklemek isterlerse yüklesinler.
  * İsterlerse onu talep fotosu da yapabilsinler."
  *
- * Alıcı talebine en fazla beş örnek görsel ekler; birini talep fotosu
+ * Alıcı talebine tek örnek görsel ekler ve isterse talep fotosu
  * (kapak) yapabilir. Görsel isteğe bağlıdır, yayın kapısı değildir.
  *
  * BAYT SINIRI. Talep görseli firmaların önüne çıkar, bu yüzden her görsel
@@ -15,7 +15,7 @@
  * sunucunun kabul ettiği her görsel denetime de sığsın. Arayüz görseli
  * yüklemeden önce bu sınıra sıkıştırır.
  */
-export const REQUEST_MEDIA_MAX_COUNT = 5;
+export const REQUEST_MEDIA_MAX_COUNT = 1;
 
 export const REQUEST_MEDIA_MAX_BYTES = 660_000;
 
@@ -38,13 +38,13 @@ export const REQUEST_MEDIA_LISTED_STATUSES: readonly string[] = [
   "IN_PROGRESS",
 ];
 
-export const REQUEST_MEDIA_LIMIT_MESSAGE = "Talebe en fazla 5 görsel eklenebilir.";
+export const REQUEST_MEDIA_LIMIT_MESSAGE = "Talebe tek görsel ekleyebilirsiniz.";
 export const REQUEST_MEDIA_SIZE_MESSAGE = "Görsel çok büyük. Lütfen daha küçük bir görsel yükleyin.";
 export const REQUEST_MEDIA_NOT_FOUND_MESSAGE = "Görsel bulunamadı.";
 export const REQUEST_MEDIA_FORBIDDEN_WRITE_MESSAGE = "Bu talebe yalnızca talebi yazan kişi görsel ekleyebilir.";
 export const REQUEST_MEDIA_FORBIDDEN_READ_MESSAGE = "Bu görsele erişim yetkiniz yok.";
 export const REQUEST_MEDIA_LOCKED_MESSAGE = "Bu talep artık değiştirilemediği için görselleri de değiştirilemez.";
-export const REQUEST_MEDIA_COPY = "Aklınızdaki ürüne benzeyen en fazla 5 görsel ekleyebilirsiniz. Birini talep fotosu yapabilirsiniz.";
+export const REQUEST_MEDIA_COPY = "Bir örnek görsel ekleyebilirsiniz. Başlıkta kullanmazsanız kartta sinyal görünür.";
 
 export function requestMediaSrc(requestId: string, mediaId: string): string {
   return `/api/requests/${requestId}/media/${mediaId}`;

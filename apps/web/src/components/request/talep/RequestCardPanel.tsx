@@ -56,7 +56,7 @@ type Props = {
    * vermez — değeri sayfadan alır.
    */
   categoryStepOpen?: boolean;
-  onChangeCategory: () => void;
+  onChangeCategory?: () => void;
   onAskField: (fieldKey: string) => void;
   /**
    * YANLIŞ YAZAN KİŞİ TALEBİNİ DEĞİŞTİREBİLİR (kurucu, 2026-12-03): "Adam
@@ -107,7 +107,7 @@ function CardHeader({
   locked: boolean;
   lockedBadge: string | null;
   categoryStepOpen: boolean;
-  onChangeCategory: () => void;
+  onChangeCategory?: () => void;
 }) {
   const visual = getCategoryVisual(categoryId);
   const Icon = visual.icon;
@@ -148,7 +148,7 @@ function CardHeader({
           <span className="h-1.5 w-1.5 rounded-full bg-[#0d9488]" aria-hidden />
           {lockedBadge ?? "Yayında"}
         </span>
-      ) : (
+      ) : onChangeCategory ? (
         <button
           type="button"
           data-testid="talep-card-change-category"
@@ -158,7 +158,7 @@ function CardHeader({
         >
           Değiştir
         </button>
-      )}
+      ) : null}
     </div>
   );
 }

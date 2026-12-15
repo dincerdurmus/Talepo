@@ -1,4 +1,4 @@
-import {conditionOptions} from "@/lib/request-composer/v2/option-providers";
+import {conditionOptions,printDesignReadyOptions} from "@/lib/request-composer/v2/option-providers";
 import {createTextOnlyState} from "@/lib/request-composer";
 import {allowsBrandModel,listProfilesForCategory} from "@/lib/request-composer/v2/question-profiles";
 import {buildDiscoveryProjectionFromState} from "@/lib/discovery/build-projection";
@@ -23,7 +23,7 @@ export function stockQuestions(context:ReturnType<typeof stockContext>,guide?:Pr
     list.push({key,label,choices:choices.filter(x=>!neutral(x)&&!x.startsWith("__"))});
   }
   for(const p of listProfilesForCategory(context)){
-    const choices=p.fieldKey==="condition"&&!p.quickChoices?.length?conditionOptions().filter(x=>!x.soft):p.quickChoices;
+    const choices=p.fieldKey==="designReady"?printDesignReadyOptions():p.fieldKey==="condition"&&!p.quickChoices?.length?conditionOptions().filter(x=>!x.soft):p.quickChoices;
     add(p.fieldKey,p.summaryLabel,choices?.map(x=>x.value)??[]);
   }
   const prepared=list.some(q=>!["condition","warranty","color"].includes(q.key));

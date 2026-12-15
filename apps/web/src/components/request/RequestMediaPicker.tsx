@@ -14,6 +14,8 @@
  * Bileşen karar vermez: listeyi ve seçimi dışarıdan alır, değişikliği
  * dışarıya bildirir. Görsel isteğe bağlıdır; yayın kapısı değildir.
  */
+import { IllustrationPreview } from "./IllustrationPreview";
+import { visualFacts } from "@/lib/request/illustration";
 import { useId, useRef, useState } from "react";
 import { ImagePlus, LoaderCircle, Star, X } from "lucide-react";
 
@@ -45,6 +47,7 @@ type Props = {
   disabled?: boolean;
   /** Kart içinde dar, sayfada geniş yerleşim. */
   compact?: boolean;
+  illustration?: { facts: unknown; draft: () => string };
 };
 
 export function RequestMediaPicker({
@@ -55,7 +58,9 @@ export function RequestMediaPicker({
   onCoverChange,
   disabled = false,
   compact = false,
+  illustration,
 }: Props) {
+  const [declined,setDeclined] = useState("");
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -103,7 +108,7 @@ export function RequestMediaPicker({
         <span className="text-[12.5px] text-[#0f1f1d]/55">
           Zorunlu değil ·{" "}
           <span className="font-mono" data-testid="request-media-count">
-            {items.length} / {REQUEST_MEDIA_MAX_COUNT}
+            {items.length > 1 ? items.length + " görsel" : items.length + " / " + REQUEST_MEDIA_MAX_COUNT}
           </span>
         </span>
       </div>
@@ -176,7 +181,6 @@ export function RequestMediaPicker({
               id={inputId}
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              multiple
               disabled={!canAdd}
               className="sr-only"
               onChange={(event) => void addFiles(event.target.files)}
@@ -185,9 +189,23 @@ export function RequestMediaPicker({
         ) : null}
       </ul>
 
-      <p className="m-0 text-[12.5px] leading-5 text-[#0f1f1d]/55">
-        {REQUEST_MEDIA_COPY} Talep fotosu, talebinizin kartında görünen ana görseldir; yıldıza dokunup seçersiniz.
-      </p>
+      {items.length === 0 && illustration && <IllustrationPreview
+        key={JSON.stringify(visualFacts(illustration.facts))} {...illustration} disabled={!canAdd} onAdd={onAdd}/>}
+      {items.length === 1 && !coverId && declined !== items[0].id ? (
+        <fieldset className="min-w-0 rounded-2xl bg-[#f2f8f7] p-3">
+          <legend className="text-sm font-medium">Bu görsel talebinizin başlık fotoğrafı olsun mu?</legend>
+          <p className="mb-2 text-xs leading-5">Evet derseniz herkes kartta görür. Aksi halde yalnızca talebin görsellerinde kalır.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={disabled || busy} className="min-h-11 rounded-xl bg-teal-700 px-3 text-sm font-medium text-white"
+              onClick={()=>run(()=>onCoverChange(items[0].id),"Başlık fotoğrafı seçilemedi.")}>Evet, kullan</button>
+            <button type="button" disabled={disabled || busy} className="min-h-11 rounded-xl border border-teal-700/25 bg-white px-3 text-sm text-teal-800"
+              onClick={()=>setDeclined(items[0].id)}>Hayır, sinyal kalsın</button>
+          </div>
+        </fieldset>
+      ) : <p className="m-0 text-[12.5px] leading-5 text-[#0f1f1d]/65">
+        {coverId ? "Kartta başlık fotoğrafı görünecek. Yıldıza dokunarak sinyale dönebilirsiniz." :
+          items.length ? "Kartta sinyal görünecek. Yıldıza dokunarak başlık fotoğrafı seçebilirsiniz." : REQUEST_MEDIA_COPY}
+      </p>}
       {error ? (
         <p role="alert" data-testid="request-media-error" className="m-0 rounded-xl bg-[#fdecec] px-3 py-2 text-[13px] text-[#8a1f1f]">
           {error}

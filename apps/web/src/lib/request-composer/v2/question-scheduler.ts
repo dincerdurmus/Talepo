@@ -992,6 +992,7 @@ function isLogicallyContradictedQuestion(input: {
         input.categoryId,
         pending.filter((item) => {
           const productFeature = isProductFeature(item.fieldKey);
+          if (input.categoryId === "printing" && item.fieldKey === "dimensions" && profileByKey.has("boxType")) return true;
           if (!isRecommendedQuestion({ categoryId: input.categoryId, fieldKey: item.fieldKey, propertyType, productFeature })) return false;
           if (!productFeature || PRODUCT_FEATURE_EXEMPT.has(item.fieldKey) || !isProductRootCategory(input.categoryId)) return true;
           if (featureSlots <= 0) return false;

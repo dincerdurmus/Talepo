@@ -353,6 +353,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * tarayıcıda bekler; yayın başarılı olunca yüklenir. Yayın kapısı değildir.
    */
   const requestPhotos = usePendingRequestPhotos();
+  const illustrationDraft = useRef("");
+  function illustrationDraftId() {
+    if (!illustrationDraft.current) illustrationDraft.current = crypto.randomUUID();
+    return illustrationDraft.current;
+  }
   const [publishError, setPublishError] = useState<string | null>(null);
   /** Sunucu "e-posta doğrulanmadı" dediğinde yayın hatasının altında gönder düğmesi çıkar. */
   const [emailVerifyNeeded, setEmailVerifyNeeded] = useState(false);
@@ -2556,6 +2561,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * "Değiştir" bloğu geri açabilir mi? Model kurulamıyorsa düğme bugünkü
    * yolunu sürdürür; kullanıcı hiçbir durumda tıkladığı yerde boşluk görmez.
    */
+  const categoryFixed = questionRoutingReady && !hybrid.isSyncing && !categoryLockedByUser &&
+    ((schemaCategory.confident && detectedCategoryId === activeCategoryId) || categoryDecidedByAi ||
+      (categoryAgreedByAi && Boolean(aiRouteReading?.highSignature)));
   const categoryReopenAvailable = categoryReopenModel !== null;
   const categoryReopenStep = categoryStepReopened ? categoryReopenModel : null;
   /** Maira'nın gördüğü TEK adım: onay, geri açılan onay ya da seçim. */
@@ -2938,6 +2946,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * durumda da panelden yapılmaya devam eder.
    */
   function reopenCategoryStep() {
+    if (categoryFixed) return;
     if (!categoryReopenAvailable) {
       setCategorySheet({ mode: "pick", root: null });
       return;
@@ -4944,6 +4953,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 className="inline-flex h-[52px] items-center justify-center rounded-2xl px-4 text-sm font-medium text-[#0f766e]"
                 onClick={() => {
                   setPublishSuccess(null);
+                  illustrationDraft.current = "";
                   requestPhotos.reset();
                   setPublishStatus(null);
                   setPublishedVersion(null);
@@ -5169,7 +5179,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   updating={hybrid.isSyncing}
                   locked={Boolean(publishOutcome)}
                   categoryStepOpen={categoryStepActive}
-                  onChangeCategory={reopenCategoryStep}
+                  onChangeCategory={categoryFixed ? undefined : reopenCategoryStep}
                   /*
                     KART SATIRI VE KATLANAN İZ AYNI FONKSİYONU ÇAĞIRIR
                     (2026-09-27). Satırdan dönüş (D-0047) değişmedi; yalnız
@@ -5201,6 +5211,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   onNoteChange={setUserNote}
                   mediaSlot={
                     <RequestMediaPicker
+                      illustration={!hybrid.isSyncing && !["services", "real-estate"].includes(activeCategoryId)
+                        ? {facts:cardFacts, draft:illustrationDraftId} : undefined}
                       items={requestPhotos.items}
                       coverId={requestPhotos.coverId}
                       onAdd={requestPhotos.add}

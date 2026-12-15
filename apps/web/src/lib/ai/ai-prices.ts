@@ -12,6 +12,7 @@ export type AiPrice = { input: number; cachedInput: number; output: number };
 export const AI_PRICES_CHECKED_ON = "2026-12-03";
 
 export const AI_PRICES: Readonly<Record<string, AiPrice>> = {
+  "gpt-image-2.6-flare": { input: 5, cachedInput: 1.25, output: 30 },
   "gpt-6-luna": { input: 0.1, cachedInput: 0.01, output: 0.5 },
   "gpt-4o-mini": { input: 0.15, cachedInput: 0.075, output: 0.6 },
 };
@@ -40,6 +41,7 @@ export const AI_FEATURE_LABELS: Readonly<Record<string, string>> = {
   talepo_smart_match: "Akıllı eşleştirme",
   talepo_product_guide: "Ürün rehberi",
   message_image_check: "Mesaj görseli denetimi",
+  request_illustration: "Maira ürün görseli",
   request_image_check: "Talep görseli denetimi",
 };
 

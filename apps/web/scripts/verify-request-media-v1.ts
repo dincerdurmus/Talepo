@@ -12,7 +12,7 @@
  *  G2  başkası ekleyemez; olmayan talep aynı cevabı alır.
  *  G3  kısıtlı hesap ekleyemez.
  *  G4  talep kapandıktan sonra görsel değişmez.
- *  G5  altıncı görsel reddedilir.
+ *  G5  ikinci görsel reddedilir.
  *  G6  büyük, bozuk, SVG ve türü tutmayan dosya reddedilir.
  *  G7  denetim reddi ve denetim arızası görseli saklamaz (fail-closed).
  *  G8  sunucunun kabul ettiği en büyük görsel denetimin sınırına sığar.
@@ -109,6 +109,15 @@ function world(status = "PUBLISHED", listed = true): World {
   };
 }
 
+// Previously published requests can still have several attachments.
+function legacyPhoto(w: World) {
+  const first = w.media[0]!;
+  const row = { ...first, id: "legacy", storageKey: first.storageKey + "-legacy" };
+  w.media.push(row);
+  w.files.set(row.storageKey, w.files.get(first.storageKey)!);
+  return row;
+}
+
 function service(w: World) {
   const deps: RequestMediaDeps = {
     loadRequest: async (id) => w.requests.get(id) ?? null,
@@ -190,8 +199,8 @@ async function main(): Promise<void> {
     const w = world();
     const s = service(w);
     for (let i = 0; i < REQUEST_MEDIA_MAX_COUNT; i++) await s.attach(OWNER, REQ, { bytes: png() });
-    const sixth = await rejected(() => s.attach(OWNER, REQ, { bytes: png() }));
-    check("G5 altıncı görsel reddedilir", REQUEST_MEDIA_MAX_COUNT === 5 && w.media.length === 5 && sixth?.code === "VALIDATION_FAILED" && w.files.size === 5, JSON.stringify(sixth));
+    const secondAttempt = await rejected(() => s.attach(OWNER, REQ, { bytes: png() }));
+    check("G5 ikinci görsel reddedilir", REQUEST_MEDIA_MAX_COUNT === 1 && w.media.length === 1 && secondAttempt?.code === "VALIDATION_FAILED" && w.files.size === 1, JSON.stringify(secondAttempt));
   }
 
   {
@@ -236,7 +245,7 @@ async function main(): Promise<void> {
     const w = world();
     const s = service(w);
     const a = await s.attach(OWNER, REQ, { bytes: png() });
-    const b = await s.attach(OWNER, REQ, { bytes: png() });
+    const b = legacyPhoto(w);
     const first = await s.setCover(OWNER, REQ, a.id);
     const afterFirst = w.media.filter((row) => row.isCover).map((row) => row.id).join(",");
     const second = await s.setCover(OWNER, REQ, b.id);
@@ -245,7 +254,7 @@ async function main(): Promise<void> {
     const wrongRequest = await rejected(() => s.setCover(STRANGER, OTHER_REQ, a.id));
     const cleared = await s.setCover(OWNER, REQ, null);
     check("G9 talep fotosu: en fazla bir kapak, talebin kapak adresi onu gösterir, başkası değiştiremez",
-      afterFirst === a.id && first.coverImageUrl === a.src && afterSecond === b.id && second.coverImageUrl === b.src &&
+      afterFirst === a.id && first.coverImageUrl === a.src && afterSecond === b.id && second.coverImageUrl === requestMediaSrc(REQ, b.id) &&
         isRequestMediaCoverUrl(REQ, second.coverImageUrl) && foreign?.code === "FORBIDDEN" && wrongRequest?.code === "REQUEST_NOT_FOUND" &&
         cleared.coverImageUrl === null && w.requests.get(REQ)!.coverImageUrl === null && w.media.every((row) => !row.isCover),
       JSON.stringify({ afterFirst, afterSecond, foreign, wrongRequest, cover: w.requests.get(REQ)!.coverImageUrl }));
@@ -255,7 +264,7 @@ async function main(): Promise<void> {
     const w = world();
     const s = service(w);
     const a = await s.attach(OWNER, REQ, { bytes: png() });
-    const b = await s.attach(OWNER, REQ, { bytes: png() });
+    const b = legacyPhoto(w);
     await s.setCover(OWNER, REQ, a.id);
     const byStranger = await rejected(() => s.remove(STRANGER, REQ, a.id));
     await s.remove(OWNER, REQ, a.id);
@@ -270,7 +279,7 @@ async function main(): Promise<void> {
     const w = world();
     const s = service(w);
     const cover = await s.attach(OWNER, REQ, { bytes: png() });
-    const example = await s.attach(OWNER, REQ, { bytes: png() });
+    const example = legacyPhoto(w);
     await s.setCover(OWNER, REQ, cover.id);
     const ok = async (run: () => Promise<unknown>) => (await rejected(run)) === null;
     const denied = async (run: () => Promise<unknown>) => (await rejected(run))?.code === "FORBIDDEN";
