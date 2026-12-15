@@ -13,6 +13,7 @@ export type BuyerIncomingOfferRow = {
   deliveryDays: number | null;
   title: string | null;
   description: string;
+  previousScope?: string;
   validUntil: Date | null;
   closedReason?: string | null;
   status: string;
@@ -102,11 +103,27 @@ export async function loadBuyerIncomingOffers(userId: string) {
     listUnreadIncomingOfferIds(userId),
   ]);
 
+  // Only the buyer's own revision receipts for visible offers. Older generic
+  // notices have no scope snapshot and must never stand in for one.
+  const revisions = offers.length ? await prisma.notification.findMany({
+    where: {
+      userId, type: "NEW_OFFER", title: "Teklif güncellendi",
+      offerId: { in: offers.map((offer) => offer.id) },
+    },
+    distinct: ["offerId"],
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { offerId: true, message: true },
+  }) : [];
+  const prefix = "Önceki kapsam\n";
+  const previous = new Map(revisions.map(({ offerId, message }) => [
+    offerId, message.startsWith(prefix) ? message.slice(prefix.length) : undefined,
+  ]));
   const now = new Date();
   const visible: BuyerIncomingOfferRow[] = offers.map((offer) => {
     const { company } = offer;
     return {
       ...offerDisplayState(offer, now),
+      previousScope: previous.get(offer.id),
       company: company && {
         id: company.id,
         name: company.name,

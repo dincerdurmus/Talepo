@@ -38,6 +38,7 @@ export function mapIncomingOfferCardData(
     deliveryDays: offer.deliveryDays,
     title: offer.title,
     description: offer.description,
+    previousScope: offer.previousScope,
     status: offer.status,
     companyName: offer.company?.name ?? null,
     companyVerified: Boolean(offer.company?.isVerified),

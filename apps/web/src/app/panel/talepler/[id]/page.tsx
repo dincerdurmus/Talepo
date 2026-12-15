@@ -41,7 +41,8 @@ import {
   getCategoryVisual,
 } from "@/lib/visuals/category-visuals";
 import { prisma } from "@/lib/prisma";
-import { publicRequestExpiryFilter } from "@/server/request/public-visibility";
+import { UnavailableRequestNotice } from "./not-found";
+import { publicRequestExpiryFilter, requestPublicationState } from "@/server/request/public-visibility";
 import { requireUser } from "@/server/auth/require-user";
 import { listRequestMediaForDisplay } from "@/server/request/request-media-service";
 import { RequestMediaGallery } from "@/components/request/RequestMediaGallery";
@@ -94,7 +95,34 @@ export default async function ExploreRequestDetailPage({
     },
   });
 
-  if (!preview) notFound();
+  if (!preview) {
+    // Only reveal the former category to a supplier who already had access
+    // in the current workspace. All other unavailable ids have the same UI.
+    const workspaceId = entitlements.subject.type === "company" ? entitlements.subject.id : null;
+    const previous = await prisma.request.findFirst({
+      where: {
+        id, deletedAt: null, isModerationHidden: false, publishedAt: { not: null },
+        categoryPausedAt: null, category: { isActive: true },
+        status: { in: ["EXPIRED", "PUBLISHED", "RECEIVING_OFFERS"] },
+        OR: [
+          { offers: { some: {
+            companyId: workspaceId, ...(workspaceId ? {} : { submittedById: user.id }),
+            status: { not: "DRAFT" }, isModerationHidden: false,
+          } } },
+          ...(workspaceId ? [{ matches: { some: { companyId: workspaceId } } }] : []),
+        ],
+      },
+      select: {
+        status: true, expiresAt: true, publishedAt: true, visibleToSuppliersAt: true,
+        category: { select: { slug: true } },
+      },
+    });
+    if (previous && canAccessRequest(entitlements, previous) &&
+        requestPublicationState(previous).status === "EXPIRED") {
+      return <UnavailableRequestNotice categorySlug={previous.category.slug} />;
+    }
+    notFound();
+  }
 
   const isLocked = !canAccessRequest(entitlements, preview);
 

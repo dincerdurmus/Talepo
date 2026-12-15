@@ -1,6 +1,6 @@
 import { countBillableOffers, trackOfferBonus } from "@/lib/membership/billable-offer";
 import { assertOfferDecision, type OfferDecisionVersion } from "@/server/offer/offer-decision";
-import { offerValidityDay } from "@/lib/offer/validity";
+import { formatOfferValidity, offerValidityDay } from "@/lib/offer/validity";
 import { calculateOfferCost, offerCostObservation, parseOfferQuantity, readOfferCost, type OfferCost } from "@/lib/offer/offer-cost";
 import { assertCompanyWriteAccess, assertSelectedCompanyWriteAccess } from "@/server/company/company-write-access";
 import type { Prisma } from "@/generated/prisma/client";
@@ -669,9 +669,11 @@ export async function updateOffer(
       companyId: true,
       amount: true,
       deliveryDays: true,
+      description: true,
+      title: true,
+      validUntil: true,
       request: {
         select: {
-          title: true,
           createdById: true,
         },
       },
@@ -740,6 +742,23 @@ export async function updateOffer(
       where: { offerId, status: "PENDING" },
       data: { status: "CANCELLED", respondedAt: now },
     });
+    // One private buyer notice, with the terms it replaces. Keep the previous
+    // text out of market price statistics and other suppliers' request history.
+    const previous = [
+      existing.title && sanitizeCommercialText(existing.title),
+      sanitizeCommercialText(existing.description),
+      "Geçerlilik · " + formatOfferValidity(existing.validUntil),
+    ].filter(Boolean).join("\n");
+    await createNotification({
+      userId: existing.request.createdById,
+      type: "NEW_OFFER",
+      title: "Teklif güncellendi",
+      message: "Önceki kapsam\n" + previous,
+      actionUrl: `/panel/gelen-teklifler/${existing.requestId}?teklif=${existing.id}`,
+      requestId: existing.requestId,
+      offerId: existing.id,
+      companyId: existing.companyId ?? undefined,
+    }, tx);
     return tx.offer.findUniqueOrThrow({
       where: { id: existing.id },
       select: {
@@ -751,21 +770,6 @@ export async function updateOffer(
       },
     });
   });
-
-  try {
-    await createNotification({
-      userId: existing.request.createdById,
-      type: "NEW_OFFER",
-      title: "Teklif güncellendi",
-      message: `“${existing.request.title}” talebinize gelen teklif revize edildi.`,
-      actionUrl: `/panel/gelen-teklifler`,
-      requestId: existing.requestId,
-      offerId: existing.id,
-      companyId: existing.companyId ?? undefined,
-    });
-  } catch (notificationError) {
-    console.error("[updateOffer] Bildirim oluşturulamadı:", notificationError);
-  }
 
   return updated;
 }

@@ -12,8 +12,26 @@ export type OfferReviewDetails = {
   deliveryDays: number | null;
   cost?: OfferCost | null;
   description: string;
+  previousScope?: string;
   title: string | null;
 };
+
+export function OfferScopeComparison({ details }: { details: OfferReviewDetails }) {
+  return (
+    <div className="grid gap-2 text-sm leading-5 [overflow-wrap:anywhere] sm:grid-cols-2">
+      <section className="min-w-0 rounded-xl bg-slate-50 p-3 text-slate-600">
+        <h4 className="mb-1 font-semibold">Önceki kapsam</h4>
+        <p className="whitespace-pre-wrap">{details.previousScope}</p>
+      </section>
+      <section className="min-w-0 rounded-xl border border-teal-800/20 bg-teal-50/60 p-3 text-teal-950">
+        <h4 className="mb-1 font-semibold">Güncel kapsam</h4>
+        {details.title && <p>{details.title}</p>}
+        <p className="whitespace-pre-wrap">{details.description}</p>
+        <p>Geçerlilik · {formatOfferValidity(details.validUntil)}</p>
+      </section>
+    </div>
+  );
+}
 
 export function offerTiming(details: Pick<OfferReviewDetails, "categorySlug" | "deliveryDays">) {
   const response = details.categorySlug === "real-estate";
@@ -54,8 +72,12 @@ export function OfferAcceptanceReview({
         {counter ? "Karşı teklifi" : "İlk teklifi"} kabul etmeden önce kontrol edin
       </h3>
       <p className="text-xl font-semibold tabular-nums">{price}</p>
-      {details.title ? <p className="font-medium">{details.title}</p> : null}
-      <p className="whitespace-pre-wrap">{details.description || "Açıklama belirtilmedi."}</p>
+      {details.previousScope ? <OfferScopeComparison details={details} /> : (
+        <>
+          {details.title ? <p className="font-medium">{details.title}</p> : null}
+          <p className="whitespace-pre-wrap">{details.description || "Açıklama belirtilmedi."}</p>
+        </>
+      )}
       <div>
         {counter ? (
           <p className="mb-1 text-xs font-semibold">İlk teklifin koşulları</p>
@@ -66,7 +88,7 @@ export function OfferAcceptanceReview({
           <p className="text-xs text-amber-900">Kapsam, miktar, KDV ve nakliye bilgileri ayrıca belirtilmedi.</p>
         )}
         <p className="mt-1 text-xs">{offerTiming(details)}</p>
-        <p className="mt-1 text-xs">Geçerlilik · {formatOfferValidity(details.validUntil)}</p>
+        {!details.previousScope && <p className="mt-1 text-xs">Geçerlilik · {formatOfferValidity(details.validUntil)}</p>}
       </div>
       {counter ? (
         <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-950">

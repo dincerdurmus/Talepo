@@ -79,6 +79,12 @@ async function main() {
     row("old", "Kraft eski", "print", 20000, true),
   ] });
 
+  const detail = load("src/app/panel/talepler/[id]/page.tsx").default;
+  const openExpired = () => detail({ params: Promise.resolve({ id: "old" }), searchParams: Promise.resolve({}) });
+  await assert.rejects(openExpired, error => error.digest?.includes("404"));
+  await prisma.requestMatch.create({ data: { requestId: "old", companyId: "firm", score: 80 } });
+  const expired = await openExpired();
+  assert.equal(expired.props.categorySlug, "printing");
   const estimate = async (quantity = null) => (await countMatchingCompanies({
     categorySlug: "printing", city: "Bursa", excludeUserId: "buyer", quantity,
   })).estimatedCompanyCount;

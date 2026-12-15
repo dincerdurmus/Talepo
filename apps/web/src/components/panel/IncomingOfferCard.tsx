@@ -33,6 +33,7 @@ import { formatOfferMoney } from "@/lib/offer/budget-offer-compare";
 import type { OfferCompleteness } from "@/lib/offer/offer-completeness";
 import type { OfferNegotiationDto } from "@/lib/offer/offer-negotiation";
 import { currentPendingNegotiation } from "@/lib/offer/outgoing-offer-inbox";
+import { OfferScopeComparison } from "@/components/panel/OfferAcceptanceReview";
 
 export type IncomingOfferCardData = {
   id: string;
@@ -42,6 +43,7 @@ export type IncomingOfferCardData = {
   deliveryDays: number | null;
   title: string | null;
   description: string;
+  previousScope?: string;
   status: string;
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -300,12 +302,12 @@ export function IncomingOfferCard({
       </div>
 
       <div className={sectionOrder}>
-        <OfferMessageBlock
+        {offer.previousScope ? <OfferScopeComparison details={offer} /> : <OfferMessageBlock
           label="Satıcının mesajı"
           message={offer.description}
           emptyLabel="Satıcı henüz bir açıklama eklemedi."
           variant={decisionDesk ? "editorial" : "panel"}
-        />
+        />}
       </div>
 
       <div className={galleryOrder}>

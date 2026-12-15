@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { Prisma } from "@/generated/prisma/client";
 import { restoreInvalidatedOfferBonuses } from "@/lib/membership/billable-offer";
+import { getBuiltInCategoryById } from "@/lib/request-category-engine";
 import { appendUserNote, splitUserNote } from "@/lib/request/user-note";
 import { mapFieldValue, restoredFieldAnswers, type StoredFieldValueRow } from "./mapper";
 import type { CreateRequestInput } from "./request-schema";
@@ -31,27 +32,38 @@ export function revisedTerms(existing: RequestTerms, input: CreateRequestInput, 
 
   const before = restoredFieldAnswers(existing.fieldValues.map((row) => ({ ...row, key: row.field.key })));
   const after = restoredFieldAnswers(input.fields.map((field) => ({ key: field.key, ...mapFieldValue(field) })));
-  const technical = (answers: typeof before) => Object.fromEntries(
-    Object.entries(answers).filter(([key]) => !["title", "budget", "city"].includes(key)),
-  );
+  // Never echo buyer-supplied keys, labels or values in the seller notice.
+  const labels = new Map<string, string>([
+    ["quantity", "Miktar"], ["unit", "Birim"], ["quantityUnit", "Birim"],
+    ["delivery", "Teslim süresi"], ["neighborhoods", "Mahalle"],
+  ]);
+  const fields = getBuiltInCategoryById(input.category.slug)?.fields ?? [];
+  const changes = new Set<string>();
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (["title", "budget", "city"].includes(key) || isDeepStrictEqual(before[key], after[key])) continue;
+    changes.add(labels.get(key) ?? fields.find((field) => field.key === key)?.label ?? "Ürün özellikleri");
+  }
   const text = (value: string) => value.trim().replace(/\s+/gu, " ");
   const summaryBody = summary.body || (description.body === oldDescription.body && oldSummary.body) || description.body;
-  const changed = note !== oldNote || text(input.title) !== text(existing.title) ||
-    text(description.body) !== text(oldDescription.body) ||
-    text(summaryBody) !== text(oldSummary.body || oldDescription.body) ||
-    (input.rawInput !== undefined && text(input.rawInput) !== text(existing.rawInput ?? oldDescription.body)) ||
-    !isDeepStrictEqual(technical(before), technical(after));
+  if (note !== oldNote) changes.add("Alıcının notu");
+  if (text(input.title) !== text(existing.title)) changes.add("Başlık");
+  if (text(description.body) !== text(oldDescription.body) ||
+      text(summaryBody) !== text(oldSummary.body || oldDescription.body) ||
+      (input.rawInput !== undefined && text(input.rawInput) !== text(existing.rawInput ?? oldDescription.body))) {
+    changes.add("Açıklama");
+  }
   return {
     description: appendUserNote(description.body, note),
     professionalDescription: appendUserNote(summaryBody, note),
     deliveryChanged: !isDeepStrictEqual(before.delivery, after.delivery),
-    changed,
+    changes,
   };
 }
 
 /** Called under the request row lock, in the same transaction as the new terms. */
 export async function expirePreviousOffers(
   tx: Prisma.TransactionClient, requestId: string, title: string, confirmedVersion?: string,
+  changedLabels: readonly string[] = [],
 ) {
   const now = new Date();
   // A quote can arrive or a counter can change while the buyer reads the
@@ -68,7 +80,7 @@ export async function expirePreviousOffers(
     orderBy: { id: "asc" },
   });
   if (open.length) {
-    const version = createHash("sha256").update(JSON.stringify(open)).digest("hex");
+    const version = createHash("sha256").update(JSON.stringify([title, changedLabels, open])).digest("hex");
     if (confirmedVersion && version !== confirmedVersion) {
       throw new RequestEditConflict("STALE_REQUEST", "Bu sırada teklifler değişti. Değişiklikleriniz kaydedilmedi. Güncel talebi ve teklifleri kontrol edin.");
     }
@@ -92,11 +104,12 @@ export async function expirePreviousOffers(
   await restoreInvalidatedOfferBonuses(tx, current);
   const sellers = new Map(visible.map((offer) => [offer.submittedById, offer]));
   if (sellers.size) {
+    const details = changedLabels.length ? `Değişen alanlar: ${changedLabels.join(", ")}. ` : "";
     await tx.notification.createMany({
       data: [...sellers.values()].map((offer) => ({
         requestId, offerId: offer.id, companyId: offer.companyId, userId: offer.submittedById,
         type: "GENERAL" as const, title: "Talep koşulları değişti",
-        message: `“${title}” için önceki teklifiniz artık geçerli değil. Güncel koşulları inceleyip yeniden teklif verebilirsiniz.`,
+        message: `${details}Önceki teklifiniz artık geçerli değil. Güncel koşulları inceleyip yeniden teklif verebilirsiniz.`,
         actionUrl: `/panel/talepler/${requestId}`,
       })),
     });

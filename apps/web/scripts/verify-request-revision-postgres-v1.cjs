@@ -78,12 +78,15 @@ async function main() {
   await edit({ isUrgent: true });
   assert.deepEqual((await read()).deadlineAt, firstDeadline);
   const expectedUpdatedAt = await version();
-  const revision = { quantity: "1.500 adet" };
+  const revision = {
+    quantity: "1.500 adet", budget: "27000", delivery: "6 gün",
+    fields: [{ key: "dimensions", label: "Gizli istemci etiketi", value: "12x25 cm" }],
+  };
   for (const change of [
     { title: "Baskılı kraft çanta 1000 adet" }, { description: "Mat selefonlu kraft çanta istiyorum." },
     { professionalDescription: "Özel baskılı kraft çanta talebi." },
     { delivery: "3 gün" }, { budget: "29000" }, { city: "İzmir" },
-    { fields: [{ key: "dimensions", label: "Ölçü", value: "12x25 cm" }] }, revision,
+    { fields: [{ key: "dimensions", label: "Ölçü", value: "12x25 cm" }] }, { quantity: "1.500 adet" },
   ]) await assert.rejects(edit(change), { code: "CONFIRM_OFFER_EXPIRY" });
   assert.equal((await offer()).status, "SUBMITTED");
   assert.equal((await counter()).status, "PENDING");
@@ -109,7 +112,10 @@ async function main() {
   assert.equal(await db.requestMatch.count({ where: { requestId } }), 2);
   assert.equal(await notifications("bulk", "NEW_REQUEST_MATCH"), 1);
   assert.equal(await notifications("seller", "NEW_REQUEST_MATCH"), 1);
-  assert.equal(await db.notification.count({ where: { requestId, userId: "seller", title: "Talep koşulları değişti" } }), 1);
+  const notices = await db.notification.findMany({ where: { requestId, userId: "seller", title: "Talep koşulları değişti" } });
+  assert.equal(notices.length, 1);
+  assert.match(notices[0].message, /^Değişen alanlar: Bütçe, Miktar, Teslim süresi, Ölçü\./u);
+  assert.doesNotMatch(notices[0].message, /Gizli|kraft|12x25|27000|1\.500|6 gün|numune|İstanbul/u);
   console.log("PASS 500 → 1500, seller notification, no old acceptance, counter closed and bonus restored");
   const missingNote = { ...revision, budget: "32000", description: rawInput, professionalDescription: "Baskılı kraft çanta talebi." };
   await edit(missingNote);

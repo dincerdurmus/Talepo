@@ -6,6 +6,8 @@ import { prisma as db } from "../src/lib/prisma";
 import { acceptOffer, createOffer, findSupplierOfferOnRequest, rejectOffer, updateOffer } from "../src/server/offer/offer-service";
 import { proposeOfferNegotiation } from "../src/server/offer/offer-negotiation-service";
 import { deleteRequest } from "../src/server/request/delete-request";
+import { loadBuyerIncomingOffers } from "../src/server/offer/load-buyer-incoming-offers";
+import { mapIncomingOfferCardData } from "../src/lib/offer/incoming-offer-mapper";
 
 async function main() {
   assert.equal(process.env.NODE_ENV, "test");
@@ -74,6 +76,16 @@ async function main() {
   const view = await version(original.id);
   assert.ok(view.expectedPendingId);
   await updateOffer("a", original.id, { description: "Baskı dahil değildir." });
+  const readScope = async () => mapIncomingOfferCardData(
+    (await loadBuyerIncomingOffers("buyer")).offers.find((offer) => offer.id === original.id)!,
+  );
+  const changed = await readScope();
+  assert.match(changed.previousScope!, /Baskı ve sevkiyat dahil/);
+  assert.equal(changed.description, "Baskı dahil değildir.");
+  assert.equal((await loadBuyerIncomingOffers("b")).offers.length, 0);
+  await updateOffer("a", original.id, { description: "Baskı hariç, nakliye dahildir." });
+  assert.match((await readScope()).previousScope!, /Baskı dahil değildir/);
+  console.log("PASS private previous scope and current scope after successive revisions");
   assert.equal(await db.offerNegotiation.count({ where: { offerId: original.id, status: "PENDING" } }), 0);
   await assert.rejects(acceptOffer("a", original.id, { ...view, negotiationId: view.expectedPendingId }));
   await assert.rejects(acceptOffer("buyer", original.id, oldView));

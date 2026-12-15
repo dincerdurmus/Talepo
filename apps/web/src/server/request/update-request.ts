@@ -248,9 +248,12 @@ export async function updateRequest(
       (existing.district ?? null) !== (effectiveDistrict ?? null);
     const budgetChanged = (existing.budgetMin?.toString() ?? null) !== (budget.min?.toString() ?? null) ||
       (existing.budgetMax?.toString() ?? null) !== (budget.max?.toString() ?? null);
-    const scopeChanged = categoryChanged || locationChanged || budgetChanged || terms.changed;
+    if (categoryChanged) terms.changes.add("Kategori");
+    if (locationChanged) terms.changes.add("Konum");
+    if (budgetChanged) terms.changes.add("Bütçe");
+    const scopeChanged = terms.changes.size > 0;
     const notifiedSellers = !publishedNow && scopeChanged
-      ? await expirePreviousOffers(tx, requestId, input.title, options.offerVersion)
+      ? await expirePreviousOffers(tx, requestId, input.title, options.offerVersion, [...terms.changes].sort())
       : [];
     const draftPublishedAt = publishedNow ? new Date() : null;
     const updated = await tx.request.update({
