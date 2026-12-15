@@ -842,6 +842,7 @@
   "sure": false,
   "fields": {
    "brandCandidate": "Araç",
+   "needType": "vehicle",
    "city": "İstanbul"
   }
  },
@@ -851,6 +852,7 @@
   "root": "automotive",
   "sure": false,
   "fields": {
+   "needType": "vehicle",
    "quantity": "10 araçlık"
   }
  },
@@ -1537,12 +1539,12 @@
   }
  },
  "Klinik için steril eldiven arıyorum, 100 kutu": {
-  "title": "100 kutu Klinik için steril eldiven",
-  "opening": "100 kutu Klinik için steril eldiven arıyorum.",
+  "title": "100 kutu steril eldiven",
+  "opening": "100 kutu steril eldiven arıyorum.",
   "root": "health",
   "sure": false,
   "fields": {
-   "part": "steril eldiven",
+   "productType": "steril eldiven",
    "usageArea": "Klinik",
    "quantity": "100 kutu"
   }

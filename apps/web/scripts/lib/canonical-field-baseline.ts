@@ -141,7 +141,10 @@ export const CANONICAL_FIELD_UNIVERSE = 1332;
 // “Klima için dış ünite fan motoru” metninde applianceType artık açıkça
 // Klima, productType da Klima. Parça adı ayrı kaldı. İki yüzeyde birer
 // yeni alan var. Kalan 107 girişin değerleri ve bilinmeyenleri aynı.
-export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 974;
+// 2026-12-15 auto-05 ve auto-06 kiralama talebinde needType=vehicle
+// eklendi. health-04 steril eldiven part yerine productType, net sayı aynı.
+// 784 kartta bu üçü dışındaki girdiler değişmedi.
+export const CANONICAL_FIELD_DEFAULT_UNKNOWN = 972;
 
 /** Aynı evrende projeksiyonun attributes ve constraints kayıt sayısı. */
-export const CANONICAL_PROJECTION_ROWS = 322;
+export const CANONICAL_PROJECTION_ROWS = 324;
