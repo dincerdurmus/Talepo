@@ -4720,7 +4720,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           : `[data-testid="talep-card-row"][data-row-key="${CSS.escape(returnFocusTo)}"]`,
       );
       const yedek = document.querySelector<HTMLElement>(
-        '[data-testid="talep-card-change-category"]',
+        '[data-testid="talep-card-change-category"], [data-testid="talep-card-change-request"]',
       );
       (iz ?? hedef ?? yedek)?.focus({ preventScroll: true });
       if (!kategori) {
