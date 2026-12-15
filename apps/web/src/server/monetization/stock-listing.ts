@@ -19,10 +19,11 @@ export async function listingFields(body: Record<string,unknown>, author:string,
     if(bytes.length>280000) throw Error("size");
     photo="data:image/webp;base64,"+bytes.toString("base64");
   }
-  const old=oldTerms as {author?:string;since?:number;cents?:number;days?:number}|null;
+  const singleScope=body.singleScope===true;
+  const old=oldTerms as {singleScope?:boolean;author?:string;since?:number;cents?:number;days?:number}|null;
   const stockDetails=cleanDetails(body.details);
-  const unchanged=old?.cents===Math.round(price*100)&&old.days===days&&
+  const unchanged=!!old?.singleScope===singleScope&&old?.cents===Math.round(price*100)&&old.days===days&&
     JSON.stringify(cleanDetails(oldDetails))===JSON.stringify(stockDetails);
   const since=unchanged && old?.author===author && old.since ? old.since : Date.now();
-  return {stockDetails,stockPhoto:photo,autoTerms:active?{author,days,cents:Math.round(price*100),since}:null};
+  return {stockDetails,stockPhoto:photo,autoTerms:active?{singleScope,author,days,cents:Math.round(price*100),since}:null};
 }

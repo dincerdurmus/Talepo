@@ -50,8 +50,8 @@ for (const [name,categoryLabel] of [["ofis sandalyesi","Mobilya"],["buzdolabı",
 import {Prisma} from "../src/generated/prisma/client";
 import {stockReceipt} from "../src/server/billing/stock-access";
 const authorized={...item,unit:"adet",attributes:{...item.attributes,autoTerms:{author:"writer",since:10000,cents:5500,days:3}}};
-const buyer={...demand,publishedAt:new Date(5000),expiresAt:null,deadlineAt:null,currency:"TRY" as const,budgetMax:new Prisma.Decimal(100),
-  fieldValues:[{field:{key:"quantity"},textValue:"2 adet",numberValue:null}]};
+const buyer={...demand,title:"Telefon",rawInput:null,category:{slug:"technology"},publishedAt:new Date(5000),expiresAt:null,deadlineAt:null,currency:"TRY" as const,budgetMax:new Prisma.Decimal(100),
+  fieldValues:[{jsonValue:null,field:{key:"quantity"},textValue:"2 adet",numberValue:null}]};
 assert.equal(stockQuote(buyer,{...item,unit:"adet"}),null);
 assert.equal(stockQuote(buyer,authorized)?.total,11000);
 assert.equal(stockQuote(buyer,authorized)?.near,true);
@@ -73,4 +73,44 @@ assert.equal(detailFit({color:"Siyah"},{},true,true)?.percent,80);
 assert.equal(detailFit({storage:"256 GB"},{storage:"256GB"},true,true)?.percent,100);
 assert.equal(detailFit({color:"Siyah"},{color:"Beyaz"},true,true),null);
 assert.equal(detailFit({color:"Fark etmez"},{color:"Beyaz"},true,true)?.percent,100);
+import {REQUEST_CATEGORIES} from "../src/lib/request-category-engine";
+import {stockContext,stockQuestions} from "../src/server/monetization/stock-questions";
+import {listProfilesForCategory} from "../src/lib/request-composer/v2/question-profiles";
+const seen=new Set<string>();
+for(const name of ["telefon","biberon","ofis sandalyesi","buzdolabı","blender","kartvizit","koltuk yıkama","otomobil","satılık daire","tekerlekli sandalye","CNC torna","seramik çamur tornası","zorbik lümen tüpü","tencere","oyun bilgisayarı"]){
+  const context=stockContext(name);
+  const menu=stockQuestions(context);
+  assert.ok(menu.list.length,name);
+  for(const profile of listProfilesForCategory(context)){
+    if(profile.productGuide||profile.contractScope?.whenProductTypes?.length){
+      assert.ok(menu.list.some(q=>q.key===profile.fieldKey||q.label===profile.summaryLabel)||["brand","model","needType","quantity","delivery","city","budget","productType"].includes(profile.fieldKey),name+" "+profile.fieldKey);
+    }
+  }
+  const rawInput=name+" arıyorum";
+  const discoveryProjection=JSON.parse(JSON.stringify(buildDiscoveryProjectionFromState(createTextOnlyState(rawInput))));
+  const common={...buyer,rawInput,discoveryProjection};
+  const attributes=buildInventoryAttributesForWrite({name,quantity:5}).attributes;
+  const sample={...authorized,attributes:{...attributes,stockAuthor:"writer",stockPreview:true,stockDetails:{color:"Siyah"},autoTerms:{...authorized.attributes.autoTerms,singleScope:true}}};
+  const whole=["services","automotive","real-estate"].includes(context.categoryId);
+  const input=whole?{...common,fieldValues:[]}:common;
+  assert.ok(stockQuote(input,sample),name);
+  if(whole)assert.equal(stockQuote(input,{...sample,attributes:{...sample.attributes,autoTerms:authorized.attributes.autoTerms}}),null);
+  if(!discoveryProjection.primaryLeafId)assert.equal(stockQuote({...input,rawInput:"tamamen farklı ürün"},sample),null);
+  seen.add(context.categoryId);
+}
+assert.deepEqual([...seen].sort(),[...REQUEST_CATEGORIES.map(c=>c.id),"unresolved"].sort());
+for(const text of ["renk farketmez","renk fark etmez","renk önemli değil","siyah","beyaz"]){
+  const state=createTextOnlyState("Samsung Galaxy S24 "+text+" telefon arıyorum");
+  const discoveryProjection=JSON.parse(JSON.stringify(buildDiscoveryProjectionFromState(state)));
+  const result=stockQuote({...buyer,discoveryProjection},{...authorized,attributes:{...authorized.attributes,stockDetails:{color:"Siyah"}}});
+  if(text==="beyaz")assert.equal(result,null);
+  else {assert.equal(result?.fit.percent,100);assert.equal(result?.fit.verified.length,text==="siyah"?5:4)}
+}
+console.log("PASS root coverage, outside and color preference",seen.size);
+const other=stockContext("zorbik lümen tüpü");
+const guide={features:[{key:"pg_cap",label:"Çap",prompt:"Çapı kaç cm?",choices:["10 cm","20 cm"]}],intents:[],brands:[]};
+assert.ok(stockQuestions(other,guide).list.some(x=>x.key==="pg_cap"));
+assert.ok(!stockQuestions(stockContext("telefon"),guide).list.some(x=>x.key==="pg_cap"));
+assert.equal(detailFit({pg_cap:"Farketmez"},{pg_cap:"10 cm"},false,false)?.percent,100);
+assert.equal(detailFit({pg_cap:"20 cm"},{pg_cap:"10 cm"},false,false),null);
 console.log("verify-stock-signals-v1: PASS");

@@ -31,7 +31,7 @@ async function main() {
     trustedContext: trustedQuestionContext,
     extract: async () => { calls.extract++; return { output: { product: "Test ürünü", attributes: {} }, usage: {} }; },
     analyze: async () => { calls.analyze++; return { output: { topics: [] }, usage: {} }; },
-    question: async () => { calls.question++; return { output: { question: { key: `topic${calls.question}`, text: "Nasıl olsun?", reason: "Uygun teklif için.", example: "Örnek" }, reason: "Uygun teklif için." }, usage: {} }; },
+    question: async () => { calls.question++; return { output: { question: { key: `topic${calls.question}`, text: calls.question % 2 ? "Hangi gitar türünü arıyorsun?" : "Hangi gövde ölçüsü sana uygun?", reason: "Uygun teklif için.", example: "Örnek" }, reason: "Uygun teklif için." }, usage: {} }; },
     interpret: async () => { calls.interpret++; return { output: { closed: true, extra_topics: [] }, usage: {} }; },
   };
   try {

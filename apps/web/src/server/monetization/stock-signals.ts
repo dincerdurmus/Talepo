@@ -1,9 +1,16 @@
+import {isCandidateCompatibleWithProjection} from "@/lib/discovery/evaluate-filter";
+import {listAllProfiles} from "@/lib/request-composer/v2/question-profiles";
+import {inventoryCandidateBag} from "@/lib/inventory/attributes-envelope";
+import {neutral,validKey,productKey} from "@/lib/inventory/stock-details";
+import {buildDiscoveryProjectionFromState} from "@/lib/discovery/build-projection";
+import {createTextOnlyState} from "@/lib/request-composer";
+import {containsBlockedContactInfo} from "@/lib/membership/contact-filter";
 import {detailKeys,detailFit,releaseTime,type Details} from "@/lib/inventory/stock-details";
 import {applyCanonicalBillingEvent} from "@/server/billing/apply-billing-event";
 import {stockTestEnabled,hasStockAccess} from "@/server/billing/stock-access";
 import {createOffer} from "@/server/offer/offer-service";
 import { createHash } from "node:crypto";
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { parseDiscoveryProjection } from "@/lib/discovery";
 import { evaluateInventoryRequestCompatibility, readInventoryProjection } from "@/lib/inventory";
 import { COMPANY_STORED_WRITE_ROLES } from "@/lib/membership/company-permissions";
@@ -15,8 +22,11 @@ import { prisma } from "@/lib/prisma";
 import { REVIEW_HOLD_GUARD } from "@/lib/request/review-hold";
 import { publicRequestWhere } from "@/server/request/public-visibility";
 
+const profileLabels=new Map(listAllProfiles().filter(p=>validKey(p.fieldKey)).map(p=>[p.fieldKey,p.summaryLabel]));
+const measuredKeys=new Set([...detailKeys,...profileLabels.keys()]);
 const requestFields = {
-  publishedAt:true,expiresAt:true,deadlineAt:true,budgetMax:true,currency:true,fieldValues:{where:{field:{key:{in:["quantity","quantityUnit",...detailKeys]}}},select:{textValue:true,numberValue:true,field:{select:{key:true}}}},
+  rawInput:true,title:true,category:{select:{slug:true}},
+  publishedAt:true,expiresAt:true,deadlineAt:true,budgetMax:true,currency:true,fieldValues:{select:{jsonValue:true,textValue:true,numberValue:true,field:{select:{key:true}}}},
   id: true, createdById: true, companyId: true, discoveryProjection: true,
   offers: { where: { status: { not: "DRAFT" } }, select: { companyId: true } },
 } satisfies Prisma.RequestSelect;
@@ -65,23 +75,49 @@ function openRequests(): Prisma.RequestWhereInput {
     OR: [{deadlineAt:null},{deadlineAt:{gt:new Date()}}] };
 }
 
-export function stockSignal(demand: Omit<Demand,"publishedAt"|"expiresAt"|"deadlineAt"|"budgetMax"|"currency"|"fieldValues">, item: Omit<Stock,"unit">) {
+type SignalInput=Pick<Demand,"companyId"|"createdById"|"offers"|"discoveryProjection"|"id">&Partial<Demand>;
+function requestProjection(d:SignalInput){
+  const p=parseDiscoveryProjection(d.discoveryProjection);
+  if(p)return p;
+  if(d.discoveryProjection!=null||d.category?.slug!=="unresolved"||!d.rawInput||!productKey(d.rawInput))return null;
+  return buildDiscoveryProjectionFromState(createTextOnlyState(d.rawInput));
+}
+function subjectKey(d:SignalInput){
+  return productKey(d.rawInput||d.title||"");
+}
+function unrestricted(p:NonNullable<ReturnType<typeof requestProjection>>,key:string){
+  return p.constraints[key]?.mode==="ANY"||p.filterContract.any.includes(key)||neutral(p.attributes[key]??"");
+}
+export function stockSignal(demand: SignalInput, item: Omit<Stock,"unit">) {
   const { company } = item;
   if (item.quantity < 1 || !eligibleCompany(company) || demand.companyId === company.id ||
       company.members.some(m => m.userId === demand.createdById) ||
       demand.offers.some(o => o.companyId === company.id)) return null;
-  const request = parseDiscoveryProjection(demand.discoveryProjection);
-  const product = readInventoryProjection(item.attributes);
-  if (!request?.primaryLeafId || !product || product.semanticSubject === "UNKNOWN" ||
-      request.primaryLeafId !== product.primaryLeafId || !request.categoryId || request.categoryId !== product.categoryId) return null;
-  const details=(item.attributes as {stockDetails?:Details}).stockDetails??{};
-  const match = evaluateInventoryRequestCompatibility(request, {...product,attributes:{...product.attributes,...details}});
-  if (!match.compatible || match.hardRejectReasons.length || match.missingSignals.length ||
-      !["EXACT","STRONG"].includes(match.level ?? "") || match.path === "LEGACY_FALLBACK") return null;
-  const brand = request.entityRefs?.brand || request.attributes.brand;
-  const model = request.entityRefs?.model || request.attributes.model;
-  if ((model && !match.matchReasons.includes("ENTITY_MODEL_MATCH")) ||
-      (brand && !match.matchReasons.includes("ENTITY_BRAND_MATCH"))) return null;
+  const request=requestProjection(demand);
+  const product=readInventoryProjection(item.attributes);
+  if(!request||!product||product.semanticSubject==="UNKNOWN")return null;
+  const saved=item.attributes as {stockDetails?:Details;stockSubject?:string};
+  const details=saved.stockDetails??{};
+  const brand=unrestricted(request,"brand")?undefined:request.entityRefs?.brand||request.attributes.brand;
+  const model=unrestricted(request,"model")?undefined:request.entityRefs?.model||request.attributes.model;
+  const candidate={...product,attributes:{...product.attributes,...details}};
+  if(!request.primaryLeafId){
+    const key=subjectKey(demand);
+    if(!key||saved.stockSubject!==key||containsBlockedContactInfo(key)||
+      (request.categoryId&&product.categoryId&&request.categoryId!==product.categoryId))return null;
+    const bag=inventoryCandidateBag(candidate);
+    for(const [wanted,actual] of [[brand,bag.brand],[model,bag.model]]){
+      if(wanted&&wanted.toLocaleLowerCase("tr-TR")!==actual?.toLocaleLowerCase("tr-TR"))return null;
+    }
+    if(!isCandidateCompatibleWithProjection(request,bag).compatible)return null;
+  }else{
+    if(request.primaryLeafId!==product.primaryLeafId||!request.categoryId||request.categoryId!==product.categoryId)return null;
+    const match=evaluateInventoryRequestCompatibility(request,candidate);
+    if(!match.compatible||match.hardRejectReasons.length||match.missingSignals.length||
+      !["EXACT","STRONG"].includes(match.level??"")||match.path==="LEGACY_FALLBACK")return null;
+    if((model&&!match.matchReasons.includes("ENTITY_MODEL_MATCH"))||
+      (brand&&!match.matchReasons.includes("ENTITY_BRAND_MATCH")))return null;
+  }
   if (["PART","ACCESSORY","CONSUMABLE"].includes(product.semanticSubject) &&
     (!request.attributes.part || request.attributes.part.toLocaleLowerCase("tr-TR") !== product.attributes.part?.toLocaleLowerCase("tr-TR"))) return null;
   const qty = Number(request.attributes.quantity);
@@ -91,20 +127,21 @@ export function stockSignal(demand: Omit<Demand,"publishedAt"|"expiresAt"|"deadl
   const writer = writers.find(m => m.userId === options.stockAuthor) ?? writers.find(m => m.role === "OWNER");
   if (!writer) return null;
   // Only echo the buyer's own words. Never send an inventory row, supplier ID or price.
-  const productName = getTaxonomyNode(product.primaryLeafId!)?.canonicalName || request.attributes.productType;
+  const productName = request.primaryLeafId ? getTaxonomyNode(request.primaryLeafId)?.canonicalName || request.attributes.productType : subjectKey(demand);
   const label = [brand,model,productName].filter(Boolean).join(" ");
   return { seller: writer.userId, label: options.stockPreview === true && label ? label : null };
 }
 
 async function* stockPages(demand: Demand, previewOnly = false) {
-  const leaf = parseDiscoveryProjection(demand.discoveryProjection)?.primaryLeafId;
-  if (!leaf) return;
+  const leaf=requestProjection(demand)?.primaryLeafId;
+  const key=leaf?"":subjectKey(demand);
+  if(!leaf&&!key)return;
   let cursor = "";
   while (true) {
     const items: Stock[] = await prisma.companyInventoryItem.findMany({
       where: {
         id: { gt: cursor }, isActive: true, quantity: { gt: 0 }, company: inventoryCompanyWhere(),
-        attributes: { path: ["__discoveryProjection","primaryLeafId"], equals: leaf },
+        attributes: leaf?{ path: ["__discoveryProjection","primaryLeafId"], equals: leaf }:{path:["stockSubject"],equals:key},
         ...(previewOnly ? { AND: [{ attributes: { path: ["stockPreview"], equals: true } }] } : {}),
       },
       select: stockFields, orderBy: { id: "asc" }, take: 100,
@@ -119,30 +156,41 @@ async function* stockPages(demand: Demand, previewOnly = false) {
 type Candidate={freeAt:number;ends:number;fit:NonNullable<ReturnType<typeof detailFit>>;label:string;id:string;companyId:string;seller:string;days:number;quantity:number;total:number;near:boolean;photo:string|null};
 export function stockQuote(d:Demand,i:Stock):Candidate|null{
   const signal=stockSignal(d,i);
-  const a=i.attributes as {autoTerms?:{days:number;cents:number;author:string;since:number};stockDetails?:Details;stockPhoto?:string};
+  const a=i.attributes as {autoTerms?:{singleScope?:boolean;days:number;cents:number;author:string;since:number};stockDetails?:Details;stockPhoto?:string};
   const terms=a?.autoTerms;
   if(!signal?.label||!terms||terms.author!==signal.seller||d.currency!=="TRY"||i.unit!=="adet")return null;
   const field=(key:string)=>d.fieldValues.find(v=>v.field.key===key);
   const value=field("quantity");
   const unit=field("quantityUnit")?.textValue?.trim().toLowerCase();
   const raw=String(value?.textValue||value?.numberValue||"").trim();
-  const quantity=Number(/^(\d+)\s*(?:adet|tane)?$/i.exec(raw)?.[1]);
+  const root=requestProjection(d)?.categoryId;
+  const whole=!raw&&!unit&&terms.singleScope===true&&["automotive","real-estate","services"].includes(root??"");
+  const quantity=whole?1:Number(/^(\d+)\s*(?:adet|tane)?$/i.exec(raw)?.[1]);
   const budget=Math.round(Number(d.budgetMax)*100);
   const total=quantity*terms.cents;
   if((unit&&!["adet","tane"].includes(unit))||!Number.isSafeInteger(quantity)||quantity<1||quantity>i.quantity||
     !Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(budget)||budget<=0||BigInt(total)*BigInt(10)>BigInt(budget)*BigInt(11)||
     !Number.isInteger(terms.days)||terms.days<1||terms.days>365)return null;
   if(!d.publishedAt||!Number.isSafeInteger(terms.since)||terms.since<=0)return null;
-  const request=parseDiscoveryProjection(d.discoveryProjection);
+  const request=requestProjection(d);
   if(!request)return null;
   const wanted:Details={};
-  for(const key of detailKeys){
+  const keys=new Set([...d.fieldValues.map(v=>v.field.key),...Object.keys(request.attributes),...Object.keys(request.constraints)]);
+  for(const key of keys){
+    if(!validKey(key)||(!measuredKeys.has(key)&&!key.startsWith("pg_")))continue;
     const row=field(key);
-    const v=row?.textValue || row?.numberValue?.toString() || request.attributes[key];
+    const mode=(row?.jsonValue as {mode?:string}|null)?.mode;
+    if(request.fieldResponses?.[key]||mode==="ANY"||mode==="UNKNOWN"||mode==="NOT_APPLICABLE"||unrestricted(request,key))continue;
+    const v=row?.textValue || row?.numberValue?.toString() || request.attributes[key] || request.constraints[key]?.value;
     if(v)wanted[key]=String(v);
   }
-  const fit=detailFit(wanted,a.stockDetails??{},!!(request.entityRefs?.brand||request.attributes.brand),!!(request.entityRefs?.model||request.attributes.model));
+  const projected=readInventoryProjection(i.attributes)?.attributes;
+  const fit=detailFit(wanted,{...projected,...a.stockDetails},!unrestricted(request,"brand")&&!!(request.entityRefs?.brand||request.attributes.brand),!unrestricted(request,"model")&&!!(request.entityRefs?.model||request.attributes.model),profileLabels);
   if(!fit)return null;
+  if(whole){
+    fit.verified=fit.verified.filter(s=>s!=="Adet");
+    fit.percent=Math.round(100*fit.verified.length/(fit.verified.length+fit.unknown.length));
+  }
   const freeAt=releaseTime(d.publishedAt.getTime(),terms.since);
   const ends=Math.min(d.deadlineAt?.getTime()??Infinity,d.expiresAt?.getTime()??Infinity);
   return {freeAt,ends,fit,label:signal.label,id:i.id,companyId:i.companyId,seller:signal.seller,days:terms.days,quantity,total,near:total>budget,photo:a.stockPhoto??null};
@@ -282,13 +330,14 @@ export async function onStockSaved(companyId: string, ids: string[]) {
       select:stockFields,
     });
     const leaves = [...new Set(items.map(i=>readInventoryProjection(i.attributes)?.primaryLeafId).filter((v):v is string=>!!v))];
-    if (!leaves.length) continue;
+    const names=items.some(i=>!!(i.attributes as {stockSubject?:string})?.stockSubject);
+    if(!names&&!leaves.length)continue;
     let cursor = "";
     while (true) {
       const requests: Demand[] = await prisma.request.findMany({
-        where: { id:{gt:cursor}, AND:[openRequests(),{OR:leaves.map(leaf=>({
+        where: { id:{gt:cursor}, AND:[openRequests(),{OR:[...leaves.map(leaf=>({
           discoveryProjection:{path:["primaryLeafId"],equals:leaf},
-        }))}] },
+        })),...(names?[{discoveryProjection:{path:["primaryLeafId"],equals:Prisma.JsonNull}},{discoveryProjection:{equals:Prisma.DbNull},category:{slug:"unresolved"}}]:[])]}] },
         select:requestFields,orderBy:{id:"asc"},take:100,
       });
       await deliver(requests,items);
@@ -304,7 +353,7 @@ export async function deliverDueStock(){
   while(true){
     const rows:{id:string;createdById:string}[]=await prisma.request.findMany({
       where:{...openRequests(),id:{gt:cursor},publishedAt:{not:null},budgetMax:{gt:0},currency:"TRY",
-        fieldValues:{some:{field:{key:"quantity"}}}},
+        OR:[{fieldValues:{some:{field:{key:"quantity"}}}},{category:{slug:{in:["real-estate","automotive","services"]}}}]},
       orderBy:{id:"asc"},take:50,select:{id:true,createdById:true}
     });
     for(const row of rows){

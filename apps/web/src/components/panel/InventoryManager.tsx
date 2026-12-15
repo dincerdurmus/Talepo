@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { StockTerms,readTerms } from "./StockTerms";
 export type InventoryItemDTO = {
   updatedAt:string;
-  attributes?:{stockDetails?:import("@/lib/inventory/stock-details").Details;stockPhoto?:string;autoTerms?:{since?:number;days:number;cents:number}}|null;
+  attributes?:{stockDetails?:import("@/lib/inventory/stock-details").Details;stockPhoto?:string;autoTerms?:{singleScope?:boolean;since?:number;days:number;cents:number}}|null;
   id: string;
   title: string;
   categoryLabel: string | null;
@@ -326,7 +326,7 @@ export function InventoryManager({
               />
             </label>
           </div>
-          <StockTerms product={[form.title,form.categoryLabel,form.model].join(" ")}/>
+          <StockTerms product={form.title}/>
           {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
           <div className="mt-4 flex gap-2">
             <button
@@ -396,7 +396,7 @@ export function InventoryManager({
               {canWrite && <details key={item.updatedAt} className="mt-3 border-t border-black/5">
               <summary className="cursor-pointer py-3 text-sm font-semibold text-teal-900">Fotoğraf ve teklif ayarları</summary>
               <form onSubmit={e=>void changeVisibility(item,e)}>
-                <StockTerms product={[item.title,item.categoryLabel].join(" ")} item={{details:item.attributes?.stockDetails,photo:item.attributes?.stockPhoto,autoOffer:!!item.attributes?.autoTerms?.since,days:item.attributes?.autoTerms?.days,price:item.attributes?.autoTerms?String(item.attributes.autoTerms.cents/100):undefined}}/>
+                <StockTerms product={item.title} item={{singleScope:item.attributes?.autoTerms?.singleScope,details:item.attributes?.stockDetails,photo:item.attributes?.stockPhoto,autoOffer:!!item.attributes?.autoTerms?.since,days:item.attributes?.autoTerms?.days,price:item.attributes?.autoTerms?String(item.attributes.autoTerms.cents/100):undefined}}/>
                 <button disabled={busy} className="min-h-11 rounded-full bg-teal-800 px-5 text-sm text-white">Değişiklikleri kaydet</button>
               </form>
             </details>}
