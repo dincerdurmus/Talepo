@@ -1663,8 +1663,20 @@ ok(
   ),
 );
 ok(
-  "karttaki 'Değiştir' kapanan bloğu geri açar",
-  Boolean(page && /onChangeCategory=\{reopenCategoryStep\}/.test(page)),
+  "emin olunmayan kategoride Değiştir kapanan bloğu geri açar",
+  Boolean(page && page.includes("onChangeCategory={categoryFixed ? undefined : reopenCategoryStep}")),
+);
+ok(
+  "güncel ve güvenli sınıflandırmada kategori kilitlenir, metin düzenlemesi açık kalır",
+  Boolean(
+    page && card &&
+    page.includes("categoryFixed = questionRoutingReady && !hybrid.isSyncing && !categoryLockedByUser") &&
+    page.includes("schemaCategory.confident && detectedCategoryId === activeCategoryId") &&
+    page.includes("categoryAgreedByAi && Boolean(aiRouteReading?.highSignature)") &&
+    page.includes("if (categoryFixed) return;") &&
+    card.includes(") : onChangeCategory ? (") &&
+    card.includes('data-testid="talep-card-change-request"')
+  ),
 );
 ok(
   "'Değiştir' bir aç/kapa denetimidir (aria-expanded taşır)",
