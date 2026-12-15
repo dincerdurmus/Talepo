@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {ImagePlus} from "lucide-react";
 import Image from "next/image";
 
 export type Terms = {photo?:string|null; autoOffer?:boolean;price?:string;days?:number};
@@ -16,8 +17,10 @@ export function StockTerms({item={}}:{item?:Terms}){
     <legend className="px-1 font-semibold">Ürün fotoğrafı ve teklif</legend>
     {src && <div className="flex flex-wrap items-center gap-3"><Image unoptimized src={src} width={96} height={96} alt="Ürün önizlemesi" className="rounded-xl object-contain"/>
       <button type="button" className="min-h-11 underline" onClick={()=>{setPhoto(null);setError("")}}>Fotoğrafı kaldır</button></div>}
-    <label className="block">Fotoğraf seç · JPG, PNG veya WebP, en fazla 3 MB
-      <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full min-w-0 text-xs file:mr-2 file:rounded-full file:bg-slate-100 file:px-3 file:py-3" onChange={e=>{
+    <label className="flex min-h-24 cursor-pointer flex-wrap items-center gap-3 rounded-2xl border border-dashed border-teal-800/30 bg-[#f3f9f7] p-4 text-[#123c37] transition-colors hover:bg-[#e8f5ef] focus-within:ring-2 focus-within:ring-teal-700">
+      <span className="grid size-11 place-items-center rounded-xl bg-white text-teal-800 shadow-sm"><ImagePlus size={21} aria-hidden="true"/></span>
+      <span className="min-w-32 flex-1"><strong>{src?"Fotoğrafı değiştir":"Ürün fotoğrafı ekle"}</strong><span className="mt-1 block text-xs leading-5 text-slate-600">JPG, PNG veya WebP · 3&nbsp;MB sınırı</span></span>
+      <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e=>{
         const file=e.target.files?.[0];e.target.value="";if(!file)return;
         if(file.size>3*1024*1024||!/^image\/(jpeg|png|webp)$/.test(file.type)){setError("En fazla 3 MB boyutunda JPG, PNG veya WebP seç.");return}
         const reader=new FileReader();setError("Fotoğraf hazırlanıyor…");
