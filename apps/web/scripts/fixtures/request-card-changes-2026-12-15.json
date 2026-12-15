@@ -27,5 +27,367 @@
         "partSystem": "Soğutma"
       }
     }
+  },
+  "Web sitesi yaptırmak istiyorum": {
+    "before": {
+      "title": "Web sitesi",
+      "opening": "Web sitesi arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "needType": "service",
+        "serviceType": "web sitesi"
+      }
+    },
+    "after": {
+      "title": "Web sitesi",
+      "opening": "Web sitesi yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "needType": "service",
+        "serviceType": "web sitesi"
+      }
+    }
+  },
+  "şirket logosu yaptırmak istiyorum": {
+    "before": {
+      "title": "Şirket logosu",
+      "opening": "Şirket logosu arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "needType": "service",
+        "serviceType": "şirket logosu"
+      }
+    },
+    "after": {
+      "title": "Şirket logosu",
+      "opening": "Şirket logosu yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "needType": "service",
+        "serviceType": "şirket logosu"
+      }
+    }
+  },
+  "Klima montajı yaptırmak istiyorum": {
+    "before": {
+      "title": "Klima montajı",
+      "opening": "Klima montajı arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Klima",
+        "needType": "service",
+        "serviceType": "montaj",
+        "serviceTarget": "klima"
+      }
+    },
+    "after": {
+      "title": "Klima montajı",
+      "opening": "Klima montajı yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Klima",
+        "needType": "service",
+        "serviceType": "montaj",
+        "serviceTarget": "klima"
+      }
+    }
+  },
+  "Boya badana yaptırmak istiyorum 3+1 daire": {
+    "before": {
+      "title": "Boya badana 3+1 daire",
+      "opening": "Boya badana 3+1 daire arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Boya badana",
+        "needType": "service",
+        "serviceType": "Boya badana",
+        "serviceTarget": "daire"
+      }
+    },
+    "after": {
+      "title": "Boya badana 3+1 daire",
+      "opening": "Boya badana yaptırmak istiyorum (3+1 daire).",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Boya badana",
+        "needType": "service",
+        "serviceType": "Boya badana",
+        "serviceTarget": "daire"
+      }
+    }
+  },
+  "Kombi bakımı yaptırmak istiyorum": {
+    "before": {
+      "title": "Kombi bakımı",
+      "opening": "Kombi bakımı arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Kombi",
+        "needType": "service",
+        "serviceType": "bakım"
+      }
+    },
+    "after": {
+      "title": "Kombi bakımı",
+      "opening": "Kombi bakımı yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Kombi",
+        "needType": "service",
+        "serviceType": "bakım"
+      }
+    }
+  },
+  "çatı izolasyonu yaptırmak istiyorum": {
+    "before": {
+      "title": "Çatı izolasyonu",
+      "opening": "Çatı izolasyonu arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "needType": "service",
+        "serviceType": "servis"
+      }
+    },
+    "after": {
+      "title": "Çatı izolasyonu",
+      "opening": "Çatı izolasyonu yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "needType": "service",
+        "serviceType": "servis"
+      }
+    }
+  },
+  "cam balkon yaptırmak istiyorum": {
+    "before": {
+      "title": "Cam balkon",
+      "opening": "Cam balkon arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Cam balkon",
+        "needType": "service",
+        "serviceType": "Cam balkon"
+      }
+    },
+    "after": {
+      "title": "Cam balkon",
+      "opening": "Cam balkon yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Cam balkon",
+        "needType": "service",
+        "serviceType": "Cam balkon"
+      }
+    }
+  },
+  "web sitesi yaptırmak istiyorum kurumsal": {
+    "before": {
+      "title": "Web sitesi kurumsal",
+      "opening": "Web sitesi kurumsal arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "needType": "service",
+        "serviceType": "web sitesi"
+      }
+    },
+    "after": {
+      "title": "Web sitesi kurumsal",
+      "opening": "Web sitesi yaptırmak istiyorum (kurumsal).",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "needType": "service",
+        "serviceType": "web sitesi"
+      }
+    }
+  },
+  "Boş ev temizliği yaptırmak istiyorum": {
+    "before": {
+      "title": "Boş ev temizliği",
+      "opening": "Boş ev temizliği arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Boş ev temizliği",
+        "needType": "service",
+        "serviceType": "Boş ev temizliği",
+        "serviceTarget": "ev"
+      }
+    },
+    "after": {
+      "title": "Boş ev temizliği",
+      "opening": "Boş ev temizliği yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Boş ev temizliği",
+        "needType": "service",
+        "serviceType": "Boş ev temizliği",
+        "serviceTarget": "ev"
+      }
+    }
+  },
+  "Boya badana yaptırmak istiyorum": {
+    "before": {
+      "title": "Boya badana",
+      "opening": "Boya badana arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Boya badana",
+        "needType": "service",
+        "serviceType": "Boya badana"
+      }
+    },
+    "after": {
+      "title": "Boya badana",
+      "opening": "Boya badana yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Boya badana",
+        "needType": "service",
+        "serviceType": "Boya badana"
+      }
+    }
+  },
+  "Cam balkon yaptırmak istiyorum": {
+    "before": {
+      "title": "Cam balkon",
+      "opening": "Cam balkon arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Cam balkon",
+        "needType": "service",
+        "serviceType": "Cam balkon"
+      }
+    },
+    "after": {
+      "title": "Cam balkon",
+      "opening": "Cam balkon yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Cam balkon",
+        "needType": "service",
+        "serviceType": "Cam balkon"
+      }
+    }
+  },
+  "Duvar dekorasyon yaptırmak istiyorum": {
+    "before": {
+      "title": "Duvar dekorasyon",
+      "opening": "Duvar dekorasyon arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Duvar dekorasyon",
+        "needType": "service",
+        "serviceType": "Duvar dekorasyon"
+      }
+    },
+    "after": {
+      "title": "Duvar dekorasyon",
+      "opening": "Duvar dekorasyon yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Duvar dekorasyon",
+        "needType": "service",
+        "serviceType": "Duvar dekorasyon"
+      }
+    }
+  },
+  "Ev dekorasyon yaptırmak istiyorum": {
+    "before": {
+      "title": "Ev dekorasyon",
+      "opening": "Ev dekorasyon arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Ev dekorasyon",
+        "needType": "service",
+        "serviceType": "Ev dekorasyon",
+        "serviceTarget": "ev"
+      }
+    },
+    "after": {
+      "title": "Ev dekorasyon",
+      "opening": "Ev dekorasyon yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Ev dekorasyon",
+        "needType": "service",
+        "serviceType": "Ev dekorasyon",
+        "serviceTarget": "ev"
+      }
+    }
+  },
+  "Ev temizliği yaptırmak istiyorum": {
+    "before": {
+      "title": "Ev temizliği",
+      "opening": "Ev temizliği arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Ev temizliği",
+        "needType": "service",
+        "serviceType": "Ev temizliği",
+        "serviceTarget": "ev"
+      }
+    },
+    "after": {
+      "title": "Ev temizliği",
+      "opening": "Ev temizliği yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Ev temizliği",
+        "needType": "service",
+        "serviceType": "Ev temizliği",
+        "serviceTarget": "ev"
+      }
+    }
+  },
+  "Koltuk yıkama yaptırmak istiyorum": {
+    "before": {
+      "title": "Koltuk yıkama",
+      "opening": "Koltuk yıkama arıyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Koltuk yıkama",
+        "needType": "service",
+        "serviceType": "Koltuk yıkama / temizleme"
+      }
+    },
+    "after": {
+      "title": "Koltuk yıkama",
+      "opening": "Koltuk yıkama yaptırmak istiyorum.",
+      "root": "services",
+      "sure": true,
+      "fields": {
+        "productType": "Koltuk yıkama",
+        "needType": "service",
+        "serviceType": "Koltuk yıkama / temizleme"
+      }
+    }
   }
 }
