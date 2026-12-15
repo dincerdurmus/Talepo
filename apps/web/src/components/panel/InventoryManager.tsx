@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { StockTerms,readTerms } from "./StockTerms";
 export type InventoryItemDTO = {
   updatedAt:string;
-  attributes?:{stockPhoto?:string;autoTerms?:{days:number;cents:number}}|null;
+  attributes?:{stockDetails?:import("@/lib/inventory/stock-details").Details;stockPhoto?:string;autoTerms?:{since?:number;days:number;cents:number}}|null;
   id: string;
   title: string;
   categoryLabel: string | null;
@@ -236,7 +236,7 @@ export function InventoryManager({
             rows={6}
             className="mt-3 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 font-mono text-xs outline-none"
           />
-          <p className="my-3 text-sm">CSV ile güncellenen ürünlerde otomatik teklif izni kaldırılır. Fotoğraf korunur. Aktarımdan sonra her ürünü ayrı düzenleyebilirsin.</p>
+          <p className="my-3 text-sm">CSV ile güncellenen ürünlerde isteğe bağlı yanıtlar ve otomatik teklif izni sıfırlanır. Fotoğraf korunur. Aktarımdan sonra her ürünü ayrı düzenleyebilirsin.</p>
           <p className="mb-2 text-xs leading-5">Bu seçim güncellenen satırlar dahil tüm aktarıma uygulanır.</p>
           <button
             type="submit"
@@ -253,6 +253,11 @@ export function InventoryManager({
           onSubmit={onCreate}
           className="rounded-[24px] border border-black/[0.06] bg-white p-5 shadow-sm"
         >
+          <div className="mb-6 rounded-2xl bg-[linear-gradient(110deg,#0a3032,#14685e)] p-5 text-white">
+            <p className="text-xs font-medium text-[#a4f1d7]">Gizli Envanter</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight">Yeni ürün</h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-teal-50">Stok bilgilerin firmanda kalır. Otomatik teklif için ayrıca izin verebilirsin.</p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block min-w-0 sm:col-span-2">
               <span className="text-xs font-medium text-slate-700">Ürün adı</span>
@@ -321,7 +326,7 @@ export function InventoryManager({
               />
             </label>
           </div>
-          <StockTerms/>
+          <StockTerms product={[form.title,form.categoryLabel,form.model].join(" ")}/>
           {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
           <div className="mt-4 flex gap-2">
             <button
@@ -368,7 +373,7 @@ export function InventoryManager({
                       .filter(Boolean)
                       .join(" · ") || "Stok kalemi"}
                   </p>
-                  <p className="mt-2 text-xs text-teal-800">{item.attributes?.autoTerms ? "Otomatik teklif açık" : "Yalnız firma içi"}</p>
+                  <p className="mt-2 text-xs text-teal-800">{item.attributes?.autoTerms?.since ? "Otomatik teklif açık" : "Yalnız firma içi"}</p>
                   {item.notes && (
                     <p className="mt-2 text-sm text-black/50">{item.notes}</p>
                   )}
@@ -391,7 +396,7 @@ export function InventoryManager({
               {canWrite && <details key={item.updatedAt} className="mt-3 border-t border-black/5">
               <summary className="cursor-pointer py-3 text-sm font-semibold text-teal-900">Fotoğraf ve teklif ayarları</summary>
               <form onSubmit={e=>void changeVisibility(item,e)}>
-                <StockTerms item={{photo:item.attributes?.stockPhoto,autoOffer:!!item.attributes?.autoTerms,days:item.attributes?.autoTerms?.days,price:item.attributes?.autoTerms?String(item.attributes.autoTerms.cents/100):undefined}}/>
+                <StockTerms product={[item.title,item.categoryLabel].join(" ")} item={{details:item.attributes?.stockDetails,photo:item.attributes?.stockPhoto,autoOffer:!!item.attributes?.autoTerms?.since,days:item.attributes?.autoTerms?.days,price:item.attributes?.autoTerms?String(item.attributes.autoTerms.cents/100):undefined}}/>
                 <button disabled={busy} className="min-h-11 rounded-full bg-teal-800 px-5 text-sm text-white">Değişiklikleri kaydet</button>
               </form>
             </details>}

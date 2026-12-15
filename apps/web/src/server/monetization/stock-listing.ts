@@ -1,6 +1,7 @@
+import {cleanDetails} from "@/lib/inventory/stock-details";
 import sharp from "sharp";
 
-export async function listingFields(body: Record<string,unknown>, author:string, previous?:unknown) {
+export async function listingFields(body: Record<string,unknown>, author:string, previous?:unknown,oldTerms?:unknown,oldDetails?:unknown) {
   const active = body.autoOffer === true;
   const days = Number(body.days);
   const price = Number(body.price);
@@ -18,5 +19,10 @@ export async function listingFields(body: Record<string,unknown>, author:string,
     if(bytes.length>280000) throw Error("size");
     photo="data:image/webp;base64,"+bytes.toString("base64");
   }
-  return {stockPhoto:photo,autoTerms:active?{author,days,cents:Math.round(price*100)}:null};
+  const old=oldTerms as {author?:string;since?:number;cents?:number;days?:number}|null;
+  const stockDetails=cleanDetails(body.details);
+  const unchanged=old?.cents===Math.round(price*100)&&old.days===days&&
+    JSON.stringify(cleanDetails(oldDetails))===JSON.stringify(stockDetails);
+  const since=unchanged && old?.author===author && old.since ? old.since : Date.now();
+  return {stockDetails,stockPhoto:photo,autoTerms:active?{author,days,cents:Math.round(price*100),since}:null};
 }

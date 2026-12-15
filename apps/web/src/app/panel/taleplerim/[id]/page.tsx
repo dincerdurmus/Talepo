@@ -318,7 +318,7 @@ export default async function RequestDetailPage({
         </div>
       </section>
 
-      {stockCounts ? <StockPreview {...stockCounts} requestId={request.id} offersHref={incomingOffersHref}/> : lowReach && !urgentBroadcastMode ? <QuietHint kind="boost"/> : null}
+      {stockCounts ? <StockPreview key={stockCounts.freeAt} {...stockCounts} requestId={request.id} offersHref={incomingOffersHref}/> : lowReach && !urgentBroadcastMode ? <QuietHint kind="boost"/> : null}
       {urgentBroadcastMode ? (
         <UrgentBroadcastBanner
           requestId={request.id}

@@ -119,7 +119,7 @@ export async function importInventoryRows(
             price: row.price ?? null,
             city,
             categoryLabel,
-            attributes: { ...nextAttrs, autoTerms:null, stockPreview: tracking?.preview === true, stockAuthor: tracking?.author ?? null } as Prisma.InputJsonValue,
+            attributes: { ...nextAttrs, stockDetails:{},autoTerms:null, stockPreview: tracking?.preview === true, stockAuthor: tracking?.author ?? null } as Prisma.InputJsonValue,
           },
         });
         tracking?.ids.push(existing.id);

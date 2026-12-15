@@ -1,3 +1,4 @@
+import {detailKeys,detailFit,releaseTime,type Details} from "@/lib/inventory/stock-details";
 import {applyCanonicalBillingEvent} from "@/server/billing/apply-billing-event";
 import {stockTestEnabled,hasStockAccess} from "@/server/billing/stock-access";
 import {createOffer} from "@/server/offer/offer-service";
@@ -15,7 +16,7 @@ import { REVIEW_HOLD_GUARD } from "@/lib/request/review-hold";
 import { publicRequestWhere } from "@/server/request/public-visibility";
 
 const requestFields = {
-  budgetMax:true,currency:true,fieldValues:{where:{field:{key:{in:["quantity","quantityUnit"]}}},select:{textValue:true,numberValue:true,field:{select:{key:true}}}},
+  publishedAt:true,expiresAt:true,deadlineAt:true,budgetMax:true,currency:true,fieldValues:{where:{field:{key:{in:["quantity","quantityUnit",...detailKeys]}}},select:{textValue:true,numberValue:true,field:{select:{key:true}}}},
   id: true, createdById: true, companyId: true, discoveryProjection: true,
   offers: { where: { status: { not: "DRAFT" } }, select: { companyId: true } },
 } satisfies Prisma.RequestSelect;
@@ -64,7 +65,7 @@ function openRequests(): Prisma.RequestWhereInput {
     OR: [{deadlineAt:null},{deadlineAt:{gt:new Date()}}] };
 }
 
-export function stockSignal(demand: Omit<Demand,"budgetMax"|"currency"|"fieldValues">, item: Omit<Stock,"unit">) {
+export function stockSignal(demand: Omit<Demand,"publishedAt"|"expiresAt"|"deadlineAt"|"budgetMax"|"currency"|"fieldValues">, item: Omit<Stock,"unit">) {
   const { company } = item;
   if (item.quantity < 1 || !eligibleCompany(company) || demand.companyId === company.id ||
       company.members.some(m => m.userId === demand.createdById) ||
@@ -73,7 +74,8 @@ export function stockSignal(demand: Omit<Demand,"budgetMax"|"currency"|"fieldVal
   const product = readInventoryProjection(item.attributes);
   if (!request?.primaryLeafId || !product || product.semanticSubject === "UNKNOWN" ||
       request.primaryLeafId !== product.primaryLeafId || !request.categoryId || request.categoryId !== product.categoryId) return null;
-  const match = evaluateInventoryRequestCompatibility(request, product);
+  const details=(item.attributes as {stockDetails?:Details}).stockDetails??{};
+  const match = evaluateInventoryRequestCompatibility(request, {...product,attributes:{...product.attributes,...details}});
   if (!match.compatible || match.hardRejectReasons.length || match.missingSignals.length ||
       !["EXACT","STRONG"].includes(match.level ?? "") || match.path === "LEGACY_FALLBACK") return null;
   const brand = request.entityRefs?.brand || request.attributes.brand;
@@ -114,10 +116,10 @@ async function* stockPages(demand: Demand, previewOnly = false) {
   }
 }
 
-type Candidate={label:string;id:string;companyId:string;seller:string;days:number;quantity:number;total:number;near:boolean;photo:string|null};
+type Candidate={freeAt:number;ends:number;fit:NonNullable<ReturnType<typeof detailFit>>;label:string;id:string;companyId:string;seller:string;days:number;quantity:number;total:number;near:boolean;photo:string|null};
 export function stockQuote(d:Demand,i:Stock):Candidate|null{
   const signal=stockSignal(d,i);
-  const a=i.attributes as {autoTerms?:{days:number;cents:number;author:string};stockPhoto?:string};
+  const a=i.attributes as {autoTerms?:{days:number;cents:number;author:string;since:number};stockDetails?:Details;stockPhoto?:string};
   const terms=a?.autoTerms;
   if(!signal?.label||!terms||terms.author!==signal.seller||d.currency!=="TRY"||i.unit!=="adet")return null;
   const field=(key:string)=>d.fieldValues.find(v=>v.field.key===key);
@@ -130,7 +132,20 @@ export function stockQuote(d:Demand,i:Stock):Candidate|null{
   if((unit&&!["adet","tane"].includes(unit))||!Number.isSafeInteger(quantity)||quantity<1||quantity>i.quantity||
     !Number.isSafeInteger(total)||total<=0||!Number.isSafeInteger(budget)||budget<=0||BigInt(total)*BigInt(10)>BigInt(budget)*BigInt(11)||
     !Number.isInteger(terms.days)||terms.days<1||terms.days>365)return null;
-  return {label:signal.label,id:i.id,companyId:i.companyId,seller:signal.seller,days:terms.days,quantity,total,near:total>budget,photo:a.stockPhoto??null};
+  if(!d.publishedAt||!Number.isSafeInteger(terms.since)||terms.since<=0)return null;
+  const request=parseDiscoveryProjection(d.discoveryProjection);
+  if(!request)return null;
+  const wanted:Details={};
+  for(const key of detailKeys){
+    const row=field(key);
+    const v=row?.textValue || row?.numberValue?.toString() || request.attributes[key];
+    if(v)wanted[key]=String(v);
+  }
+  const fit=detailFit(wanted,a.stockDetails??{},!!(request.entityRefs?.brand||request.attributes.brand),!!(request.entityRefs?.model||request.attributes.model));
+  if(!fit)return null;
+  const freeAt=releaseTime(d.publishedAt.getTime(),terms.since);
+  const ends=Math.min(d.deadlineAt?.getTime()??Infinity,d.expiresAt?.getTime()??Infinity);
+  return {freeAt,ends,fit,label:signal.label,id:i.id,companyId:i.companyId,seller:signal.seller,days:terms.days,quantity,total,near:total>budget,photo:a.stockPhoto??null};
 }
 
 async function candidates(requestId:string,userId:string){
@@ -139,7 +154,9 @@ async function candidates(requestId:string,userId:string){
   if(demand)for await(const items of stockPages(demand,true)){
     for(const item of items){
       const c=stockQuote(demand,item);
-      if(c && (best.get(c.companyId)?.total??Infinity)>c.total)best.set(c.companyId,c);
+      if(!c)continue;
+      const prior=best.get(c.companyId);
+      if(!prior||c.freeAt<prior.freeAt||(c.freeAt===prior.freeAt&&c.total<prior.total))best.set(c.companyId,c);
     }
   }
   return [...best.values()];
@@ -150,16 +167,24 @@ export async function stockSummary(requestId:string,userId:string){
   const items=await candidates(requestId,userId);
   if(!items.length)return null;
   const near=items.filter(c=>c.near).length;
-  return {near,within:items.length-near,enabled:stockTestEnabled(),paid:await hasStockAccess(userId,requestId)};
+  const first=items.reduce((a,b)=>a.freeAt<b.freeAt?a:b);
+  const best=items.reduce((a,b)=>a.fit.percent>b.fit.percent?a:b);
+  return {near,within:items.length-near,enabled:stockTestEnabled(),paid:await hasStockAccess(userId,requestId),
+    freeAt:first.freeAt,freeCount:items.filter(i=>i.freeAt<i.ends).length,
+    percent:best.fit.percent,matched:best.fit.verified.length,missing:best.fit.unknown.length};
 }
 
-export async function openStockOffers(requestId:string,buyer:string){
-  if(!stockTestEnabled())throw Error("Disabled");
+export async function openStockOffers(requestId:string,buyer:string,mode:"scheduled"|"instant"="scheduled"){
+  if(mode==="instant"&&!stockTestEnabled())throw Error("Disabled");
+  const paid=await hasStockAccess(buyer,requestId);
   const items=await candidates(requestId,buyer);
   let created=0;
   for(const c of items){
+    const charge=!paid && c.freeAt>Date.now();
+    if(charge&&mode==="scheduled")continue;
+    const missing=c.fit.unknown.length?" Bilgisi eksik olanlar: "+c.fit.unknown.join(", ")+".":"";
     try{
-      await createOffer(c.seller,{requestId,description:`Gizli Envanter üzerinden otomatik teklif. Toplam ${c.quantity} adet ürün için geçerlidir.`,
+      await createOffer(c.seller,{requestId,description:`Gizli Envanter · %${c.fit.percent} uyum. Toplam ${c.quantity} adet. Uyuşan bilgiler: ${c.fit.verified.join(", ")}.${missing}`,
         amount:c.total/100,deliveryDays:c.days,title:c.label.slice(0,120)},{
         companyId:c.companyId,
         async verify(tx){
@@ -170,7 +195,7 @@ export async function openStockOffers(requestId:string,buyer:string){
           if(!d||!i||JSON.stringify(stockQuote(d,i))!==JSON.stringify(c))throw Error("Stock changed");
         },
         async attach(tx,offerId){
-          await applyCanonicalBillingEvent({eventType:"STOCK_ACCESS_TEST",tx,buyer,requestId});
+          if(charge && c.freeAt>Date.now())await applyCanonicalBillingEvent({eventType:"STOCK_ACCESS_TEST",tx,buyer,requestId});
           if(c.photo)await tx.offerMedia.create({data:{offerId,storageKey:c.photo,mimeType:"image/webp",
             byteLength:Buffer.from(c.photo.split(",")[1],"base64").length}});
           await tx.notification.create({data:{userId:c.seller,companyId:c.companyId,requestId,offerId,type:"GENERAL",
@@ -192,7 +217,7 @@ function notice(demand: Demand, userId: string, companyId?: string): Prisma.Noti
     id, userId, requestId:demand.id, companyId, type:"GENERAL",
     title: seller ? "Stoklarına uygun bir talep var" : "Talebine uygun bir ürün bulundu",
     message: seller ? "Gizli Envanter’deki ürünlerinden biri eşleşti. Talebi inceleyip teklif verebilirsin."
-      : "Bir firma talebinle eşleşti. Güncel durumu talep detayından görebilirsin.",
+      : "Talebinle eşleşen stokları ve ücretsiz teklif zamanını talep detayında görebilirsin.",
     actionUrl: seller ? `/panel/talepler/${demand.id}` : `/panel/taleplerim/${demand.id}`,
   };
 }
@@ -205,8 +230,12 @@ async function deliver(demands: Demand[], items: Stock[]) {
     for (const item of items) {
       const signal = stockSignal(demand,item);
       if (!signal) continue;
-      notices.set(key(demand.id,signal.seller),notice(demand,signal.seller,item.companyId));
-      if (signal.label && stockQuote(demand,item)) notices.set(key(demand.id,demand.createdById),notice(demand,demand.createdById));
+      const quote=signal.label?stockQuote(demand,item):null;
+      if(signal.label && !quote)continue;
+      const sellerNotice=notice(demand,signal.seller,item.companyId);
+      if(quote)sellerNotice.message=`Gizli Envanter · %${quote.fit.percent} uyum. Otomatik teklif, anında erişimle veya 24 saat sonra koşullar uygunsa gönderilir.`;
+      notices.set(key(demand.id,signal.seller),sellerNotice);
+      if (quote) notices.set(key(demand.id,demand.createdById),notice(demand,demand.createdById));
     }
   }
   if (!notices.size) return false;
@@ -217,19 +246,20 @@ async function deliver(demands: Demand[], items: Stock[]) {
       userId: {in:[...new Set([...notices.values()].map(n=>n.userId))]} },
     select: {id:true,userId:true,requestId:true,companyId:true},
   });
-  const reuse: string[] = [];
+  const reuse = new Map<string,string[]>();
   for (const row of prior) {
     if (!row.requestId) continue;
     const k = key(row.requestId,row.userId);
     const current = notices.get(k);
     if (current?.companyId && current.companyId === row.companyId) {
       notices.delete(k);
-      reuse.push(row.id);
+      const message=String(current.message);
+      reuse.set(message,[...(reuse.get(message)??[]),row.id]);
     }
   }
-  if (reuse.length) await prisma.notification.updateMany({
-    where: {id:{in:reuse},status:"UNREAD"},
-    data: {title:"Stoklarına uygun bir talep var",message:"Gizli Envanter’deki bir ürünün eşleşti. Talebi inceleyip teklif verebilirsin."},
+  for(const [message,ids] of reuse)await prisma.notification.updateMany({
+    where: {id:{in:ids},status:"UNREAD"},
+    data: {title:"Stoklarına uygun bir talep var",message},
   });
   if (notices.size) await prisma.notification.createMany({data:[...notices.values()],skipDuplicates:true});
   return true;
@@ -265,5 +295,23 @@ export async function onStockSaved(companyId: string, ids: string[]) {
       if (requests.length < 100) break;
       cursor = requests[requests.length-1].id;
     }
+  }
+}
+
+// The scheduler and a buyer returning to the page use the same transaction and duplicate checks.
+export async function deliverDueStock(){
+  let cursor="",sent=0,checked=0;
+  while(true){
+    const rows:{id:string;createdById:string}[]=await prisma.request.findMany({
+      where:{...openRequests(),id:{gt:cursor},publishedAt:{not:null},budgetMax:{gt:0},currency:"TRY",
+        fieldValues:{some:{field:{key:"quantity"}}}},
+      orderBy:{id:"asc"},take:50,select:{id:true,createdById:true}
+    });
+    for(const row of rows){
+      checked++;
+      sent+=await openStockOffers(row.id,row.createdById);
+    }
+    if(rows.length<50)return {checked,sent};
+    cursor=rows[rows.length-1].id;
   }
 }

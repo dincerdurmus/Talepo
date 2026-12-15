@@ -67,7 +67,7 @@ async function changeStock(request: Request, { params }: Params, action: "remove
       if(typeof body.autoOffer!=="boolean" || body.version!==existing.updatedAt.toISOString())
         return NextResponse.json({ok:false,message:"Kayıt değişti. Sayfayı yenile."},{status:409});
       const {attributes}=buildInventoryAttributesForWrite(existing,existing.attributes);
-      const listing=await listingFields(body,user.id,attributes.stockPhoto).catch(()=>null);
+      const listing=await listingFields(body,user.id,attributes.stockPhoto,attributes.autoTerms,attributes.stockDetails).catch(()=>null);
       if(!listing) return NextResponse.json({ok:false,message:"Fotoğrafı, fiyatı ve teslim süresini kontrol et."},{status:400});
       data={attributes:{...attributes,...listing,stockPreview:preview,stockAuthor:user.id} as Prisma.InputJsonValue};
     }

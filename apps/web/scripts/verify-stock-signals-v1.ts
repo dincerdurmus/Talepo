@@ -49,8 +49,8 @@ for (const [name,categoryLabel] of [["ofis sandalyesi","Mobilya"],["buzdolabı",
 
 import {Prisma} from "../src/generated/prisma/client";
 import {stockReceipt} from "../src/server/billing/stock-access";
-const authorized={...item,unit:"adet",attributes:{...item.attributes,autoTerms:{author:"writer",cents:5500,days:3}}};
-const buyer={...demand,currency:"TRY" as const,budgetMax:new Prisma.Decimal(100),
+const authorized={...item,unit:"adet",attributes:{...item.attributes,autoTerms:{author:"writer",since:10000,cents:5500,days:3}}};
+const buyer={...demand,publishedAt:new Date(5000),expiresAt:null,deadlineAt:null,currency:"TRY" as const,budgetMax:new Prisma.Decimal(100),
   fieldValues:[{field:{key:"quantity"},textValue:"2 adet",numberValue:null}]};
 assert.equal(stockQuote(buyer,{...item,unit:"adet"}),null);
 assert.equal(stockQuote(buyer,authorized)?.total,11000);
@@ -65,4 +65,12 @@ assert.equal(stockQuote(buyer,{...authorized,company:{...company,members:[owner]
 const receipt=stockReceipt("alice","r1");
 assert.notEqual(receipt.providerEventId,stockReceipt("bob","r1").providerEventId);
 assert.notEqual(receipt.providerEventId,stockReceipt("alice","r2").providerEventId);
+import {detailFit,releaseTime} from "../src/lib/inventory/stock-details";
+assert.equal(releaseTime(5000,10000),86410000);
+assert.equal(releaseTime(10000,5000),86410000);
+assert.equal(stockQuote(buyer,authorized)?.freeAt,86410000);
+assert.equal(detailFit({color:"Siyah"},{},true,true)?.percent,80);
+assert.equal(detailFit({storage:"256 GB"},{storage:"256GB"},true,true)?.percent,100);
+assert.equal(detailFit({color:"Siyah"},{color:"Beyaz"},true,true),null);
+assert.equal(detailFit({color:"Fark etmez"},{color:"Beyaz"},true,true)?.percent,100);
 console.log("verify-stock-signals-v1: PASS");
