@@ -2,7 +2,10 @@
 
 import { useState, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
+import {
+  ArrowLeft, ArrowRight, Building2, ChevronDown, FileText, LockKeyhole, Mail, Phone,
+  ShieldCheck, UserRound,
+} from "lucide-react";
 import { signIn } from "next-auth/react";
 import { authPageHref } from "@/lib/auth/return-path";
 import { PasswordInput } from "./PasswordInput";
@@ -27,7 +30,7 @@ const fields = {
   phone: ["Telefon", Phone],
   email: ["E-posta adresi", Mail],
   password: ["Şifre", LockKeyhole],
-  confirmPassword: ["Şifre tekrar", LockKeyhole],
+  confirmPassword: ["Şifre tekrarı", LockKeyhole],
 } as const;
 
 export function AuthField({
@@ -66,6 +69,30 @@ export function TermsLink({ children }: { children: ReactNode }) {
   );
 }
 
+function AuthFooter({ mode }: { mode: Mode }) {
+  return (
+    <footer className={styles.footer}>
+      <nav className={styles.documents} aria-label="Yasal belgeler">
+        <TermsLink>
+          <FileText aria-hidden="true" />Kullanım koşulları
+        </TermsLink>
+        <Link href="/gizlilik-politikasi" target="_blank" rel="noopener noreferrer"
+          title="KVKK Aydınlatma Metni" aria-label="KVKK metni (yeni sekmede açılır)">
+          <ShieldCheck aria-hidden="true" />KVKK metni
+        </Link>
+      </nav>
+      {mode === "register" && (
+        <details className={styles.company}>
+          <summary>
+            <Building2 aria-hidden="true" />Firma üyeliği hakkında<ChevronDown aria-hidden="true" />
+          </summary>
+          <p>Mevcut bir firmaya davetle katılabilirsiniz. Kendi firmanızı oluşturmak için Profesyonel üyelik gerekir.</p>
+        </details>
+      )}
+    </footer>
+  );
+}
+
 function Frame({ mode, children }: { mode: Mode; children: ReactNode }) {
   return (
     <main className={styles.page} data-mode={mode}>
@@ -101,6 +128,7 @@ export function AuthSurface({
 }) {
   const login = mode === "login";
   const social = useSocialProviders();
+  const googleOnly = social.google && !social.facebook && !social.twitter;
   const [provider, setProvider] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -145,6 +173,10 @@ export function AuthSurface({
               </button>
             )}
           </div>
+          <p className={styles.socialNote}>
+            {googleOnly ? "Google ile" : "Sosyal hesabınızla"} yeni hesap açtığınızda{" "}
+            <TermsLink>kullanım koşullarını</TermsLink> kabul edersiniz.
+          </p>
           {failed && <p role="alert">Bağlantı kurulamadı. Tekrar deneyin veya e-posta ile devam edin.</p>}
           <div className={styles.divider}>veya</div>
         </>
@@ -156,18 +188,7 @@ export function AuthSurface({
           {login ? "Kayıt olun" : "Giriş yapın"}
         </Link>
       </p>
-      <footer className={styles.footer}>
-        {!login && <p>
-          Mevcut bir firmaya davetle katılabilirsiniz. Kendi firmanızı oluşturmak için Profesyonel üyelik gerekir.
-        </p>}
-        {social.hasSocial && <p>Sosyal hesabınızla yeni üyelik oluşturduğunuzda <TermsLink>kullanım koşullarını</TermsLink> kabul edersiniz.</p>}
-        <p>
-          <Link href="/gizlilik-politikasi" target="_blank" rel="noopener noreferrer">
-            KVKK Aydınlatma Metni<span className="sr-only"> (yeni sekmede açılır)</span>
-          </Link>
-          {!social.hasSocial && login && <> · <TermsLink>Kullanım koşulları</TermsLink></>}
-        </p>
-      </footer>
+      <AuthFooter mode={mode} />
     </Frame>
   );
 }

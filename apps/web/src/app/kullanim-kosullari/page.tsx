@@ -15,7 +15,6 @@ export default function KullanimKosullariPage() {
     <LegalShell
       title="Kullanım koşulları"
       intro={<p>Talepo’da ihtiyacınızı yazabilir, gelen teklifleri karşılaştırabilir veya bir talebe teklif verebilirsiniz. Bu koşullar, hesabınızı kullanırken hem sizin hem Talepo’nun sorumluluklarını açıklar.</p>}
-      shortcuts={[["teklif", "Talep ve teklif"], ["planlar", "Ücretler"], ["iptal", "İptal ve cayma"], ["sikayet", "Sorun bildirimi"], ["iletisim", "İletişim"]]}
     >
       <Section id="iletisim" title="Talepo’yu kim işletiyor?">
         <Contact />

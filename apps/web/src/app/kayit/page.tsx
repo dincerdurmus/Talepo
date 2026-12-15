@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
+import { Check } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { AuthField, AuthLoading, AuthSubmit, AuthSurface, TermsLink } from "@/components/auth/AuthSurface";
 import styles from "@/components/auth/AuthSurface.module.css";
@@ -97,12 +98,12 @@ function KayitPageInner() {
         <div className={styles.pair}>
           <AuthField name="password" autoComplete="new-password" minLength={8} maxLength={128}
             aria-describedby="password-help" />
-          <AuthField name="confirmPassword" autoComplete="new-password" minLength={8} maxLength={128}
-            placeholder="Şifre tekrarı" />
+          <AuthField name="confirmPassword" autoComplete="new-password" minLength={8} maxLength={128} />
         </div>
         <p id="password-help" className={styles.help}>Şifreniz 8–128 karakter olmalı.</p>
         <label className={styles.terms}>
           <input id="terms" name="terms" type="checkbox" required />
+          <Check aria-hidden="true" size={15} strokeWidth={3} />
           <span><TermsLink>Kullanım koşullarını</TermsLink> kabul ediyorum.</span>
         </label>
         {hint && <p role="alert">{hint}</p>}

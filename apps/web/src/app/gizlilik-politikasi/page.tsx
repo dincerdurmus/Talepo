@@ -15,7 +15,6 @@ export default function KvkkAydinlatmaPage() {
     <LegalShell privacy
       title="KVKK Aydınlatma Metni"
       intro={<p>Talepo’yu ziyaret ettiğinizde, talep oluşturduğunuzda veya teklif verdiğinizde hangi bilgilerinizin nasıl kullanıldığını burada bulabilirsiniz. Bu metin 6698 sayılı Kanun’un 10. maddesi kapsamında bilgilendirme amaçlıdır. Bu metni okumanız açık rıza verdiğiniz anlamına gelmez.</p>}
-      shortcuts={[["veriler", "Veriler ve amaçlar"], ["paylasim", "Kimler görebilir?"], ["cerezler", "Çerezler"], ["haklar", "Haklarınız"], ["basvuru", "Başvuru"]]}
     >
       <Section id="iletisim" title="Veri sorumlusu ve iletişim">
         <Contact privacy />
