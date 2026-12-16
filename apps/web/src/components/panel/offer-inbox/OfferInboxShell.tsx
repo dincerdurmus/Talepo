@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 export function OfferInboxShell({
-  tone, eyebrow, title, description, summary, cta, toolbar, actions, children,
+  tone, eyebrow, title, description, summary, cta, toolbar, actions, children, detailHeader,
 }: {
   tone: "incoming" | "outgoing";
   eyebrow: string;
@@ -13,7 +13,11 @@ export function OfferInboxShell({
   toolbar?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
+  detailHeader?: ReactNode;
 }) {
+  if (detailHeader) {
+    return <div className={`trade-inbox trade-${tone}`}>{detailHeader}{children}</div>;
+  }
   const status = <div className="trade-summary" role="status">{summary}</div>;
   return (
     <div className={`trade-inbox trade-${tone}`}>

@@ -1,3 +1,4 @@
+import "@/components/panel/offer-compare.css";
 import { costComparisonWarning } from "@/lib/offer/offer-cost";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -65,9 +66,9 @@ export default async function IncomingOfferRequestWorkspacePage({
     if (highlightOfferId) notFound();
     return (
       <section className="rounded-2xl border border-teal-900/10 bg-white px-6 py-8">
-        <h1 className="text-xl font-semibold">Bu talep için görüntülenebilecek teklif yok</h1>
+        <h1 className="text-xl font-[390]">Bu talep için görüntülenebilecek teklif yok</h1>
         <p className="mt-2 text-sm text-[#4b635f]">Yeni teklifler geldiğinde burada listelenecek.</p>
-        <div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold text-teal-800">
+        <div className="mt-5 flex flex-wrap gap-5 text-sm font-[425] text-teal-800">
           <Link href={`/panel/taleplerim/${request.id}`}>Talebime dön</Link>
           <Link href="/panel/gelen-teklifler">Tüm gelen teklifler</Link>
         </div>

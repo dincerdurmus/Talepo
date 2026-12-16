@@ -1,3 +1,5 @@
+import { OfferCardSeenMarker } from "@/components/panel/OfferCardSeenMarker";
+import { OfferDecisionStrip } from "@/components/panel/OfferDecisionStrip";
 import { costComparisonWarning } from "@/lib/offer/offer-cost";
 import type { IncomingRequestSummaryData } from "@/components/panel/IncomingOfferCompareGroup";
 import { RequestCompareSummary } from "@/components/panel/IncomingOfferCompareGroup";
@@ -20,6 +22,7 @@ export function OutgoingOfferCompareGroup({
   completeness,
   canMutate,
   highlight,
+  negotiating = false,
   highlightNegotiationId,
   isUnread = false,
   archivedOfferIds,
@@ -30,6 +33,7 @@ export function OutgoingOfferCompareGroup({
   completeness?: OfferCompleteness;
   canMutate: boolean;
   highlight?: boolean;
+  negotiating?: boolean;
   highlightNegotiationId?: string | null;
   isUnread?: boolean;
   archivedOfferIds?: ReadonlySet<string>;
@@ -47,6 +51,46 @@ export function OutgoingOfferCompareGroup({
     isUnread,
     isActionRequired,
   });
+
+  const card = (
+    <OutgoingOfferCard
+      key={JSON.stringify([offer.id, offer.updatedAt, offer.negotiations.find(row => row.status === "PENDING")?.id])}
+      offer={offer}
+      completeness={completeness}
+      canMutate={canMutate}
+      isUnread={isUnread}
+      compareStripLayout
+      canArchive={canArchive}
+      isArchived={isArchived || archiveView}
+      highlightNegotiationId={highlight ? highlightNegotiationId : null}
+      negotiationContext={negotiating ? (
+        <div className="trade-original-info">
+          <p className="mb-3 text-sm text-[#496560]">
+            {[request.title, request.quantityLabel, request.budgetLabel].filter(Boolean).join(" · ")}
+          </p>
+          <OfferDecisionStrip
+            viewer="seller"
+            offer={cardInput}
+            amount={offer.amount}
+            currency={offer.currency}
+            costWarning={costComparisonWarning([offer], request.quantityLabel)}
+            budgetMin={request.budgetMin}
+            budgetMax={request.budgetMax}
+            requestCurrency={request.currency}
+          />
+        </div>
+      ) : undefined}
+    />
+  );
+
+  if (negotiating) {
+    return (
+      <div id={`teklif-${offer.id}`} className="trade-offer-detail">
+        {isUnread && <OfferCardSeenMarker offerId={offer.id} role="seller" active />}
+        {card}
+      </div>
+    );
+  }
 
   return (
     <CollapsibleOfferGroup
@@ -106,16 +150,7 @@ export function OutgoingOfferCompareGroup({
             budgetMax={request.budgetMax}
             requestCurrency={request.currency}
           />
-          <OutgoingOfferCard
-            offer={offer}
-            completeness={completeness}
-            canMutate={canMutate}
-            isUnread={isUnread}
-            compareStripLayout
-            canArchive={canArchive}
-            isArchived={isArchived || archiveView}
-            highlightNegotiationId={highlight ? highlightNegotiationId : null}
-          />
+          {card}
         </div>
       </div>
     </CollapsibleOfferGroup>

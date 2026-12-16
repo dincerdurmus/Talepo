@@ -1,4 +1,6 @@
-/* Panelin üç liste sayfası. Ayrıntı ekranları kendi yerleşimini korur. */
+@import "./negotiation.css";
+
+/* Talep ve teklif listeleri ile bu listelerden açılan ayrıntılar. */
 .trade-panel {
   --trade-line: #dde7e4;
   --trade-accent: #007869;
@@ -191,3 +193,79 @@
 .trade-panel :is(.talepo-offer-intelligence, .talepo-my-requests details) :is(h2, .font-semibold) { font-weight: 440; }
 .trade-panel .talepo-offer-intelligence h2 { color: #102c2a; font-size: 18px; }
 .trade-panel .talepo-offer-intelligence h2 + p { color: var(--trade-accent); }
+
+/* Teklif çalışma alanında sayfa genişliği, yazı ve geri bağlantısı ortak. */
+.trade-detail-heading { margin-bottom: 34px; min-width: 0; }
+.trade-detail-heading nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: -12px;
+  gap: 0 18px;
+}
+.trade-detail-heading nav :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 9px;
+  font-size: 15px;
+  color: var(--trade-accent);
+  cursor: pointer;
+}
+.trade-detail-heading :is(a,button):hover { color: #00534b; text-decoration: underline; text-underline-offset: 4px; }
+.trade-detail-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  gap: 32px;
+  overflow-wrap: anywhere;
+}
+.trade-panel .trade-detail-intro h1 {
+  font: 315 clamp(38px, 3.3vw, 48px)/1.14 var(--font-geist-sans), sans-serif;
+  letter-spacing: -.048em;
+}
+.trade-detail-request {
+  display: grid;
+  text-align: right;
+  font-size: 19px;
+  gap: 5px;
+  max-width: 43%;
+}
+.trade-detail-place { font-size: 15px; color: var(--trade-muted); }
+.trade-offer-detail { min-width: 0; overflow-wrap: anywhere; }
+.trade-offer-detail:not(:has(.neg-workspace)) .trade-original-info { margin: 0 0 18px; }
+.trade-offer-detail :is(.font-semibold,.font-bold) { font-weight: 430; }
+.trade-workspace-overview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-bottom: 22px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--trade-line);
+  color: var(--trade-muted);
+}
+.trade-workspace-overview p { line-height: 1.7; overflow-wrap: anywhere; }
+.trade-workspace-overview > div:nth-child(2) { flex: 1 0 12rem; min-width: 0; }
+.trade-workspace-list :is(.font-bold,.font-semibold) { font-weight: 430; }
+.trade-workspace-list h2 { margin-bottom: 10px; color: var(--trade-muted); font-size: 15px; }
+.trade-offer-detail > .trade-offer-sheet:not(:has(.neg-workspace)) {
+  background: #fff;
+  border: 1px solid var(--trade-line);
+  border-radius: 20px;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .trade-detail-intro { align-items: flex-start; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .trade-detail-heading { margin-bottom: 24px; }
+  .trade-panel .trade-detail-intro h1 { font-size: clamp(28px,8.3vw,36px); }
+  .trade-detail-request { text-align: left; max-width: 100%; font-size: 15px; color: var(--trade-muted); }
+  .trade-detail-place { display: none; }
+  .trade-detail-heading nav :is(a,button) { font-size: 14px; gap: 6px; }
+}
+@media (max-width: 365px) {
+  .trade-detail-heading nav { column-gap: 8px; }
+  .trade-detail-heading nav :is(a,button) { font-size: 13px; }
+}

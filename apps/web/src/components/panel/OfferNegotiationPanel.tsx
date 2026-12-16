@@ -1,22 +1,25 @@
 "use client";
 
-import type { OfferReviewDetails } from "@/components/panel/OfferAcceptanceReview";
-import { OfferActions } from "@/components/panel/OfferActions";
+import { NegotiationTerms, type OfferReviewDetails } from "@/components/panel/OfferAcceptanceReview";
+import { OfferActions, OriginalOfferActionsSlot } from "@/components/panel/OfferActions";
 import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   ChevronDown,
+  ChevronRight,
   Info,
   LoaderCircle,
 } from "lucide-react";
 
-import { NegotiationTimeline } from "@/components/panel/NegotiationTimeline";
+import { NegotiationTimeline, priceLabel } from "@/components/panel/NegotiationTimeline";
 import { TrMoneyInput } from "@/components/ui/TrMoneyInput";
 import { parseOfferCents } from "@/lib/offer/offer-cost";
-import { formatOfferMoney } from "@/lib/offer/budget-offer-compare";
+import { compareNegotiationPrices } from "@/lib/offer/negotiation-price-compare";
+import { currentPendingNegotiation } from "@/lib/offer/outgoing-offer-inbox";
+import { formatMoneyFromCents, formatOfferMoney } from "@/lib/offer/budget-offer-compare";
 import { resolveOfferCommercialAmount } from "@/lib/offer/commercial-amount";
 import {
   buildNegotiationHistory,
@@ -26,6 +29,12 @@ import {
 import type { OfferNegotiationDto } from "@/lib/offer/offer-negotiation";
 
 type OfferNegotiationPanelProps = {
+  workspace?: {
+    partnerName: string;
+    original: ReactNode;
+    actions: ReactNode;
+    highlightNegotiationId?: string | null;
+  };
   offerId: string;
   review: OfferReviewDetails;
   originalAmount: number;
@@ -54,6 +63,7 @@ function sideLabel(
 }
 
 export function OfferNegotiationPanel({
+  workspace,
   offerId,
   review,
   originalAmount,
@@ -70,12 +80,18 @@ export function OfferNegotiationPanel({
   bargainCopy = false,
 }: OfferNegotiationPanelProps) {
   const router = useRouter();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const canMutate = useCompanyCanWrite() && suppliedCanMutate;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [originalSlot, setOriginalSlot] = useState<HTMLDivElement | null>(null);
   const open = composerOpen ?? uncontrolledOpen;
 
   useEffect(() => {
@@ -87,7 +103,7 @@ export function OfferNegotiationPanel({
     if (composerOpen === undefined) setUncontrolledOpen(next);
   }
 
-  const pendingRow = negotiations.find((row) => row.status === "PENDING");
+  const pendingRow = currentPendingNegotiation(negotiations);
   const acceptedRow = negotiations.find((row) => row.status === "ACCEPTED");
   const commercial = resolveOfferCommercialAmount({
     offerAmount: originalAmount,
@@ -106,6 +122,7 @@ export function OfferNegotiationPanel({
 
   async function post(action: "propose" | "accept" | "reject", nextAmount?: number) {
     if (pending) return;
+    const path = window.location.pathname;
     setPending(action);
     setError(null);
     try {
@@ -125,6 +142,11 @@ export function OfferNegotiationPanel({
       };
       if (!response.ok) {
         throw new Error(result.message || "İşlem tamamlanamadı.");
+      }
+      // The buyer may already be back in the list while the request is in flight.
+      if (!mounted.current) {
+        if (window.location.pathname === path) router.refresh();
+        return;
       }
       setOpen(false);
       setAmount("");
@@ -173,12 +195,13 @@ export function OfferNegotiationPanel({
   const showShell =
     !hideTriggers || open || Boolean(error) || showNegotiationState;
   const historyViewer = viewer === "buyer" ? "buyer" : "seller";
-  const timelineEvents = showNegotiationState
+  const timelineEvents = workspace || showNegotiationState
     ? buildNegotiationHistory({
         viewer: historyViewer,
         originalAmount,
         currency,
         offerStatus,
+        offerCreatedAt: review.createdAt,
         negotiations,
       })
     : [];
@@ -204,6 +227,106 @@ export function OfferNegotiationPanel({
     : acceptedRow
       ? "text-teal-900"
       : "text-[#0f1f1d]";
+
+  if (workspace) {
+    const composing = open && canPropose;
+    const buyer = viewer === "buyer";
+    const next = canRespond ? "Sıra sizde" : turnCopy || currentCaption;
+    const comparison = compareNegotiationPrices({
+      originalAmount, originalCurrency: currency,
+      pendingAmount: pendingRow?.amount, pendingCurrency: pendingRow?.currency,
+    });
+    const difference = comparison.kind === "equal" ? "İlk teklifle aynı."
+      : comparison.diffCents != null
+        ? `İlk tekliften ${priceLabel(formatMoneyFromCents(comparison.diffCents, currency))} daha ${comparison.kind === "down" ? "düşük" : "yüksek"}.`
+        : null;
+    const timelineName = buyer ? workspace.partnerName : "Pazarlık geçmişi";
+    const currencyLabel = currency === "TRY" ? "TL" : currency;
+    return (
+      <section className={`neg-workspace${composing ? " is-composing" : ""}`} aria-label="Pazarlık">
+        <div className="neg-story">
+          <div className="neg-story-heading">
+            <h2>{composing ? "Pazarlık geçmişi" : timelineName}</h2>
+            {!composing && (
+              <>
+                <span className="neg-desktop">{historyMoves} hareket</span>
+                <span className="neg-mobile">{next}</span>
+              </>
+            )}
+          </div>
+          <NegotiationTimeline events={timelineEvents} workspace={{
+            viewer, negotiations, createdAt: review.createdAt, partnerName: workspace.partnerName,
+            highlightNegotiationId: workspace.highlightNegotiationId,
+          }} />
+          {composing && <NegotiationTerms details={review} mode="compose" />}
+          <details className="neg-original">
+            <summary>
+              <span className="neg-desktop">{buyer ? "İlk teklifi incele" : "İlk teklifimi incele"}</span>
+              <span className="neg-mobile">İlk teklif ve koşullar</span>
+              <ChevronRight aria-hidden size={18} strokeWidth={1.5} />
+            </summary>
+            {workspace.original}
+            <div ref={setOriginalSlot} />
+          </details>
+        </div>
+        <div className="neg-sheet neg-control">
+          <div className="neg-overview">
+            <p className="neg-turn">{composing ? (pendingRow ? buyer ? "Satıcının karşı teklifi" : "Alıcının karşı teklifi" : "İlk teklif") : next}</p>
+            <p className="neg-price">{priceLabel(formatOfferMoney(currentAmount, currency))}</p>
+            {!composing && difference && <p>{difference}</p>}
+            {!composing && <NegotiationTerms details={review} mode="decision" />}
+          </div>
+          {composing && (
+            <form
+              className="neg-composer"
+              onSubmit={event => {
+                event.preventDefault();
+                submitPropose();
+              }}
+            >
+              <label>
+                Yeni toplam tutar
+                <span className="neg-input">
+                  <TrMoneyInput
+                    autoFocus
+                    allowDecimals
+                    disabled={Boolean(pending)}
+                    maxLength={22}
+                    value={amount}
+                    onValueChange={nextAmount => { setAmount(nextAmount); setError(null); }}
+                    placeholder={originalAmount.toLocaleString("tr-TR")}
+                    aria-label={bargainCopy ? "Yeni pazarlık fiyatı" : "Karşı teklif tutarı"}
+                    aria-invalid={Boolean(error)}
+                  />
+                  <span>{currencyLabel}</span>
+                </span>
+              </label>
+              <p>İlk {buyer ? "teklifteki" : "teklifinizdeki"} KDV ve nakliye koşullarını {buyer ? "satıcıyla" : "alıcıyla"} teyit edin.</p>
+              {error && <p role="alert">{error}</p>}
+              <button type="submit" className="neg-primary" disabled={Boolean(pending)} aria-busy={pending === "propose"}>
+                {pending === "propose" ? "Gönderiliyor…" : submitLabel}
+              </button>
+              <button type="button" className="neg-back" disabled={Boolean(pending)}
+                onClick={() => { setError(null); setOpen(false); }}>
+                Vazgeç
+              </button>
+            </form>
+          )}
+          <div className="neg-actions" hidden={composing}>
+            <OriginalOfferActionsSlot.Provider value={originalSlot}>
+              {workspace.actions}
+            </OriginalOfferActionsSlot.Provider>
+            {!workspace.actions && (
+              <p className="neg-awaiting">
+                {myPending ? "Karşı taraf yanıt verdiğinde bildirim alırsınız."
+                  : !canMutate ? "Bu hesapta teklifi yalnızca görüntüleyebilirsiniz." : currentCaption}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (!showShell) return null;
 

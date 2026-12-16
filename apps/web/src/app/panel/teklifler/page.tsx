@@ -5,7 +5,8 @@ import { QuietHint } from "@/components/panel/QuietHint";
 import Link from "next/link";
 import { requestPublicationState } from "@/server/request/public-visibility";
 import { redirect } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
+import { TradeDetailHeader } from "@/components/panel/trade/TradeDetailHeader";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 
 import type { IncomingRequestSummaryData } from "@/components/panel/IncomingOfferCompareGroup";
 import {
@@ -218,6 +219,8 @@ export default async function OffersPage({
   const showTable = Boolean(workspace) && !highlightOffer && liste !== "kart";
   const selectedOffer = listed.find(offer => offer.id === highlightOfferId);
   const fullOffer = ayrinti === "1" || highlightNegotiationId ? selectedOffer : null;
+  const negotiating = Boolean(fullOffer && ["SUBMITTED", "VIEWED"].includes(fullOffer.status) &&
+    fullOffer.negotiations.some(round => round.status === "PENDING"));
   const listToggleHref = (mode: "tablo" | "kart") =>
     outgoingListHref(activeFilter, archiveView, mode === "kart", page);
   const pageHref = (next: number) =>
@@ -346,6 +349,7 @@ export default async function OffersPage({
         offer={card}
         completeness={completeness}
         canMutate={canRevise}
+        negotiating={negotiating}
         highlight={highlightOfferId === offer.id}
         isUnread={unreadOfferIds.has(offer.id)}
         archivedOfferIds={archivedOfferIds}
@@ -366,6 +370,20 @@ export default async function OffersPage({
   return (
     <OfferInboxShell
       tone="outgoing"
+      detailHeader={negotiating && fullOffer ? (
+        <TradeDetailHeader
+          title="Pazarlık"
+          requestTitle={fullOffer.request.title}
+          requestHref={`/panel/talepler/${fullOffer.request.id}`}
+          city={fullOffer.request.city}
+          district={fullOffer.request.district}
+          navigation={
+            <Link href={rowFor(fullOffer).href} aria-label="Teklif listesine dön">
+              <ArrowLeft size={17} aria-hidden /> Tekliflerim
+            </Link>
+          }
+        />
+      ) : null}
       eyebrow="SATICI"
       title="Tekliflerim"
       description="Gönderdiğiniz teklifleri ve pazarlıkları takip edin."
@@ -439,7 +457,9 @@ export default async function OffersPage({
         <OutgoingOfferTable rows={listed.map(rowFor)} />
       ) : fullOffer ? (
         <section aria-label="Teklif ayrıntısı">
-          <Link className="trade-secondary mb-3" href={rowFor(fullOffer).href}>← Teklif listesine dön</Link>
+          {!negotiating && (
+            <Link className="trade-secondary mb-3" href={rowFor(fullOffer).href}>← Teklif listesine dön</Link>
+          )}
           {comparisonFor(fullOffer)}
         </section>
       ) : (

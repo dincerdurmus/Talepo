@@ -166,7 +166,8 @@ export function PanelShell({
   const companyName = workspace?.companyName?.trim() || "Firma";
   const companyLogoUrl = workspace?.companyLogoUrl ?? null;
   const pageTitle = getPanelPageTitle(pathname);
-  const trade = pathname === "/panel/taleplerim" || pathname === "/panel/gelen-teklifler" || pathname === "/panel/teklifler";
+  const trade = pathname === "/panel/teklifler" ||
+    /^\/panel\/(?:taleplerim|gelen-teklifler)(?:\/[^/]+)?$/.test(pathname);
   const overview = pathname === "/panel" || pathname === "/panel/talepler" || trade;
   const darkHeader = trade || (pathname === "/panel" && !isCorporate);
   /* Telefonda yüzen menünün görünürlüğü; sayfa değişince kapanır. */
