@@ -1,13 +1,8 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import type { OutgoingOfferInboxBucket } from "@/lib/offer/outgoing-offer-inbox";
 
-/**
- * FİRMA TEKLİF TABLOSU (kurucu, 2026-12-06: onaylı firma tasarımı).
- * Tekliflerim firma hesabında masaüstünde tablo, telefonda özet olarak açılır; satıra
- * dokununca teklif ayrıntılı kart görünümünde vurgulanır (pazarlık, düzeltme,
- * mesaj orada). Bu bileşen yalnız listeler, hiçbir şey değiştirmez.
- */
 export type OutgoingOfferTableRow = {
   id: string;
   title: string;
@@ -18,94 +13,111 @@ export type OutgoingOfferTableRow = {
   cancelled: boolean;
   unread: boolean;
   href: string;
+  actionRequired?: boolean;
+  conversationHref?: string | null;
 };
 
-const BUCKET_LOOK: Record<OutgoingOfferInboxBucket, { label: string; className: string; action: string }> = {
-  sent: { label: "Yanıt bekliyor", className: "bg-[#fff4e5] text-[#9a3412]", action: "Teklifi gör" },
-  negotiating: { label: "Pazarlıkta", className: "bg-[#ede9fe] text-[#5b21b6]", action: "Pazarlığa bak" },
-  accepted: { label: "Kabul edildi", className: "bg-[#ccfbf1] text-[#115e59]", action: "Ayrıntı" },
-  rejected: { label: "Olmadı", className: "bg-[#eef2f1] text-[#475569]", action: "Ayrıntı" },
-  closed: { label: "Kapandı", className: "bg-[#eef2f1] text-[#475569]", action: "Ayrıntı" },
+const STATUS: Record<OutgoingOfferInboxBucket, string> = {
+  sent: "Gönderildi",
+  negotiating: "Pazarlıkta",
+  accepted: "Kabul edildi",
+  rejected: "Reddedildi",
+  closed: "Kapandı",
 };
 
 export function outgoingOfferBucketLabel(bucket: OutgoingOfferInboxBucket): string {
-  return BUCKET_LOOK[bucket].label;
+  return STATUS[bucket];
 }
 
-function displayStatus(row: OutgoingOfferTableRow) {
-  return row.cancelled ? { ...BUCKET_LOOK.closed, label: "İş iptal edildi" } : BUCKET_LOOK[row.bucket];
+export function OutgoingStatus({ row }: { row: OutgoingOfferTableRow }) {
+  const active = row.bucket === "negotiating" || row.bucket === "accepted";
+  return (
+    <span className={active ? "text-[#007869]" : "text-[#486460]"}>
+      {row.cancelled ? "İş iptal edildi" : outgoingOfferBucketLabel(row.bucket)}
+    </span>
+  );
 }
 
+export function OutgoingTurn({ row, link = false }: { row: OutgoingOfferTableRow; link?: boolean }) {
+  if (row.conversationHref) {
+    const label = row.cancelled ? "Yazışmayı gör" : "Mesajlara git";
+    return link ? (
+      <Link className="relative inline-flex min-h-11 items-center text-[#007869] hover:underline" href={row.conversationHref} prefetch={false}>
+        {label}
+      </Link>
+    ) : <span className="text-[#007869]">{label}</span>;
+  }
+  if (row.actionRequired) return <span className="text-[#96420e]">Yanıtınız bekleniyor</span>;
+  if (row.bucket === "negotiating") return "Sıra alıcıda";
+  if (row.bucket === "sent") return "Alıcıdan yanıt bekleniyor";
+  return "Ayrıntıyı gör";
+}
+
+function Title({ row }: { row: OutgoingOfferTableRow }) {
+  return (
+    <Link
+      href={row.href}
+      prefetch={false}
+      className="block text-[16px] leading-snug tracking-[-.02em] text-[#102c2a] after:absolute after:inset-0 hover:text-[#007869] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[#007869]"
+    >
+      {row.unread ? (
+        <span className="absolute top-6 left-1.5 size-1.5 rounded-full bg-[#007869] md:top-[calc(50%-12px)] md:left-2">
+          <span className="sr-only">Okunmadı · </span>
+        </span>
+      ) : null}
+      {row.title}
+    </Link>
+  );
+}
+
+/** The table and phone summary are read-only. The link covers the entire row
+ * except for the separate conversation shortcut on an agreed offer. */
 export function OutgoingOfferTable({ rows }: { rows: OutgoingOfferTableRow[] }) {
   return (
-    <>
-      <ul className="grid min-w-0 gap-3 md:hidden" aria-label="Teklif özetleri">
-        {rows.map((row) => {
-          const look = displayStatus(row);
-          return (
-            <li key={row.id} className="min-w-0 rounded-2xl border border-[#0f1f1d]/10 bg-white p-4 [overflow-wrap:anywhere]">
-              <Link href={row.href} className="block">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${look.className}`}>{look.label}</span>
-                  {row.unread ? <span className="text-xs font-semibold text-orange-800">Okunmadı</span> : null}
-                  <span className="text-xs text-[#4b635f]">{row.sentLabel}</span>
-                </div>
-                <p className="mt-2 line-clamp-2 text-base font-semibold text-[#0b2522]">
-                  {row.title}
-                </p>
-                <p className="mt-1 text-sm text-[#4b635f]">{row.meta}</p>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-[#0b2522]">{row.amountLabel}</span>
-                  <span className="text-sm font-semibold text-teal-800">{look.action}</span>
-                </div>
-              </Link>
-            </li>
-          );
-        })}
+    <div className="min-w-0 overflow-hidden rounded-[20px] border border-[#dde7e4] bg-white text-[14px] text-[#486460] tabular-nums [overflow-wrap:anywhere]">
+      <ul className="divide-y divide-[#dde7e4] px-4 md:hidden" aria-label="Teklif özetleri">
+        {rows.map(row => (
+          <li key={row.id} className="relative -mx-4 grid grid-cols-[minmax(0,1fr)_fit-content(47%)] gap-x-2 gap-y-1 px-4 py-4 hover:bg-[#f4f8f7]">
+            <Title row={row} />
+            <span className="text-right text-[16px] text-[#102c2a]">{row.amountLabel}</span>
+            <span className="col-span-2 text-[13px]">{row.meta} · {row.sentLabel}</span>
+            <div className="col-span-2 flex min-h-6 flex-wrap items-center gap-x-2 pr-6 text-[13px]">
+              <OutgoingStatus row={row} />
+              <span aria-hidden>·</span>
+              <OutgoingTurn row={row} link />
+            </div>
+            <ChevronRight aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 text-[#486460]" />
+          </li>
+        ))}
       </ul>
-      <div className="hidden overflow-x-auto rounded-[18px] border border-[#0f1f1d]/8 bg-white md:block">
-        <table className="w-full min-w-[720px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-[#0f1f1d]/8 text-xs font-semibold text-[#4b635f]">
-              <th scope="col" className="px-4 py-3">Talep</th>
-              <th scope="col" className="px-4 py-3">Teklifin</th>
-              <th scope="col" className="px-4 py-3">Gönderildi</th>
-              <th scope="col" className="px-4 py-3">Durum</th>
-              <th scope="col" className="px-4 py-3"><span className="sr-only">İşlem</span></th>
+      <table className="hidden w-full table-fixed border-collapse text-left md:table">
+        <thead>
+          <tr className="text-[13px] [&>th]:px-2 [&>th]:py-4 [&>th]:font-[420]">
+            <th scope="col" className="w-[32%] pl-6! lg:w-[36%]">Talep</th>
+            <th scope="col" className="w-[14%]">Durum</th>
+            <th scope="col" className="w-[16%] text-right">Teklifim</th>
+            <th scope="col" className="w-[14%] text-center">Gönderim</th>
+            <th scope="col">Son durum</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(row => (
+            <tr key={row.id} className="relative border-t border-[#dde7e4] hover:bg-[#f4f8f7] [&>td]:px-2">
+              <td className="py-5 pl-6!">
+                <Title row={row} />
+                <span className="mt-1 block text-[13px]">{row.meta}</span>
+              </td>
+              <td><OutgoingStatus row={row} /></td>
+              <td className="text-right text-[15px] text-[#102c2a]">{row.amountLabel}</td>
+              <td className="text-center">{row.sentLabel}</td>
+              <td className="pr-9!">
+                <OutgoingTurn row={row} link />
+                <ChevronRight aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const look = displayStatus(row);
-              return (
-                <tr key={row.id} className="border-b border-[#0f1f1d]/6 last:border-0">
-                  <td className="px-4 py-3.5">
-                    <p className="flex items-center gap-2 text-sm font-semibold text-[#0b2522]">
-                      {row.unread ? (
-                        <span className="h-2 w-2 shrink-0 rounded-full bg-[#ea580c]" aria-label="Okunmadı" />
-                      ) : null}
-                      <span className="line-clamp-1">{row.title}</span>
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#4b635f]">{row.meta}</p>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-sm font-bold text-[#0b2522]">{row.amountLabel}</td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-sm text-[#4b635f]">{row.sentLabel}</td>
-                  <td className="px-4 py-3.5">
-                    <span className={`inline-flex h-[26px] items-center whitespace-nowrap rounded-full px-2.5 text-xs font-bold ${look.className}`}>
-                      {look.label}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3.5 text-right">
-                    <Link href={row.href} className="whitespace-nowrap text-[13px] font-semibold text-[#0f766e] hover:underline">
-                      {look.action}
-                    </Link>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

@@ -166,8 +166,9 @@ export function PanelShell({
   const companyName = workspace?.companyName?.trim() || "Firma";
   const companyLogoUrl = workspace?.companyLogoUrl ?? null;
   const pageTitle = getPanelPageTitle(pathname);
-  const overview = pathname === "/panel" || pathname === "/panel/talepler";
-  const darkHeader = pathname === "/panel" && !isCorporate;
+  const trade = pathname === "/panel/taleplerim" || pathname === "/panel/gelen-teklifler" || pathname === "/panel/teklifler";
+  const overview = pathname === "/panel" || pathname === "/panel/talepler" || trade;
+  const darkHeader = trade || (pathname === "/panel" && !isCorporate);
   /* Telefonda yüzen menünün görünürlüğü; sayfa değişince kapanır. */
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileNavPath, setMobileNavPath] = useState(pathname);
@@ -471,7 +472,7 @@ export function PanelShell({
                 <PanelBackLink pathname={pathname} />
               )}
               {isCorporate && !canMutateCompanyWorkspace(workspace?.companyRole) && <CompanyReadOnlyNotice />}
-              {children}
+              {trade ? <div className="trade-panel">{children}</div> : children}
             </div>
           </div>
         </section>

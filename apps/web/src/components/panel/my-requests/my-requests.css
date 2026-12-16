@@ -1,0 +1,158 @@
+.trade-panel .talepo-my-requests .talepo-my-requests-banner {
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  border: 0;
+}
+
+.my-request-more,
+.my-request-mobile {
+  display: none;
+}
+
+.my-request-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(100px, 10vw, 145px) 48px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  color: #486360;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.my-request-summary {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: clamp(12px, 1.35vw, 20px);
+}
+
+.my-request-thumb {
+  flex: none;
+  width: clamp(94px, 8.7vw, 125px);
+  aspect-ratio: 4 / 3;
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.my-request-detail {
+  color: #486360;
+  font-size: 14px;
+  display: grid;
+  gap: 16px 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.my-request-detail[data-archived="true"] {
+  border-radius: 20px;
+  border: 1px solid #dde7e4;
+  background: white;
+  padding: 16px;
+}
+
+.my-request-detail > * {
+  grid-column: 1 / -1;
+}
+
+.my-request-copy {
+  grid-row: 2;
+  padding: 5px 8px 0;
+}
+
+.my-request-copy > p:first-child {
+  padding-right: 44px;
+}
+
+.my-request-copy h2 {
+  font-size: clamp(22px, 1.9vw, 28px);
+  font-weight: 360;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  color: #102c2a;
+  margin: 10px 0 8px;
+}
+
+.my-request-facts {
+  border-top: 1px solid #dde7e4;
+  padding: 18px 8px 14px;
+}
+
+.my-request-facts dl > div {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.my-request-facts dd {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: #102c2a;
+  margin-left: auto;
+  text-align: right;
+}
+
+.my-request-detail > .my-request-menu {
+  grid-area: 2 / 2;
+  align-self: start;
+  margin-top: -7px;
+}
+
+.my-request-detail > .my-request-cover {
+  grid-row: 1;
+}
+
+.my-request-menu button {
+  border-color: transparent;
+  color: #102c2a;
+  background: transparent;
+}
+
+@media (max-width: 900px) {
+  .my-request-more,
+  .my-request-mobile {
+    display: block;
+  }
+  .talepo-my-requests .trade-filters .my-request-wide-tab,
+  .my-request-meta,
+  .my-request-detail[data-archived="false"] :is(.my-request-cover, .my-request-copy) {
+    display: none;
+  }
+
+  .my-request-columns {
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 13px;
+  }
+
+  .my-request-thumb {
+    width: clamp(80px, 26vw, 112px);
+  }
+
+  .my-request-detail[data-archived="false"] .my-request-facts {
+    padding: 0;
+    border-top: 0;
+  }
+  .my-request-detail[data-archived="false"] .my-request-facts dd {
+    font-size: 14px;
+  }
+
+  .my-request-detail[data-archived="false"]:has(.my-request-menu) .trade-primary {
+    grid-area: 2 / 1;
+  }
+
+  .my-request-detail[data-archived="false"] > .my-request-menu {
+    grid-area: 2 / 2;
+    margin: 0;
+    align-self: center;
+  }
+  .my-request-detail[data-archived="false"] .my-request-menu button {
+    border-color: #dde7e4;
+    background: white;
+  }
+}

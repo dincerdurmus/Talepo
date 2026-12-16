@@ -56,12 +56,17 @@ export function RequestGeoCover({
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- alıcının yerel önizlemesi veya yetki denetimli kapak
         <img
+          key={photo}
           src={photo}
           alt={title || "Talep fotoğrafı"}
           className="absolute inset-0 h-full w-full object-cover"
           loading={eager ? "eager" : "lazy"}
           decoding="async"
           referrerPolicy="no-referrer"
+          ref={(image) => {
+            // Hata, sunucudan gelen görsele React bağlanmadan önce oluşmuş olabilir.
+            if (image?.complete && image.naturalWidth === 0) setFailed(photo);
+          }}
           onError={() => setFailed(photo)}
         />
       ) : thumb ? (
@@ -83,7 +88,7 @@ export function RequestGeoCover({
                 boxShadow: `0 0 4px 2px ${accent}, 0 0 10px 3px ${accent}`,
               }}
             >
-              <span className="absolute -inset-x-[6px] -inset-y-px rounded-full border" style={{ borderColor: accent }} />
+              <span className="geo-thumb-ring absolute -inset-x-[6px] -inset-y-px rounded-full border" style={{ borderColor: accent }} />
             </span>
           ) : geo.points.length > 0 ? (
             <svg aria-hidden viewBox="0 0 100 75" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" fill={accent}>

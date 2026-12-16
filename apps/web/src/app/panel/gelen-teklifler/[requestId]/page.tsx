@@ -32,11 +32,12 @@ export default async function IncomingOfferRequestWorkspacePage({
   searchParams,
 }: {
   params: Promise<{ requestId: string }>;
-  searchParams: Promise<{ teklif?: string; tur?: string; durum?: string; gorunum?: string }>;
+  searchParams: Promise<{ teklif?: string; tur?: string; durum?: string; gorunum?: string; karsilastir?: string }>;
 }) {
   const user = await requireUser();
   const { requestId } = await params;
-  const { teklif, tur, durum, gorunum } = await searchParams;
+  const { teklif, tur, durum, gorunum, karsilastir } = await searchParams;
+  const compare = karsilastir === "1" && !teklif;
   const archiveView = parseOfferArchiveView(gorunum) === "archive";
   const highlightOfferId = teklif?.trim() || null;
   const highlightNegotiationId = tur?.trim() || null;
@@ -89,6 +90,7 @@ export default async function IncomingOfferRequestWorkspacePage({
         teklif: highlightOfferId,
         tur: highlightNegotiationId,
         archiveView: resolvedView.archived,
+        compare,
       }),
     );
   }
@@ -150,8 +152,9 @@ export default async function IncomingOfferRequestWorkspacePage({
     <IncomingOfferWorkspace
       request={requestSummary}
       offers={workspaceOffers}
-      key={`${requestId}:${archiveView}:${highlightOfferId ?? "list"}`}
+      key={`${requestId}:${archiveView}:${compare}:${highlightOfferId ?? "list"}`}
       initialOfferId={highlightOfferId}
+      initialCompareOpen={compare && pending.length >= 2}
       filter={activeFilter}
       highlightNegotiationId={highlightNegotiationId}
       inboxBackHref={inboxBackHref}

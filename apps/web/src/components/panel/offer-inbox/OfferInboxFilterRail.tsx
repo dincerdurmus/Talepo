@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode, Ref } from "react";
+import { useId, useRef, useState, type ReactNode, type Ref } from "react";
+import { SlidersHorizontal, X } from "lucide-react";
 
 import {
   OFFER_INBOX_FILTER_RAIL_CLASS,
@@ -16,15 +17,29 @@ export function OfferInboxFilterRail({
   scrollerRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
   return (
-    <div className={OFFER_INBOX_FILTER_RAIL_CLASS}>
+    <div
+      className={OFFER_INBOX_FILTER_RAIL_CLASS}
+      data-expanded={expanded}
+      onKeyDown={event => {
+        if (expanded && event.key === "Escape") {
+          setExpanded(false);
+          toggle.current?.focus();
+        }
+      }}
+    >
       <div
         ref={scrollerRef}
+        id={id}
+        onClick={() => setExpanded(false)}
         role="tablist"
         aria-label={ariaLabel}
         onKeyDown={event => {
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-          const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'));
+          const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')).filter(tab => tab.getClientRects().length);
           const current = tabs.indexOf(document.activeElement as HTMLElement);
           if (current < 0) return;
           const target = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
@@ -39,6 +54,17 @@ export function OfferInboxFilterRail({
       >
         {children}
       </div>
+      <button
+        ref={toggle}
+        type="button"
+        className="trade-rail-toggle"
+        aria-expanded={expanded}
+        aria-controls={id}
+        aria-label={expanded ? "Filtreleri daralt" : "Tüm filtreleri göster"}
+        onClick={() => setExpanded(value => !value)}
+      >
+        {expanded ? <X size={18} /> : <SlidersHorizontal size={18} />}
+      </button>
     </div>
   );
 }

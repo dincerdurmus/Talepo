@@ -50,20 +50,21 @@ export function MarkAllOfferInboxReadButton({
   }
 
   return (
-    <div className="shrink-0">
+    <div className="trade-mark-read">
       <button
         type="button"
         onClick={() => void onClick()}
         disabled={disabled}
-        aria-label="Tümünü okundu işaretle"
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#0f1f1d]/8 bg-transparent px-3 text-sm font-medium text-[#0f1f1d]/55 transition hover:border-[#0f1f1d]/12 hover:bg-white/80 hover:text-[#0f1f1d]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/30 disabled:cursor-not-allowed disabled:opacity-45"
+        title="Tümünü okundu işaretle"
+        aria-label="Tümünü okundu olarak işaretle"
+        className="trade-secondary"
       >
         {pending ? (
           <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
         ) : (
           <CheckCheck className="h-4 w-4" aria-hidden />
         )}
-        Tümü okundu
+        <span>Tümünü okundu olarak işaretle</span>
       </button>
       {error ? (
         <p className="mt-2 text-xs text-[#8b352b]" role="alert">

@@ -21,7 +21,11 @@ import { OutgoingOfferCompareGroup } from "@/components/panel/OutgoingOfferCompa
 import type { OutgoingOfferCardData } from "@/components/panel/OutgoingOfferCard";
 import { OfferInboxToolbar } from "@/components/panel/offer-inbox/OfferInboxToolbar";
 import { OfferInboxShell } from "@/components/panel/offer-inbox/OfferInboxShell";
-import { OutgoingOfferTable } from "@/components/panel/offer-inbox/OutgoingOfferTable";
+import { OfferCardSeenMarker } from "@/components/panel/OfferCardSeenMarker";
+import { PanelSplit } from "@/components/panel/trade/PanelSplit";
+import { OutgoingViewSwitch } from "@/components/panel/offer-inbox/OutgoingViewSwitch";
+import { OutgoingListHeader, OutgoingListRow, OutgoingOfferPreview } from "@/components/panel/offer-inbox/OutgoingOfferPreview";
+import { OutgoingOfferTable, type OutgoingOfferTableRow } from "@/components/panel/offer-inbox/OutgoingOfferTable";
 import { EmptyIllustration } from "@/components/visuals/EmptyIllustration";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { hasFeature } from "@/lib/membership/entitlements";
@@ -77,11 +81,12 @@ export default async function OffersPage({
     gorunum?: string;
     liste?: string;
     sayfa?: string;
+    ayrinti?: string;
   }>;
 }) {
   const user = await requireUser();
   const workspace = await getCompanyWorkspace(user.id);
-  const { gonderildi, guncellendi, teklif, tur, durum, gorunum, liste, sayfa } =
+  const { gonderildi, guncellendi, teklif, tur, durum, gorunum, liste, sayfa, ayrinti } =
     await searchParams;
   const archiveView = parseOfferArchiveView(gorunum) === "archive";
   const justSubmitted = gonderildi === "1";
@@ -134,16 +139,15 @@ export default async function OffersPage({
     highlightOffer, parsedDurum, archiveView, archivedOfferIds, unreadOfferIds,
   );
   if (changeView) {
-    redirect(
-      buildOutgoingOffersPath({
-        filter: activeFilter,
-        teklif: highlightOfferId,
-        tur: highlightNegotiationId,
-        gonderildi: justSubmitted ? "1" : null,
-        guncellendi: justUpdated ? "1" : null,
-        archiveView: targetArchive,
-      }),
-    );
+    const target = buildOutgoingOffersPath({
+      filter: activeFilter,
+      teklif: highlightOfferId,
+      tur: highlightNegotiationId,
+      gonderildi: justSubmitted ? "1" : null,
+      guncellendi: justUpdated ? "1" : null,
+      archiveView: targetArchive,
+    });
+    redirect(ayrinti === "1" && highlightOffer ? target + "&ayrinti=1" : target);
   }
 
   const visibleOffers = filterOffersByArchiveView(
@@ -176,6 +180,7 @@ export default async function OffersPage({
           id: true,
           title: true,
           city: true,
+          district: true,
           status: true,
           isUrgent: true,
           expiresAt: true,
@@ -211,6 +216,8 @@ export default async function OffersPage({
    * ayrıntılı kartlar gelir; pazarlık ve düzeltme orada kalır.
    */
   const showTable = Boolean(workspace) && !highlightOffer && liste !== "kart";
+  const selectedOffer = listed.find(offer => offer.id === highlightOfferId);
+  const fullOffer = ayrinti === "1" || highlightNegotiationId ? selectedOffer : null;
   const listToggleHref = (mode: "tablo" | "kart") =>
     outgoingListHref(activeFilter, archiveView, mode === "kart", page);
   const pageHref = (next: number) =>
@@ -266,25 +273,121 @@ export default async function OffersPage({
       readyIntelligence.length > 0 ? "ready" : "empty";
   }
 
+  const rowFor = (offer: (typeof listed)[number]): OutgoingOfferTableRow => ({
+    id: offer.id,
+    title: offer.request.title,
+    meta: [offer.request.city, offer.request.district].filter(Boolean).join(" · ") || offer.request.category.name,
+    amountLabel: formatOfferMoney(Number(offer.amount), offer.currency),
+    sentLabel: (offer.submittedAt ?? offer.createdAt).toLocaleDateString("tr-TR", {
+      day: "numeric", month: "short", timeZone: "Europe/Istanbul",
+    }),
+    bucket: classifyOutgoingOfferInbox(offer),
+    cancelled: offer.status === "CANCELLED",
+    unread: unreadOfferIds.has(offer.id),
+    actionRequired: isSellerActionableOutgoingOffer(offer),
+    conversationHref: offer.conversation && ["ACCEPTED", "CANCELLED"].includes(offer.status)
+      ? `/panel/mesajlar/${offer.conversation.id}` : null,
+    href: buildOutgoingOffersPath({ filter: activeFilter, teklif: offer.id, archiveView }),
+  });
+
+  // Keep the full comparison, history and write controls behind an explicit
+  // detail link. Negotiation notifications go straight to the matching round.
+  const comparisonFor = (offer: (typeof listed)[number]) => {
+    const publication = requestPublicationState(offer.request);
+    const canRevise = publication.isPublished && ["SUBMITTED", "VIEWED"].includes(offer.status);
+    const completeness = scoreOfferCompleteness({
+      amount: offer.amount,
+      deliveryDays: offer.deliveryDays,
+      title: offer.title,
+      description: offer.description,
+      validUntil: offer.validUntil,
+    });
+    const quantity = offer.request.fieldValues[0];
+    const budgetMin = toNumber(offer.request.budgetMin);
+    const budgetMax = toNumber(offer.request.budgetMax);
+    const request: IncomingRequestSummaryData = {
+      isPublished: publication.isPublished,
+      id: offer.request.id,
+      title: offer.request.title,
+      city: offer.request.city,
+      district: offer.request.district,
+      status: offer.request.status,
+      coverImageUrl: offer.request.coverImageUrl,
+      categorySlug: offer.request.category.slug,
+      categoryName: offer.request.category.name,
+      quantityLabel: formatRequestQuantity({
+        textValue: quantity?.textValue ?? null,
+        numberValue: toNumber(quantity?.numberValue),
+      }),
+      budgetMin,
+      budgetMax,
+      currency: offer.request.currency,
+      budgetLabel: formatListingBudget(
+        budgetMin,
+        budgetMax,
+        offer.request.currency,
+      ),
+    };
+    const card: OutgoingOfferCardData = {
+      id: offer.id,
+      requestId: offer.request.id,
+      amount: Number(offer.amount),
+      cost: readOfferCost(offer),
+      currency: offer.currency,
+      deliveryDays: offer.deliveryDays,
+      title: offer.title,
+      description: offer.description,
+      status: offer.status,
+      createdAt: offer.createdAt.toISOString(),
+      updatedAt: offer.updatedAt.toISOString(),
+      validUntil: offer.validUntil?.toISOString() ?? null,
+      categorySlug: offer.request.category.slug,
+      closedReason: offer.closedReason,
+      conversationId: offer.conversation?.id ?? null,
+      mediaIds: offer.media.map((item) => item.id),
+      negotiations: toOfferNegotiationDtos(offer.negotiations),
+    };
+
+    return (
+      <OutgoingOfferCompareGroup
+        key={offer.id}
+        request={request}
+        offer={card}
+        completeness={completeness}
+        canMutate={canRevise}
+        highlight={highlightOfferId === offer.id}
+        isUnread={unreadOfferIds.has(offer.id)}
+        archivedOfferIds={archivedOfferIds}
+        archiveView={archiveView}
+        highlightNegotiationId={
+          highlightOfferId === offer.id ? highlightNegotiationId : null
+        }
+      />
+    );
+  };
+
+  const summary = workspace && !archiveView && inboxCounts.all > 0
+    ? `${inboxCounts.sent} yanıt bekliyor · ${inboxCounts.negotiating} pazarlıkta · %${Math.round(inboxCounts.accepted / inboxCounts.all * 100)} kabul oranı`
+    : actionRequiredCount > 0
+      ? `${actionRequiredCount} teklifte yanıtınız bekleniyor.`
+      : "";
+
   return (
     <OfferInboxShell
       tone="outgoing"
       eyebrow="SATICI"
       title="Tekliflerim"
-      description="Hangi taleplere teklif verdiğinizi ve şimdi ne yapmanız gerektiğini görün."
-      summary={
-        offers.length === 0
-          ? "Açık taleplere teklif verdikçe süreçleriniz burada görünür."
-          : actionRequiredCount > 0
-            ? `${actionRequiredCount} teklifte yanıtınız bekleniyor.`
-            : unreadOfferIds.size > 0
-              ? `${unreadOfferIds.size} okunmamış teklif var.`
-              : `${matching.length} teklif bu görünümde.`
-      }
-      cta={
-        offers.length === 0
-          ? { href: "/panel/talepler", label: "Talepler" }
-          : null
+      description="Gönderdiğiniz teklifleri ve pazarlıkları takip edin."
+      summary={summary}
+      actions={
+        <>
+          {unreadOfferIds.size > 0 ? (
+            <MarkAllOfferInboxReadButton unreadCount={unreadOfferIds.size} role="seller" />
+          ) : null}
+          {workspace && offers.length > 0 ? (
+            <OutgoingViewSwitch table={showTable} tableHref={listToggleHref("tablo")} cardsHref={listToggleHref("kart")} />
+          ) : null}
+        </>
       }
       toolbar={
         offers.length === 0 ? null : (
@@ -293,18 +396,10 @@ export default async function OffersPage({
               <OutgoingOfferInboxFilters
                 active={activeFilter}
                 counts={inboxCounts}
-                cards={Boolean(workspace) && liste === "kart"}
+                cards={Boolean(workspace) && !showTable}
                 archiveView={archiveView}
                 archiveCount={offers.length - inboxCounts.all}
               />
-            }
-            action={
-              unreadOfferIds.size > 0 ? (
-                <MarkAllOfferInboxReadButton
-                  unreadCount={unreadOfferIds.size}
-                  role="seller"
-                />
-              ) : null
             }
           />
         )
@@ -317,7 +412,7 @@ export default async function OffersPage({
       ) : null}
       {(justSubmitted || justUpdated) && (
         <section className="mb-5 rounded-[1.35rem] border border-[#0f1f1d]/8 bg-white px-5 py-4">
-          <p className="flex items-center gap-2 text-sm font-semibold text-[#0f1f1d]">
+          <p className="flex items-center gap-2 text-sm font-[440] text-[#0f1f1d]">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0f766e]" />
             {justUpdated
               ? "Teklif notunuz güncellendi"
@@ -331,166 +426,68 @@ export default async function OffersPage({
         </section>
       )}
 
-      {workspace && offers.length > 0 ? (
-        <div className="mb-3 grid grid-cols-2 gap-2 sm:mb-5 sm:gap-3 lg:grid-cols-4">
-          {[
-            { label: "Yanıt bekliyor", value: String(inboxCounts.sent), dot: "#ea580c" },
-            { label: "Pazarlıkta", value: String(inboxCounts.negotiating), dot: "#7c3aed" },
-            { label: "Kabul edildi", value: String(inboxCounts.accepted), dot: "#0f766e" },
-            {
-              label: "Kabul oranı",
-              value: inboxCounts.all > 0 ? `%${Math.round((inboxCounts.accepted / inboxCounts.all) * 100)}` : "–",
-              dot: "#1e293b",
-            },
-          ].map((stat) => (
-            <div key={stat.label} className="flex min-w-0 items-center justify-between gap-1 rounded-xl border border-[#0f1f1d]/8 bg-white px-2.5 py-2 sm:block sm:rounded-[18px] sm:p-4">
-              <p className="flex items-center gap-1.5 text-xs text-[#4b635f] sm:gap-2 sm:text-[13px]">
-                <span className="h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5" style={{ background: stat.dot }} aria-hidden />
-                {stat.label}
-              </p>
-              <p className="tp-display text-base font-bold leading-none tabular-nums text-[#0b2522] sm:mt-2 sm:text-[28px]">{stat.value}</p>
-            </div>
-          ))}
-        </div>
-      ) : null}
-
-      {workspace && listed.length > 0 && !highlightOfferId ? (
-        <div className="mb-3 flex justify-end">
-          <div className="flex rounded-xl bg-[#eef4f2] p-0.5" aria-label="Görünüm">
-            <Link
-              href={listToggleHref("tablo")}
-              aria-current={showTable ? "page" : undefined}
-              className={`inline-flex h-8 items-center rounded-[10px] px-3 text-xs font-semibold ${showTable ? "bg-white text-[#0b2522] shadow-sm" : "text-teal-900/60"}`}
-            >
-              <span className="md:hidden">Özet</span>
-              <span className="hidden md:inline">Tablo</span>
-            </Link>
-            <Link
-              href={listToggleHref("kart")}
-              aria-current={showTable ? undefined : "page"}
-              className={`inline-flex h-8 items-center rounded-[10px] px-3 text-xs font-semibold ${showTable ? "text-teal-900/60" : "bg-white text-[#0b2522] shadow-sm"}`}
-            >
-              Kart
-            </Link>
-          </div>
-        </div>
-      ) : null}
-
       {offers.length === 0 ? (
-        <section className="rounded-[1.35rem] border border-[#0f1f1d]/8 bg-white px-6 py-12 text-center sm:px-10 sm:py-14 sm:text-left">
-          <EmptyIllustration variant="offers" className="sm:mx-0" />
-          <h2 className="mt-6 text-xl font-semibold tracking-tight text-[#0f1f1d]">
+        <section className="px-4 py-16 text-center">
+          <EmptyIllustration variant="offers" className="mx-auto" />
+          <h2 className="mt-6 text-xl font-[440] tracking-tight text-[#0f1f1d]">
             {OUTGOING_OFFER_INBOX_EMPTY.all}
           </h2>
-          <p className="mt-2 max-w-md text-sm leading-6 text-[#0f1f1d]/55">
-            Açık taleplere teklif verin; burada talep ve teklifiniz yan yana
-            görünür.
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#526e67]">
+            Açık bir talebe teklif verdiğinizde süreci buradan takip edebilirsiniz.
           </p>
           <Link
             href="/panel/talepler"
-            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0f766e] px-5 text-sm font-semibold text-white transition hover:bg-[#115e59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]/40"
+            className="trade-primary mt-6"
           >
-            Talepler
+            Talepleri keşfet
           </Link>
         </section>
       ) : listed.length === 0 ? (
         <OutgoingOfferInboxEmpty filter={activeFilter} archiveView={archiveView} />
       ) : showTable ? (
-        <OutgoingOfferTable
-          rows={listed.map((offer) => ({
-            id: offer.id,
-            title: offer.request.title,
-            meta: [offer.request.category.name, offer.request.city].filter(Boolean).join(" · "),
-            amountLabel: formatOfferMoney(Number(offer.amount), offer.currency),
-            sentLabel: (offer.submittedAt ?? offer.createdAt).toLocaleDateString("tr-TR", {
-              day: "numeric",
-              month: "short",
-            }),
-            bucket: classifyOutgoingOfferInbox(offer),
-            cancelled: offer.status === "CANCELLED",
-            unread: unreadOfferIds.has(offer.id),
-            href: buildOutgoingOffersPath({ filter: activeFilter, teklif: offer.id, archiveView }),
-          }))}
-        />
+        <OutgoingOfferTable rows={listed.map(rowFor)} />
+      ) : fullOffer ? (
+        <section aria-label="Teklif ayrıntısı">
+          <Link className="trade-secondary mb-3" href={rowFor(fullOffer).href}>← Teklif listesine dön</Link>
+          {comparisonFor(fullOffer)}
+        </section>
       ) : (
-        <section className="grid gap-3" aria-label="Tekliflerim listesi">
-          {listed.map((offer) => {
-            const publication = requestPublicationState(offer.request);
-            const canRevise = publication.isPublished && ["SUBMITTED", "VIEWED"].includes(offer.status);
-            const completeness = scoreOfferCompleteness({
-              amount: offer.amount,
-              deliveryDays: offer.deliveryDays,
-              title: offer.title,
-              description: offer.description,
-              validUntil: offer.validUntil,
-            });
-            const quantity = offer.request.fieldValues[0];
-            const budgetMin = toNumber(offer.request.budgetMin);
-            const budgetMax = toNumber(offer.request.budgetMax);
-            const request: IncomingRequestSummaryData = {
-              isPublished: publication.isPublished,
-              id: offer.request.id,
-              title: offer.request.title,
+        <PanelSplit
+          key={`${activeFilter}:${page}:${archiveView}`}
+          label="Tekliflerim"
+          header={<OutgoingListHeader />}
+          initialId={selectedOffer?.id}
+          items={listed.map(offer => {
+            const row = rowFor(offer);
+            const cover = {
               city: offer.request.city,
-              status: offer.request.status,
-              coverImageUrl: offer.request.coverImageUrl,
+              district: offer.request.district,
               categorySlug: offer.request.category.slug,
-              categoryName: offer.request.category.name,
-              quantityLabel: formatRequestQuantity({
-                textValue: quantity?.textValue ?? null,
-                numberValue: toNumber(quantity?.numberValue),
-              }),
-              budgetMin,
-              budgetMax,
-              currency: offer.request.currency,
-              budgetLabel: formatListingBudget(
-                budgetMin,
-                budgetMax,
-                offer.request.currency,
+              coverImageUrl: offer.request.coverImageUrl,
+            };
+            return {
+              id: offer.id,
+              row: <OutgoingListRow row={row} cover={cover} />,
+              whenOpened: row.unread ? (
+                <OfferCardSeenMarker key={offer.id} offerId={offer.id} role="seller" active />
+              ) : null,
+              detail: (
+                <OutgoingOfferPreview
+                  row={row}
+                  cover={cover}
+                  published={offer.request.isPublished}
+                  closedReason={offer.closedReason}
+                  deliveryDays={offer.deliveryDays}
+                  negotiations={toOfferNegotiationDtos(offer.negotiations)}
+                />
               ),
             };
-            const card: OutgoingOfferCardData = {
-              id: offer.id,
-              requestId: offer.request.id,
-              amount: Number(offer.amount),
-              cost: readOfferCost(offer),
-              currency: offer.currency,
-              deliveryDays: offer.deliveryDays,
-              title: offer.title,
-              description: offer.description,
-              status: offer.status,
-              createdAt: offer.createdAt.toISOString(),
-              updatedAt: offer.updatedAt.toISOString(),
-              validUntil: offer.validUntil?.toISOString() ?? null,
-              categorySlug: offer.request.category.slug,
-              closedReason: offer.closedReason,
-              conversationId: offer.conversation?.id ?? null,
-              mediaIds: offer.media.map((item) => item.id),
-              negotiations: toOfferNegotiationDtos(offer.negotiations),
-            };
-
-            return (
-              <OutgoingOfferCompareGroup
-                key={offer.id}
-                request={request}
-                offer={card}
-                completeness={completeness}
-                canMutate={canRevise}
-                highlight={highlightOfferId === offer.id}
-                isUnread={unreadOfferIds.has(offer.id)}
-                archivedOfferIds={archivedOfferIds}
-                archiveView={archiveView}
-                highlightNegotiationId={
-                  highlightOfferId === offer.id ? highlightNegotiationId : null
-                }
-              />
-            );
           })}
-        </section>
+        />
       )}
 
-      {pageCount > 1 ? (
-        <nav aria-label="Teklif sayfaları" className="mt-5 flex items-center justify-center gap-4 text-sm font-semibold text-teal-900">
+      {!fullOffer && pageCount > 1 ? (
+        <nav aria-label="Teklif sayfaları" className="mt-5 flex items-center justify-center gap-4 text-sm font-[440] text-teal-900">
           {page > 1 ? <Link href={pageHref(page - 1)} className="py-3 hover:underline">Önceki</Link> : null}
           <span aria-current="page">Sayfa {page} / {pageCount}</span>
           {page < pageCount ? <Link href={pageHref(page + 1)} className="py-3 hover:underline">Sonraki</Link> : null}

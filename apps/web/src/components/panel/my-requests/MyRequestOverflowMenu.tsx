@@ -130,7 +130,7 @@ export function MyRequestOverflowMenu({
               <div className="mt-2 flex gap-2">
                 <button
                   type="button"
-                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#8b352b] px-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b352b]/40 disabled:opacity-50"
+                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#8b352b] px-3 text-sm font-[420] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8b352b]/40 disabled:opacity-50"
                   disabled={loading}
                   onClick={() => void onDelete()}
                 >

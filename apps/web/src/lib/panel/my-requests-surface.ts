@@ -155,6 +155,7 @@ export type MyRequestCardModel = {
   district: string | null;
   locationLabel: string | null;
   budgetLabel: string | null;
+  remainingLabel: string | null;
   lastActivityAt: number;
   lastActivityLabel: string;
   offerCount: number;
@@ -461,6 +462,14 @@ export function formatMyRequestActivityLabel(date: Date): string {
   }).format(date);
 }
 
+function formatRemainingTime(expiresAt: Date): string | null {
+  const ms = expiresAt.getTime() - Date.now();
+  if (ms <= 0) return null;
+  if (ms < 3_600_000) return `${Math.ceil(ms / 60_000)} dk kaldı`;
+  if (ms < 86_400_000) return `${Math.ceil(ms / 3_600_000)} saat kaldı`;
+  return `${Math.ceil(ms / 86_400_000)} gün kaldı`;
+}
+
 export function toMyRequestCardModel(input: {
   id: string;
   title: string;
@@ -471,6 +480,7 @@ export function toMyRequestCardModel(input: {
   city?: string | null;
   district?: string | null;
   budgetLabel: string | null;
+  expiresAt?: Date | null;
   lastActivityAt: Date;
   offerCount: number;
   isUrgent: boolean;
@@ -503,6 +513,7 @@ export function toMyRequestCardModel(input: {
     district: input.district ?? null,
     locationLabel: formatMyRequestLocation(input.city, input.district),
     budgetLabel: input.budgetLabel,
+    remainingLabel: input.expiresAt ? formatRemainingTime(input.expiresAt) : null,
     lastActivityAt: input.lastActivityAt.getTime(),
     lastActivityLabel: formatMyRequestActivityLabel(input.lastActivityAt),
     offerCount: input.offerCount,

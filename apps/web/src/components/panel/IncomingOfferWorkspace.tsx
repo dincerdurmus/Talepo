@@ -40,6 +40,7 @@ export function IncomingOfferWorkspace({
   request,
   offers,
   initialOfferId,
+  initialCompareOpen = false,
   filter,
   highlightNegotiationId,
   inboxBackHref,
@@ -51,6 +52,7 @@ export function IncomingOfferWorkspace({
   request: IncomingRequestSummaryData;
   offers: WorkspaceOffer[];
   initialOfferId: string | null;
+  initialCompareOpen?: boolean;
   filter: IncomingOfferInboxFilter;
   highlightNegotiationId?: string | null;
   inboxBackHref: string;
@@ -78,7 +80,8 @@ export function IncomingOfferWorkspace({
   const [mobileView, setMobileView] = useState<"list" | "detail">(
     initialOfferId ? "detail" : "list",
   );
-  const [compareOpen, setCompareOpen] = useState(false);
+  const [comparisonToggled, setComparisonToggled] = useState(false);
+  const compareOpen = comparisonToggled !== initialCompareOpen;
   const [seenGeneration, setSeenGeneration] = useState<string | null>(null);
 
   const selected = offers.find((row) => row.card.id === selectedOfferId) ?? null;
@@ -217,7 +220,7 @@ export function IncomingOfferWorkspace({
             type="button"
             aria-expanded={compareOpen}
             aria-controls={comparePanelId}
-            onClick={() => setCompareOpen((value) => !value)}
+            onClick={() => setComparisonToggled((value) => !value)}
             className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left transition hover:bg-white/50 sm:px-4"
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#f4efe6] text-[#8a6a3d] ring-1 ring-amber-900/5">
@@ -244,7 +247,7 @@ export function IncomingOfferWorkspace({
                 offers={rankedForCompare}
                 requestedQuantity={request.quantityLabel}
                 onSelect={(id) => {
-                  setCompareOpen(false);
+                  setComparisonToggled(initialCompareOpen);
                   selectOffer(id);
                   window.requestAnimationFrame(() => detailHeadingRef.current?.focus());
                 }}

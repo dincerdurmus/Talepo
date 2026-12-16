@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { Archive, SlidersHorizontal } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
-
 import {
   MY_REQUEST_FILTER_LABEL,
-  MY_REQUEST_PRIMARY_FILTERS,
-  MY_REQUEST_SECONDARY_FILTERS,
+  MY_REQUEST_FILTERS,
   buildMyRequestsPath,
   type MyRequestFilter,
 } from "@/lib/panel/my-requests-surface";
@@ -19,110 +17,82 @@ export function MyRequestsFilterBar({
   active: MyRequestFilter;
   counts: Record<MyRequestFilter, number>;
 }) {
-  const secondaryActive = MY_REQUEST_SECONDARY_FILTERS.includes(active);
-  const [moreOpenUser, setMoreOpenUser] = useState(false);
-  const moreOpen = secondaryActive || moreOpenUser;
+  const [open, setOpen] = useState(false);
   const moreId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const lastTab = active === "concluded" || active === "expired" ? active : "draft";
 
   useEffect(() => {
-    function onPointerDown(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setMoreOpenUser(false);
+    if (!open) return;
+    function dismiss(event: Event) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus({ preventScroll: true });
       }
     }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setMoreOpenUser(false);
-    }
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape);
     };
-  }, []);
+  }, [open]);
+
+  const archive = (
+    <Link className="trade-secondary" href="/panel/taleplerim?arsiv=1" onClick={() => setOpen(false)}>
+      <Archive size={16} strokeWidth={1.5} aria-hidden /> Kişisel arşivim
+    </Link>
+  );
 
   return (
-    <div ref={rootRef} className="min-w-0">
-      <div className="flex min-w-0 items-start gap-2">
-        <div
-          className="flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          role="tablist"
-          aria-label="Taleplerim filtreleri"
-        >
-          {MY_REQUEST_PRIMARY_FILTERS.map((filter) => (
-            <FilterChip
-              key={filter}
-              filter={filter}
-              active={active === filter}
-              count={counts[filter]}
-            />
-          ))}
-        </div>
+    <div className="trade-filters">
+      <nav className="trade-tabs min-w-0 overflow-x-auto" aria-label="Taleplerim filtreleri">
+        {MY_REQUEST_FILTERS.map((filter) => (
+          <Link
+            key={filter}
+            className={filter === "all" || filter === "active" || filter === lastTab ? "" : "my-request-wide-tab"}
+            href={buildMyRequestsPath(filter)}
+            aria-current={filter === active ? "page" : undefined}
+          >
+            {MY_REQUEST_FILTER_LABEL[filter]} <span>{counts[filter]}</span>
+          </Link>
+        ))}
+      </nav>
+      <div className="my-request-wide-tab shrink-0">{archive}</div>
+      <div ref={rootRef} className="my-request-more relative shrink-0">
         <button
           type="button"
-          className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/30 ${
-            moreOpen || secondaryActive
-              ? "bg-[#0f1f1d] text-white"
-              : "border border-[#0f1f1d]/10 bg-white text-[#0f1f1d]/70 hover:bg-white"
-          }`}
-          aria-expanded={moreOpen}
+          ref={trigger}
+          className="flex size-11 items-center justify-center"
+          aria-label="Daha fazla filtre ve arşiv"
+          aria-expanded={open}
           aria-controls={moreId}
-          onClick={() => {
-            if (secondaryActive) return;
-            setMoreOpenUser((current) => !current);
-          }}
+          onClick={() => setOpen((current) => !current)}
         >
-          Daha fazla
-          <ChevronDown
-            className={`h-4 w-4 transition ${moreOpen ? "rotate-180" : ""}`}
-          />
+          <SlidersHorizontal size={19} strokeWidth={1.5} aria-hidden />
         </button>
+        {open && (
+          <nav id={moreId} aria-label="Diğer filtreler" className="absolute right-0 z-20 grid min-w-52 rounded-2xl border border-[#dde7e4] bg-white p-2 text-sm shadow-lg">
+            {MY_REQUEST_FILTERS.filter((filter) => filter !== "all" && filter !== "active" && filter !== lastTab).map((filter) => (
+              <Link
+                key={filter}
+                className="flex min-h-11 items-center justify-between rounded-xl px-3 hover:bg-[#f4f8f7]"
+                href={buildMyRequestsPath(filter)}
+                onClick={() => setOpen(false)}
+              >
+                {MY_REQUEST_FILTER_LABEL[filter]} <span>{counts[filter]}</span>
+              </Link>
+            ))}
+            <div className="border-t border-[#dde7e4] px-3">{archive}</div>
+          </nav>
+        )}
       </div>
-      {moreOpen ? (
-        <div
-          id={moreId}
-          className="mt-2 flex gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {MY_REQUEST_SECONDARY_FILTERS.map((filter) => (
-            <FilterChip
-              key={filter}
-              filter={filter}
-              active={active === filter}
-              count={counts[filter]}
-            />
-          ))}
-        </div>
-      ) : null}
     </div>
-  );
-}
-
-function FilterChip({
-  filter,
-  active,
-  count,
-}: {
-  filter: MyRequestFilter;
-  active: boolean;
-  count: number;
-}) {
-  return (
-    <Link
-      href={buildMyRequestsPath(filter)}
-      role="tab"
-      aria-selected={active}
-      aria-current={active ? "page" : undefined}
-      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/30 ${
-        active
-          ? "bg-[#0f1f1d] text-white"
-          : "border border-[#0f1f1d]/10 bg-white text-[#0f1f1d]/70 hover:bg-[#f4f7f6]"
-      }`}
-    >
-      <span>{MY_REQUEST_FILTER_LABEL[filter]}</span>
-      <span className={active ? "text-white/75" : "text-[#0f1f1d]/40"}>
-        {count}
-      </span>
-    </Link>
   );
 }

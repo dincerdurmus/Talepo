@@ -1,0 +1,193 @@
+/* Panelin üç liste sayfası. Ayrıntı ekranları kendi yerleşimini korur. */
+.trade-panel {
+  --trade-line: #dde7e4;
+  --trade-accent: #007869;
+  --trade-muted: #496560;
+  padding-block: 34px 12px;
+  color: #102c2a;
+  font: 390 15px/1.45 var(--font-geist-sans), sans-serif;
+  letter-spacing: -.012em;
+}
+.trade-heading, .trade-filters, .trade-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.trade-heading { margin-bottom: 24px; flex-wrap: wrap; }
+.trade-panel .trade-heading h1 {
+  font: 315 clamp(38px, 3.3vw, 48px)/1.12 var(--font-geist-sans), sans-serif;
+  letter-spacing: -.054em;
+  color: #102c2a;
+}
+.trade-panel .trade-heading.talepo-my-requests-banner {
+  min-height: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+  padding: 0;
+}
+.trade-actions { margin-left: auto; gap: 16px; }
+.trade-actions:empty { display: none; }
+.trade-primary, .trade-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 425;
+  text-align: center;
+  cursor: pointer;
+}
+.trade-primary {
+  color: white;
+  background: var(--trade-accent);
+  border-radius: 12px;
+  min-height: 48px;
+  padding: 10px 24px;
+}
+.trade-heading .trade-primary { min-width: 164px; font-size: 15px; }
+.trade-primary:hover { background: #006457; }
+.trade-secondary { color: var(--trade-muted); }
+.trade-secondary:hover, .trade-mark-read button { color: var(--trade-accent); }
+.trade-mark-read button:disabled { cursor: wait; opacity: .6; }
+.trade-summary { font-size: 14px; color: var(--trade-muted); }
+.trade-incoming .trade-summary { flex: none; }
+.trade-filters { border-bottom: 1px solid var(--trade-line); margin-bottom: 22px; }
+.trade-filters:not(:has(a,button)) { display: none; }
+.trade-rail { min-width: 0; flex: 1; display: flex; align-items: flex-start; }
+.trade-rail-toggle { display: none; }
+.trade-tabs {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 30px);
+  scrollbar-width: none;
+  min-width: 0;
+}
+.trade-tabs a {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 390;
+  color: var(--trade-muted);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.trade-tabs a span:last-child { color: inherit; font-variant-numeric: tabular-nums; }
+.trade-tabs a:hover { color: var(--trade-accent); }
+.trade-tabs a:is([aria-current=page], .is-selected) {
+  color: var(--trade-accent);
+  border-color: currentColor;
+  font-weight: 445;
+}
+.trade-tabs a[data-inbox-filter=archive] { margin-left: auto; }
+.trade-panel :is(.trade-tabs a,.trade-row,.trade-primary,.trade-secondary,.trade-rail-toggle):focus-visible {
+  outline: 2px solid #018072;
+  outline-offset: -2px;
+}
+.trade-panel .trade-primary:focus-visible { outline-color: white; outline-offset: -4px; }
+.trade-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(328px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.trade-list, .trade-preview {
+  min-width: 0;
+  background: white;
+  border-radius: 20px;
+  border: 1px solid var(--trade-line);
+}
+.trade-list { overflow: clip; }
+.trade-row, .trade-list-header {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17px;
+  align-items: center;
+  column-gap: 16px;
+  color: var(--trade-muted);
+  font-size: 14px;
+  text-align: left;
+  padding: 14px 16px;
+}
+.trade-list-header { min-height: 44px; padding-block: 9px; }
+.trade-row { cursor: pointer; min-height: 112px; }
+.trade-entry + .trade-entry, .trade-list-header + .trade-entry { border-top: 1px solid var(--trade-line); }
+.trade-row:hover { background: #f6faf9; }
+.trade-row[aria-pressed=true] {
+  background: #ebf8f4;
+  box-shadow: inset 3px 0 0 var(--trade-accent);
+}
+.trade-preview {
+  position: sticky;
+  top: var(--panel-start);
+  padding: 16px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+@media (max-width: 1160px) {
+  .trade-tabs { gap: 18px; }
+  .trade-tabs a { font-size: 14px; }
+  .trade-split { gap: 18px; }
+  .trade-heading { gap: 12px; }
+  .trade-incoming .trade-summary { display: none; }
+  .trade-outgoing .trade-summary { order: 3; flex-basis: 100%; }
+}
+@media (max-width: 900px) {
+  .trade-panel { padding-top: 26px; }
+  .trade-split { display: block; }
+  .trade-row { min-height: 96px; padding: 14px; gap: 6px; }
+  .trade-row > svg { transform: rotate(90deg); }
+  .trade-row[aria-expanded=true] > svg { transform: rotate(-90deg); }
+  .trade-row[aria-expanded=true], .trade-row:hover { background: transparent; }
+  .trade-list-header { display: none; }
+  .trade-list-header + .trade-entry { border-top: none; }
+  .trade-list { border-radius: 16px; }
+  .trade-preview { position: static; border-radius: 0; padding: 0 14px 16px; border: none; }
+  .trade-rail-toggle { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; cursor: pointer; }
+  .trade-rail .trade-tabs { flex-wrap: wrap; row-gap: 0; }
+  .trade-rail[data-expanded=false] .trade-tabs a:not([data-inbox-filter=all], [data-inbox-filter=unread], .is-selected) { display: none; }
+  .trade-rail[data-expanded=false] .trade-tabs:has(:is([data-inbox-filter=all], [data-inbox-filter=unread]).is-selected) a[data-inbox-filter=negotiating] { display: inline-flex; }
+  .trade-rail .trade-tabs a[data-inbox-filter=archive] { margin-left: 0; }
+  .trade-row { scroll-margin-bottom: 110px; }
+
+  .trade-heading { margin-bottom: 15px; }
+  .trade-mark-read button { width: 44px; }
+  .trade-mark-read button span { display: none; }
+  .trade-mark-read button svg { width: 20px; height: 20px; }
+  .trade-actions { gap: 6px; }
+}
+@media (max-width: 675px) {
+  .trade-panel { padding-top: 20px; }
+  .trade-panel .trade-heading h1 { font-size: clamp(30px, 8.8vw, 36px); }
+  .trade-heading { column-gap: 6px; row-gap: 8px; margin-bottom: 10px; }
+  .trade-heading .trade-primary { min-width: 0; min-height: 44px; padding-inline: 14px; }
+  .trade-tabs { gap: 0 clamp(12px, 4vw, 20px); }
+  .trade-tabs a { gap: 6px; min-height: 44px; }
+  .trade-filters { gap: 4px; margin-bottom: 16px; }
+  .trade-summary { font-size: 13px; }
+}
+@media (max-width: 365px) {
+  .trade-tabs a { gap: 4px; font-size: 13px; }
+  .trade-rail[data-expanded=false] .trade-tabs:has(a.is-selected:not([data-inbox-filter=unread], [data-inbox-filter=all])) a[data-inbox-filter=unread] { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trade-row[aria-expanded=true] .geo-thumb-ring { animation: talepo-planet-pulse 2.6s ease-out infinite; }
+}
+.trade-panel .talepo-offer-intelligence-surface {
+  border-color: var(--trade-line);
+  background: white;
+}
+.trade-panel .talepo-offer-intelligence-mark { display: none; }
+.trade-panel :is(.talepo-offer-intelligence, .talepo-my-requests details) :is(h2, .font-semibold) { font-weight: 440; }
+.trade-panel .talepo-offer-intelligence h2 { color: #102c2a; font-size: 18px; }
+.trade-panel .talepo-offer-intelligence h2 + p { color: var(--trade-accent); }
