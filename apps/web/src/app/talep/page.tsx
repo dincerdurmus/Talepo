@@ -435,11 +435,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const [publishGuidanceAttempted, setPublishGuidanceAttempted] = useState(false);
   const [, setPublishButtonAttention] = useState(false);
   const [, setPublishReadyAnimation] = useState(false);
-  /**
-   * İSTEĞE BAĞLI BÖLÜM VARSAYILAN KAPALIDIR (kurucu, 2026-09-25). Talep
-   * yayına hazır olduğunda isteğe bağlı bir soru KENDİLİĞİNDEN açılmaz;
-   * kullanıcı "Detay ekle" bağlantısına dokununca açılır.
-   */
+  // Soru kapalıyken de kullanıcı diğer detaylara tek dokunuşla erişebilir.
   const [optionalOpen, setOptionalOpen] = useState(false);
   const [optionalClosedByUser, setOptionalClosedByUser] = useState(false);
   /**
@@ -4727,7 +4723,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   );
   const showQuestionInDetails = Boolean(
     questionPanel &&
-      !categoryStepActive &&
+      !categoryStepShown &&
       !isAssistantQuestionActive &&
       composerReadiness.canReview &&
       !(trailOpenKeyForRender && trailOpenNode === questionPanel) &&
@@ -5681,7 +5677,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             style={{
                               paddingBottom: categoryStepActive
                                 ? undefined
-                                : "max(env(safe-area-inset-bottom), 0px)",
+                                : "max(env(safe-area-inset-bottom, 0px), 10px)",
                             }}
                             className={
                               categoryStepActive
@@ -5719,103 +5715,84 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             altına indiği için burada duran pay soru ile kart
                             arasında boşluk açacaktı (2026-12-06).
                           */}
-                          {/*
-                            İSTEĞE BAĞLI SORU OTOMATİK AÇILMAZ. Kapalı tek
-                            satır: açılınca ek alan chip'leri ve isteğe bağlı
-                            soru görünür.
-                          */}
+                          {/* Sadece soru katlanır. Alan düğmeleri her iki durumda da aynı listeyi kullanır. */}
                           {hasOptionalQuestions && (showQuestionInDetails || nextExtras.length > 0) ? (
-                            <details
-                              data-testid="composer-optional-details"
-                              open={optionalOpenEffective}
-                              onToggle={(event) => {
-                                const isOpen = event.currentTarget.open;
-                                setOptionalOpen(isOpen);
-                                setOptionalClosedByUser(!isOpen);
-                                /* Kutu kapanınca içinde açık duran isteğe bağlı soru da kapanır. */
-                                if (!isOpen && askedOptional) setAskingFieldKey(null);
-                              }}
-                              data-recommended={recommendedQuestions.length > 0 ? "true" : "false"}
-                              className={
-                                recommendedQuestions.length > 0
-                                  ? "rounded-[22px] border border-[#0b1917]/[0.10] bg-white shadow-[0_18px_40px_-30px_rgba(11,25,23,0.35)]"
-                                  : "rounded-[22px] border border-[#0b1917]/[0.10] bg-white"
-                              }
-                            >
-                              <summary
-                                data-testid="composer-optional-summary"
-                                className={`cursor-pointer list-none px-4 py-3 marker:content-none [&::-webkit-details-marker]:hidden ${
-                                  recommendedQuestions.length > 0 ? "text-[16px] font-semibold text-[#0f1f1d]" : "text-[15px] font-medium text-[#0f1f1d]"
-                                }`}
+                            <section className="compose-extras" aria-label="İsteğe bağlı detaylar">
+                              <details
+                                data-testid="composer-optional-details"
+                                open={optionalOpenEffective}
+                                onToggle={(event) => {
+                                  const isOpen = event.currentTarget.open;
+                                  setOptionalOpen(isOpen);
+                                  setOptionalClosedByUser(!isOpen);
+                                  /* Kutu kapanınca içinde açık duran isteğe bağlı soru da kapanır. */
+                                  if (!isOpen && askedOptional) setAskingFieldKey(null);
+                                }}
+                                data-recommended={recommendedQuestions.length > 0 ? "true" : "false"}
+                                className={
+                                  recommendedQuestions.length > 0
+                                    ? "rounded-[22px] border border-[#0b1917]/[0.10] bg-white shadow-[0_18px_40px_-30px_rgba(11,25,23,0.35)]"
+                                    : "rounded-[22px] border border-[#0b1917]/[0.10] bg-white"
+                                }
                               >
-                                {/* Başlıkta ayrı rozet yok: başlık "isteğe bağlı" der, sorunun kendi "Zorunlu değil" rozeti hemen altındadır (canlıda ikisi üst üste yineleniyordu, 2026-12-04). */}
-                                {optionalBoxTitle(recommendedQuestions.length)}
-                              </summary>
-                              <div className="grid gap-3 border-t border-[#0b1917]/[0.06] px-4 pb-4 pt-3">
-                                {/*
-                                  ÖNERİ NOTU HER KATEGORİDE (kurucu, 2026-12-02):
-                                  bu sorular yayını tutmaz, ama doldurmanızı
-                                  öneririz. Not kutunun içindedir; kutu hangi
-                                  kategoride açılırsa orada görünür.
-                                */}
-                                <p
-                                  data-testid="composer-optional-note"
-                                  className="m-0 text-[15px] leading-[1.5] text-[#0f1f1d]"
+                                <summary
+                                  data-testid="composer-optional-summary"
+                                  title={optionalBoxTitle(recommendedQuestions.length)}
                                 >
-                                  {OPTIONAL_DETAILS_NOTE}
-                                </p>
-                                {showQuestionInDetails ? (
-                                  <div
-                                    data-testid="composer-optional-question"
-                                    className="mt-1"
+                                  <span>Detay ekle</span>
+                                  <small>
+                                    {optionalOpenEffective && recommendedQuestions.length > 0
+                                      ? `${recommendedQuestions.length} isteğe bağlı soru`
+                                      : "İsteğe bağlı"}
+                                  </small>
+                                  <ChevronDown size={19} aria-hidden />
+                                </summary>
+                                <div className="grid gap-3 border-t border-[#0b1917]/[0.06] px-4 pb-4 pt-3">
+                                  {/*
+                                    ÖNERİ NOTU HER KATEGORİDE (kurucu, 2026-12-02):
+                                    bu sorular yayını tutmaz, ama doldurmanızı
+                                    öneririz. Not kutunun içindedir; kutu hangi
+                                    kategoride açılırsa orada görünür.
+                                  */}
+                                  <p
+                                    data-testid="composer-optional-note"
+                                    className="m-0 text-[15px] leading-[1.5] text-[#0f1f1d]"
                                   >
-                                    {questionPanel}
-                                  </div>
-                                ) : null}
-                                {/*
-                                  ÖNCE SORU, SONRA ÖBÜR SORULAR (kurucu, 2026-12-03, A düzeni).
-                                  Soru seçme düğmeleri sorunun üstünde duruyor ve göz
-                                  önce onlara takılıyordu. Açık soru üstte, kalan sorular
-                                  altında "Sıradaki sorular" başlığıyla durur.
-                                */}
-                                {nextExtras.length > 0 ? (
-                                  <div
-                                    data-testid="talep-card-extras"
-                                    className={`flex flex-wrap items-center gap-2 ${showQuestionInDetails ? "mt-1 border-t border-[#0b1917]/[0.08] pt-4" : ""}`}
-                                  >
-                                    {showQuestionInDetails ? (
-                                      <span className="w-full font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#0f1f1d]/65">
-                                        Sıradaki sorular
-                                      </span>
-                                    ) : null}
-                                    {nextExtras.map((extra) => {
-                                      /* Açık sorunun düğmesi dolu görünür: hangi alanın sorulduğu belli olsun. */
-                                      const extraActive =
-                                        showQuestionInDetails &&
-                                        activeQuestion?.fieldKey === extra.key;
-                                      return (
-                                        <button
-                                          key={extra.key}
-                                          type="button"
-                                          data-testid="talep-card-extra"
-                                          data-active={extraActive ? "true" : "false"}
-                                          aria-pressed={extraActive}
-                                          onClick={() => askCardField(extra.key)}
-                                          className={`inline-flex h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-medium transition ${
-                                            extraActive
-                                              ? "border-[#0f766e] bg-[#0f766e] text-white"
-                                              : "border-[#0f766e]/45 bg-white text-[#0f5f59] hover:bg-[#f0fdfa]"
-                                          }`}
-                                        >
-                                          <Plus className="h-3.5 w-3.5" aria-hidden />
-                                          {extra.label}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                ) : null}
-                              </div>
-                            </details>
+                                    {OPTIONAL_DETAILS_NOTE}
+                                  </p>
+                                  {showQuestionInDetails ? (
+                                    <div
+                                      data-testid="composer-optional-question"
+                                      className="mt-1"
+                                    >
+                                      {questionPanel}
+                                    </div>
+                                  ) : null}
+                                </div>
+                              </details>
+                              {nextExtras.length > 0 ? (
+                                <div
+                                  data-testid="talep-card-extras"
+                                  className={showQuestionInDetails ? "compose-next" : undefined}
+                                >
+                                  {showQuestionInDetails ? <span>Sıradaki sorular</span> : null}
+                                  {nextExtras.map((extra) => (
+                                    <button
+                                      key={extra.key}
+                                      type="button"
+                                      data-testid="talep-card-extra"
+                                      onClick={() => askCardField(extra.key)}
+                                      className={showQuestionInDetails
+                                        ? "border-[#0f766e]/45 bg-white text-[#0f5f59] hover:bg-[#f0fdfa]"
+                                        : "border-[#b5dfd3] bg-[#e4f6f1] text-[#006d60] hover:bg-[#d7f2e9]"}
+                                    >
+                                      <Plus size={16} aria-hidden />
+                                      {extra.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              ) : null}
+                            </section>
                           ) : null}
                         </div>
                       )}

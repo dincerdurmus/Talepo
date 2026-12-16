@@ -148,27 +148,89 @@
     border: none;
   }
   .tp-panel-dock {
+    --dock-inset: max(14px, env(safe-area-inset-bottom, 0px));
     position: fixed;
     z-index: 35;
-    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    bottom: var(--dock-inset);
     left: 50%;
-    width: min(480px, calc(100% - 24px));
     transform: translateX(-50%);
-    background: #fffffff7;
-    padding: 7px 8px;
-    border-radius: 23px;
-    box-shadow: 0 8px 35px #0f2f2921;
-    border: 1px solid #dbe6e1;
+    width: min(480px, calc(100% - 24px));
+    font: 390 11.5px/1.15 var(--font-geist-sans), sans-serif;
+    letter-spacing: -.02em;
+    color: #d3e5df;
   }
-  .tp-panel-dock > div > a { min-height: 50px; font-size: 11px; font-weight: 390; }
-  .tp-panel-dock > div > .talepo-plan-cta {
-    width: 56px;
-    height: 56px;
-    background: #007869;
-    color: white;
-    margin-top: -26px;
-    border-width: 4px;
-    box-shadow: 0 6px 15px #0f614029;
+  .tp-panel-dock::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(0px - var(--dock-inset));
+    width: 100vw;
+    height: calc(89px + var(--dock-inset));
+    background: linear-gradient(transparent, #f4f8f7b5 43%, #f4f8f7 94%);
+  }
+  .tp-dock-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr 68px 1fr 1fr;
+    align-items: center;
+    min-height: 70px;
+    padding: 3px 7px;
+    background: linear-gradient(155deg, #062a25, #011b18 70%);
+    border-radius: 31px;
+    box-shadow: 0 9px 20px -8px #0d383345, 0 1px 3px #02221d12, inset 0 1px #36534e;
+  }
+  .tp-dock-link {
+    display: flex;
+    position: relative;
+    min-height: 64px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    color: inherit;
+    border-radius: 24px;
+  }
+  .tp-dock-link[aria-current] { color: #86f4da; font-weight: 460; }
+  .tp-dock-link[aria-current]::before {
+    content: "";
+    position: absolute;
+    top: -3px;
+    width: 22px;
+    height: 2px;
+    border-radius: 4px;
+    background: currentColor;
+  }
+  .tp-dock-action {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: #86f4da;
+    color: #032822;
+  }
+  .tp-dock-action[aria-current] { box-shadow: 0 0 0 3px #062a25, 0 0 0 4px #86f4dacc; }
+  .tp-dock-links a:focus-visible { outline: 2px solid white; outline-offset: -2px; }
+  .tp-dock-count {
+    position: absolute;
+    top: -5px;
+    left: 12px;
+    min-width: 16px;
+    padding-inline: 3px;
+    border-radius: 12px;
+    color: #04241e;
+    background: #86f4da;
+    box-shadow: 0 0 0 1.5px #011d19;
+    font-size: 9.5px;
+    font-weight: 470;
+    line-height: 16px;
+    letter-spacing: -.01em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
 }
 @media (max-width: 930px) {
@@ -188,5 +250,12 @@
 @media (max-width: 370px) {
   .tp-panel-nav { gap: 5px; }
   .tp-panel-nav .talepo-header-action--account .talepo-header-action-name { display: none; }
-  .tp-panel-dock > div > a { font-size: 10px; }
+  .tp-panel-dock { width: calc(100% - 16px); font-size: 10.5px; }
+  .tp-dock-links { grid-template-columns: 1fr 1fr 55px 1fr 1fr; }
+  .tp-dock-action { width: 47px; height: 47px; }
+}
+@media (max-width: 341px) {
+  .tp-panel-dock { font-size: 10px; letter-spacing: -.028em; }
+  .tp-dock-links { grid-template-columns: 1fr 1fr 51px 1fr 1fr; padding-inline: 5px; }
+  .tp-dock-count { font-size: 8.5px; }
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatConversationMoney } from "@/lib/message/conversation-process";
+
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import {
@@ -106,10 +108,8 @@ export function DealOutcomePanel({
     }
   }
 
-  const amountLabel =
-    local.agreedPrice != null
-      ? `${local.agreedPrice.toLocaleString("tr-TR")} ${local.currency}`
-      : null;
+  const amountLabel = formatConversationMoney(local.agreedPrice, local.currency);
+  const readyToConfirm = canWrite && !mineConfirmed && !otherConfirmed && !completed;
 
   function closePanel() {
     setExpanded(false);
@@ -127,25 +127,29 @@ export function DealOutcomePanel({
           onClick={() => setExpanded((value) => !value)}
           className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left"
         >
-          <span className="min-w-0">
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-teal-950/40">
-              İşlem durumu
+          {readyToConfirm && !expanded ? (
+            <span className="w-full text-center text-sm">İşlemi tamamladım</span>
+          ) : (
+            <span className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-teal-950/40">
+                İşlem durumu
+              </span>
+              <span
+                className={`mt-0.5 block truncate text-sm font-semibold ${
+                  completed ? "text-teal-800" : "text-[#0f1f1d]"
+                }`}
+              >
+                {completed ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    {summary}
+                  </span>
+                ) : (
+                  summary
+                )}
+              </span>
             </span>
-            <span
-              className={`mt-0.5 block truncate text-sm font-semibold ${
-                completed ? "text-teal-800" : "text-[#0f1f1d]"
-              }`}
-            >
-              {completed ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                  {summary}
-                </span>
-              ) : (
-                summary
-              )}
-            </span>
-          </span>
+          )}
           <ChevronDown
             className={`h-4 w-4 shrink-0 text-teal-900/40 transition ${
               expanded ? "rotate-180" : ""

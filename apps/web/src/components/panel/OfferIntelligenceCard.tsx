@@ -118,7 +118,7 @@ export function OfferIntelligenceCard({
           <p className="text-[12px] text-[#0f1f1d]/50">
             Bu talepteki anonim teklifler. Piyasa fiyatı değildir.
           </p>
-          <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             <Stat
               label="Diğer teklif"
               value={String(intelligence.otherCount ?? 0)}
@@ -164,7 +164,7 @@ export function OfferIntelligenceCard({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[12px] border border-[#B28A35]/12 bg-white/85 px-3 py-2.5">
+    <div className="min-w-0 rounded-[12px] border border-[#B28A35]/12 bg-white/85 px-2 py-2.5 [overflow-wrap:anywhere] sm:px-3">
       <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#0f1f1d]/45">
         {label}
       </dt>

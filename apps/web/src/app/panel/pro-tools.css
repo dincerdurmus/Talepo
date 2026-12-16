@@ -1,0 +1,175 @@
+/* Fırsatlar ve Takip aynı panel genişliğini ve içerik eksenini paylaşır. */
+.tp-panel-inner.tp-pro-tools {
+  width: min(100% - 32px, 1050px);
+  padding-top: 24px;
+  font-weight: 390;
+  color: #102c2a;
+  overflow-wrap: anywhere;
+  --pro-line: #d7e4df;
+}
+.tp-pro-tools .talepo-activity,
+.tp-pro-tools .talepo-beacon-shell {
+  max-width: none;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.tp-pro-tools > div > .talepo-cloud-pill {
+  min-height: 44px;
+  padding: 0;
+  color: #456762;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  margin: 0;
+}
+.tp-pro-tools .talepo-activity-banner {
+  --activity-title: #102c2a;
+  --activity-copy: #4d6964;
+  --activity-summary: #43655f;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.tp-pro-tools .talepo-activity-banner > [aria-hidden],
+.tp-pro-tools .talepo-activity-banner p:has(+ h1) { display: none; }
+.tp-pro-tools .talepo-activity-banner h1,
+.tp-pro-tools h1.talepo-page-title {
+  font: 335 clamp(32px, 4vw, 44px)/1.14 var(--font-geist-sans), sans-serif;
+  letter-spacing: -.05em;
+  margin: 0;
+}
+.tp-pro-tools :is(.font-bold,.font-semibold,.font-medium,.talepo-follow-card-title) {
+  font-weight: 435;
+}
+.tp-pro-tools .talepo-activity-banner .talepo-my-requests-summary {
+  background: transparent;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+.tp-pro-tools .talepo-beacon-shell .talepo-beacon-body {
+  margin-top: 24px;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.tp-pro-tools .talepo-opportunity-toolbar {
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.tp-pro-tools .talepo-opportunity-switch {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  overflow: visible;
+  padding: 0;
+  margin: 0;
+  gap: 6px;
+}
+.tp-pro-tools .talepo-opportunity-switch .talepo-opportunity-tab,
+.tp-pro-tools .talepo-opportunity-manage,
+.tp-pro-tools .talepo-follow-cta {
+  min-height: 44px;
+  justify-content: center;
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: -.015em;
+  white-space: normal;
+}
+.tp-pro-tools .talepo-opportunity-switch .talepo-opportunity-tab {
+  color: #28524c;
+  border-color: var(--pro-line);
+}
+.tp-pro-tools .talepo-opportunity-switch .talepo-opportunity-tab[aria-current] {
+  background: #06332d;
+  border-color: #06332d;
+  color: white;
+}
+.tp-pro-tools .talepo-opportunity-manage { color: #006d60; }
+.tp-opportunity-stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  padding-block: 14px;
+  border-block: 1px solid var(--pro-line);
+}
+.tp-opportunity-stats .talepo-opportunity-metric {
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 2px clamp(8px, 2vw, 24px);
+}
+.tp-opportunity-stats .talepo-opportunity-metric + .talepo-opportunity-metric {
+  border-left: 1px solid var(--pro-line);
+}
+.tp-opportunity-stats .talepo-opportunity-metric > p { font-size: 13px; color: #526c68; }
+.tp-opportunity-stats .talepo-opportunity-metric > div > p {
+  font-size: 21px;
+  font-weight: 385;
+  letter-spacing: -.035em;
+  color: #103b35;
+}
+.tp-pro-tools :is(.talepo-opportunity-empty,.talepo-follow-empty) { padding: 22px; }
+.tp-pro-tools :is(.talepo-follow-card-main,.talepo-follow-card-actions,select) { min-width: 0; max-width: 100%; }
+.tp-pro-tools .talepo-follow-card-main form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 390px;
+  align-items: center;
+}
+.tp-pro-tools .talepo-follow-card-main input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+}
+.tp-pro-tools .talepo-follow-card-actions :is(button,a) { min-height: 44px; font-weight: 420; }
+.tp-pro-tools .talepo-follow-icon-btn { width: 44px; }
+.tp-pro-tools .talepo-opportunity-reason { font-weight: 420; }
+.tp-pro-tools .talepo-opportunity-card .bg-emerald-50 { font-size: 12px; letter-spacing: normal; }
+@media (max-width: 767px) {
+  .tp-panel-inner.tp-pro-tools { padding-top: 8px; }
+  .tp-pro-tools .talepo-activity-banner > .flex { gap: 10px; }
+  .tp-pro-tools .talepo-activity-banner .talepo-my-requests-summary p { font-size: 13px; }
+  .tp-pro-tools .talepo-beacon-shell .talepo-beacon-body { margin-top: 18px; }
+  .tp-pro-tools .talepo-opportunity-toolbar { flex-direction: column; align-items: stretch; }
+  .tp-pro-tools .talepo-opportunity-switch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: stretch;
+  }
+  .tp-pro-tools .talepo-opportunity-switch .talepo-opportunity-tab {
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+  .tp-pro-tools .talepo-opportunity-switch > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .tp-pro-tools .talepo-opportunity-manage { width: 100%; }
+  .tp-pro-tools .talepo-follow-card { padding: 12px; }
+  .tp-pro-tools .talepo-follow-card-actions {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+  }
+  .tp-pro-tools .talepo-follow-notify { grid-column: 1 / -1; justify-content: center; }
+  .tp-pro-tools :is(.talepo-opportunity-empty,.talepo-follow-empty) { padding: 16px; }
+  .tp-pro-tools .talepo-opportunity-card > .flex { display: grid; grid-template-columns: auto minmax(0,1fr); }
+  .tp-pro-tools .talepo-opportunity-card > .flex > :last-child { grid-column: 1 / -1; }
+  .tp-opportunity-stats:has(> :nth-child(4)) { grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-flow: row; row-gap: 14px; }
+  .tp-opportunity-stats .talepo-opportunity-metric:nth-child(3):nth-last-child(2) { border-left: 0; }
+  .tp-opportunity-stats .talepo-opportunity-metric > p { font-size: 12px; }
+}
+@media (max-width: 360px) {
+  .tp-pro-tools .talepo-opportunity-switch .talepo-opportunity-tab { font-size: 12px; gap: 4px; }
+  .tp-opportunity-stats .talepo-opportunity-metric { padding-inline: 6px; }
+}

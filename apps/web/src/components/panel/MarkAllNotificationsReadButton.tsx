@@ -1,9 +1,9 @@
 "use client";
 
-import { notificationTopics, type NotificationTopic } from "@/lib/notifications/topics";
+import { notificationTopics, notificationsHref, parseNotificationTopic, type NotificationTopic } from "@/lib/notifications/topics";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CheckCheck, LoaderCircle } from "lucide-react";
+import { CheckCheck, ChevronDown, LoaderCircle } from "lucide-react";
 
 export function MarkAllNotificationsReadButton({
   unreadCount,
@@ -46,26 +46,49 @@ export function MarkAllNotificationsReadButton({
   }
 
   return (
-    <div className="shrink-0">
+    <div className="tn-read-wrap">
       <button
         type="button"
         onClick={() => void onClick()}
         disabled={disabled}
         aria-label={`${topic ? notificationTopics[topic] + " konusundaki bildirimleri" : "Tüm bildirimleri"} okundu olarak işaretle (${unreadCount})`}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#0f1f1d]/8 bg-transparent px-3 text-sm font-medium text-[#0f1f1d]/55 transition hover:border-[#0f1f1d]/12 hover:bg-white/80 hover:text-[#0f1f1d]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/30 disabled:cursor-not-allowed disabled:opacity-45"
+        className="tn-read"
+        aria-busy={pending}
       >
         {pending ? (
-          <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
+          <LoaderCircle size={18} className="animate-spin" aria-hidden />
         ) : (
-          <CheckCheck className="h-4 w-4" aria-hidden />
+          <CheckCheck size={18} strokeWidth={1.65} aria-hidden />
         )}
-        {topic ? "Bu konuyu okundu işaretle" : "Tümünü okundu işaretle"}
+        <span>{topic ? "Bu konuyu okundu olarak işaretle" : "Tümünü okundu olarak işaretle"}</span>
       </button>
-      {error ? (
-        <p className="mt-2 text-xs text-[#8b352b]" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error && <p className="tn-error" role="alert">{error}</p>}
     </div>
+  );
+}
+
+export function NotificationTopicSelect({
+  topic,
+  unreadOnly,
+}: {
+  topic: NotificationTopic | null;
+  unreadOnly: boolean;
+}) {
+  const router = useRouter();
+  return (
+    <label className="tn-topic">
+      <span aria-hidden>{topic ? notificationTopics[topic] : "Tüm konular"}</span>
+      <ChevronDown size={15} strokeWidth={1.65} aria-hidden />
+      <select
+        aria-label="Bildirim konusu"
+        value={topic ?? ""}
+        onChange={(event) => router.push(notificationsHref(parseNotificationTopic(event.target.value), unreadOnly))}
+      >
+        <option value="">Tüm konular</option>
+        {Object.entries(notificationTopics).map(([value, label]) => (
+          <option key={value} value={value}>{label}</option>
+        ))}
+      </select>
+    </label>
   );
 }

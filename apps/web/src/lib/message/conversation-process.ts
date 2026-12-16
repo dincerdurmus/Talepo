@@ -34,7 +34,7 @@ export function formatConversationMoney(
   const value = Number(amount);
   if (!Number.isFinite(value)) return null;
   const code = (currency ?? "TRY").trim() || "TRY";
-  return `${value.toLocaleString("tr-TR")} ${code}`;
+  return `${value.toLocaleString("tr-TR")} ${code === "TRY" ? "TL" : code}`;
 }
 
 /**
@@ -129,10 +129,12 @@ export function formatConversationProcessTime(iso: string | null) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
   const day = new Intl.DateTimeFormat("tr-TR", {
+    timeZone: "Europe/Istanbul",
     day: "numeric",
     month: "short",
   }).format(date);
   const time = new Intl.DateTimeFormat("tr-TR", {
+    timeZone: "Europe/Istanbul",
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,

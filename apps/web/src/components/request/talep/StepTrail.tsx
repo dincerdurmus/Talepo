@@ -133,7 +133,7 @@ export function StepTrail({
         */
         if (entry.kind === "sentence") {
           return (
-            <li key={entry.key} className="relative order-first min-w-0">
+            <li key={entry.key} className="relative order-first min-w-0 basis-full">
               <button
                 type="button"
                 data-testid="talep-trail-entry"

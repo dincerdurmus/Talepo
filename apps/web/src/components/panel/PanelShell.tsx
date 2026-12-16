@@ -168,8 +168,11 @@ export function PanelShell({
   const pageTitle = getPanelPageTitle(pathname);
   const trade = pathname === "/panel/teklifler" ||
     /^\/panel\/(?:taleplerim|gelen-teklifler)(?:\/[^/]+)?$/.test(pathname);
-  const overview = pathname === "/panel" || pathname === "/panel/talepler" || trade;
-  const darkHeader = trade || (pathname === "/panel" && !isCorporate);
+  const messaging = pathname === "/panel/mesajlar" || pathname.startsWith("/panel/mesajlar/");
+  const notifications = pathname === "/panel/bildirimler";
+  const proTools = pathname === "/panel/firsatlar" || pathname === "/panel/takiplerim";
+  const overview = pathname === "/panel" || pathname === "/panel/talepler" || trade || messaging || notifications || proTools;
+  const darkHeader = trade || messaging || notifications || proTools || (pathname === "/panel" && !isCorporate);
   /* Telefonda yüzen menünün görünürlüğü; sayfa değişince kapanır. */
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileNavPath, setMobileNavPath] = useState(pathname);
@@ -249,6 +252,7 @@ export function PanelShell({
       label="Mesajlar"
       active={isNavActive(pathname, "/panel/mesajlar")}
       badge={unreadMessages > 0 ? unreadMessages : undefined}
+      badgeAriaLabel={unreadMessages > 0 ? `${formatNavCountBadge(unreadMessages)} okunmamış mesaj` : undefined}
     />
   );
 
@@ -379,7 +383,7 @@ export function PanelShell({
         />
 
         <section className={overview ? "tp-panel-body min-w-0 flex-1" : "min-w-0 flex-1 px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] pt-4 sm:px-6 lg:pb-8 lg:px-8"}>
-          <div className={overview ? "tp-panel-inner" : "mx-auto w-full max-w-[1320px]"}>
+          <div className={proTools ? "tp-panel-inner tp-pro-tools" : overview ? "tp-panel-inner" : "mx-auto w-full max-w-[1320px]"}>
             {!overview && (
             <header
               className={
@@ -469,7 +473,7 @@ export function PanelShell({
             )}
 
             <div className={overview ? undefined : "mt-4"}>
-              {overview || isCorporate && isCorporateTopLevel(pathname, navItems) ? null : (
+              {(overview && !proTools) || (isCorporate && isCorporateTopLevel(pathname, navItems)) ? null : (
                 <PanelBackLink pathname={pathname} />
               )}
               {isCorporate && !canMutateCompanyWorkspace(workspace?.companyRole) && <CompanyReadOnlyNotice />}
@@ -480,16 +484,11 @@ export function PanelShell({
       </div>
 
       <nav
-        className={overview
-          ? "tp-panel-dock lg:hidden"
-          : "fixed bottom-3 left-3 right-3 z-50 rounded-[25px] border border-teal-900/10 bg-white/92 px-2 py-2 shadow-[0_18px_50px_rgba(15,31,29,0.12)] backdrop-blur-xl lg:hidden"}
+        className="tp-panel-dock lg:hidden"
         hidden={mobileNavOpen}
-        style={overview ? undefined : {
-          paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))",
-        }}
         aria-label="Panel gezinme"
       >
-        <div className="mx-auto flex max-w-md items-end justify-between gap-0.5">
+        <div className="tp-dock-links">
           <MobileLink
             href="/panel"
             icon={LayoutDashboard}
@@ -518,9 +517,9 @@ export function PanelShell({
             href={isCorporate ? "/panel/talepler" : "/talep"}
             aria-label={isCorporate ? "Talepleri keşfet" : "Talep oluştur"}
             aria-current={isCorporate && isNavActive(pathname, "/panel/talepler") ? "page" : undefined}
-            className="talepo-plan-cta -mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-[5px] border-[#f4f7f6] shadow-[0_12px_30px_var(--plan-glow)]"
+            className="tp-dock-action"
           >
-            {isCorporate ? <Search className="h-7 w-7" /> : <Plus className="h-7 w-7" />}
+            {isCorporate ? <Search size={27} strokeWidth={1.8} aria-hidden /> : <Plus size={27} strokeWidth={1.65} aria-hidden />}
           </Link>
 
           {bottomNavVariant === "professional" ? mobileOffers : mobileMessages}
@@ -638,23 +637,20 @@ function MobileLink({
           : linkLabel
       }
       aria-current={active ? "page" : undefined}
-      className={`relative flex min-h-11 min-w-0 flex-1 max-w-[4.75rem] flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium leading-tight sm:text-[11px] ${
-        active ? "" : "text-teal-950/70"
-      }`}
-      style={active ? { color: "var(--plan-primary)" } : undefined}
+      className="tp-dock-link min-h-11"
     >
       <span className="relative">
-        <Icon className="h-5 w-5 shrink-0" />
+        <Icon size={23} strokeWidth={1.58} aria-hidden />
         {visibleBadge && displayBadge && (
           <span
-            className="talepo-plan-cta absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-semibold tabular-nums shadow-none"
+            className="tp-dock-count"
             aria-hidden="true"
           >
             {displayBadge}
           </span>
         )}
       </span>
-      <span className="max-w-full truncate">{label}</span>
+      <span>{label}</span>
     </Link>
   );
 }

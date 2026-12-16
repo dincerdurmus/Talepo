@@ -3,14 +3,16 @@
 import { useCompanyCanWrite, CompanyReadOnlyNotice } from "@/components/panel/CompanyWriteScope";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ImagePlus, LoaderCircle, Send, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ArrowUp, ImageIcon, LoaderCircle, X } from "lucide-react";
 
+import type { MessageRow } from "@/lib/message/attachment-group";
 import { MAX_MESSAGE_IMAGES } from "@/lib/message/limits";
 import { compressImageToDataUrl } from "@/lib/media/compress-image";
 
 type MessageComposerProps = {
   conversationId: string;
+  onSent: (rows: MessageRow[]) => void;
   canSend?: boolean;
   canSendImages?: boolean;
 };
@@ -30,12 +32,14 @@ function fingerprintFile(file: File) {
 
 export function MessageComposer({
   conversationId,
+  onSent,
   canSend: suppliedCanSend = true,
   canSendImages = false,
 }: MessageComposerProps) {
   const canWrite = useCompanyCanWrite();
   const canSend = canWrite && suppliedCanSend;
   const router = useRouter();
+  const instructionsId = useId();
   const textRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [content, setContent] = useState("");
@@ -60,6 +64,7 @@ export function MessageComposer({
     setError(null);
 
     const files = Array.from(fileList);
+    if (fileInputRef.current) fileInputRef.current.value = "";
     if (images.length + files.length > MAX_MESSAGE_IMAGES) {
       setError("Bir mesaja en fazla 3 fotoğraf ekleyebilirsiniz.");
       return;
@@ -109,8 +114,6 @@ export function MessageComposer({
     if (next.length > 0) {
       setImages((current) => [...current, ...next].slice(0, MAX_MESSAGE_IMAGES));
     }
-
-    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   function removeImage(id: string) {
@@ -145,11 +148,17 @@ export function MessageComposer({
         },
       );
 
-      const result = (await response.json()) as { message?: string };
+      const result = (await response.json()) as
+        | { ok: true; message: MessageRow }
+        | { ok: true; messages: MessageRow[] }
+        | { ok?: false; message?: string };
 
-      if (!response.ok) {
-        throw new Error(result.message || "Mesaj gönderilemedi.");
+      if (!response.ok || !result.ok) {
+        throw new Error((!result.ok && result.message) || "Mesaj gönderilemedi.");
       }
+
+      // Yalnızca sunucunun kaydettiği satırları, kimlikleriyle göster.
+      onSent("messages" in result ? result.messages : [result.message]);
 
       // Preserve edits and image selections made while the request was in flight.
       setContent(current => current === content ? "" : current);
@@ -172,45 +181,32 @@ export function MessageComposer({
     canSend && !isSending && Boolean(content.trim() || images.length > 0);
 
   return (
-    <form onSubmit={handleSubmit} className="talepo-conversation-composer">
+    <form onSubmit={handleSubmit} className="tm-composer">
       {!canSend && (
-        <p className="talepo-activity-alert mb-3">
-          Mesajlaşma yalnızca anlaşmadan sonra açılır.
-        </p>
+        <p className="tm-compose-note">Bu yazışma şu anda salt okunur.</p>
       )}
       {error && (
-        <p className="mb-3 rounded-[0.95rem] border border-[#8b352b]/20 bg-[#fff1ee] px-3 py-2 text-sm font-medium text-[#8b352b]" role="alert">
-          {error}
-        </p>
+        <p className="tm-compose-error" role="alert">{error}</p>
       )}
-
       {images.length > 0 && (
-        <div className="mb-3 grid grid-cols-3 gap-2 sm:max-w-sm">
+        <div className="tm-attachments">
           {images.map((item) => (
-            <div
-              key={item.id}
-              className="relative overflow-hidden rounded-xl border border-teal-900/10 bg-white/90"
-            >
+            <div key={item.id}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={item.dataUrl}
-                alt={item.name}
-                className="aspect-square w-full object-cover"
-              />
+              <img src={item.dataUrl} alt={item.name} />
               <button
                 type="button"
                 onClick={() => removeImage(item.id)}
-                className="absolute right-1 top-1 rounded-lg bg-black/55 p-1 text-white"
                 aria-label={`${item.name} fotoğrafını kaldır`}
               >
-                <X className="h-3.5 w-3.5" />
+                <X size={16} />
               </button>
             </div>
           ))}
         </div>
       )}
 
-      <div className="flex items-end gap-2 sm:gap-2.5">
+      <div className="tm-compose-field">
         {canSendImages && (
           <>
             <input
@@ -218,26 +214,26 @@ export function MessageComposer({
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple
-              className="hidden"
+              hidden
               onChange={(event) => void onPickImages(event.target.files)}
             />
             <button
               type="button"
               disabled={!canSend || isSending || images.length >= MAX_MESSAGE_IMAGES}
               onClick={() => fileInputRef.current?.click()}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#0f1f1d]/10 bg-white text-[#0f4a43] transition hover:border-[#0f1f1d]/16 hover:bg-[#f7fbfa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/30 disabled:opacity-40"
+              className="tm-attach"
               aria-label="Fotoğraf ekle"
               title="Fotoğraf ekle"
             >
-              <ImagePlus className="h-[18px] w-[18px]" />
+              <ImageIcon size={22} strokeWidth={1.65} />
             </button>
           </>
         )}
-
         <textarea
           ref={textRef}
           rows={1}
           aria-label="Mesajınız"
+          aria-describedby={canSend ? instructionsId : undefined}
           onKeyDown={event => {
             if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.nativeEvent.isComposing) return;
             event.preventDefault();
@@ -247,37 +243,34 @@ export function MessageComposer({
           onChange={(event) => setContent(event.target.value)}
           placeholder={
             images.length > 0
-              ? "İsteğe bağlı açıklama yazın..."
-              : "Mesajınızı yazın..."
+              ? "İsteğe bağlı açıklama yazın…"
+              : "Mesajınızı yazın…"
           }
           disabled={!canSend}
-          className="min-h-[48px] min-w-0 flex-1 resize-none rounded-xl border border-[#0f1f1d]/10 bg-white px-3 py-3 text-base leading-[22px] text-[#0f1f1d]/95 sm:px-4 outline-none transition placeholder:text-[#0f1f1d]/60 focus:border-[#0f4a43]/30 focus:ring-2 focus:ring-[#0f1f1d]/20 disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={!canSubmit}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0f1f1d] text-[#f4fbf9] transition hover:bg-[#16302c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/40 disabled:opacity-40"
+          className="tm-send"
           aria-label="Mesaj gönder"
           aria-keyshortcuts="Control+Enter Meta+Enter"
           title="Gönder (Ctrl + Enter veya ⌘ + Enter)"
         >
           {isSending ? (
-            <LoaderCircle className="h-4 w-4 animate-spin" />
+            <LoaderCircle size={20} className="animate-spin" />
           ) : (
-            <Send className="h-4 w-4" />
+            <ArrowUp size={22} strokeWidth={1.85} />
           )}
         </button>
       </div>
       {canSend && (
-        <p className="mt-2 hidden text-xs leading-5 text-[#0f1f1d]/65 md:block">
-          Enter ile alt satıra geçin. Göndermek için Ctrl + Enter veya ⌘ + Enter kullanın.
+        <p id={instructionsId} className={images.length ? "tm-compose-note" : "sr-only"}>
+          <span className="sr-only">
+            Enter ile alt satıra geçin. Göndermek için Ctrl + Enter veya ⌘ + Enter kullanın.
+          </span>
+          {canSendImages && "Mesaj başına en fazla 3 fotoğraf. Görseller otomatik denetlenir."}
         </p>
       )}
-      {canSendImages ? (
-        <p className="mt-2.5 text-xs leading-5 text-[#0f1f1d]/65">
-          Mesaj başına en fazla 3 fotoğraf. Görseller otomatik denetlenir.
-        </p>
-      ) : null}
     </form>
   );
 }

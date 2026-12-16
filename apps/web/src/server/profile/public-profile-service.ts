@@ -66,12 +66,20 @@ export async function getPublicUserProfile(
       viewerUserId,
       options.conversationId,
     );
-    if (offer.request.createdById === targetUserId) return loadUserProfile(targetUserId, false);
+    if (offer.request.createdById === targetUserId) return loadConversationBuyer(offer);
     if (offer.companyId || offer.submittedById !== targetUserId) {
       throw new PublicProfileAccessError("Profil bulunamadı.", 404);
     }
   }
   return loadUserProfile(targetUserId, true);
+}
+
+// Sohbetteki "Alıcı" etiketi profil çekmecesinde de teklif kabulüne kadar korunur.
+function loadConversationBuyer(offer: Awaited<ReturnType<typeof assertConversationParticipantAccess>>) {
+  if (offer.status !== "ACCEPTED") {
+    throw new PublicProfileAccessError("Profil bulunamadı.", 404);
+  }
+  return loadUserProfile(offer.request.createdById, false);
 }
 
 async function loadUserProfile(targetUserId: string, asProvider: boolean): Promise<PublicUserProfileDto> {
@@ -244,7 +252,7 @@ function loadParticipantProfile(
   offer: Awaited<ReturnType<typeof assertConversationParticipantAccess>>,
   targetUserId: string,
 ) {
-  if (targetUserId === offer.request.createdById) return loadUserProfile(targetUserId, false);
+  if (targetUserId === offer.request.createdById) return loadConversationBuyer(offer);
   if (targetUserId !== offer.submittedById) {
     throw new PublicProfileAccessError("Profil bulunamadı.", 404);
   }

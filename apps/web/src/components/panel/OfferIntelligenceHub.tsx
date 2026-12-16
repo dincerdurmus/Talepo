@@ -147,7 +147,7 @@ function ReadyBody({ items }: { items: OfferIntelligenceReadyItem[] }) {
         {items.map((item) => (
           <div key={item.requestId}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="min-w-0 truncate text-sm font-semibold text-[#1c2430]">
+              <p className="min-w-0 text-sm font-semibold text-[#1c2430] [overflow-wrap:anywhere]">
                 {item.requestTitle}
               </p>
               <Link

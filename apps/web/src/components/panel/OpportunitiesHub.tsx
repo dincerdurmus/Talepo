@@ -292,8 +292,6 @@ function OpportunityCard({
 
           {item.radar ? (
             <p className="talepo-opportunity-reason">{item.radar.reason}</p>
-          ) : primaryReason ? (
-            <p className="talepo-opportunity-reason">{primaryReason}</p>
           ) : null}
 
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -590,7 +588,7 @@ function FeedSummaryStrip({
   const summary = buildOpportunityHubSummary(items);
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="tp-opportunity-stats">
       <OpportunitySummaryMetric
         value={summary.recommendedCount}
         label="Önerilen fırsat"

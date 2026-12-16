@@ -1,0 +1,85 @@
+.tn-page {
+  --tn-muted: #536e69;
+  --tn-line: #d7e4df;
+  --tn-teal: #007869;
+  color: #102c2a;
+  font: 385 16px/1.38 var(--font-geist-sans), sans-serif;
+  letter-spacing: -.015em;
+  padding: 38px 0;
+  max-width: 1050px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.tn-page :is(a, button):focus-visible, .tn-topic:focus-within {
+  outline: 2px solid var(--tn-teal);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.tn-header, .tn-read, .tn-bar, .tn-topic, .tn-tabs, .tn-tabs a,
+.tn-row, .tn-day, .tn-pages { display: flex; align-items: center; }
+.tn-header, .tn-bar { justify-content: space-between; flex-wrap: wrap; column-gap: 8px; }
+.tn-header h1 { font-size: 44px; line-height: 1.17; letter-spacing: -.054em; font-weight: 315; }
+.tn-read-wrap { min-width: 0; max-width: 100%; margin-left: auto; }
+.tn-read { min-height: 44px; margin-left: auto; gap: 8px; font-size: 14.5px; color: var(--tn-teal); cursor: pointer; }
+.tn-read:disabled { opacity: .65; cursor: wait; }
+.tn-error { font-size: 14px; color: #8b352b; }
+.tn-bar { border-bottom: 1px solid var(--tn-line); margin-top: 24px; }
+.tn-tabs { gap: 31px; color: var(--tn-muted); }
+.tn-tabs a, .tn-topic { min-height: 54px; gap: 7px; }
+.tn-tabs a[aria-current] { border-bottom: 2px solid var(--tn-teal); color: var(--tn-teal); margin-bottom: -1px; }
+.tn-tabs span { color: var(--tn-teal); font-weight: 425; }
+.tn-topic { position: relative; color: #22433f; font-size: 15px; margin-left: auto; }
+.tn-topic select { position: absolute; inset: 0; width: 100%; height: 100%; font-size: 16px; opacity: 0; cursor: pointer; }
+.tn-feed { margin-top: 5px; }
+.tn-day { font-size: 14px; font-weight: 385; color: var(--tn-teal); margin: 27px 0 2px; gap: 17px; }
+.tn-day::after { height: 1px; content: ""; flex: 1; background: var(--tn-line); }
+.tn-row { min-height: 97px; gap: 20px; padding: 18px 0; }
+.tn-row + .tn-row, .tn-invite + .tn-invite { border-top: 1px solid #dce7e3; }
+.tn-body { min-width: 0; }
+.tn-label { font-size: 20px; font-weight: 395; line-height: 1.28; letter-spacing: -.03em; }
+.tn-sub { color: var(--tn-muted); margin-top: 6px; font-size: 15px; }
+.tn-sub + .tn-sub { margin-top: 2px; font-size: 14px; }
+.tn-row time { flex: none; margin-left: auto; font-size: 14px; color: #536e69; font-variant-numeric: tabular-nums; }
+.tn-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; align-self: flex-start; margin: 9px 0 0 2px; }
+.tn-arrow { flex: none; color: #74938c; margin-left: 6px; }
+.tn-row[data-unread=true] time, a.tn-row:hover .tn-label, .tn-topic:hover { color: var(--tn-teal); }
+.tn-row[data-unread=true] .tn-dot { background: #009e84; }
+.tn-pages { justify-content: center; gap: 24px; flex-wrap: wrap; margin-top: 20px; font-size: 14px; }
+.tn-empty { margin: 50px auto; max-width: 450px; text-align: center; }
+.tn-empty h2 { font-size: 25px; font-weight: 345; letter-spacing: -.035em; }
+.tn-empty p, .tn-note { color: var(--tn-muted); margin: 14px 0; font-size: 15px; }
+.tn-pages a, .tn-empty a { display: inline-flex; align-items: center; min-height: 44px; color: var(--tn-teal); }
+.tn-note a, .tn-pages a:hover, .tn-empty a:hover, .tn-read:hover { color: var(--tn-teal); text-decoration: underline; text-underline-offset: 3px; }
+.tn-invite { padding-block: 18px; }
+.tn-page :is(.tn-invite, .tn-body) button { font-weight: 420; }
+
+@media (max-width: 1000px) {
+  .tn-bar { margin-top: 15px; }
+}
+@media (max-width: 680px) {
+  .tn-page { padding: 25px 0 12px; }
+  .tn-header { column-gap: 6px; }
+  .tn-header h1 { font-size: 35px; }
+  .tn-read { font-size: 12px; letter-spacing: -.02em; }
+  .tn-read svg { display: none; }
+  .tn-tabs a, .tn-topic { min-height: 46px; font-size: 14px; gap: 4px; }
+  .tn-tabs { gap: 19px; }
+  .tn-day { font-size: 13px; margin: 19px 0 1px; gap: 12px; }
+  .tn-row { min-height: 81px; gap: 12px; padding: 12px 0; }
+  .tn-dot { width: 7px; height: 7px; margin: 7px 0 0 1px; }
+  .tn-row time { font-size: 12px; align-self: flex-start; padding-top: 2px; }
+  .tn-arrow { display: none; }
+  .tn-label { font-size: 17px; letter-spacing: -.025em; text-wrap: pretty; }
+  .tn-sub { font-size: 14px; line-height: 1.36; margin-top: 4px; }
+  .tn-sub + .tn-sub { font-size: 13px; }
+}
+@media (max-width: 380px) {
+  .tn-header h1 { font-size: 31px; }
+  .tn-tabs { gap: 12px; }
+  .tn-tabs a, .tn-topic { font-size: 13px; }
+}
+@media (max-width: 350px) {
+  .tn-header h1 { font-size: 29px; }
+  .tn-read { font-size: 11.5px; }
+  .tn-tabs { gap: 9px; }
+}

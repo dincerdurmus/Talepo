@@ -32,6 +32,7 @@ export async function assertConversationParticipantAccess(
         select: {
           offer: {
             select: {
+              status: true,
               submittedById: true,
               companyId: true,
               request: { select: { createdById: true } },

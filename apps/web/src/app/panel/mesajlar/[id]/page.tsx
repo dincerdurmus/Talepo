@@ -9,9 +9,9 @@ import { resolveOfferCommercialAmount } from "@/lib/offer/commercial-amount";
 import { isBilateralDealCompleted } from "@/lib/offer/deal-completion";
 import { conversationOfferHref } from "@/lib/offer/offer-navigation";
 import { requestPublicationState } from "@/server/request/public-visibility";
-import { getCompanyWorkspace } from "@/lib/panel/company-workspace";
+import { getMessagingContext } from "../context";
+import MessagesPage from "../page";
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/server/auth/require-user";
 import { ConversationReadReceipt } from "@/components/panel/ConversationReadReceipt";
 import { RequestCoverStrip } from "@/components/visuals/RequestCoverStrip";
 import { formatListingBudget } from "@/lib/visuals/category-visuals";
@@ -31,8 +31,7 @@ export default async function ConversationDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const user = await requireUser();
-  const workspace = await getCompanyWorkspace(user.id);
+  const { user, workspace, now } = await getMessagingContext();
   const { id } = await params;
 
   const participant = await prisma.conversationParticipant.findFirst({
@@ -235,70 +234,74 @@ export default async function ConversationDetailPage({
   }
   return (
     <>
-      <ConversationReadReceipt conversationId={conversation.id} />
+      <MessagesPage />
       <ConversationShell
-      conversationId={conversation.id}
-      viewerUserId={user.id}
-      counterpartLabel={counterpartLabel}
-      counterpartUserId={counterpartUserId}
-      requestTitle={request.title}
-      requestCity={request.city}
-      requestHref={requestHref}
-      offerHref={offerHref}
-      coverImageUrl={request.coverImageUrl}
-      categorySlug={request.category?.slug ?? null}
-      locationStrip={
-        /* Sohbetin içinde konum şeridi (kurucu onayı, 2026-12-06); sohbet listesi yazı olarak kalır. */
-        <RequestCoverStrip
-          title={request.title}
-          categoryName={request.category?.name ?? null}
-          categorySlug={request.category?.slug ?? null}
-          city={request.city}
-          district={request.district}
-          budgetLabel={formatListingBudget(request.budgetMin, request.budgetMax, request.currency)}
-        />
-      }
-      offerAccepted={offerAccepted}
-      preAcceptQuestions={preAcceptQuestions}
-      isSupplier={isSupplier}
-      providerTrust={providerTrust}
-      processSteps={processSteps}
-      amountLabel={agreedAmountLabel}
-      messages={conversation.messages.map((message) => ({
-        id: message.id,
-        type: message.type,
-        content: message.content,
-        fileUrl: message.fileUrl,
-        fileName: message.fileName,
-        senderUserId: message.senderUserId,
-        createdAt: message.createdAt,
-        senderUser:
-          !isBuyer && message.senderUserId === request.createdById && message.senderUser
-            ? { ...message.senderUser, name: buyerLabel }
-            : message.senderUser,
-      }))}
-      dealOutcome={
-        dealOutcome && dealRole
-          ? {
-              id: dealOutcome.id,
-              status: dealOutcome.status,
-              confirmationLevel: dealOutcome.confirmationLevel,
-              agreedPrice: dealOutcome.agreedPrice?.toNumber() ?? null,
-              currency: dealOutcome.currency,
-              buyerConfirmedAt:
-                dealOutcome.buyerConfirmedAt?.toISOString() ?? null,
-              supplierConfirmedAt:
-                dealOutcome.supplierConfirmedAt?.toISOString() ?? null,
-              completedAt: dealOutcome.completedAt?.toISOString() ?? null,
-            }
-          : null
-      }
-      dealRole={dealRole}
-      cancellation={cancellation}
-      requestId={request.id}
-      closed={conversation.status === "CLOSED" || dealOutcome?.status === "CANCELLED"}
-      dealCompleted={dealCompleted}
-      reviewState={reviewState}
+        key={conversation.id}
+        now={now}
+        receipt={<ConversationReadReceipt conversationId={conversation.id} />}
+        conversationId={conversation.id}
+        viewerUserId={user.id}
+        counterpartLabel={counterpartLabel}
+        counterpartUserId={counterpartUserId}
+        requestTitle={request.title}
+        requestCity={request.city}
+        requestHref={requestHref}
+        offerHref={offerHref}
+        coverImageUrl={request.coverImageUrl}
+        categorySlug={request.category?.slug ?? null}
+        locationStrip={
+          /* Sohbetin içinde konum şeridi (kurucu onayı, 2026-12-06); sohbet listesi yazı olarak kalır. */
+          <RequestCoverStrip
+            coverImageUrl={request.coverImageUrl}
+            title={request.title}
+            categoryName={request.category?.name ?? null}
+            categorySlug={request.category?.slug ?? null}
+            city={request.city}
+            district={request.district}
+            budgetLabel={formatListingBudget(request.budgetMin, request.budgetMax, request.currency)}
+          />
+        }
+        offerAccepted={offerAccepted}
+        preAcceptQuestions={preAcceptQuestions}
+        isSupplier={isSupplier}
+        providerTrust={providerTrust}
+        processSteps={processSteps}
+        amountLabel={agreedAmountLabel}
+        messages={conversation.messages.map((message) => ({
+          id: message.id,
+          type: message.type,
+          content: message.content,
+          fileUrl: message.fileUrl,
+          fileName: message.fileName,
+          senderUserId: message.senderUserId,
+          createdAt: message.createdAt,
+          senderUser:
+            !isBuyer && message.senderUserId === request.createdById && message.senderUser
+              ? { ...message.senderUser, name: buyerLabel }
+              : message.senderUser,
+        }))}
+        dealOutcome={
+          dealOutcome && dealRole
+            ? {
+                id: dealOutcome.id,
+                status: dealOutcome.status,
+                confirmationLevel: dealOutcome.confirmationLevel,
+                agreedPrice: dealOutcome.agreedPrice?.toNumber() ?? null,
+                currency: dealOutcome.currency,
+                buyerConfirmedAt:
+                  dealOutcome.buyerConfirmedAt?.toISOString() ?? null,
+                supplierConfirmedAt:
+                  dealOutcome.supplierConfirmedAt?.toISOString() ?? null,
+                completedAt: dealOutcome.completedAt?.toISOString() ?? null,
+              }
+            : null
+        }
+        dealRole={dealRole}
+        cancellation={cancellation}
+        requestId={request.id}
+        closed={conversation.status === "CLOSED" || dealOutcome?.status === "CANCELLED"}
+        dealCompleted={dealCompleted}
+        reviewState={reviewState}
       />
     </>
   );

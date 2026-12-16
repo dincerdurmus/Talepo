@@ -54,7 +54,7 @@ export function DealCancellation({ proposal, role, dealId }: {
         </div>
       ) : (
         <details>
-          <summary className="min-h-11 cursor-pointer py-2.5 font-medium">Anlaşma iptali iste</summary>
+          <summary className="min-h-11 cursor-pointer py-2.5 font-medium">Karşılıklı iptal öner</summary>
           <p>Seçtiğiniz neden karşı tarafa iletilir. Yalnız iki taraf da onayladığında talep kapanır.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <select className="min-h-11 max-w-full rounded-xl border border-slate-300 bg-white px-2" aria-label="İptal nedeni" value={reason} onChange={event => setReason(event.target.value)}>
