@@ -59,7 +59,7 @@ import { formatListingBudget } from "@/lib/visuals/category-visuals";
 import { requireUser } from "@/server/auth/require-user";
 import { listArchivedOfferIds } from "@/server/offer/offer-archive-service";
 import {
-  getRequestOfferIntelligence,
+  getRequestOfferIntelligenceBatch,
   OfferIntelligenceLookupError,
 } from "@/server/monetization/offer-intelligence";
 
@@ -233,7 +233,7 @@ export default async function OffersPage({
   );
 
   let intelligenceHubMode: "locked" | "empty" | "ready" = "locked";
-  let readyIntelligence: OfferIntelligenceReadyItem[] = [];
+  const readyIntelligence: OfferIntelligenceReadyItem[] = [];
 
   if (!hasOfferIntelligence) {
     intelligenceHubMode = "locked";
@@ -245,30 +245,21 @@ export default async function OffersPage({
       }
     }
 
-    const settled = await Promise.all(
-      [...requestMeta.entries()].map(async ([requestId, requestTitle]) => {
-        try {
-          const intelligence = await getRequestOfferIntelligence({
-            userId: user.id,
-            requestId,
-          });
-          return { requestId, requestTitle, intelligence };
-        } catch (error) {
-          if (error instanceof OfferIntelligenceLookupError) return null;
-          throw error;
-        }
-      }),
-    );
-
-    readyIntelligence = settled.filter(
-      (row): row is OfferIntelligenceReadyItem =>
-        row != null &&
-        row.intelligence.state === "READY" &&
-        row.intelligence.min != null &&
-        row.intelligence.max != null &&
-        row.intelligence.median != null &&
-        row.intelligence.average != null,
-    );
+    const results = await getRequestOfferIntelligenceBatch({
+      entitlements,
+      requestIds: [...requestMeta.keys()],
+    });
+    for (const [requestId, requestTitle] of requestMeta) {
+      const intelligence = results.get(requestId);
+      if (!intelligence || intelligence instanceof OfferIntelligenceLookupError) continue;
+      if (
+        intelligence.state === "READY" &&
+        intelligence.min != null && intelligence.max != null &&
+        intelligence.median != null && intelligence.average != null
+      ) {
+        readyIntelligence.push({ requestId, requestTitle, intelligence });
+      }
+    }
     intelligenceHubMode =
       readyIntelligence.length > 0 ? "ready" : "empty";
   }
