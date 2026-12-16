@@ -22,6 +22,17 @@ export async function PATCH(request: Request) {
       biography?: string;
     };
 
+    // Hesap ekranından kaydedilen telefon, başka bir sekmede güncellenen
+    // profil alanlarını eski değerlerine döndürmemeli.
+    if (typeof body.phone === "string" && Object.keys(body).length === 1) {
+      await prisma.user.update({
+        where: { id: sessionUser.id },
+        data: { phone: clean(body.phone, 40) },
+        select: { id: true },
+      });
+      return NextResponse.json({ ok: true, message: "Telefon güncellendi." });
+    }
+
     const name = clean(body.name, 120);
     if (!name) {
       return NextResponse.json(
@@ -30,7 +41,6 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const phone = clean(body.phone, 40);
     const city = clean(body.city, 80);
     const district = clean(body.district, 80);
     const country = clean(body.country, 80) ?? "Türkiye";
@@ -40,7 +50,8 @@ export async function PATCH(request: Request) {
       where: { id: sessionUser.id },
       data: {
         name,
-        phone,
+        // Telefon ayrı kaydedilir. Profil formunda bulunmaması silme isteği değildir.
+        ...(body.phone === undefined ? {} : { phone: clean(body.phone, 40) }),
         city,
         district,
         country,

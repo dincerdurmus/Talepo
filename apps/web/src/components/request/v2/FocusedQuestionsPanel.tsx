@@ -444,12 +444,15 @@ function LocationPickerControl(props: {
     onDraftChange(JSON.stringify({ ...parsed, ...patch }));
   };
   const selectedIls = parsed.ils;
+  const multiple = !requireDistrict && parsed.multiple === true;
   const allTurkey = parsed.all;
   const ilce = parsed.ilce;
   const filter = parsed.filter;
   const setIlce = (value: string) => {
     const completed = value.includes("/") ? parseRealEstateCity(value) : null;
-    patchDraft(completed ? { all: false, ils: [completed.il], ilce: completed.ilce } : { ilce: value });
+    patchDraft(completed
+      ? { all: false, ils: [completed.il], ilce: completed.ilce, filter: "", pickIl: false, multiple: false }
+      : { ilce: value });
   };
   const setFilter = (value: string) => patchDraft({ filter: value });
 
@@ -471,18 +474,16 @@ function LocationPickerControl(props: {
   const districts = singleIl ? getDistrictsForProvince(singleIl) : [];
 
   const toggleIl = (name: string) => {
-    // Taslak tek yazımla güncellenir: üç ayrı setter aynı anlık görüntüyü
-    // okuduğu için yalnız sonuncusu kalırdı.
+    const selected = selectedIls.includes(name);
+    const ils = selected
+      ? selectedIls.filter((il) => il !== name)
+      : multiple ? [...selectedIls, name] : [name];
     patchDraft({
       all: false,
-      ilce: "__all__",
-      /* Emlakta yeni il seçilince liste yeniden kapanır ve soru ilçeye döner. */
+      filter: "",
       pickIl: requireDistrict ? selectedIls.includes(name) : false,
-      ils: selectedIls.includes(name)
-        ? selectedIls.filter((n) => n !== name)
-        : requireDistrict
-          ? [name]
-          : [...selectedIls, name],
+      ilce: "__all__",
+      ils,
     });
   };
 
@@ -505,7 +506,8 @@ function LocationPickerControl(props: {
   const toggleAllDistricts = () =>
     patchDraft({ ilce: allDistrictsChosen ? "__all__" : ALL_DISTRICTS_LABEL });
   const multiDistrictPicker = requireDistrict && Boolean(singleIl);
-  const knownIl = knownProvinceOfLocationDraft(props.draft, requireDistrict);
+  const knownIl = knownProvinceOfLocationDraft(props.draft, requireDistrict)
+    ?? (!requireDistrict && !multiple && !parsed.pickIl ? singleIl : null);
 
   const districtChosen = Boolean(singleIl && ilce && ilce !== "__all__");
   const canSave = requireDistrict
@@ -534,7 +536,7 @@ function LocationPickerControl(props: {
     "h-4 w-4 shrink-0 rounded border-[#0f1f1d]/20 text-[#0f766e] focus:ring-[#0f766e]/25";
 
   return (
-    <div className="mt-3 space-y-3" data-testid="control-location-picker" aria-describedby={props.suggestionId}>
+    <div className="mt-3 space-y-3" data-testid="control-location-picker" role="group" aria-label="Konum seçimi" tabIndex={-1} aria-describedby={props.suggestionId}>
       {props.control.softOptions.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {props.control.softOptions.map((opt) => (
@@ -548,26 +550,31 @@ function LocationPickerControl(props: {
         </div>
       ) : null}
       {knownIl ? (
-        <div
-          data-testid="location-il-known"
-          className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-[#0f1f1d]/10 bg-[#f7faf9] px-3.5"
-        >
-          <p className="m-0 text-sm text-[#0f1f1d]/55">
-            İl <span className="ml-1.5 font-semibold text-[#0f1f1d]">{knownIl}</span>
-          </p>
+        <div data-testid="location-il-known" className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             data-testid="location-il-change"
-            className="text-sm font-medium text-[#0f766e] underline-offset-2 hover:underline"
+            className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-[#0f1f1d]/10 bg-[#f7faf9] px-3 text-sm text-[#0f1f1d]"
             onClick={() => patchDraft({ pickIl: true })}
           >
-            Değiştir
+            <span className="text-left">İl · {knownIl}</span>
+            <span className="text-[#0f766e]">Değiştir</span>
           </button>
+          {!requireDistrict && (
+            <button
+              type="button"
+              data-testid="location-il-add"
+              className="min-h-11 px-2 text-sm text-[#0f766e]"
+              onClick={() => patchDraft({ multiple: true, filter: "" })}
+            >
+              İl ekle
+            </button>
+          )}
         </div>
       ) : (
       <div>
         <label className={signalLabel} htmlFor="composer-il-filter">
-          {requireDistrict ? "İl" : "İl (birden fazla seçebilirsiniz)"}
+          {multiple ? "İl (birden fazla seçebilirsiniz)" : "İl"}
         </label>
         <input
           id="composer-il-filter"
@@ -585,7 +592,7 @@ function LocationPickerControl(props: {
                 className={checkboxBox}
                 checked={allTurkey}
                 onChange={() =>
-                  patchDraft({ all: !allTurkey, ils: [], ilce: "__all__" })
+                  patchDraft({ all: !allTurkey, ils: [], ilce: "__all__", filter: "", multiple: false, pickIl: false })
                 }
               />
               Tümü (Türkiye geneli)

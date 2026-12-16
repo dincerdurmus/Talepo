@@ -20,10 +20,7 @@ import { OpportunitiesHub } from "@/components/panel/OpportunitiesHub";
 import { SignalActivityShell } from "@/components/panel/signal/SignalActivityShell";
 import type { OpportunityFeedItem } from "@/server/monetization/opportunities-feed";
 import type { DiscoveryWorkspaceItem } from "@/server/monetization/discovery-workspace-query";
-import {
-  RADAR_BRAND_LINE,
-  RADAR_BRAND_SUBLINE,
-} from "@/lib/monetization/talepo-radar";
+import { RADAR_BRAND_LINE } from "@/lib/monetization/talepo-radar";
 import type { TaxonomyNode } from "@/lib/taxonomy";
 
 import { DiscoveryActiveFilterBar } from "./DiscoveryActiveFilterBar";
@@ -31,6 +28,7 @@ import { DiscoveryResultCard } from "./DiscoveryResultCard";
 import { DiscoveryWorkspaceActions } from "./DiscoveryWorkspaceActions";
 import { TaxonomyCascadeBrowse } from "./TaxonomyCascadeBrowse";
 import { TaxonomySearchBox } from "./TaxonomySearchBox";
+import "./radar.css";
 
 export type WorkspaceView =
   | "suggested"
@@ -101,10 +99,9 @@ function workspaceChrome(
 } {
   if (view === "radar") {
     return {
-      title: RADAR_BRAND_LINE,
-      description: RADAR_BRAND_SUBLINE,
-      summary:
-        "Bu bir öneri listesi değil. Pazarın hareketlenen bölümlerini izlersiniz.",
+      title: "Talepo Radar",
+      description: RADAR_BRAND_LINE,
+      summary: "",
     };
   }
   if (view === "browse") {
@@ -318,7 +315,7 @@ export function ProfessionalDiscoveryWorkspace({
         ? "follows"
         : "opportunity";
   const shellClass = isRadarView
-    ? "talepo-opportunity-shell talepo-opportunity-shell--radar"
+    ? "talepo-opportunity-shell talepo-opportunity-shell--radar tp-radar-page"
     : isPoolView
       ? "talepo-opportunity-shell talepo-opportunity-shell--pool"
       : isTrackingView
@@ -357,7 +354,7 @@ export function ProfessionalDiscoveryWorkspace({
                 aria-current={active ? "page" : undefined}
                 className="talepo-opportunity-tab"
               >
-                {tab.icon}
+                {!isRadarView && tab.icon}
                 {tab.label}
               </Link>
             );
@@ -544,6 +541,7 @@ export function ProfessionalDiscoveryWorkspace({
         </section>
       ) : (
         <OpportunitiesHub
+          key={isRadarView ? "radar" : "opportunities"}
           initialFeed={feed}
           canWatchlist={canWrite && canWatchlist}
           view={hubView}

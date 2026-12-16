@@ -132,11 +132,17 @@ function getPanelPageTitle(pathname: string) {
   if (pathname.startsWith("/panel/ekip")) return "Ekip";
   if (pathname.startsWith("/panel/firma/yeni")) return "Yeni firma oluştur";
   if (pathname.startsWith("/panel/firma")) return "Firma profili";
-  if (pathname.startsWith("/panel/plan")) return "Plan";
+  if (pathname === "/panel/plan") return "Planım";
+  if (pathname.startsWith("/panel/plan/")) return "Plan";
   if (pathname.startsWith("/panel/mesajlar")) return "Mesajlar";
   if (pathname.startsWith("/panel/bildirimler")) return "Bildirimler";
   if (pathname.startsWith("/panel/profil")) return "Profil";
   return "Çalışma alanı";
+}
+
+function OpportunityTitle() {
+  const params = useSearchParams();
+  return params.get("view") === "radar" ? "Talepo Radar" : "Fırsatlar";
 }
 
 export function PanelShell({
@@ -171,8 +177,10 @@ export function PanelShell({
   const messaging = pathname === "/panel/mesajlar" || pathname.startsWith("/panel/mesajlar/");
   const notifications = pathname === "/panel/bildirimler";
   const proTools = pathname === "/panel/firsatlar" || pathname === "/panel/takiplerim";
-  const overview = pathname === "/panel" || pathname === "/panel/talepler" || trade || messaging || notifications || proTools;
-  const darkHeader = trade || messaging || notifications || proTools || (pathname === "/panel" && !isCorporate);
+  const accountPage = pathname === "/panel/plan" || pathname === "/panel/profil" || pathname === "/panel/firma";
+  const panelSection = trade || messaging || notifications || proTools || accountPage;
+  const overview = pathname === "/panel" || pathname === "/panel/talepler" || panelSection;
+  const darkHeader = panelSection || (pathname === "/panel" && !isCorporate);
   /* Telefonda yüzen menünün görünürlüğü; sayfa değişince kapanır. */
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileNavPath, setMobileNavPath] = useState(pathname);
@@ -345,7 +353,7 @@ export function PanelShell({
               </Link>
             )}
             <div className="tp-panel-location">
-              {pageTitle}
+              {pathname === "/panel/firsatlar" && features?.talepo_radar ? <OpportunityTitle /> : pageTitle}
               <button
                 type="button"
                 onClick={() => accountMenuRef.current?.openMenu()}
@@ -473,7 +481,7 @@ export function PanelShell({
             )}
 
             <div className={overview ? undefined : "mt-4"}>
-              {(overview && !proTools) || (isCorporate && isCorporateTopLevel(pathname, navItems)) ? null : (
+              {overview && !proTools ? null : isCorporate && isCorporateTopLevel(pathname, navItems) ? null : (
                 <PanelBackLink pathname={pathname} />
               )}
               {isCorporate && !canMutateCompanyWorkspace(workspace?.companyRole) && <CompanyReadOnlyNotice />}

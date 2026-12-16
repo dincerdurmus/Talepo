@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { resolveDistrictLocation, parseRealEstateCity, resolveLocationPair } from '@/lib/geo/turkey-districts';
 import { realEstateLocationError, realEstateLocationToCity, resolveRealEstateLocationFromSources } from '@/lib/geo/real-estate-location';
+import { locationDraftForSelection } from '@/lib/request-composer/v2/location-draft';
 import { isLocationSatisfiedForPublish } from '@/lib/request-composer/v2/global-core-profile';
 import { parseCreateRequestInput } from '@/server/request/request-schema';
 import { syncFromText } from '@/lib/request-composer';
@@ -33,5 +34,33 @@ check('unknown location alone is not a district',()=>{assert.equal(resolveDistri
 check('district selector works before province selection',()=>{
  const html=renderToStaticMarkup(createElement(RealEstateLocationFields,{il:'',ilce:'',onIlChange:()=>{},onIlceChange:()=>{},onLocationChange:()=>{}}));
  assert(html.includes('İstanbul / Kadıköy'));assert(!html.includes('Önce il seçiniz'));assert(!html.includes('disabled=""'));assert(!html.includes('İl *'));
+});
+check('editing an answered location restores only the saved province and district', () => {
+  const draft = locationDraftForSelection('İstanbul / Kadıköy', false);
+  assert.deepEqual(draft.ils, ['İstanbul']);
+  assert.equal(draft.ilce, 'Kadıköy');
+  assert.equal(draft.filter, '');
+  assert.equal(draft.pickIl, false);
+  assert(!draft.multiple);
+  assert.equal(locationDraftForSelection('Ankara', false).ilce, '__all__');
+});
+check('editing a nationwide answer and editing multiple provinces are distinct', () => {
+  const selection = locationDraftForSelection('İzmir, Bursa', false);
+  assert.deepEqual(selection.ils, ['İzmir', 'Bursa']);
+  assert.equal(selection.multiple, true);
+  assert.equal(selection.all, false);
+  assert(locationDraftForSelection('Türkiye geneli', false).all);
+  assert(!locationDraftForSelection('Türkiye geneli', true).all);
+});
+check('an estate district list cannot leak into a single district selector', () => {
+  for (const choice of ['Çankaya, Yenimahalle', 'Tümü']) {
+    const value = 'Ankara / ' + choice;
+    const estate = locationDraftForSelection(value, true);
+    assert.deepEqual(estate.ils, ['Ankara']);
+    assert.equal(estate.ilce, choice);
+    const single = locationDraftForSelection(value, false);
+    assert.deepEqual(single.ils, ['Ankara']);
+    assert.equal(single.ilce, '__all__');
+  }
 });
 console.log(`${passed} district-first location checks passed.`);

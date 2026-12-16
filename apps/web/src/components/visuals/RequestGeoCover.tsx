@@ -16,6 +16,7 @@ type Props = {
   thumb?: boolean;
   eager?: boolean;
   animated?: boolean;
+  labelAtSignal?: boolean;
   className?: string;
 };
 
@@ -36,7 +37,7 @@ function geoFor(city: Props["city"], district: Props["district"]) {
 /** Sayfam ve Keşfet. Çerçeve boyutunu ve köşe yarıçapını kart belirler. */
 export function RequestGeoCover({
   city, district, categorySlug, coverImageUrl, title, thumb = false,
-  animated = false, eager = false, className = "",
+  animated = false, eager = false, labelAtSignal = true, className = "",
 }: Props) {
   const [failed, setFailed] = useState<string | null>(null);
   const src = coverImageUrl?.startsWith("blob:") ? coverImageUrl : primaryRequestCoverImageUrl(coverImageUrl);
@@ -97,7 +98,7 @@ export function RequestGeoCover({
           ) : null}
         </>
       ) : (
-        <PlanetCover cover={geo} className="absolute inset-0" labelAtSignal animated={animated} eager={eager} accent={accent} />
+        <PlanetCover cover={geo} className="absolute inset-0" labelAtSignal={labelAtSignal} animated={animated} eager={eager} accent={accent} />
       )}
       {photo || thumb ? (
         <span

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Lock, Orbit } from "lucide-react";
 
 /** Shared Talepo Signal surface tokens (Tailwind-only, no new packages). */
@@ -68,12 +68,13 @@ export function ProfileCompletionRing({
   return (
     <div
       className="relative shrink-0"
-      style={{ width: size, height: size }}
+      style={{ width: `var(--portrait, ${size}px)`, aspectRatio: 1 }}
       aria-label={`Profil tamamlanma yüzde ${clamped}`}
     >
       <svg
-        width={size}
-        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        width="100%"
+        height="100%"
         className="-rotate-90 motion-safe:transition-[stroke-dashoffset] motion-safe:duration-700 motion-reduce:transition-none"
         aria-hidden
       >
@@ -120,7 +121,7 @@ export function SignalSection({
   action?: React.ReactNode;
 }) {
   return (
-    <section className={`${signalSurface} p-4 sm:p-5`}>
+    <section className={`tp-signal-section ${signalSurface} p-4 sm:p-5`}>
       <div className="relative flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-[15px] font-semibold tracking-tight text-[#0f1f1d] sm:text-base">
@@ -187,30 +188,37 @@ export function SignalTabStrip({
   onChange: (id: SignalTabId) => void;
 }) {
   const stripRef = useRef<HTMLDivElement>(null);
-  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
 
   useEffect(() => {
     const strip = stripRef.current;
-    if (!strip) return;
-    const btn = strip.querySelector<HTMLButtonElement>(`[data-tab-id="${active}"]`);
-    if (!btn) return;
-    setIndicator({ left: btn.offsetLeft, width: btn.offsetWidth });
-    btn.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    const selected = strip?.querySelector<HTMLButtonElement>(`[data-tab-id="${active}"]`);
+    if (!strip || !selected) return;
+
+    // Keep the selected tab in view when the panel opens, including deep links.
+    // Only move the strip so opening a section never scrolls the entire page.
+    const reveal = () => {
+      if (!strip.clientWidth || strip.scrollWidth <= strip.clientWidth) return;
+      const start = selected.offsetLeft;
+      const end = start + selected.offsetWidth;
+      if (start < strip.scrollLeft || end > strip.scrollLeft + strip.clientWidth) {
+        strip.scrollLeft = (start + end - strip.clientWidth) / 2;
+      }
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    observer.observe(selected);
+    return () => observer.disconnect();
   }, [active]);
 
   return (
-    <div className="sticky top-0 z-20 mt-4 rounded-[14px] border border-teal-900/[0.07] bg-[#f4f7f6]/95 px-1.5 py-1 backdrop-blur-sm sm:mt-5">
+    <div className="tp-profile-tabs">
       <div
         ref={stripRef}
-        className="relative flex gap-0.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         role="tablist"
         aria-label="Profil bölümleri"
       >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute bottom-1 h-0.5 rounded-full bg-teal-700 motion-safe:transition-[left,width] motion-safe:duration-200 motion-reduce:transition-none"
-          style={{ left: indicator.left + 8, width: Math.max(0, indicator.width - 16) }}
-        />
         {TABS.map((tab, index) => {
           const selected = active === tab.id;
           return (
@@ -236,11 +244,7 @@ export function SignalTabStrip({
                 onChange(nextId);
               }}
               onClick={() => onChange(tab.id)}
-              className={`relative shrink-0 min-h-10 rounded-[10px] px-3.5 py-2 text-[13px] font-semibold transition-colors sm:px-4 ${
-                selected
-                  ? "text-teal-950"
-                  : "text-[#0f1f1d]/48 hover:text-[#0f1f1d]/72"
-              }`}
+              className="shrink-0 whitespace-nowrap motion-safe:transition-colors motion-reduce:transition-none"
             >
               {tab.label}
             </button>
@@ -259,7 +263,7 @@ export function SignalTabPanels({
   sections: Record<SignalTabId, React.ReactNode>;
 }) {
   return (
-    <div className="mt-4 min-w-0 pb-24 sm:mt-5 sm:pb-8">
+    <div className="min-w-0 pt-5 sm:pt-8">
       {TABS.map((tab) => (
         <div
           key={tab.id}

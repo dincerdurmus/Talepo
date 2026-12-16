@@ -118,6 +118,16 @@ export async function PATCH(request: Request) {
       );
     }
 
+    // Başka sekmede firma değiştiyse açık kalan formu yeni firmaya yazma.
+    // Hedefi her zaman sunucudaki oturum belirler.
+    const formWorkspace = request.headers.get("x-talepo-workspace");
+    if (formWorkspace !== null && formWorkspace !== workspace.companyId) {
+      return NextResponse.json(
+        { ok: false, message: "Aktif firma değişti. Sayfayı yenileyin." },
+        { status: 403 },
+      );
+    }
+
     const membership = await assertCompanyMembership(user.id, workspace.companyId);
     if (!membership || !canManageCompany(membership.role)) {
       return NextResponse.json(

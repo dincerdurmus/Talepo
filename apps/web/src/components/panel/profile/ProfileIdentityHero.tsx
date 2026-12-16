@@ -1,21 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Eye, PencilLine } from "lucide-react";
+import { ArrowUpRight, ChevronRight, X } from "lucide-react";
+import Link from "next/link";
+import { useRef, useState } from "react";
 
-import {
-  formatAverageRating,
-  formatReviewCount,
-} from "@/lib/offer/deal-review";
-import type { ProfileTrustAuthority } from "@/lib/profile/trust-surface";
-import { trustMetricSlotsForSurface } from "@/lib/profile/trust-surface";
+import type { AccountAuthMethod } from "@/lib/auth/account-auth-method";
+import { formatAverageRating, formatReviewCount } from "@/lib/offer/deal-review";
 import type { PublicUserProfileDto } from "@/lib/profile/public-profile";
-
-import {
-  ProfileCompletionRing,
-  signalIdentityHeroSurface,
-} from "./ProfileSignal";
+import { trustMetricSlotsForSurface, type ProfileTrustAuthority } from "@/lib/profile/trust-surface";
+import { ProfileCompletionRing, type SignalTabId } from "./ProfileSignal";
 import { PublicProfilePreviewPanel } from "./PublicProfilePreviewPanel";
+
+type Section = SignalTabId | "kategoriler";
 
 export function ProfileIdentityHero({
   name,
@@ -23,209 +19,137 @@ export function ProfileIdentityHero({
   initials,
   accountTypeLabel,
   planLabel,
+  expired,
+  quotaLabel,
   locationLabel,
   memberSinceLabel,
   completionPercent,
   trustAuthority,
-  avatarSourceNote,
   publicPreview,
-  onCompleteProfile,
+  authMethod,
+  personal,
+  openSection,
 }: {
   name: string;
   image: string | null;
   initials: string;
   accountTypeLabel: string;
-  planLabel?: string | null;
+  planLabel: string;
+  expired: boolean;
+  quotaLabel: string;
   locationLabel: string | null;
   memberSinceLabel: string;
   completionPercent: number;
   trustAuthority: ProfileTrustAuthority;
-  avatarSourceNote: string | null;
   publicPreview: PublicUserProfileDto;
-  onCompleteProfile?: () => void;
+  authMethod: AccountAuthMethod;
+  personal: boolean;
+  openSection: (section: Section) => void;
 }) {
+  const preview = useRef<HTMLDialogElement>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const previewRef = useRef<HTMLDivElement>(null);
   const heroSlots = trustMetricSlotsForSurface("hero", trustAuthority);
-  const ratingLabel =
-    trustAuthority.averageRating != null && trustAuthority.reviewCount > 0
-      ? formatAverageRating(trustAuthority.averageRating) ?? "—"
-      : "—";
-  const reviewCountLabel =
-    trustAuthority.reviewCount > 0
-      ? formatReviewCount(trustAuthority.reviewCount).replace(
-          " değerlendirme",
-          "",
-        )
-      : "0";
-  const incomplete = completionPercent < 100;
-  const showPlanBadge =
-    Boolean(planLabel?.trim()) &&
-    planLabel !== "Standart" &&
-    !accountTypeLabel.includes(planLabel!);
-
-  useEffect(() => {
-    if (!previewOpen) return;
-    previewRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [previewOpen]);
+  const rating = trustAuthority.reviewCount > 0 ? formatAverageRating(trustAuthority.averageRating) : null;
+  const quota = quotaLabel === "Sınırsız" ? "Sınırsız teklif" : `${quotaLabel} teklif hakkı kaldı`;
+  const plan = expired ? "Plan süresi doldu" : `${planLabel} plan · ${quota}`;
+  const reviewLabel = trustAuthority.reviewCount ? formatReviewCount(trustAuthority.reviewCount) : "Henüz değerlendirme yok";
 
   return (
-    <div className="space-y-4">
-      <div className={`${signalIdentityHeroSurface} p-5 sm:p-6`}>
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
-          <div className="flex min-w-0 flex-1 items-start gap-4">
-            <ProfileCompletionRing
-              percent={completionPercent}
-              size={84}
-              tone="dark"
-            >
-              {image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={image}
-                  alt={name}
-                  className="h-full w-full object-cover"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <span className="text-[15px] font-semibold text-[#0f1f1d]">
-                  {initials}
-                </span>
-              )}
-            </ProfileCompletionRing>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="truncate text-[1.55rem] font-semibold tracking-tight text-[#f5f7f6] sm:text-[1.75rem]">
-                  {name}
-                </h1>
-                {showPlanBadge ? (
-                  <span className="inline-flex items-center rounded-full border border-teal-200/25 bg-[#dceee9]/95 px-2 py-0.5 text-[11px] font-semibold text-[#0f3f39]">
-                    {planLabel}
-                  </span>
-                ) : null}
-              </div>
-              <p className="mt-1 text-[13px] text-[#aebbb7]">
-                {accountTypeLabel}
-                {locationLabel ? ` · ${locationLabel}` : ""}
-              </p>
-              <p className="mt-0.5 text-[12px] text-[#aebbb7]/90">
-                Üyelik: {memberSinceLabel}
-              </p>
-              {avatarSourceNote ? (
-                <p className="mt-1.5 text-[11px] text-[#aebbb7]/75">
-                  {avatarSourceNote}
-                </p>
-              ) : null}
-
-              <div className="mt-3 max-w-xs">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="text-[11px] font-medium text-[#aebbb7]">
-                    Profil tamamlanma
-                  </p>
-                  <p className="text-[12px] font-semibold tabular-nums text-[#d7ebe6]">
-                    %{completionPercent}
-                  </p>
-                </div>
-                <div
-                  className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/14"
-                  role="progressbar"
-                  aria-valuenow={completionPercent}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={`Profil tamamlanma yüzde ${completionPercent}`}
-                >
-                  <div
-                    className="h-full rounded-full bg-[#0f766e] motion-safe:transition-[width] motion-safe:duration-500"
-                    style={{
-                      width: `${Math.max(0, Math.min(100, completionPercent))}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
+    <div className="tp-profile-summary">
+      <h1>Profilim</h1>
+      <div className="tp-profile-identity">
+        <div className="tp-profile-person">
+          <ProfileCompletionRing percent={completionPercent} size={116} tone="dark">
+            {image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={image} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+            ) : (
+              <span>{initials}</span>
+            )}
+          </ProfileCompletionRing>
+          <div>
+            <h2>{name}</h2>
+            <p>{locationLabel || accountTypeLabel}</p>
+            <p className="tp-profile-since">Üyelik başlangıcı · {memberSinceLabel}</p>
           </div>
-
-          <aside
-            className="w-full shrink-0 rounded-[14px] border border-white/10 bg-white/[0.06] px-3.5 py-3 sm:max-w-sm lg:w-[15.5rem]"
-            aria-label="Güven özeti"
-          >
-            <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#aebbb7]">
-              Güven özeti
-            </p>
-            <dl className="mt-2.5 space-y-2">
-              <TrustRow
-                label="Puan"
-                value={ratingLabel}
-                metric={
-                  heroSlots.has("ratingSummary") ? "ratingSummary" : undefined
-                }
-              />
-              <TrustRow label="Değerlendirme" value={reviewCountLabel} />
-              <TrustRow
-                label="Tamamlanan işlem"
-                value={String(trustAuthority.completedTransactions)}
-                metric={
-                  heroSlots.has("completedTransactions")
-                    ? "completedTransactions"
-                    : undefined
-                }
-                trustValue={trustAuthority.completedTransactions}
-              />
-            </dl>
-          </aside>
         </div>
-
-        <div className="relative mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <button
-            type="button"
-            onClick={onCompleteProfile}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#f5f7f6] px-4 text-sm font-semibold text-[#111716] transition hover:bg-white sm:w-auto"
+        <dl aria-label="Güven özeti">
+          <div data-trust-metric={heroSlots.has("ratingSummary") ? "ratingSummary" : undefined}>
+            <dt>Puan</dt>
+            <dd aria-label={rating ?? undefined}>{rating?.replace(" / 5", "") ?? "—"}</dd>
+          </div>
+          <div>
+            <dt>Değerlendirme</dt>
+            <dd>{trustAuthority.reviewCount}</dd>
+          </div>
+          <div
+            data-trust-metric={heroSlots.has("completedTransactions") ? "completedTransactions" : undefined}
+            data-trust-value={trustAuthority.completedTransactions}
           >
-            <PencilLine className="h-4 w-4" aria-hidden />
-            {incomplete ? "Profili tamamla" : "Profili düzenle"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setPreviewOpen((v) => !v)}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/16 bg-transparent px-4 text-sm font-semibold text-[#e8eeec] transition hover:border-white/28 hover:bg-white/[0.05] sm:w-auto"
-          >
-            <Eye className="h-4 w-4" aria-hidden />
-            Profili önizle
-          </button>
-        </div>
+            <dt>Tamamlanan işlem</dt>
+            <dd>{trustAuthority.completedTransactions}</dd>
+          </div>
+        </dl>
+        <button
+          type="button"
+          className="tp-profile-open"
+          aria-haspopup="dialog"
+          onClick={() => { setPreviewOpen(true); preview.current?.showModal(); }}
+        >
+          Profili önizle <ArrowUpRight size={17} aria-hidden />
+        </button>
       </div>
-
-      {previewOpen ? (
-        <div ref={previewRef}>
-          <PublicProfilePreviewPanel profile={publicPreview} embedded />
+      <div className="tp-profile-overview">
+        <div className="tp-profile-description">
+          <h2>Profil bilgileri</h2>
+          <button type="button" onClick={() => openSection("profil")}>Düzenle</button>
+          <p>{publicPreview.biography?.trim() || "Kendinizi ve sunduğunuz hizmetleri tanıtın."}</p>
+          <label>
+            <span>Profil tamamlanma oranı</span> <span>%{completionPercent}</span>
+            <progress aria-label="Profil tamamlanma oranı" value={completionPercent} max={100} />
+          </label>
         </div>
-      ) : null}
+        <nav className="tp-profile-menu" aria-label="Profil ayarları">
+          <MenuRow title="Profil bilgileri" hint="Ad, konum ve tanıtım" onSelect={() => openSection("profil")} />
+          {personal ? (
+            <MenuRow title="Hizmet kategorileri" hint="Hizmet verdiğiniz alanları seçin" onSelect={() => openSection("kategoriler")} />
+          ) : (
+            <Link href="/panel/firma">
+              <span>Firma profili<small>Firma bilgileri ve hizmet kategorileri</small></span>
+              <ChevronRight aria-hidden size={18} />
+            </Link>
+          )}
+          <MenuRow title="Güven ve puan" hint={reviewLabel} onSelect={() => openSection("guven")} />
+          <MenuRow title="Giriş ve güvenlik" hint={authMethod.primaryLabel} onSelect={() => openSection("giris")} />
+          <MenuRow title="Hesap ve üyelik" hint={plan} onSelect={() => openSection("hesap")} />
+        </nav>
+      </div>
+      <dialog
+        aria-labelledby="tp-profile-preview-title"
+        className="tp-profile-preview"
+        ref={preview}
+        onClose={() => setPreviewOpen(false)}
+        onClick={(e) => { if (e.target === e.currentTarget) preview.current?.close(); }}
+      >
+        <div>
+          <div className="tp-profile-preview-top">
+            <h2 id="tp-profile-preview-title">Profil önizlemesi</h2>
+            <button type="button" aria-label="Kapat" onClick={() => preview.current?.close()}>
+              <X size={20} aria-hidden />
+            </button>
+          </div>
+          {previewOpen && <PublicProfilePreviewPanel profile={publicPreview} embedded />}
+        </div>
+      </dialog>
     </div>
   );
 }
 
-function TrustRow({
-  label,
-  value,
-  metric,
-  trustValue,
-}: {
-  label: string;
-  value: string;
-  metric?: string;
-  trustValue?: number;
-}) {
+function MenuRow({ title, hint, onSelect }: { title: string; hint: string; onSelect: () => void }) {
   return (
-    <div
-      className="flex items-baseline justify-between gap-3 border-b border-white/[0.07] pb-2 last:border-b-0 last:pb-0"
-      {...(metric ? { "data-trust-metric": metric } : {})}
-      {...(trustValue != null ? { "data-trust-value": String(trustValue) } : {})}
-    >
-      <dt className="text-[12px] text-[#aebbb7]">{label}</dt>
-      <dd className="text-[13px] font-semibold tabular-nums tracking-tight text-[#f5f7f6]">
-        {value}
-      </dd>
-    </div>
+    <button type="button" onClick={onSelect}>
+      <span>{title}<small>{hint}</small></span>
+      <ChevronRight size={18} aria-hidden />
+    </button>
   );
 }

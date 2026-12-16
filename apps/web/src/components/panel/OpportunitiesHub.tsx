@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  Activity,
   AlertTriangle,
   Binoculars,
   Check,
@@ -29,6 +28,7 @@ import {
 } from "@/lib/panel/opportunity-recommended-eligibility";
 import { isOpportunitySaveSupported } from "@/lib/panel/opportunity-save-support";
 import type { OpportunityFeedItem } from "@/server/monetization/opportunities-feed";
+import { RadarCard } from "./discovery/RadarCard";
 import { CategoryVisualThumb } from "@/components/visuals/CategoryVisualThumb";
 
 type OpportunityContext = "PERSONAL" | "WORKSPACE";
@@ -122,6 +122,7 @@ function freshnessLabel(item: OpportunityFeedItem): string {
   if (Number.isNaN(date.getTime())) return item.intelligence.urgencyReason;
   const hours = (Date.now() - date.getTime()) / 3600000;
   if (hours < 1) return "Az önce";
+  if (item.radar && hours < 24) return `${Math.floor(hours)} saat önce`;
   if (hours <= 24) return "Yeni yayınlandı";
   const days = Math.max(1, Math.floor(hours / 24));
   return `${days} gün önce`;
@@ -209,6 +210,7 @@ function OpportunitySummaryMetric({
 
 function OpportunityCard({
   item,
+  featured,
   onWatchlistToggle,
   busy,
   canSave,
@@ -217,6 +219,7 @@ function OpportunityCard({
   opportunityContext,
 }: {
   item: OpportunityFeedItem;
+  featured: boolean;
   onWatchlistToggle: (requestId: string, add: boolean) => void;
   busy: string | null;
   canSave: boolean;
@@ -224,12 +227,28 @@ function OpportunityCard({
   view: OpportunityHubView;
   opportunityContext: OpportunityContext;
 }) {
-  const fitReasons = matchReasonList(item);
-  const primaryReason = fitReasons[0] ?? null;
-  const secondaryReasons = fitReasons.slice(1);
   const detailHref =
     item.attributedDetailHref ??
     opportunityRequestDetailHref(item.requestId);
+
+  if (item.radar) {
+    return (
+      <RadarCard
+        item={item}
+        signal={item.radar}
+        featured={featured}
+        detailHref={detailHref}
+        freshness={freshnessLabel(item)}
+        onWatchlistToggle={canSave ? onWatchlistToggle : undefined}
+        saving={busy === item.requestId}
+        saveError={saveError}
+      />
+    );
+  }
+
+  const fitReasons = matchReasonList(item);
+  const primaryReason = fitReasons[0] ?? null;
+  const secondaryReasons = fitReasons.slice(1);
   const hasGroundedMatch =
     item.matchScore != null && item.matchReasons.length > 0;
   const qualityBadge = opportunityQualityBadgeLabel(
@@ -241,12 +260,10 @@ function OpportunityCard({
     },
   );
   const showGeneralBadge =
-    !item.radar &&
     !primaryReason &&
     !qualityBadge &&
     (view === "browse" || !hasGroundedMatch);
-  const showScoreStrip =
-    !item.radar && opportunityContext === "WORKSPACE";
+  const showScoreStrip = opportunityContext === "WORKSPACE";
   const confidenceLabel = dataConfidenceLabel(item.intelligence.confidence);
   const opportunityQualityScore = item.intelligence.opportunityScore;
   const riskLabel = compactRiskLabel(item);
@@ -254,17 +271,10 @@ function OpportunityCard({
     item.intelligence.recommendedAction === "REVIEW_REQUEST"
       ? null
       : ACTION_LABELS[item.intelligence.recommendedAction];
-  const alreadyOffered =
-    item.alreadyOffered === true || item.radar?.alreadyOffered === true;
+  const alreadyOffered = item.alreadyOffered === true;
 
   return (
-    <article
-      className={
-        item.radar
-          ? "talepo-opportunity-card talepo-opportunity-card--radar"
-          : "talepo-opportunity-card"
-      }
-    >
+    <article className="talepo-opportunity-card">
       <div className="flex flex-col gap-3 md:flex-row md:items-start">
         <CategoryVisualThumb
           categorySlug={item.categorySlug}
@@ -290,14 +300,8 @@ function OpportunityCard({
             </p>
           )}
 
-          {item.radar ? (
-            <p className="talepo-opportunity-reason">{item.radar.reason}</p>
-          ) : null}
-
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {item.radar ? (
-              <OpportunityBadge tone="match">{item.radar.label}</OpportunityBadge>
-            ) : primaryReason ? (
+            {primaryReason ? (
               <OpportunityBadge tone="match">{primaryReason}</OpportunityBadge>
             ) : qualityBadge ? (
               <OpportunityBadge tone={qualityBadge.tone}>
@@ -331,21 +335,10 @@ function OpportunityCard({
           ) : null}
 
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
-            {item.radar ? (
-              <OpportunitySignal
-                icon={<Activity className="h-3.5 w-3.5" aria-hidden />}
-                title={
-                  alreadyOffered
-                    ? "Bu talebe teklif verdiniz"
-                    : `${item.radar.eligibleOfferCount} teklif`
-                }
-              />
-            ) : (
-              <OpportunitySignal
-                icon={<Gauge className="h-3.5 w-3.5" aria-hidden />}
-                title={`${COMPETITION_LABELS[item.competition]} · ${item.offerCount} teklif`}
-              />
-            )}
+            <OpportunitySignal
+              icon={<Gauge className="h-3.5 w-3.5" aria-hidden />}
+              title={`${COMPETITION_LABELS[item.competition]} · ${item.offerCount} teklif`}
+            />
             {showScoreStrip ? (
               <OpportunitySignal
                 icon={<Shield className="h-3.5 w-3.5" aria-hidden />}
@@ -359,7 +352,7 @@ function OpportunityCard({
             />
           </div>
 
-          {!item.radar && secondaryReasons.length > 0 ? (
+          {secondaryReasons.length > 0 ? (
             <ul className="mt-2 space-y-0.5">
               {secondaryReasons.map((reason) => (
                 <li
@@ -724,11 +717,12 @@ export function OpportunitiesHub({
     }
   }
 
-  function renderCard(item: OpportunityFeedItem) {
+  function renderCard(item: OpportunityFeedItem, featured = false) {
     return (
       <OpportunityCard
         key={item.requestId}
         item={item}
+        featured={featured}
         onWatchlistToggle={toggleWatchlist}
         busy={busy}
         canSave={cardCanSave(item)}
@@ -738,6 +732,19 @@ export function OpportunitiesHub({
         view={view}
         opportunityContext={surface}
       />
+    );
+  }
+
+  if (view === "radar" && visible[0]) {
+    return (
+      <section className="tp-radar-feed" aria-label={sectionTitle}>
+        {renderCard(visible[0], true)}
+        {visible.length > 1 && (
+          <div className="tp-radar-grid">
+            {visible.slice(1).map((item) => renderCard(item))}
+          </div>
+        )}
+      </section>
     );
   }
 
@@ -754,13 +761,11 @@ export function OpportunitiesHub({
             <OpportunityEmptyState />
           ) : view === "radar" ? (
             <div className="talepo-opportunity-empty space-y-2">
-              <p className="text-sm font-semibold text-teal-950">
-                Şu an olağan dışı teklif hareketi olan açık talep yok.
-              </p>
-              <p className="text-sm leading-6 text-teal-950/55">
-                Bu bir öneri listesi değil; pazar hareketini izleme görünümüdür.
-                Radar, 10 ve üzeri gerçek teklif alan açık talepleri gösterir.
-              </p>
+              <h2>Şu an Radar’da açık talep yok.</h2>
+              <p>En az 10 geçerli teklif alan açık talepler burada görünür.</p>
+              <Link href="/panel/firsatlar?view=browse">
+                {surface === "PERSONAL" ? "Fırsat Havuzu" : "Keşfet"} →
+              </Link>
             </div>
           ) : surface === "PERSONAL" ? (
             <div className="space-y-3">

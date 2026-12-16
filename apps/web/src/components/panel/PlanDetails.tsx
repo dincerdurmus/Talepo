@@ -1,5 +1,4 @@
 import { PlanManager } from "@/components/panel/PlanManager";
-import { SignalActivityShell } from "@/components/panel/signal/SignalActivityShell";
 import { canMutateCompanyBilling } from "@/lib/billing/billing-authority";
 import { isBillingMockAllowed } from "@/lib/billing/provider";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
@@ -54,29 +53,21 @@ export async function PlanDetails({
   const params = searchParams ? await searchParams : undefined;
 
   return (
-    <SignalActivityShell
-      tone="membership"
-      eyebrow="Üyelik"
-      title="Plan ve teklif hakları"
-      description="Üyeliğinizi, teklif haklarınızı ve Profesyonel araçlarınızı yönetin."
-      summary={`Mevcut plan · ${entitlements.planLabel}`}
-    >
-      <PlanManager
-        entitlements={toEntitlementDTO(entitlements)}
-        companies={companies}
-        mockUpgradeEnabled={process.env.ALLOW_MOCK_UPGRADE === "true"}
-        canMutateBilling={canMutateBilling}
-        showPlanChoices={showPlanChoices}
-        billing={{
-          subscriptionStatus: billingSnapshot?.subscriptionStatus,
-          pendingCheckout: billingSnapshot?.pendingCheckout,
-          currentPeriodEnd: billingSnapshot?.currentPeriodEnd,
-          cancelAtPeriodEnd: billingSnapshot?.cancelAtPeriodEnd,
-          providerStatus: provider.status,
-          mockBillingEnabled: isBillingMockAllowed(),
-          redirectPending: params?.billing === "pending",
-        }}
-      />
-    </SignalActivityShell>
+    <PlanManager
+      entitlements={toEntitlementDTO(entitlements)}
+      companies={companies}
+      mockUpgradeEnabled={process.env.ALLOW_MOCK_UPGRADE === "true"}
+      canMutateBilling={canMutateBilling}
+      showPlanChoices={showPlanChoices}
+      billing={{
+        subscriptionStatus: billingSnapshot?.subscriptionStatus,
+        pendingCheckout: billingSnapshot?.pendingCheckout,
+        currentPeriodEnd: billingSnapshot?.currentPeriodEnd,
+        cancelAtPeriodEnd: billingSnapshot?.cancelAtPeriodEnd,
+        providerStatus: provider.status,
+        mockBillingEnabled: isBillingMockAllowed(),
+        redirectPending: params?.billing === "pending",
+      }}
+    />
   );
 }

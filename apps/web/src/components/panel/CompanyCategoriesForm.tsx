@@ -9,6 +9,7 @@ import { usePublicCategories } from "@/hooks/usePublicCategories";
 
 type CompanyCategoriesFormProps = {
   initialSlugs?: string[];
+  companyId?: string;
   /** When true, used inside create-company flow (controlled by parent). */
   mode?: "create" | "edit";
   value?: string[];
@@ -87,6 +88,7 @@ export function CompanyCategoryPicker({
 
 export function CompanyCategoriesForm({
   initialSlugs = [],
+  companyId,
   aiEnabled = false,
   scope = "company",
 }: CompanyCategoriesFormProps) {
@@ -121,7 +123,10 @@ export function CompanyCategoriesForm({
     try {
       const response = await fetch(scope === "personal" ? "/api/profile/service-categories" : "/api/company", {
         method: scope === "personal" ? "PUT" : "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(scope === "company" && companyId ? { "x-talepo-workspace": companyId } : {}),
+        },
         body: JSON.stringify({ categorySlugs: slugs }),
       });
       const data = (await response.json()) as {

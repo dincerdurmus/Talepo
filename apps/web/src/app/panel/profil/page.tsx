@@ -1,3 +1,4 @@
+import "./profile.css";
 import { redirect } from "next/navigation";
 
 
@@ -176,7 +177,7 @@ export default async function ProfilePage() {
       : null;
 
   return (
-    <section className="py-4 sm:py-6">
+    <section className="tp-profile-page">
       <ProfilePageContent
         trustAuthority={trustAuthority}
         hero={{
@@ -235,6 +236,7 @@ export default async function ProfilePage() {
           isExpired: entitlements.isExpired,
 
           quotaLabel: formatProfileQuotaLabel(entitlements.quota),
+          quota: entitlements.quota,
 
         }}
 

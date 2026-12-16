@@ -183,6 +183,8 @@ import {
   resolveRealEstateLocationFromSources,
   type RealEstateLocation,
 } from "@/lib/geo/real-estate-location";
+import { locationDraftForSelection } from "@/lib/request-composer/v2/location-draft";
+import { parseNeighborhoods } from "@/lib/geo/neighborhoods";
 import { parseRealEstateCity, singleDistrictOf, statedNeighborhoodCandidates } from "@/lib/geo/turkey-districts";
 import {
   getVisibleCategoryFields,
@@ -937,6 +939,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     previousActiveCategoryIdRef.current = activeCategoryId;
     if (!previous || previous === activeCategoryId) return;
 
+    setFocusedDraftByKey((current) => ({ ...current, city: "", neighborhoods: "" }));
     if (previous === "real-estate" && activeCategoryId !== "real-estate") {
       setRealEstateDraft({ il: "", ilce: "", mahalleler: [] });
       setRealEstateTouched(false);
@@ -1280,14 +1283,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     [dynamicValues, missingFields],
   );
 
-  const realEstateLocationMissing = isRealEstate
-    ? cityTouched && commonDraft.city.trim()
-      ? commonDraft.city
-          .split(",")
-          .map((value) => parseRealEstateCity(value.trim()))
-          .some((location) => !location?.il || !location.ilce)
-      : Boolean(realEstateLocationError(realEstateLocation))
-    : false;
+  const realEstateLocationMissing = isRealEstate && Boolean(realEstateLocationError(realEstateLocation));
 
   const requiredDynamicFields = visibleDynamicFields.filter((field) =>
     isFieldRequired(field, dynamicValues),
@@ -2230,9 +2226,18 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       budget: "",
       ...((draft.commonDraft ?? {}) as Partial<CommonDraft>),
     });
-    setRealEstateDraft(
-      (draft.realEstateDraft as RealEstateLocation | undefined) ?? { il: "", ilce: "", mahalleler: [] },
+    const savedLocation = draft.realEstateDraft;
+    const restoreManualLocation = Boolean(
+      draft.cityTouched && savedLocation?.il && savedLocation.ilce &&
+      realEstateLocationToCity(savedLocation) === draft.commonDraft?.city,
     );
+    setRealEstateDraft(savedLocation ?? { il: "", ilce: "", mahalleler: [] });
+    setRealEstateTouched(restoreManualLocation);
+    setFocusedDraftByKey((current) => ({
+      ...current,
+      city: "",
+      neighborhoods: restoreManualLocation ? JSON.stringify(savedLocation?.mahalleler ?? []) : "",
+    }));
     if (draft.categoryOverride) setCategoryOverride(draft.categoryOverride);
     setCategoryLockedByUser(Boolean(draft.categoryLockedByUser));
     if (draft.categoryUserChoice) {
@@ -3024,9 +3029,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * kaydırma davranışı sessizce ayrışabilirdi; burada tek yol var.
    */
   function askCardField(fieldKey: string) {
+    if (fieldKey === "city") {
+      setFocusedDraftByKey((current) => ({ ...current, city: "" }));
+    }
     setAskingFieldKey(fieldKey);
     /* İsteğe bağlı alanın sorusu "Detay ekle" kutusunda açılır; kutu açık gelir. */
-    if (!publishBlockingKeys.has(fieldKey)) setOptionalOpen(true);
+    if (fieldKey !== "city" && !publishBlockingKeys.has(fieldKey)) setOptionalOpen(true);
     /*
       SATIRDAN/İZDEN GERİ AÇILAN SORU (kurucu, 2026-09-26). Bir önceki
       kapanışın duyurusu silinir — yoksa canlı bölge "Kategori kaydedildi"
@@ -3042,6 +3050,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         const blok = document.querySelector<HTMLElement>(
           '[data-testid="composer-questions"]',
         );
+        if (fieldKey === "city") {
+          // İl aramasını otomatik odaklamak telefonda klavyeyi açıp listeyi örter.
+          const picker = blok?.querySelector<HTMLElement>('[data-testid="control-location-picker"]');
+          if (picker) {
+            picker.focus({ preventScroll: true });
+            picker.scrollIntoView({ behavior: "instant", block: "center" });
+            return;
+          }
+        }
         if (window.innerWidth < 920) {
           blok?.scrollIntoView({ behavior: "smooth", block: "center" });
         }
@@ -3188,6 +3205,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   }
 
   function updateDynamicField(key: string, value: string) {
+    if (key === "neighborhoods" && isRealEstate && realEstateTouched) {
+      setRealEstateDraft((current) => ({ ...current, mahalleler: parseNeighborhoods(value) }));
+    }
     setManualValues((current) => ({
       ...current,
       [key]: value,
@@ -3229,19 +3249,23 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
   function applyCityFilter(city: string) {
     if (isRealEstate) {
-      const locations = city
-        .split(",")
-        .map((value) => parseRealEstateCity(value.trim()))
-        .filter((value): value is { il: string; ilce: string } => Boolean(value));
-      if (locations.length === 0) return;
+      const location = parseRealEstateCity(city);
+      if (!location?.ilce) return;
+      const sameDistrict = location.il === realEstateLocation.il && location.ilce === realEstateLocation.ilce;
       setCityTouched(true);
       setCommonDraft((current) => ({ ...current, city }));
       setRealEstateTouched(true);
       setRealEstateDraft({
-        il: locations[0]!.il,
-        ilce: locations[0]!.ilce,
-        mahalleler: [],
+        ...location,
+        mahalleler: sameDistrict ? realEstateLocation.mahalleler : [],
       });
+      if (!sameDistrict) {
+        setManualValues((current) => ({ ...current, neighborhoods: "" }));
+        // Aynı adlı mahalle yeni ilçede de bulunabilir. Boş metin ilk cümleyi tekrar okutur.
+        setFocusedDraftByKey((current) => ({ ...current, neighborhoods: "[]" }));
+        setAnsweredQuestionKeys((keys) => keys.filter((key) => key !== "neighborhoods"));
+        setSkippedQuestionKeys((keys) => keys.filter((key) => key !== "neighborhoods"));
+      }
       setPublishedVersion(null);
       return;
     }
@@ -3350,6 +3374,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * DEĞİŞMEZ; cevap zaten `applyBrainQuestion` ile kanonik duruma yazılmıştır.
    */
   function closeAnsweredQuestion(fieldKey: string) {
+    if (fieldKey === "city") setFocusedDraftByKey((current) => ({ ...current, city: "" }));
     startSoftExit("soru", questionPanel);
     setAskingFieldKey((current) => (current === fieldKey ? null : current));
     /*
@@ -3372,11 +3397,12 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * veremiyorsa satır düzenlenemez — uydurma metin kutusu açılmaz.
    */
   function resolveAnswerEditQuestion(fieldKey: string) {
-    if (!activeCategoryId) return null;
+    // Konum, kategori henüz kesinleşmemişken de düzenlenebilen ortak bir alandır.
+    if (!activeCategoryId && fieldKey !== "city") return null;
     const resolved = resolveEditQuestion({
       state: hybrid.state ?? null,
       fieldKey,
-      categoryId: activeCategoryId,
+      categoryId: activeCategoryId ?? "",
       needType: questionContext.needType,
       productType: questionContext.productType,
       isRemoteService: questionContext.isRemoteService,
@@ -4561,18 +4587,14 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const questionPanel = activeQuestion ? (
     <FocusedQuestionsPanel
       questions={questionsForPanel}
-      /*
-        EMLAKTA BİLİNEN İL SEÇİLİ GELİR (canlı sitede görüldü, 2026-12-02):
-        "istanbul kiralık daire" yazan kişi il seçicide İstanbul'u yeniden
-        işaretlemek zorunda kalıyor, ilçe listesi o zamana kadar açılmıyordu.
-        Kişi seçiciye dokunana kadar taslak, anlaşılan ille başlar; dokunduktan
-        sonra kendi taslağı geçerlidir (ili kaldırırsa kaldırılmış kalır).
-      */
       draftByKey={
-        isRealEstate && !focusedDraftByKey.city && realEstateLocation.il && !realEstateLocation.ilce
+        activeQuestion.fieldKey === "city" && !focusedDraftByKey.city
           ? {
               ...focusedDraftByKey,
-              city: JSON.stringify({ ils: [realEstateLocation.il], all: false, ilce: "__all__", filter: "" }),
+              city: JSON.stringify(locationDraftForSelection(
+                mergedCommonDraft.city || (isRealEstate ? realEstateLocation.il : ""),
+                isRealEstate,
+              )),
             }
           : focusedDraftByKey
       }
@@ -4697,6 +4719,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       composerReadiness.canReview &&
       activeQuestion &&
       activeQuestion.fieldKey === askingFieldKey &&
+      askingFieldKey !== "city" &&
       !publishBlockingKeys.has(askingFieldKey),
   );
   /** Ekranda "hangisi" mi soruluyor? Kategori adımı ve karttan istenen soru önce gelir. */
@@ -5096,6 +5119,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             text={requestText}
             onTextChange={(value) => {
               const nextText = formatBudgetNumbersInText(value);
+              setFocusedDraftByKey((current) => ({ ...current, city: "", neighborhoods: "" }));
               // The composer is authoritative. Any field removed from
               // the text must not survive as a stale manual answer.
               setManualValues({});

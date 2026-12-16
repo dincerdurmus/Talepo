@@ -62,6 +62,7 @@ export function ExploreLocationFilterFields({
       />
       {cities.length > 0 ? (
         <ExploreLocationMultiSelect
+          key={cities.join(",")}
           label="İlçe"
           name="district"
           values={districts}

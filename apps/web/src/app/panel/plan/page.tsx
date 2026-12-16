@@ -1,3 +1,4 @@
+import "./plan.css";
 import { PlanDetails } from "@/components/panel/PlanDetails";
 
 export default function PlanPage({

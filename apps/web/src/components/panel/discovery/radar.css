@@ -1,0 +1,311 @@
+/* Talepo Radar — ortak panelin içerik eksenini ve geri bağlantısını kullanır. */
+.tp-pro-tools .tp-radar-page .talepo-activity-banner {
+  overflow: visible;
+  padding: 0 108px 0 0;
+}
+.tp-radar-page .talepo-activity-banner h1 + p {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: -.015em;
+}
+.tp-pro-tools .tp-radar-page .talepo-activity-banner .talepo-radar-mark-field {
+  display: block;
+  width: 94px;
+  height: 94px;
+  right: 3px;
+  top: 35%;
+  mask-image: none;
+  background:
+    radial-gradient(circle at 77% 25%, #00796b 4%, #00796b1a 5% 10%, transparent 11%),
+    radial-gradient(circle at 24% 69%, #00796b 3%, #00796b1a 4% 9%, transparent 10%),
+    radial-gradient(circle, #00796b 4%, #00796b1a 5% 9%, transparent 10%),
+    repeating-radial-gradient(circle closest-side, transparent 0 calc(33.33% - 1px), #00796b55 calc(33.33% - .5px) 33.33%);
+  border-radius: 50%;
+}
+.tp-radar-page .talepo-radar-mark-field svg { display: none; }
+.tp-radar-page .talepo-radar-mark-field::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto 50%;
+  height: 1px;
+  transform: rotate(-43deg);
+  transform-origin: left;
+  background: #00796b;
+}
+.tp-pro-tools .tp-radar-page .talepo-beacon-body { margin-top: 16px; }
+.tp-pro-tools .tp-radar-page .talepo-opportunity-toolbar { margin-bottom: 24px; }
+.tp-pro-tools .tp-radar-page .talepo-opportunity-switch {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 2px;
+  width: min(100%, 552px);
+  background: #fff;
+  border: 1px solid var(--pro-line);
+  border-radius: 15px;
+}
+.tp-pro-tools .tp-radar-page .talepo-opportunity-switch .talepo-opportunity-tab {
+  flex: 1 1 auto;
+  min-width: 44px;
+  padding: 5px 8px;
+  color: #456762;
+  font-size: 16px;
+  font-weight: 390;
+  line-height: 1.25;
+  border: none;
+  text-align: center;
+}
+.tp-pro-tools .tp-radar-page .talepo-opportunity-tab[aria-current] {
+  color: white;
+  background: #06332d;
+}
+
+.tp-radar-page .talepo-opportunity-empty {
+  color: #4d6964;
+  font-size: 15px;
+  box-shadow: none;
+}
+.tp-radar-page .talepo-opportunity-empty h2 {
+  font-size: 22px;
+  font-weight: 370;
+  color: #102c2a;
+  letter-spacing: -.03em;
+}
+.tp-radar-page .talepo-opportunity-empty a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: #006d60;
+}
+
+/* Sıralamadaki ilk talep geniş, kalanlar ızgara veya mobil listede. */
+.tp-radar-grid {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 18px;
+}
+.tp-radar-card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  border-radius: 16px;
+}
+.tp-radar-hero {
+  grid-template-columns: 46% minmax(0, 1fr);
+  grid-template-rows: auto;
+  min-height: 284px;
+  border-radius: 20px;
+  background: #052b26;
+  color: white;
+}
+.tp-radar-cover {
+  height: auto;
+  width: 100%;
+  aspect-ratio: 2.29;
+  border-radius: 16px;
+  align-self: start;
+}
+.tp-radar-hero .tp-radar-cover {
+  aspect-ratio: auto;
+  align-self: stretch;
+  border-radius: 20px 0 0 20px;
+}
+.tp-radar-cover::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(transparent 45%, #001611cc);
+}
+.tp-radar-cover :is([data-testid="planet-cover"] > span, [data-testid="request-geo-stamp"]) {
+  z-index: 1;
+  inset: auto;
+  padding: 0;
+  max-width: calc(100% - 32px);
+  left: 18px;
+  bottom: 14px;
+  font: 400 11px/1.35 var(--font-geist-sans), sans-serif;
+  letter-spacing: .09em;
+}
+.tp-radar-cover :is([data-testid="planet-cover"] > span, [data-testid="request-geo-stamp"]) > span:first-child { color: white !important; }
+.tp-radar-cover span > span { white-space: normal; font-size: inherit; }
+.tp-radar-cover span > span + span { letter-spacing: .01em; }
+
+.tp-radar-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 16px;
+}
+.tp-radar-signal,
+.tp-radar-meta,
+.tp-radar-status,
+.tp-radar-copy [role="alert"] {
+  color: #007467;
+  line-height: 1.4;
+  font-size: 14px;
+}
+.tp-radar-meta { color: #4d6964; }
+.tp-radar-status, .tp-radar-copy [role="alert"] { color: #954618; }
+.tp-radar-location, .tp-radar-total { display: none; }
+.tp-radar-copy h2 {
+  font: 390 20px/1.26 var(--font-geist-sans), sans-serif;
+  letter-spacing: -.03em;
+}
+.tp-radar-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+}
+.tp-radar-price {
+  font-size: 18px;
+  letter-spacing: -.035em;
+  line-height: 1.24;
+}
+.tp-radar-price small {
+  font-size: 14px;
+  letter-spacing: -.01em;
+}
+.tp-radar-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 44px;
+  gap: 6px;
+  color: #006d60;
+  font-size: 14px;
+}
+.tp-radar-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 16px;
+}
+.tp-radar-link:focus-visible::after {
+  outline: 2px solid #00796b;
+  outline-offset: 3px;
+}
+.tp-radar-save {
+  z-index: 3;
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: white;
+  background: #001915cc;
+  cursor: pointer;
+}
+.tp-radar-save[aria-pressed="true"] { color: #052b26; background: #87f1db; }
+.tp-radar-save:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+
+.tp-radar-hero .tp-radar-copy { gap: 14px; padding: 30px 36px; }
+.tp-radar-hero .tp-radar-signal { color: #80f2d7; font-size: 15px; }
+.tp-radar-hero .tp-radar-meta { color: #c5e1da; font-size: 15px; }
+.tp-radar-hero .tp-radar-status,
+.tp-radar-hero [role="alert"] { color: #ffdda8; }
+.tp-radar-hero h2 { font-size: clamp(27px, 2.6vw, 34px); font-weight: 350; letter-spacing: -.045em; }
+.tp-radar-hero .tp-radar-foot { border-top: 1px solid #d7e4df29; padding-top: 20px; }
+.tp-radar-hero .tp-radar-price { font-size: 25px; font-weight: 360; }
+.tp-radar-hero .tp-radar-price span {
+  display: block;
+  font-size: 14px;
+  color: #b3d4cb;
+  letter-spacing: 0;
+  margin-bottom: 6px;
+}
+.tp-radar-hero .tp-radar-link {
+  min-height: 48px;
+  padding-inline: 22px;
+  gap: 20px;
+  background: #87f1db;
+  color: #052b26;
+  font-size: 16px;
+  border-radius: 14px;
+}
+@media (hover: hover) {
+  .tp-radar-link:hover span { text-decoration: underline; text-underline-offset: 3px; }
+  .tp-radar-hero .tp-radar-link:hover { background: #abfae9; }
+}
+@media (max-width: 980px) {
+  .tp-radar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tp-radar-hero .tp-radar-copy { padding: 24px; }
+  .tp-radar-hero .tp-radar-foot { flex-wrap: wrap; }
+}
+@media (max-width: 767px) {
+  .tp-pro-tools .tp-radar-page .talepo-activity-banner { padding-right: 70px; }
+  .tp-pro-tools .tp-radar-page .talepo-activity-banner .talepo-radar-mark-field {
+    width: 62px;
+    height: 62px;
+    top: 36%;
+  }
+  .tp-radar-page .talepo-activity-banner h1 + p { font-size: 14px; }
+  .tp-pro-tools .tp-radar-page .talepo-beacon-body { margin-top: 10px; }
+  .tp-pro-tools .tp-radar-page .talepo-opportunity-toolbar { margin-bottom: 16px; gap: 6px; }
+  .tp-pro-tools .tp-radar-page .talepo-opportunity-switch { width: 100%; }
+  .tp-pro-tools .tp-radar-page .talepo-opportunity-switch .talepo-opportunity-tab {
+    padding-inline: 1px;
+    font-size: clamp(11.5px, 3.5vw, 15px);
+  }
+  .tp-radar-hero { grid-template-columns: minmax(0, 1fr); }
+  .tp-radar-hero .tp-radar-cover {
+    aspect-ratio: 1.95;
+    max-height: 280px;
+    border-radius: 20px 20px 0 0;
+  }
+  .tp-radar-hero .tp-radar-cover :is([data-testid="planet-cover"] > span, [data-testid="request-geo-stamp"]) {
+    right: 16px;
+    left: auto;
+    align-items: flex-end;
+  }
+  .tp-radar-hero .tp-radar-copy { padding: 14px 16px; gap: 7px; }
+  .tp-radar-hero .tp-radar-signal { font-size: 13px; }
+  .tp-radar-hero h2 { font-size: 22px; }
+  .tp-radar-hero .tp-radar-meta { font-size: 13.5px; }
+  .tp-radar-hero .tp-radar-foot { border: none; padding-top: 6px; }
+  .tp-radar-hero .tp-radar-price { font-size: 19px; }
+  .tp-radar-hero .tp-radar-price span { display: none; }
+  .tp-radar-hero .tp-radar-link { padding-inline: 14px; min-height: 44px; gap: 14px; font-size: 14px; }
+
+  .tp-radar-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 28px; }
+  .tp-radar-grid .tp-radar-card {
+    grid-template-columns: clamp(90px, 27vw, 140px) minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 13px;
+    align-items: center;
+  }
+  .tp-radar-grid .tp-radar-cover { aspect-ratio: 4 / 3; align-self: center; border-radius: 13px; }
+  .tp-radar-grid .tp-radar-cover::after { background: linear-gradient(#001611db, transparent 60%); }
+  .tp-radar-grid .tp-radar-cover :is([data-testid="planet-cover"] > span, [data-testid="request-geo-stamp"]) {
+    max-width: calc(100% - 14px);
+    inset: 6px auto auto 7px;
+    font-size: 9px;
+    line-height: 1.18;
+    letter-spacing: .015em;
+  }
+  .tp-radar-grid .tp-radar-copy { padding: 0; gap: 4px; }
+  .tp-radar-grid h2 { order: -2; font-size: 17px; }
+  .tp-radar-grid .tp-radar-meta { order: -1; font-size: 13px; }
+  .tp-radar-grid .tp-radar-signal { font-size: 12.5px; }
+  .tp-radar-grid .tp-radar-price { font-size: 16px; }
+  .tp-radar-location, .tp-radar-total { display: inline; }
+  .tp-radar-grid .tp-radar-time, .tp-radar-grid .tp-radar-link span { display: none; }
+  .tp-radar-grid .tp-radar-link { justify-content: flex-end; min-height: 24px; min-width: 28px; }
+  .tp-radar-grid .tp-radar-save { inset: auto 32px -10px auto; background: transparent; color: #006d60; }
+  .tp-radar-grid .tp-radar-save:focus-visible { outline-color: #00796b; }
+  .tp-radar-grid .tp-radar-card:has(.tp-radar-save) .tp-radar-foot { gap: 52px; }
+}

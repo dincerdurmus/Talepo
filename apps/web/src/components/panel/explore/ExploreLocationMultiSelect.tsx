@@ -41,7 +41,7 @@ export function ExploreLocationMultiSelect({
   }, [options, query]);
 
   useEffect(() => {
-    function onPointerDown(event: MouseEvent) {
+    function onPointerDown(event: PointerEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
         setOpen(false);
       }
@@ -49,10 +49,10 @@ export function ExploreLocationMultiSelect({
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") setOpen(false);
     }
-    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, []);
@@ -87,6 +87,8 @@ export function ExploreLocationMultiSelect({
         aria-haspopup="listbox"
         aria-controls={listId}
         onClick={() => {
+          // Arama yalnızca açık listeye aittir. Seçimleri koruyup tüm seçeneklerle yeniden aç.
+          setQuery("");
           setOpen((current) => !current);
           queueMicrotask(() => searchRef.current?.focus());
         }}

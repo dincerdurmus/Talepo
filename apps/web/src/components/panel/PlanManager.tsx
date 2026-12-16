@@ -1,10 +1,11 @@
 "use client";
 
+import { PlanSummary, PlanComparison } from "./PlanOverview";
 import { ProfessionalGuide } from "./ProfessionalGuide";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Check, LoaderCircle } from "lucide-react";
+import { useRef, useState } from "react";
+import { Check, ChevronDown, LoaderCircle } from "lucide-react";
 
 import {
   FEATURE_META,
@@ -16,12 +17,7 @@ import {
   hasPersonalPlanMismatch,
   TEAM_PLAN_SCOPE_NOTE,
 } from "@/lib/membership/membership-rules";
-import {
-  getPlanThemeStyle,
-  PLAN_FEATURES,
-  PLAN_THEME_TOKENS,
-  PLAN_VISUALS,
-} from "@/lib/membership/plan-visuals";
+import { PLAN_FEATURES } from "@/lib/membership/plan-visuals";
 import {
   getAvailablePlans,
   PLAN_DEFINITIONS,
@@ -35,7 +31,6 @@ import {
   toPublicPlanId,
 } from "@/lib/membership/product-packaging";
 import type { EntitlementDTO } from "@/lib/membership/serialize";
-import { formatQuotaRemaining } from "@/lib/membership/serialize";
 import { FeatureInfoTooltip } from "./FeatureInfoTooltip";
 import { PRO_FEATURE_PRESENTATION } from "@/lib/membership/feature-presentation";
 
@@ -64,7 +59,6 @@ const DETAIL_GROUPS = [
   {
     id: "capture",
     title: "Keşfet",
-    accent: "cyan",
     keys: [
       "talepo_radar",
       "hot_opportunities",
@@ -76,19 +70,16 @@ const DETAIL_GROUPS = [
   {
     id: "analyze",
     title: "Karar ver",
-    accent: "blue",
     keys: ["professional_analytics", "competition_signals"] as const,
   },
   {
     id: "offer",
     title: "Ölç",
-    accent: "violet",
     keys: ["basic_market_insights"] as const,
   },
   {
     id: "follow-up",
     title: "Takip et",
-    accent: "mint",
     keys: ["smart_alerts", "watchlist", "budget_change_alerts"] as const,
   },
 ] as const;
@@ -179,6 +170,8 @@ export function PlanManager({
   showPlanChoices = true,
 }: PlanManagerProps) {
   const router = useRouter();
+  const managementRef = useRef<HTMLDetailsElement>(null);
+  const teamRef = useRef<HTMLDetailsElement>(null);
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -194,9 +187,6 @@ export function PlanManager({
     entitlements.storedPlanTier,
     entitlements.effectivePlanTier,
   );
-  const visualKey = publicPlanId;
-  const currentVisual = PLAN_VISUALS[visualKey];
-  const remainingLabel = formatQuotaRemaining(entitlements.quota);
   const activeFeatureKeys = PLAN_SUMMARY_FEATURE_KEYS.filter(
     (key) => entitlements.features[key],
   );
@@ -249,7 +239,7 @@ export function PlanManager({
       return "Firma planını yalnızca firma sahibi değiştirebilir.";
     }
     if (!checkoutAvailable) {
-      return "Ödeme henüz açılmadı. Açıldığında buradan geçebilirsin; fiyat bilgi amaçlıdır.";
+      return "Ödeme henüz açılmadı. Fiyat bilgi amaçlıdır.";
     }
     return null;
   }
@@ -292,11 +282,11 @@ export function PlanManager({
         token?: string;
       };
       if (!response.ok) {
-        throw new Error(result.message || "Checkout başlatılamadı.");
+        throw new Error(result.message || "Ödeme başlatılamadı.");
       }
       if (result.checkoutFormContent) {
         mountIyzicoCheckoutForm(result.checkoutFormContent);
-        setMessage("Ödeme formu açıldı. Planın ödeme onaylanınca açılır.");
+        setMessage("Ödeme formu açıldı. Planınız ödeme onaylanınca açılır.");
         return;
       }
       if (result.checkoutUrl) {
@@ -391,6 +381,13 @@ export function PlanManager({
         throw new Error(result.message || "İşlem tamamlanamadı.");
       }
 
+      if (key === "company-context") {
+        // Hesap menüsüyle aynı şekilde, planı ve üst çubuğu yeni oturumla
+        // birlikte yükle. Yalnızca router.refresh() eski hesabı gösterebiliyor.
+        window.location.replace("/panel/plan");
+        return;
+      }
+
       setMessage(result.message || "İşlem başarılı.");
       router.refresh();
     } catch (actionError) {
@@ -404,365 +401,225 @@ export function PlanManager({
     }
   }
 
-  const CurrentIcon = currentVisual.icon;
-  const planThemeStyle = getPlanThemeStyle(visualKey);
+  const company = entitlements.subject.type === "company";
+  const pro = publicPlanId === "PROFESSIONAL";
+  const managementLabel = !pro ? "Plan seçenekleri" : canMutateBilling ? "Aboneliği yönet" : "Abonelik bilgileri";
+  const cancellationLink = <Link href="/kullanim-kosullari#iptal">İptal ve cayma hakları</Link>;
+  const periodEnd = billing?.currentPeriodEnd ?? entitlements.expiresAt;
+  const hasSubscription = billing?.subscriptionStatus && billing.subscriptionStatus !== "INACTIVE";
+  const paymentNote = !canMutateBilling
+    ? "Firma planı ve ödeme işlemlerini yalnızca firma sahibi yönetebilir."
+    : checkoutAvailable
+      ? billing?.mockBillingEnabled || billing?.providerStatus === "MOCK_DEV"
+        ? "Test ödemesi açık. Gerçek tahsilat yapılmaz."
+        : "Ödeme iyzico’nun güvenli sayfasında yapılır. Kart bilgileriniz Talepo’da tutulmaz."
+      : mockUpgradeEnabled
+        ? "Test yükseltmesi açık. Gerçek tahsilat yapılmaz."
+        : "Ödeme henüz açılmadı. Fiyat bilgi amaçlıdır.";
 
   return (
-    <div
-      className="talepo-plan-theme space-y-6"
-      style={planThemeStyle}
-      data-plan={visualKey}
-    >
+    <div className="tp-plan-page" id="planim" data-plan={publicPlanId}>
+      <div className="tp-plan-heading">
+        <h1>Planım</h1>
+        {companies.length > 0 ? (
+          <div className="tp-plan-account">
+            <select
+              aria-label="Planını görmek istediğiniz hesap"
+              value={company ? entitlements.subject.id : ""}
+              disabled={loadingKey !== null}
+              onChange={(event) => {
+                void runAction("company-context", {
+                  action: "set-company-context",
+                  companyId: event.target.value || null,
+                });
+              }}
+            >
+              <option value="">Kişisel hesap</option>
+              {companies.map((option) => (
+                <option key={option.id} value={option.id}>{option.name}</option>
+              ))}
+            </select>
+            <ChevronDown size={17} aria-hidden />
+          </div>
+        ) : (
+          <span className="tp-plan-subject">{company ? entitlements.subject.name : "Kişisel hesap"}</span>
+        )}
+      </div>
+
+      <PlanSummary
+        entitlements={entitlements}
+        endDate={periodEnd && !entitlements.isExpired ? formatDate(periodEnd) : undefined}
+      />
+      {entitlements.isExpired && entitlements.expiresAt && (
+        <p className="tp-plan-note">Önceki planınız {formatDate(entitlements.expiresAt)} tarihinde sona erdi.</p>
+      )}
       {personalMismatch && (
         <PersonalPlanMismatchBanner detail={mismatchDetail} />
       )}
-
-      {entitlements.subject.type === "company" && (
-        <p className="talepo-plan-status">
-          {TEAM_PLAN_SCOPE_NOTE}
-        </p>
-      )}
-
-      {entitlements.subject.type === "company" && !canMutateBilling && (
-        <p className="talepo-plan-status">
-          Firma planı ve ödeme işlemlerini yalnızca firma sahibi
-          başlatabilir. Mevcut plan haklarınızı görebilirsiniz.
-        </p>
-      )}
-
       {billingPending && (
-        <p className="talepo-plan-status talepo-plan-status--warn">
-          Ödemeniz doğrulanıyor. Onay gelince plan haklarınız kendiliğinden
-          açılır; bu genelde birkaç dakika sürer.
+        <p className="tp-plan-note" role="status">
+          Ödemeniz doğrulanıyor. Onay geldiğinde plan haklarınız otomatik olarak açılır.
         </p>
       )}
-
-      {billing?.subscriptionStatus && billing.subscriptionStatus !== "INACTIVE" && (
-        <div className="space-y-2">
-          <p className="text-sm text-teal-950/48">
-            Abonelik durumu:{" "}
-            <strong className="font-semibold text-[#0f1f1d]">
-              {SUBSCRIPTION_STATUS_LABELS[billing.subscriptionStatus] ??
-                billing.subscriptionStatus}
-            </strong>
-            {billing.currentPeriodEnd
-              ? ` · dönem sonu: ${formatDate(billing.currentPeriodEnd)}`
-              : ""}
-          </p>
-
-          {canMutateBilling &&
-            (billing.cancelAtPeriodEnd ? (
-              <p className="text-sm text-teal-950/60">
-                Aboneliğiniz
-                {billing.currentPeriodEnd
-                  ? ` ${formatDate(billing.currentPeriodEnd)} tarihinde`
-                  : " dönem sonunda"}{" "}
-                sona erecek. O tarihe kadar tüm özellikler açık kalır ve yeni
-                tahsilat yapılmaz.
-              </p>
-            ) : (
-              <button
-                type="button"
-                onClick={() => cancelSubscription("cancel")}
-                disabled={loadingKey === "billing-cancel"}
-                className="text-sm font-medium text-teal-950/55 underline underline-offset-4 transition hover:text-[#8b352b] disabled:opacity-60"
-              >
-                {loadingKey === "billing-cancel"
-                  ? "İptal ediliyor…"
-                  : "Aboneliği iptal et"}
-              </button>
-            ))}
-        </div>
-      )}
-
       {(message || error) && (
-        <p
-          className={`talepo-plan-status ${
-            error ? "border-red-200 bg-red-50 text-red-800" : ""
-          }`}
-        >
-          {error || message}
-        </p>
+        <p className="tp-plan-note" role={error ? "alert" : "status"}>{error || message}</p>
       )}
+      {showPlanChoices && <PlanComparison company={company} />}
 
-      <section
-        className={`talepo-plan-current relative ${currentVisual.border} ${currentVisual.surface}`}
-      >
-        <div
-          className="talepo-plan-accent-bar absolute inset-x-0 top-0 h-[3px]"
-          aria-hidden
-        />
-        <div
-          className={`pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full blur-[40px] ${currentVisual.glow}`}
-        />
-        <p className="talepo-plan-current-mark">Mevcut plan</p>
-        <div className="relative mt-3 flex flex-wrap items-center gap-3">
-          <div
-            className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${currentVisual.accent} ${currentVisual.iconClass}`}
-          >
-            <CurrentIcon className="h-5 w-5" />
+      <div className="tp-plan-notes">
+        <p>Gizli Envanter ayrıca ücretlendirilir. <span>{paymentNote}</span></p>
+        {pro ? (
+          <div className="tp-plan-shortcuts">
+            <a href="#plan-yonetimi" onClick={() => {
+              if (managementRef.current) managementRef.current.open = true;
+            }}>{managementLabel}</a>
+            {company && (
+              <a href="#ekip-haklari" onClick={() => {
+                if (teamRef.current) teamRef.current.open = true;
+              }}>Ekip hakları</a>
+            )}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-2xl font-semibold tracking-tight text-[#0f1f1d]">
-                {entitlements.planLabel}
-              </h2>
-              <span className="rounded-full border border-teal-900/12 bg-teal-900/[0.05] px-2.5 py-0.5 text-[11px] font-semibold text-teal-900/70">
-                Aktif
-              </span>
-            </div>
-            <p className="mt-1 text-sm text-teal-950/48">
-              {remainingLabel === "Sınırsız"
-                ? "Sınırsız teklif"
-                : `Kalan teklif: ${remainingLabel}`}
-              {entitlements.quota.bonusCredits > 0
-                ? ` · Bonus: ${entitlements.quota.bonusCredits}`
+        ) : cancellationLink}
+      </div>
+
+      {company && (
+        <details id="ekip-haklari" ref={teamRef} className="tp-plan-fold">
+          <summary>Ekip hakları<ChevronDown size={18} aria-hidden /></summary>
+          <p>{TEAM_PLAN_SCOPE_NOTE}</p>
+        </details>
+      )}
+      <details
+        ref={managementRef}
+        id="plan-yonetimi"
+        className="tp-plan-fold"
+        open={billingPending || checkoutAvailable || mockUpgradeEnabled || Boolean(hasSubscription)}
+      >
+        <summary>
+          {managementLabel}
+          <ChevronDown size={18} aria-hidden />
+        </summary>
+        {hasSubscription && billing?.subscriptionStatus && (
+          <div className="space-y-2">
+            <p className="text-sm text-teal-950/80">
+              Abonelik durumu:{" "}
+              <strong className="font-normal text-[#0f1f1d]">
+                {SUBSCRIPTION_STATUS_LABELS[billing.subscriptionStatus] ??
+                  billing.subscriptionStatus}
+              </strong>
+              {billing.currentPeriodEnd
+                ? ` · dönem sonu: ${formatDate(billing.currentPeriodEnd)}`
                 : ""}
             </p>
-          </div>
-        </div>
 
-        <div className="talepo-plan-meta relative">
-          <span>
-            {entitlements.subject.type === "company"
-              ? `Firma · ${entitlements.subject.name ?? "Firma"}`
-              : "Kişisel hesap"}
-          </span>
-          {entitlements.expiresAt ? (
-            <span>
-              Bitiş: <strong>{formatDate(entitlements.expiresAt)}</strong>
-              {entitlements.isExpired ? " (süresi dolmuş)" : ""}
-            </span>
-          ) : null}
-          {personalMismatch && entitlements.personalPlan ? (
-            <span>
-              Kişisel plan:{" "}
-              <strong>{entitlements.personalPlan.planLabel}</strong>
-              <span className="ml-1 text-amber-700">
-                (firma bağlamında geçerli değil)
-              </span>
-            </span>
-          ) : null}
-        </div>
-
-        <p className="relative mt-4 text-[13px] leading-5 text-teal-950/75">
-          Talep oluşturmak ücretsizdir. Profesyonel üyelik ödeme onaylanınca açılır.{" "}
-          <Link href="/kullanim-kosullari#iptal" className="font-medium underline underline-offset-4">İptal ve cayma hakları</Link>
-        </p>
-
-        {companies.length >= 1 && (
-          <label className="relative mt-4 block max-w-md">
-            <span className="mb-1.5 block text-[11px] font-medium text-teal-950/42">
-              Planını görmek istediğin hesap
-            </span>
-            <select
-              defaultValue={
-                entitlements.subject.type === "company"
-                  ? entitlements.subject.id
-                  : ""
-              }
-              onChange={(event) => {
-                const value = event.target.value;
-                void runAction("company-context", {
-                  action: "set-company-context",
-                  companyId: value || null,
-                });
-              }}
-              className="h-11 w-full rounded-[12px] border border-teal-900/10 bg-white/80 px-3 text-sm text-[#0f1f1d] outline-none"
-            >
-              <option value="">Kişisel hesap</option>
-              {companies.map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </section>
-
-      <ProfessionalGuide features={entitlements.features} />
-
-      {showPlanChoices ? (
-        <section>
-          <p className="talepo-plan-section-label">Planları karşılaştır</p>
-          <div className="grid gap-5 lg:grid-cols-2">
-        {getAvailablePlans().map((plan) => {
-          const visual = PLAN_VISUALS[plan.id];
-          const theme = PLAN_THEME_TOKENS[plan.id];
-          const Icon = visual.icon;
-          const isCurrent = publicPlanId === plan.id;
-
-          return (
-            <article
-              key={plan.id}
-              className={`relative flex flex-col overflow-hidden rounded-[1.35rem] border p-5 sm:p-6 ${visual.border} ${visual.surface} ${
-                visual.highlight
-                  ? (visual.highlightClass ??
-                    "shadow-[0_12px_36px_rgba(15,31,29,0.05)]")
-                  : "shadow-[0_10px_28px_rgba(15,31,29,0.04)]"
-              }`}
-            >
-              <div
-                className="absolute inset-x-0 top-0 h-1"
-                style={{
-                  background: `linear-gradient(90deg, ${theme.accent}, ${theme.primary})`,
-                }}
-                aria-hidden
-              />
-              <div
-                className={`pointer-events-none absolute -right-14 -top-14 h-36 w-36 rounded-full blur-[45px] ${visual.glow}`}
-              />
-
-              {/*
-                KART SADELEŞTİRMESİ (kurucu, 2026-12-01). Aynı cümle kartta üç
-                kez yazıyordu: açıklama, fiyatın altındaki slogan ve özellik
-                listesi aynı şeyi söylüyor, koltuk notu iki kez geçiyordu.
-                Artık her bilgi bir kez: slogan, fiyat, liste, not. Kartlar eşit
-                boyda, alt satırları aynı hizada.
-              */}
-              <div className="relative flex flex-1 flex-col">
-                <div className="flex items-start justify-between gap-3">
-                  <div
-                    className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${visual.accent} ${visual.iconClass}`}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </div>
-
-                  {isCurrent ? (
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${visual.activeBadge}`}
-                    >
-                      Aktif
-                    </span>
-                  ) : (
-                    <span
-                      className={`rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${visual.badge}`}
-                    >
-                      {visual.badgeText}
-                    </span>
-                  )}
-                </div>
-
-                <h3 className="mt-5 text-2xl font-semibold tracking-tight">
-                  {plan.label}
-                </h3>
-
-                <p className="mt-2 text-sm leading-6 text-black/50">
-                  {PUBLIC_PLAN_TAGLINES[toPublicPlanId(plan.id)]}
+            {canMutateBilling &&
+              (billing.cancelAtPeriodEnd ? (
+                <p className="text-sm text-teal-950/60">
+                  Aboneliğiniz
+                  {billing.currentPeriodEnd
+                    ? ` ${formatDate(billing.currentPeriodEnd)} tarihinde`
+                    : " dönem sonunda"}{" "}
+                  sona erecek. O tarihe kadar tüm özellikler açık kalır ve yeni
+                  tahsilat yapılmaz.
                 </p>
-
-                <div className="mt-5">
-                  {plan.priceTry ? (
-                    <div className="flex items-end gap-1">
-                      <span className="text-3xl font-semibold tracking-[-0.04em]">
-                        ₺{plan.priceTry.toLocaleString("tr-TR")}
-                      </span>
-                      <span className="pb-1 text-sm text-black/35">/ ay</span>
-                    </div>
-                  ) : (
-                    <p className="text-xl font-semibold">Ücretsiz</p>
-                  )}
-                </div>
-
-                <ul className="mt-5 space-y-2.5">
-                  {PLAN_FEATURES[plan.id].map((feature) => (
-                    <li
-                      key={feature}
-                      className="flex items-start gap-2.5 text-sm leading-6 text-black/55"
-                    >
-                      <span
-                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                        style={{ background: theme.primarySoft }}
-                      >
-                        <Check
-                          className="h-3 w-3"
-                          style={{ color: theme.primary }}
-                        />
-                      </span>
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-                {plan.id === "PROFESSIONAL" ? (
-                  <p className="mt-4 text-[11px] leading-5 text-black/40">
-                    {PROFESSIONAL_WORKSPACE_NOTE}
-                  </p>
-                ) : null}
-
-                {/*
-                  ALT SATIR. Aktif plan bir düğme değildir: tıklanamayan gri
-                  düğme yerine sade bir durum satırı durur. Seçilemeyen planda
-                  düğmenin neden kapalı olduğu altında yazar; yalnız fiyat
-                  yazan soluk düğme ne yapılacağını söylemiyordu.
-                */}
-                <div className="mt-auto pt-6">
-                  {isCurrent ? (
-                    <p
-                      data-testid="plan-card-current"
-                      className="flex w-full items-center justify-center gap-2 rounded-full border border-teal-900/12 px-4 py-3.5 text-sm font-medium text-teal-950/55"
-                    >
-                      Şu anki planın
-                      <Check className="h-4 w-4" />
-                    </p>
-                  ) : plan.id === "STANDARD" && !canSelectPlan(plan.id) ? null : (
-                    <>
-                      <button
-                        type="button"
-                        data-testid="plan-card-cta"
-                        disabled={
-                          !canSelectPlan(plan.id) || loadingKey === plan.id
-                        }
-                        onClick={() => {
-                          if (!canSelectPlan(plan.id)) return;
-                          if (checkoutAvailable && isSelfServeCheckoutPlan(plan.id)) {
-                            void startCheckout(plan.id as PlanTierId);
-                            return;
-                          }
-                          void runAction(plan.id, {
-                            action: "upgrade",
-                            planTier: plan.id as PlanTierId,
-                          });
-                        }}
-                        className={`flex w-full items-center justify-center gap-2 rounded-full px-4 py-3.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${visual.button}`}
-                      >
-                        {loadingKey === plan.id ? (
-                          <LoaderCircle className="h-4 w-4 animate-spin" />
-                        ) : (
-                          planButtonLabel(plan.id)
-                        )}
-                      </button>
-                      {planBlockedReason(plan.id) ? (
-                        <p
-                          data-testid="plan-card-blocked-reason"
-                          className="mt-2 text-center text-xs leading-5 text-black/45"
-                        >
-                          {planBlockedReason(plan.id)}
-                        </p>
-                      ) : null}
-                    </>
-                  )}
-                </div>
-              </div>
-            </article>
-          );
-        })}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => cancelSubscription("cancel")}
+                  disabled={loadingKey === "billing-cancel"}
+                  className="text-sm font-medium text-teal-950/80 underline underline-offset-4 transition hover:text-[#8b352b] disabled:opacity-60"
+                >
+                  {loadingKey === "billing-cancel"
+                    ? "İptal ediliyor…"
+                    : "Aboneliği iptal et"}
+                </button>
+              ))}
           </div>
-        </section>
-      ) : null}
+        )}
 
-      <section className="rounded-[1.35rem] border border-teal-900/10 bg-white/75 p-5 sm:p-6">
-        <p className="talepo-plan-section-label">Özellikler</p>
-        <h3 className="mt-1 text-lg font-semibold tracking-tight text-[#0f172a]">
-          Kullanabildiğin özellikler
-        </h3>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-black/48">
-          Ayrıntılar için özelliklerin yanındaki bilgi simgesini seç.
-        </p>
+        <p>Talep oluşturmak ücretsizdir. Profesyonel üyelik ödeme onaylanınca açılır.</p>
+        {showPlanChoices && (
+          <div className="grid gap-5 lg:grid-cols-2">
+            {getAvailablePlans().map((plan) => {
+              const isCurrent = publicPlanId === plan.id;
+              return (
+                <article
+                  key={plan.id}
+                  className="relative flex flex-col overflow-hidden rounded-[1.35rem] border border-teal-900/10 bg-white/70 p-5"
+                >
+                  <h3>{plan.label}</h3>
+                  <p>{PUBLIC_PLAN_TAGLINES[toPublicPlanId(plan.id)]}</p>
+                  <p className="tp-plan-price">
+                    {plan.priceTry ? `${plan.priceTry.toLocaleString("tr-TR")} TL / ay` : "Ücretsiz"}
+                  </p>
+                  <ul>
+                    {PLAN_FEATURES[plan.id].map((feature) => (
+                      <li key={feature}><Check size={16} aria-hidden />{feature}</li>
+                    ))}
+                  </ul>
+                  {plan.id === "PROFESSIONAL" && (
+                    <p>{PROFESSIONAL_WORKSPACE_NOTE}</p>
+                  )}
+                  <div className="mt-auto pt-6">
+                    {isCurrent ? (
+                      <p
+                        data-testid="plan-card-current"
+                        className="flex w-full items-center justify-center gap-2 rounded-full border border-teal-900/12 px-4 py-3.5 text-sm font-medium text-teal-950/75"
+                      >
+                        Mevcut planınız
+                        <Check className="h-4 w-4" />
+                      </p>
+                    ) : plan.id === "STANDARD" && !canSelectPlan(plan.id) ? null : (
+                      <>
+                        <button
+                          type="button"
+                          data-testid="plan-card-cta"
+                          disabled={
+                            !canSelectPlan(plan.id) || loadingKey === plan.id
+                          }
+                          onClick={() => {
+                            if (!canSelectPlan(plan.id)) return;
+                            if (checkoutAvailable && isSelfServeCheckoutPlan(plan.id)) {
+                              void startCheckout(plan.id as PlanTierId);
+                              return;
+                            }
+                            void runAction(plan.id, {
+                              action: "upgrade",
+                              planTier: plan.id as PlanTierId,
+                            });
+                          }}
+                          className="tp-plan-action"
+                        >
+                          {loadingKey === plan.id ? (
+                            <LoaderCircle className="h-4 w-4 animate-spin" />
+                          ) : (
+                            planButtonLabel(plan.id)
+                          )}
+                        </button>
+                        {planBlockedReason(plan.id) ? (
+                          <p
+                            data-testid="plan-card-blocked-reason"
+                            className="mt-2 text-center text-xs leading-5 text-teal-950/75"
+                          >
+                            {planBlockedReason(plan.id)}
+                          </p>
+                        ) : null}
+                      </>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </details>
+      {pro && <div className="tp-plan-cancellation">{cancellationLink}</div>}
+      <div id="iyzipay-checkout-form" className="responsive" />
+      <details className="tp-plan-fold tp-plan-entitlements">
+        <summary>Planınızdaki özellikler<ChevronDown size={18} aria-hidden /></summary>
         <div className="mt-6 space-y-6">
           {activeFeatureKeys.length === 0 ? (
-            <p className="rounded-[16px] bg-[#f6f6f2] p-4 text-sm text-black/50">
-              Bireysel planda talep oluşturma, ayda 5 teklif, keşif ve temel
+            <p className="rounded-[16px] bg-[#f6f6f2] p-4 text-sm text-teal-950/75">
+              Bireysel planda talep oluşturma, ayda {PLAN_DEFINITIONS.STANDARD.monthlyOfferQuota} teklif, keşif ve temel
               Analiz açıktır. Radar, Teklif Zekâsı, Fırsatlar ve Takiplerim
               Profesyonel ile açılır.
             </p>
@@ -774,9 +631,7 @@ export function PlanManager({
               return (
                 <div key={group.id}>
                   <div className="mb-2 flex items-center gap-2">
-                    <span className={`h-1.5 w-1.5 rounded-full ${group.accent === "cyan" ? "bg-cyan-500" : group.accent === "blue" ? "bg-blue-500" : group.accent === "violet" ? "bg-violet-500" : "bg-emerald-500"}`} />
-                    <h4 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-950/55">{group.title}</h4>
-                    <span className="h-px flex-1 bg-teal-900/8" />
+                    <h4>{group.title}</h4>
                     {sectionInfo ? (
                       <FeatureInfoTooltip
                         label={sectionInfo.label}
@@ -789,15 +644,13 @@ export function PlanManager({
                       const meta = FEATURE_META[key];
                       const presentation = PRO_FEATURE_PRESENTATION[key];
                       const visual = getFeatureVisual(key);
-                      const Icon = visual.icon;
                       const href = visual.href ?? meta.surface ?? ((key === "smart_matching" || key === "competition_signals") ? "/panel/firsatlar" : undefined);
                       return (
                         <li key={key} className={`group/feature relative flex min-h-[60px] items-center gap-3 py-2.5 transition ${href ? "cursor-pointer" : ""}`}>
                           {href && <Link href={href} aria-label={`${planFeatureLabel(key)} aç`} className="absolute inset-0 z-0 rounded-[12px] transition hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700/35" />}
-                          <span className="pointer-events-none relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-teal-900/[0.03] text-teal-900/45"><Icon className="h-3.5 w-3.5" /></span>
                           <span className="pointer-events-none relative z-10 min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[13px] font-semibold text-[#102522]">{planFeatureLabel(key)}</span>
+                              <span className="text-[13px] font-normal text-[#102522]">{planFeatureLabel(key)}</span>
                               <span className="pointer-events-auto relative z-20">
                                 <FeatureInfoTooltip
                                   feature={key}
@@ -809,9 +662,9 @@ export function PlanManager({
                                 />
                               </span>
                             </span>
-                            <span className="mt-0.5 block text-[12px] leading-5 text-teal-950/50">{presentation?.description ?? meta.description}</span>
+                            <span className="mt-0.5 block text-[13px] leading-5 text-teal-950/75">{presentation?.description ?? meta.description}</span>
                           </span>
-                          {href && <span className="pointer-events-none relative z-10 shrink-0 text-xs font-semibold text-teal-900/50 opacity-80 transition group-hover/feature:translate-x-0.5 group-hover/feature:opacity-100">{presentation?.actionLabel ?? visual.cta ?? "Aç →"}</span>}
+                          {href && <span className="pointer-events-none relative z-10 shrink-0 text-xs font-normal text-teal-900/85 opacity-80 transition group-hover/feature:translate-x-0.5 group-hover/feature:opacity-100">{presentation?.actionLabel ?? visual.cta ?? "Aç →"}</span>}
                         </li>
                       );
                     })}
@@ -824,37 +677,19 @@ export function PlanManager({
         <p className="mt-5 text-sm leading-6 text-teal-950/70">
           {entitlements.subject.type === "company" ? (
             <>
-              <Link href="/panel/firma" className="font-semibold text-teal-800 underline underline-offset-2">Firma profili</Link>
+              <Link href="/panel/firma" className="font-normal text-teal-800 underline underline-offset-2">Firma profili</Link>
               {" · "}
-              <Link href="/panel/envanter" className="font-semibold text-teal-800 underline underline-offset-2">
+              <Link href="/panel/envanter" className="font-normal text-teal-800 underline underline-offset-2">
                 {entitlements.features.hidden_inventory ? "Gizli Envanteri aç" : "Gizli Envanteri incele"}
               </Link>
             </>
           ) : (
-            <>Profesyonel üyelikle <Link href="/panel/firma/yeni" className="font-semibold text-teal-800 underline underline-offset-2">firma çalışma alanı açabilirsin</Link>.</>
+            <>Profesyonel üyelikle <Link href="/panel/firma/yeni" className="font-normal text-teal-800 underline underline-offset-2">firma çalışma alanı açabilirsiniz</Link>.</>
           )}{" "}
           Gizli Envanter ayrı ücretli bir firma eklentisidir.
         </p>
-      </section>
-
-      {/*
-        ÖDEME NOTU, KULLANICI DİLİYLE (kurucu, 2026-12-01). Burada
-        "PAYMENT_PROVIDER_REQUIRED", "webhook", "ALLOW_MOCK_BILLING" gibi
-        geliştirici sözcükleri müşteriye gösteriliyordu. Test notları yalnız
-        test anahtarı açıkken görünür.
-      */}
-      <p className="text-xs leading-5 text-black/35">
-        {!canMutateBilling ? "Ödeme işlemleri için firma sahibine başvur." : checkoutAvailable
-          ? billing?.mockBillingEnabled
-            ? "Test ödemesi açık: bu ortamda gerçek tahsilat yapılmaz."
-            : billing?.providerStatus?.startsWith("IYZICO")
-              ? "Ödeme iyzico'nun güvenli sayfasında yapılır; kart bilgin Talepo'da tutulmaz. Planın ödeme onaylanınca açılır."
-              : "Planın ödeme onaylanınca açılır."
-          : mockUpgradeEnabled
-            ? "Test yükseltmesi açık: bu ortamda gerçek tahsilat yapılmaz."
-            : "Ödeme henüz açılmadı; fiyatlar bilgi amaçlıdır."}
-      </p>
-      <div id="iyzipay-checkout-form" className="responsive mt-4" />
+      </details>
+      <ProfessionalGuide features={entitlements.features} panel />
     </div>
   );
 }
@@ -864,5 +699,6 @@ function formatDate(iso: string) {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Europe/Istanbul",
   }).format(new Date(iso));
 }

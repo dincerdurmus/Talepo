@@ -1,5 +1,6 @@
 import { primaryRequestCoverImageUrl } from "@/lib/panel/request-cover-image";
 import { buildSupplierVisibilityFilter } from "@/lib/membership/assert-entitlement";
+import { hasFeature } from "@/lib/membership/entitlements";
 import type { EntitlementContext } from "@/lib/membership/types";
 import {
   RADAR_CANDIDATE_TAKE,
@@ -90,6 +91,7 @@ export async function loadTalepoRadarFeed(input: {
       id: true,
       title: true,
       city: true,
+      district: true,
       isUrgent: true,
       budgetMin: true,
       budgetMax: true,
@@ -108,7 +110,7 @@ export async function loadTalepoRadarFeed(input: {
     Date.now() - RADAR_VELOCITY_WINDOW_HOURS * 60 * 60 * 1000,
   );
 
-  const [eligibleGroups, recentGroups, offeredRows] = await Promise.all([
+  const [eligibleGroups, recentGroups, offeredRows, savedRows] = await Promise.all([
     prisma.offer.groupBy({
       by: ["requestId"],
       where: {
@@ -137,6 +139,12 @@ export async function loadTalepoRadarFeed(input: {
       select: { requestId: true },
       distinct: ["requestId"],
     }),
+    companyId && hasFeature(input.entitlements.features, "watchlist")
+      ? prisma.opportunityWatchlistItem.findMany({
+          where: { companyId, requestId: { in: ids } },
+          select: { requestId: true },
+        })
+      : [],
   ]);
 
   const eligibleByRequest = new Map(
@@ -145,6 +153,7 @@ export async function loadTalepoRadarFeed(input: {
   const recentByRequest = new Map(
     recentGroups.map((row) => [row.requestId, row._count._all]),
   );
+  const saved = new Set(savedRows.map((row) => row.requestId));
   const alreadyOffered = new Set(offeredRows.map((row) => row.requestId));
   const context = companyId ? "WORKSPACE" : "PERSONAL";
 
@@ -170,6 +179,7 @@ export async function loadTalepoRadarFeed(input: {
       categorySlug: req.category.slug,
       coverImageUrl: primaryRequestCoverImageUrl(req.coverImageUrl),
       city: req.city,
+      district: req.district,
       isUrgent: req.isUrgent,
       budgetLabel: formatBudget(budgetMin, budgetMax, req.currency),
       budgetMin,
@@ -189,7 +199,7 @@ export async function loadTalepoRadarFeed(input: {
             ? "MEDIUM"
             : "LOW",
       budgetStatus: "UNKNOWN",
-      isWatchlisted: false,
+      isWatchlisted: saved.has(req.id),
       alreadyOffered: offered,
       recentChanges: [],
       intelligence: radarNeutralIntelligence(context),

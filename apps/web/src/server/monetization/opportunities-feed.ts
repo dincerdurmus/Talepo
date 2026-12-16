@@ -25,6 +25,7 @@ export type OpportunityFeedItem = {
   categorySlug: string | null;
   coverImageUrl: string | null;
   city: string | null;
+  district?: string | null;
   isUrgent: boolean;
   budgetLabel: string | null;
   budgetMin: number | null;

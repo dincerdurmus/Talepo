@@ -1,3 +1,6 @@
+import { isMultiDistrictSelection, parseRealEstateCity, TURKEY_IL_NAMES } from "@/lib/geo/turkey-districts";
+import { parseLocationStatus } from "./global-core-profile";
+
 /**
  * KONUM SORUSUNUN TASLAĞI. Taslak, soru değişiminde kaybolmasın diye ebeveynde
  * metin olarak tutulur (bkz. FocusedQuestionsPanel, `draftByKey`). Okuma ve
@@ -9,8 +12,10 @@ export type LocationDraft = {
   all: boolean;
   ilce: string;
   filter: string;
-  /** Emlakta il biliniyorken kişi "Değiştir" dediyse il listesi açıktır. */
+  /** İl biliniyorken kişi "Değiştir" dediyse il listesi açıktır. */
   pickIl: boolean;
+  /** İkinci ili yalnızca kişi açıkça ekleme modunu seçtiğinde ekle. */
+  multiple?: boolean;
 };
 
 export const EMPTY_LOCATION_DRAFT: LocationDraft = {
@@ -44,9 +49,34 @@ export function parseLocationDraft(raw: string): LocationDraft {
       ilce: typeof parsed.ilce === "string" ? parsed.ilce : "__all__",
       filter: typeof parsed.filter === "string" ? parsed.filter : "",
       pickIl: parsed.pickIl === true,
+      multiple: parsed.multiple === true,
     };
   } catch {
     // Taslak bozuksa kullanıcı yazısı kaybolmasın diye filtreye düşürülür.
     return { ...EMPTY_LOCATION_DRAFT, filter: raw };
   }
+}
+
+/** Düzenlemeye son kaydedilen konumla başla. Arama metni cevabın parçası değildir. */
+export function locationDraftForSelection(city: string, requireDistrict: boolean): LocationDraft {
+  const value = city.trim();
+  if (!value) return EMPTY_LOCATION_DRAFT;
+  if (!requireDistrict && parseLocationStatus(value) === "nationwide") {
+    return { ...EMPTY_LOCATION_DRAFT, all: true };
+  }
+  // İlçe listesinde de virgül olabilir. İl / ilçe ayrımını önce yap.
+  if (!requireDistrict && !value.includes("/") && value.includes(",")) {
+    const ils = Array.from(new Set(value.split(",").map((s) => s.trim())))
+      .filter((name) => TURKEY_IL_NAMES.includes(name));
+    return { ...EMPTY_LOCATION_DRAFT, ils, multiple: ils.length > 1 };
+  }
+  const parsed = parseRealEstateCity(value);
+  if (!parsed) return EMPTY_LOCATION_DRAFT;
+  return {
+    ...EMPTY_LOCATION_DRAFT,
+    ils: [parsed.il],
+    ilce: !requireDistrict && isMultiDistrictSelection(parsed.ilce)
+      ? "__all__"
+      : parsed.ilce || "__all__",
+  };
 }
