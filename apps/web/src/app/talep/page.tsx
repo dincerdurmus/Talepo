@@ -3029,12 +3029,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    * kaydırma davranışı sessizce ayrışabilirdi; burada tek yol var.
    */
   function askCardField(fieldKey: string) {
+    setAskingFieldKey(fieldKey);
+    // Konum kendi seçicisinde, isteğe bağlı diğer sorular “Detay ekle” içinde açılır.
     if (fieldKey === "city") {
       setFocusedDraftByKey((current) => ({ ...current, city: "" }));
-    }
-    setAskingFieldKey(fieldKey);
-    /* İsteğe bağlı alanın sorusu "Detay ekle" kutusunda açılır; kutu açık gelir. */
-    if (fieldKey !== "city" && !publishBlockingKeys.has(fieldKey)) setOptionalOpen(true);
+    } else if (!publishBlockingKeys.has(fieldKey)) setOptionalOpen(true);
     /*
       SATIRDAN/İZDEN GERİ AÇILAN SORU (kurucu, 2026-09-26). Bir önceki
       kapanışın duyurusu silinir — yoksa canlı bölge "Kategori kaydedildi"
