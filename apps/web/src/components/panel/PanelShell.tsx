@@ -166,6 +166,8 @@ export function PanelShell({
   const companyName = workspace?.companyName?.trim() || "Firma";
   const companyLogoUrl = workspace?.companyLogoUrl ?? null;
   const pageTitle = getPanelPageTitle(pathname);
+  const overview = pathname === "/panel" || pathname === "/panel/talepler";
+  const darkHeader = pathname === "/panel" && !isCorporate;
   /* Telefonda yüzen menünün görünürlüğü; sayfa değişince kapanır. */
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileNavPath, setMobileNavPath] = useState(pathname);
@@ -173,7 +175,7 @@ export function PanelShell({
     setMobileNavPath(pathname);
     setMobileNavOpen(false);
   }
-  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), [setMobileNavOpen]);
   // Server counts stay authoritative: an optimistic override is keyed by the
   // server snapshot it was applied to, so a refreshed layout discards it.
   const serverBadgeKey = `${workspace?.companyId ?? user.id}:${unreadIncomingOfferEvents}:${unreadOutgoingOfferEvents}`;
@@ -248,14 +250,109 @@ export function PanelShell({
     />
   );
 
+  const accountActions = (
+    <div className="relative z-50 flex shrink-0 items-center gap-2">
+      <Link
+        href={PANEL_NOTIFICATIONS_HREF}
+        aria-label={
+          unreadNotifications > 0
+            ? `Bildirimler, ${unreadNotifications} okunmamış`
+            : "Bildirimler"
+        }
+        className="talepo-header-action talepo-header-action--notify"
+      >
+        <span className="talepo-header-action-well" aria-hidden="true">
+          {unreadNotifications > 0 ? (
+            <BellRing />
+          ) : (
+            <Bell />
+          )}
+        </span>
+        {unreadNotifications > 0 ? (
+          <span className="talepo-header-action-unread" />
+        ) : null}
+      </Link>
+
+      <PanelAccountMenu
+        ref={accountMenuRef}
+        displayName={displayName}
+        triggerName={overview ? (isCorporate ? companyName : displayName) : triggerName}
+        triggerTone={darkHeader ? "ink" : "default"}
+        companyMark={overview && isCorporate ? { image: companyLogoUrl, initials: getInitials(companyName, null) } : undefined}
+        email={user.email}
+        membershipNumber={user.membershipNumber}
+        image={user.image}
+        initials={initials}
+        isCorporate={isCorporate}
+        canViewTeam={features?.team_management === true}
+        companyName={workspace?.companyName}
+        activeCompanyId={workspace?.companyId}
+        companies={companies}
+        platformRole={user.platformRole}
+        planLabel={
+          workspace?.planLabel ?? getPlanDefinition("STANDARD").label
+        }
+      />
+    </div>
+  );
+
+  const menuButton = mobileNavOpen && overview ? (
+    <button
+      type="button"
+      onClick={closeMobileNav}
+      aria-label="Menüyü kapat"
+      aria-controls="panel-sidebar"
+      aria-expanded
+      className="tp-panel-menu-button lg:hidden"
+    >
+      <Menu className="h-5 w-5" />
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={() => setMobileNavOpen(true)}
+      aria-label="Menüyü aç"
+      aria-controls="panel-sidebar"
+      aria-expanded={mobileNavOpen}
+      className="tp-panel-menu-button flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-teal-900/12 bg-white text-[#0b2522] lg:hidden"
+    >
+      <Menu className="h-5 w-5" />
+    </button>
+  );
+
   return (
     <CompanyWriteScope canWrite={!isCorporate || canMutateCompanyWorkspace(workspace?.companyRole)}>
     <main
-      className={`talepo-plan-theme min-h-screen bg-[#edf3f1] text-[#0b2522]${isCorporate ? " tp-corp" : ""}`}
+      className={`talepo-plan-theme min-h-screen bg-[#edf3f1] text-[#0b2522]${isCorporate ? " tp-corp" : ""}${overview ? " tp-panel-overview" : ""}`}
       style={planThemeStyle}
       data-plan={planTier}
     >
-      <div className="flex min-h-screen w-full">
+      {overview && (
+        <header className={`tp-panel-band${darkHeader ? " tp-panel-band-dark" : ""}`}>
+          <div className="tp-panel-inner tp-panel-nav">
+            {menuButton}
+            {pathname === "/panel/talepler" ? (
+              <PanelBackLink pathname={pathname} />
+            ) : (
+              <Link href="/panel" aria-label="Talepo, Sayfam" className="tp-panel-brand">
+                tale<span>po</span>
+              </Link>
+            )}
+            <div className="tp-panel-location">
+              {pageTitle}
+              <button
+                type="button"
+                onClick={() => accountMenuRef.current?.openMenu()}
+                title={workspace?.planLabel}
+              >
+                {isCorporate ? "Firma hesabı" : "Bireysel hesap"}
+              </button>
+            </div>
+            {accountActions}
+          </div>
+        </header>
+      )}
+      <div className={overview ? "flex w-full" : "flex min-h-screen w-full"}>
         <FloatingPanelSidebar
           pathname={pathname}
           navItems={navItems}
@@ -279,8 +376,9 @@ export function PanelShell({
           }
         />
 
-        <section className="min-w-0 flex-1 px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] pt-4 sm:px-6 lg:pb-8 lg:px-8">
-          <div className="mx-auto w-full max-w-[1320px]">
+        <section className={overview ? "tp-panel-body min-w-0 flex-1" : "min-w-0 flex-1 px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] pt-4 sm:px-6 lg:pb-8 lg:px-8"}>
+          <div className={overview ? "tp-panel-inner" : "mx-auto w-full max-w-[1320px]"}>
+            {!overview && (
             <header
               className={
                 isCorporate
@@ -295,17 +393,7 @@ export function PanelShell({
                 />
               )}
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                {/* Telefonda yüzen menüyü açar (FloatingPanelSidebar). */}
-                <button
-                  type="button"
-                  onClick={() => setMobileNavOpen(true)}
-                  aria-label="Menüyü aç"
-                  aria-controls="panel-sidebar"
-                  aria-expanded={mobileNavOpen}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border border-teal-900/12 bg-white text-[#0b2522] lg:hidden"
-                >
-                  <Menu className="h-5 w-5" />
-                </button>
+                {menuButton}
                 {isCorporate ? (
                   /*
                    * Firma üst çubuğu (kurucu, 2026-12-06: "teknoloji firmasına
@@ -363,48 +451,9 @@ export function PanelShell({
                 )}
               </div>
 
-              <div className="relative z-50 flex shrink-0 items-center gap-2">
-                <Link
-                  href={PANEL_NOTIFICATIONS_HREF}
-                  aria-label={
-                    unreadNotifications > 0
-                      ? `Bildirimler, ${unreadNotifications} okunmamış`
-                      : "Bildirimler"
-                  }
-                  className="talepo-header-action talepo-header-action--notify"
-                >
-                  <span className="talepo-header-action-well" aria-hidden="true">
-                    {unreadNotifications > 0 ? (
-                      <BellRing />
-                    ) : (
-                      <Bell />
-                    )}
-                  </span>
-                  {unreadNotifications > 0 ? (
-                    <span className="talepo-header-action-unread" />
-                  ) : null}
-                </Link>
-
-                <PanelAccountMenu
-                  ref={accountMenuRef}
-                  displayName={displayName}
-                  triggerName={triggerName}
-                  email={user.email}
-                  membershipNumber={user.membershipNumber}
-                  image={user.image}
-                  initials={initials}
-                  isCorporate={isCorporate}
-                  canViewTeam={features?.team_management === true}
-                  companyName={workspace?.companyName}
-                  activeCompanyId={workspace?.companyId}
-                  companies={companies}
-                  platformRole={user.platformRole}
-                  planLabel={
-                    workspace?.planLabel ?? getPlanDefinition("STANDARD").label
-                  }
-                />
-              </div>
+              {accountActions}
             </header>
+            )}
 
             {dbUnavailable && (
               <div className="mt-4 rounded-[20px] border border-[#efb8b0] bg-[#fff1ee] px-4 py-4 text-sm leading-6 text-[#8b352b]">
@@ -417,8 +466,8 @@ export function PanelShell({
               </div>
             )}
 
-            <div className="mt-4">
-              {isCorporate && isCorporateTopLevel(pathname, navItems) ? null : (
+            <div className={overview ? undefined : "mt-4"}>
+              {overview || isCorporate && isCorporateTopLevel(pathname, navItems) ? null : (
                 <PanelBackLink pathname={pathname} />
               )}
               {isCorporate && !canMutateCompanyWorkspace(workspace?.companyRole) && <CompanyReadOnlyNotice />}
@@ -429,8 +478,11 @@ export function PanelShell({
       </div>
 
       <nav
-        className="fixed bottom-3 left-3 right-3 z-50 rounded-[25px] border border-teal-900/10 bg-white/92 px-2 py-2 shadow-[0_18px_50px_rgba(15,31,29,0.12)] backdrop-blur-xl lg:hidden"
-        style={{
+        className={overview
+          ? "tp-panel-dock lg:hidden"
+          : "fixed bottom-3 left-3 right-3 z-50 rounded-[25px] border border-teal-900/10 bg-white/92 px-2 py-2 shadow-[0_18px_50px_rgba(15,31,29,0.12)] backdrop-blur-xl lg:hidden"}
+        hidden={mobileNavOpen}
+        style={overview ? undefined : {
           paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))",
         }}
         aria-label="Panel gezinme"
@@ -518,9 +570,8 @@ function PanelBackLink({ pathname }: { pathname: string }) {
         ? "/panel/takiplerim"
         : "/panel";
     return (
-      <Link href={href} className={frostBackClass}>
-        <ArrowLeft className="h-4 w-4 shrink-0" />
-        Geri
+      <Link href={href} className="tp-panel-brand" aria-label="Talepo, geri" title="Geri">
+        tale<span>po</span>
       </Link>
     );
   }

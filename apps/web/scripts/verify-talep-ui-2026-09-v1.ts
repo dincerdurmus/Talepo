@@ -1387,8 +1387,7 @@ ok(
 /**
  * E2) BAŞLANGIÇ EKRANI VE HAREKET DİLİ.
  *
- * Videodaki ilk an: büyük yüz, mono `MAIRA`, "Tek cümle yaz." ve kutu. Kutunun
- * altındaki açıklama ile ipucu satırı kalktı. Süreler tek tabloda toplandı.
+ * İlk ekranda tek Maira yüzü, başlık ve yazma alanı aynı eksende durur.
  */
 console.log("E2) Başlangıç ekranı ve hareket dili");
 
@@ -1397,11 +1396,11 @@ const voice = strip(read("src/components/request/talep/MairaVoice.tsx"));
 
 ok("hareket tablosu okunabiliyor", motion != null);
 ok(
-  "başlangıç başlığı 'Tek cümle yaz.' ve placeholder 'Ne arıyorsun?'",
+  "başlangıçta yeni başlık ve kraft çanta örneği var",
   Boolean(
     start &&
-      /Tek cümle yaz\./.test(start) &&
-      /placeholder="Ne arıyorsun\?"/.test(start),
+      /Ne arıyorsunuz\?/.test(start) &&
+      /placeholder="Örn\. İstanbul’da 1\.000 adet baskılı kraft çanta arıyorum\."/.test(start),
   ),
 );
 ok(
@@ -1412,69 +1411,36 @@ ok(
       !/Marka, adet, konum yazarsan/.test(start),
   ),
 );
-ok(
-  "telefonda yüz 240px, masaüstünde 380px",
-  Boolean(start && /size=\{240\}/.test(start) && /size=\{380\}/.test(start)),
-);
-ok(
-  "yüzün altında mono MAIRA etiketi var",
-  Boolean(start && /talep-start-maira-mark/.test(start)),
-);
-
-/**
- * TELEFON HİZASI (D-0046, 2026-09-26) — kurucu kararı: telefonda başlangıç
- * ekranı videodaki gibi ORTALIDIR, masaüstü DEĞİŞMEZ.
- *
- * Neden kaynak üzerinden de ölçülüyor: gerçek hiza tarayıcıda geometriyle
- * ölçülür (`qa-talep-ui-browser-v1.cjs`, 390/1280), ama o geçiş bir sunucu
- * ister. Burada kararın KENDİSİ kilitlenir; iki ayrı hizayı tek sınıf
- * dizisine sıkıştıran bir düzenleme sessizce geçemesin.
- */
 {
-  const mobilMark = start?.match(/<MairaMark[^>]*size=\{240\}[^>]*\/>/)?.[0] ?? null;
-  const masaustuMark =
-    start?.match(/<MairaMark[^>]*size=\{380\}[^>]*\/>/)?.[0] ?? null;
-  const h1 = start?.match(/<h1[\s\S]*?>/)?.[0] ?? null;
+  const mark = start?.match(/<MairaFace[\s\S]*?\/>/g) ?? [];
+  const heading = start?.match(/<h1[\s\S]*?>/)?.[0] ?? "";
+  const centered = (tag: string) =>
+    /(?:^|[\s"])text-center(?:\s|")/.test(tag) && !/text-(?:left|right|start|end)\b/.test(tag);
 
-  ok(
-    "telefon başlangıcı: yüz + MAIRA etiketi ortalı",
-    Boolean(mobilMark && /align="center"/.test(mobilMark)),
-    mobilMark,
+  ok("iki ekran için tek bir Maira yüzü oluşturulur",
+    mark.length === 1 && (start?.match(/<MairaMark\b/g) ?? []).length === 1,
   );
-  ok(
-    "telefon başlangıcı: yüzde yatay kaydırma sınıfı kalmadı",
-    /* Sınır boşluk DEĞİL tırnak da olabilir: `className="-ml-3 lg:hidden"`. */
-    Boolean(mobilMark && !/(?:^|[\s"'`])-?m[lrx]-/.test(mobilMark)),
-    mobilMark,
+  ok("yüz telefonda 116px, masaüstünde 147px",
+    mark[0]?.includes("size={147}") && mark[0]?.includes("max-[675px]:size-[116px]!"),
   );
-  ok(
-    "telefon başlangıcı: 'Tek cümle yaz.' başlığı ortalı",
-    Boolean(h1 && /(?:^|\s|")text-center(?:\s|")/.test(h1)),
-    h1,
+  ok("yüz ve başlık her iki ekranda ortalı",
+    Boolean(start && /data-testid="talep-start-maira"\s+className="[^"]*grid place-items-center/.test(start) &&
+      /flex-col items-center/.test(start) && centered(heading)),
   );
-  /* MASAÜSTÜ DEĞİŞMEZ — aynı kapı bunu da kanıtlar. */
-  ok(
-    "masaüstü başlangıcı: başlık sola hizalı kalır",
-    Boolean(h1 && /lg:text-left/.test(h1)),
-    h1,
+  ok("masaüstünde sola kayan başlık yakalanır", !centered(heading.replace("text-center", "text-center lg:text-left")));
+  ok("Maira'nın rolü başlığın altında açıklanır",
+    Boolean(start && /İhtiyacınızı yazın, ayrıntıları Maira ile netleştirin\./.test(start)),
   );
-  ok(
-    "masaüstü başlangıcı: sağ sütundaki yüz ortalanmadı",
-    Boolean(masaustuMark && !/align="center"/.test(masaustuMark)),
-    masaustuMark,
+  ok("başlık hafif ve metin alanı 798px ile sınırlı",
+    Boolean(start && heading.includes("font-[330]") && start.includes("max-w-[798px]")),
   );
-  /*
-    HİZA TEK PROP'TAN OKUNUR. `justify-items-*` sınıfını dışarıdan `className`
-    ile ezmek Tailwind'de sıra bağımlıdır; kapı, hizanın prop'a bağlı kaldığını
-    ölçer ki "ortalı" iddiası üretimde sessizce bozulmasın.
-  */
-  ok(
-    "hiza prop'tan gelir (className ile ezilmiyor)",
-    Boolean(
-      start &&
-        /align === "center"/.test(start) &&
-        /centered \? "justify-items-center" : "justify-items-start"/.test(start),
-    ),
+  ok("boş kutuda düzenlenebilir örnek, dolu kutuda temizleme eylemi",
+    Boolean(start && start.includes("replaceText(EXAMPLE)") && start.includes('replaceText("")') &&
+      start.includes("Örnekle dene") && start.includes("Metni temizle")),
+  );
+  ok("öne çıkan kategoriler ve tam kategori listesi erişilebilir",
+    Boolean(start && start.includes("grid-cols-6") && start.includes("max-[930px]:grid-cols-3") &&
+      start.includes("onClick={onOpenCategories}") && start.includes("onOpenCategory(root)")),
   );
 }
 ok(
@@ -2195,12 +2161,13 @@ ok(
   satırdı ve dokunulabilir görünmüyordu.
 */
 ok(
-  "cümle izi çerçeveli düzenleme alanıdır ve görünür bir Düzenle etiketi taşır",
+  "cümle bir kez gösterilir, izi çerçeveli Cümleyi düzenle düğmesiyle açılır",
   Boolean(
     trail &&
-      /if \(entry\.kind === "sentence"\) \{[\s\S]*?data-testid="talep-trail-sentence-edit"[\s\S]*?Düzenle/.test(trail) &&
-      /entry\.kind === "sentence"[\s\S]*?className=\{`(?=[^`]*\bborder\b)(?=[^`]*\brounded-xl\b)[^`]*`/.test(trail) &&
-      /entry\.kind === "sentence"[\s\S]*?onClick=\{\(\) => onOpen\(entry\)\}/.test(trail),
+      /if \(entry\.kind === "sentence"\) \{[\s\S]*?data-testid="talep-trail-sentence-edit"[\s\S]*?Cümleyi düzenle/.test(trail) &&
+      /data-testid="talep-trail-sentence-edit"\s+className="(?=[^"]*\bring-1\b)(?=[^"]*\brounded-full\b)[^"]*"/.test(trail) &&
+      /entry\.kind === "sentence"[\s\S]*?onClick=\{\(\) => onOpen\(entry\)\}/.test(trail) &&
+      !trail.slice(trail.indexOf('if (entry.kind === "sentence")'), trail.indexOf('data-testid="talep-trail-sentence-edit"')).includes('{entry.value}'),
   ),
 );
 

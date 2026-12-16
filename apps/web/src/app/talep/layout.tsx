@@ -1,3 +1,4 @@
+import "./composer.css";
 import { PurchaseMemoryProvider } from "@/components/panel/my-requests/BuyerReorder";
 import Link from "next/link";
 import type { ReactNode } from "react";

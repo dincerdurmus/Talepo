@@ -91,9 +91,7 @@ export function StepTrail({
         her tamamlanan adım tikli, koyu yazılı bir kutucuktur; yan yana dizilir.
         Davranış aynı: kutucuğa dokununca adım yerinde, tam genişlikte açılır.
       */}
-      <li aria-hidden className="basis-full font-mono text-[11px] font-medium uppercase tracking-[0.09em] text-[#0f1f1d]/65">
-        Adımlar
-      </li>
+      <li className="sr-only">Adımlar</li>
 
       {/*
         FAZLASI TEK SATIRA TOPLANIR. En eski izler "+N adım"ın arkasındadır;
@@ -130,16 +128,12 @@ export function StepTrail({
           kutucuk oldu. Davranış aynı.
         */
         /*
-          CÜMLE İZİ DÜZENLEME ALANIDIR VE ÖYLE GÖRÜNÜR (kurucu, 2026-11-30).
-          Soluk 12,5 punto tek satır, dokunulabilir olduğunu söylemiyordu;
-          kullanıcı yazdığı cümleyi nereden değiştireceğini bulamıyordu.
-          Yalnız cümle izi çerçeveli, koyu metinli ve sağında açık bir
-          "Düzenle" etiketiyle durur. Diğer izler sessiz kalır; davranış
-          (başlangıç ekranına dönüş) değişmedi.
+          Cümle Maira’nın yanında tam olarak görünüyor. İzde yalnızca düzenleme
+          düğmesi var. Erişilebilir ad yine cümlenin kendisini içeriyor.
         */
         if (entry.kind === "sentence") {
           return (
-            <li key={entry.key} className="relative order-first min-w-0 basis-full">
+            <li key={entry.key} className="relative order-first min-w-0">
               <button
                 type="button"
                 data-testid="talep-trail-entry"
@@ -149,19 +143,14 @@ export function StepTrail({
                 aria-expanded={open}
                 aria-label={entry.accessibleLabel}
                 onClick={() => onOpen(entry)}
-                className={`group flex min-h-11 w-full items-center gap-3 rounded-xl border border-[#0f766e]/25 bg-[#f7fdfb] px-3 py-2 text-left text-[14px] transition-colors duration-150 hover:border-[#0f766e]/45 hover:bg-[#f0fdfa] active:bg-[#e6f7f3] ${
-                  dimmed ? "opacity-40" : "opacity-100"
-                }`}
+                className="group flex min-h-10 items-center rounded-xl text-left text-sm hover:bg-[#f0fdfa]"
               >
-                <span className="min-w-0 flex-1 truncate text-[#0f1f1d]/80">
-                  {entry.value}
-                </span>
                 <span
                   data-testid="talep-trail-sentence-edit"
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12.5px] font-semibold text-[#0f766e] ring-1 ring-[#0f766e]/20 group-hover:ring-[#0f766e]/40"
                 >
                   <PencilLine className="h-3.5 w-3.5" aria-hidden />
-                  Düzenle
+                  Cümleyi düzenle
                 </span>
               </button>
             </li>

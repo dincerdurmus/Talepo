@@ -37,7 +37,8 @@ const upsell = read("src/components/panel/ExploreFilterUpsell.tsx");
 const shell = read("src/components/panel/PanelShell.tsx");
 const followSource = read("src/components/panel/FollowTracksManager.tsx");
 const nav = read("src/components/panel/panel-nav.ts");
-const css = read("src/app/globals.css");
+const css = read("src/app/panel/talepler/explore.css");
+const cover = read("src/components/visuals/RequestGeoCover.tsx");
 /* Kişisel menü 2026-12-06: FloatingPanelSidebar (kurucu onayı). */
 const rail = read("src/components/panel/FloatingPanelSidebar.tsx");
 const locationSelect = read(
@@ -45,24 +46,22 @@ const locationSelect = read(
 );
 
 check(
-  "Keşfet has its own banner, not Sayfam greeting hero",
+  "Keşfet uses a separate heading, a search box and a filter toggle",
   page.includes("PanelExploreHome") &&
-    home.includes("talepo-explore-banner") &&
-    home.includes("talepo-beacon-shell") &&
+    home.includes('<h1>Talepleri keşfet</h1>') &&
+    home.includes('type="search"') &&
+    home.includes('aria-controls="explore-filters"') &&
     !home.includes("talepo-beacon-hero") &&
-    !home.includes("talepo-beacon-title") &&
-    !home.includes("PlanBadge") &&
-    home.includes("Talepler") &&
-    !home.includes("Keşfet") &&
-    !home.includes("KEŞFET"),
+    !home.includes("PlanBadge"),
 );
 
 check(
-  "explore banner is a light slate field, not green",
-  css.includes(".talepo-explore-banner") &&
-    css.includes("#eef1f4") &&
-    !css.includes("#eaf6f3") &&
-    !home.includes("talepo-beacon-hero") &&
+  "Keşfet has a light two-column layout with a mobile detail view",
+  css.includes(".tp-discover-grid") &&
+    css.includes("grid-template-columns: minmax(0,1fr) minmax(335px,36.6%)") &&
+    css.includes('data-reading="true"') &&
+    css.includes("max-width: 930px") &&
+    css.includes("background: white") &&
     !home.includes("#071512"),
 );
 
@@ -125,9 +124,14 @@ check(
 // yerine konum görseli. Değişmeyen kural: alıcının kendi kapak fotoğrafı varsa o önce gelir.
 check(
   "explore card keeps media authority",
-  card.includes("<RequestCoverMedia") &&
+  card.includes("<RequestGeoCover") &&
     card.includes("coverImageUrl={coverImageUrl}") &&
-    read("src/components/visuals/RequestCoverMedia.tsx").includes('media.kind === "cover"') &&
+    card.includes("thumb={!context.detail}") &&
+    cover.includes("primaryRequestCoverImageUrl(coverImageUrl)") &&
+    cover.includes("photo || thumb") &&
+    cover.includes("geo.coordLabel") &&
+    cover.includes("geo.placeLabel") &&
+    cover.includes("labelAtSignal") &&
     !card.includes("font-explore-display") &&
     !card.includes("hover:-translate-y"),
 );
@@ -148,10 +152,10 @@ check(
 );
 
 check(
-  "tabs are segmented, not underline marketing tabs",
+  "active tab uses an accessible underlined link",
   home.includes("ExploreTabLink") &&
     home.includes('aria-current={active ? "page" : undefined}') &&
-    !page.includes("border-b-2"),
+    css.includes(".tp-discover-tabs a[aria-current]::after"),
 );
 
 check(
@@ -201,15 +205,18 @@ check(
   ),
 );
 check(
-  "banner uses a request figure, not stacked cards",
-  home.includes("ExploreBannerArt") &&
-    !home.includes("talepo-explore-banner-cards") &&
-    !css.includes("talepo-explore-banner-cards"),
+  "list and detail share one selection, preserving the full request and offer links",
+  page.includes("<ExploreResults") &&
+    card.includes("context.choose(id)") &&
+    card.includes("aria-current={chosen") &&
+    card.includes("Taleplere dön") &&
+    card.includes("href={offerHref ?? href}") &&
+    page.includes('pathSuffix: "/teklif"') &&
+    page.includes("canMutateCompanyWorkspace"),
 );
 check(
-  "explore page copy stays Talepler, chrome is Talepleri keşfet",
-  /\r?\n[ \t]+Talepler\r?\n/.test(home) &&
-    !home.includes("Keşfet") &&
+  "explore page copy, chrome and sidebar use the same discovery title",
+  home.includes("Talepleri keşfet") &&
     shell.includes(
       'if (pathname.startsWith("/panel/talepler")) return "Talepleri keşfet"',
     ) &&

@@ -144,8 +144,7 @@ check("R9 büyük-küçük harf", i.kind === "ilce" && i.src === a.src);
 const j = resolvePlanetCover({ city: "Adıyaman", district: "Merkez" });
 check("R10 Merkez ilçe il adıyla etiketlenir", j.kind === "ilce" && j.placeLabel === "ADIYAMAN");
 
-// W: yerleşim (kurucu, 2026-12-06). Gezegen yalnız tam genişlik şerit: talep detayı ve Sayfam'daki
-// aktif süreç. Küçük görseller (kart, gelen teklif, mesajlar) kategori fotoğrafıdır; telefonda sinyal okunmuyordu.
+// Keşfet ve Sayfam'da konumlu kapaklar kullanılır. Kilitli önizleme konum taşımaz.
 function src(rel: string): string {
   return readFileSync(path.join(process.cwd(), rel), "utf8");
 }
@@ -165,10 +164,11 @@ for (const rel of [
 for (const [id, rel, needles] of [
   ["W3 Keşfet talep detayı şeridi", "src/app/panel/talepler/[id]/page.tsx", ["<PlanetCover", "resolvePlanetCover({ city: request.city, district: request.district })", "animated"]],
   ["W4 Taleplerim talep detayı şeridi", "src/app/panel/taleplerim/[id]/page.tsx", ["<PlanetCover", "resolvePlanetCover({ city: request.city, district: request.district })", "animated"]],
-  ["W5 Sayfam aktif süreç şeridi", "src/components/panel/sayfam/PanelSayfamSpotlightCarousel.tsx", ["<PlanetCover", "resolvePlanetCover({ city: item.city ?? null, district: item.district ?? null })"]],
+  ["W5 Sayfam aktif süreç kapağı", "src/components/panel/sayfam/PanelSayfamSpotlightCarousel.tsx", ["<RequestThumb item={item}"]],
+  ["W5a Sayfam kapağı il, ilçe ve fotoğrafı aktarır", "src/components/panel/sayfam/SayfamSummary.tsx", ["<RequestGeoCover", "city={item.city}", "district={item.district}", "coverImageUrl={item.coverImageUrl}", "thumb"]],
   ["W6 Sayfam verisi konumu taşır", "src/lib/panel/sayfam-home-data.ts", ["city: true,", "district: true,", "district: request.district,"]],
   ["W7 Sayfam öğesi konumu aktarır", "src/lib/panel/sayfam-focus.ts", ["city: item.city ?? null,", "district: item.district ?? null,"]],
-  ["W11 Keşfet kartı ortak büyük görseli kullanır (Keşfet akışı tasarımı)", "src/components/panel/ExploreRequestCard.tsx", ["<RequestCoverMedia", "district={district}", "coverImageUrl={coverImageUrl}"]],
+  ["W11 Keşfet küçük ve büyük kapaklarda aynı talep konumunu kullanır", "src/components/panel/ExploreRequestCard.tsx", ["<RequestGeoCover", "district={district}", "city={city}", "coverImageUrl={coverImageUrl}", "thumb={!context.detail}", "animated={context.detail}"]],
   ["W13 Taleplerim kartı büyük konum görseli", "src/components/panel/my-requests/MyRequestCard.tsx", ["<RequestCoverMedia", "city={request.city}", "district={request.district}", "coverImageUrl={request.coverImageUrl}"]],
   ["W14 Taleplerim ızgarası", "src/app/panel/taleplerim/page.tsx", ["sm:grid-cols-2 xl:grid-cols-3"]],
   ["W15 gelen teklif kartı büyük konum görseli", "src/components/panel/IncomingRequestInboxCard.tsx", ["<RequestCoverMedia", "district={group.request.district ?? null}", "Teklifleri incele"]],
@@ -176,7 +176,7 @@ for (const [id, rel, needles] of [
   ["W17 gelen teklif sorgusu ilçeyi seçer", "src/server/offer/load-buyer-incoming-offers.ts", ["district: true,"]],
   ["W18 sohbet şeridi sunucuda çizilir", "src/app/panel/mesajlar/[id]/page.tsx", ["<RequestCoverStrip", "district={request.district}"]],
   ["W19 ortak görsel kendi fotoğrafı önce koyar", "src/components/visuals/RequestCoverMedia.tsx", ["resolveRequestCardMedia({ coverImageUrl, categorySlug })", 'media.kind === "cover"', "<PlanetCover", "labelAtSignal", "aspect-[4/3]"]],
-  ["W12 Keşfet ızgarası ve ilçe verisi", "src/app/panel/talepler/page.tsx", ["sm:grid-cols-2 xl:grid-cols-3", "district: true,", "district={request.district}"]],
+  ["W12 Keşfet listesi ve ilçe verisi", "src/app/panel/talepler/page.tsx", ["<ExploreResults", "<ExploreRequestCard", "district: true,", "district={request.district}"]],
   ["W8 OpenStreetMap atfı (ODbL, 19 OSM kaydı)", "src/components/home/v1/HomeOnePlans.tsx", ["© OpenStreetMap katkıcıları"]],
 ] as const) {
   const text = src(rel);

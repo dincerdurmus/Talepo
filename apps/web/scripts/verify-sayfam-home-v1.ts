@@ -50,6 +50,9 @@ function check(name: string, ok: boolean, detail?: string) {
 const panelPage = read("src/app/panel/page.tsx");
 const sayfamData = read("src/lib/panel/sayfam-home-data.ts");
 const sayfamHome = read("src/components/panel/sayfam/PanelSayfamHome.tsx");
+const summary = read("src/components/panel/sayfam/SayfamSummary.tsx");
+const corporate = read("src/components/panel/CorporateHome.tsx");
+const panelStyles = read("src/components/panel/sayfam/sayfam.css");
 const carousel = read("src/components/panel/sayfam/PanelSayfamSpotlightCarousel.tsx");
 const activity = read("src/components/panel/sayfam/PanelSayfamActivityFeed.tsx");
 const sayfamFocus = read("src/lib/panel/sayfam-focus.ts");
@@ -115,7 +118,7 @@ check(
   "metric labels match authority",
   sayfamHome.includes("Aktif talep") &&
     sayfamHome.includes("Yanıt bekleyen") &&
-    sayfamHome.includes("Mesaj"),
+    sayfamHome.includes("Okunmamış mesaj"),
 );
 check(
   "supplier discovery route",
@@ -126,11 +129,26 @@ check(
   sayfamHome.includes('href="/talep"'),
 );
 check(
-  "visual order: carousel then actions then activity",
-  sayfamHome.indexOf("PanelSayfamSpotlightCarousel") <
-    sayfamHome.indexOf("Hızlı eylemler") &&
-    sayfamHome.indexOf("Hızlı eylemler") <
-      sayfamHome.indexOf("lg:hidden"),
+  "actions above counters, active requests and recent activity",
+  summary.includes('aria-label="Hızlı eylemler"') &&
+    /<Welcome[\s\S]*<SummaryMetrics[\s\S]*<PanelSayfamSpotlightCarousel[\s\S]*<PanelSayfamActivityFeed/.test(sayfamHome),
+);
+check(
+  "both workspaces use Maira and cover stamps without fixture titles",
+  summary.includes("<MairaCharacter") &&
+    summary.includes("<RequestGeoCover") &&
+    ["city", "district", "coverImageUrl"].every(field => summary.includes(`${field}={item.${field}}`)) &&
+    carousel.includes("<RequestThumb item={item}") &&
+    corporate.includes("<RequestThumb item={request}") &&
+    corporate.includes("<Welcome corporate"),
+);
+check(
+  "approved desktop and mobile focus lists, three requests per page",
+  carousel.includes("const PAGE_SIZE = 3") &&
+    carousel.includes("Math.ceil(items.length / PAGE_SIZE)") &&
+    carousel.includes("inert={i !== activeIndex}") &&
+    panelStyles.includes(".sf-dashboard{display:grid") &&
+    panelStyles.includes(".sf-dashboard{grid-template-columns:minmax(0,1fr)}"),
 );
 check(
   "carousel accessibility",
@@ -169,7 +187,7 @@ check(
   "activity disclosure a11y",
   activity.includes("aria-expanded") &&
     activity.includes("aria-controls") &&
-    activity.includes("Aç") &&
+    activity.includes("Diğer gelişmeleri aç") &&
     activity.includes("Kapat") &&
     activity.includes("SAYFAM_ACTIVITY_DEFAULT_OPEN"),
 );
@@ -205,10 +223,10 @@ check(
 );
 check(
   "unread/read visual split",
-  activity.includes("talepo-beacon-rail-row--unread") &&
+  activity.includes("sf-unread") &&
     activity.includes("talepo-beacon-unread-dot") &&
     activity.includes("Okunmadı") &&
-    css.includes("talepo-beacon-rail-row--unread"),
+    panelStyles.includes(".sf-unread .sf-newsIcon"),
 );
 check(
   "escape closes activity panel",
@@ -517,7 +535,7 @@ check(
 );
 check(
   "hero plan label uses catalog authority",
-  sayfamHome.includes("Talepo · {planLabel}") &&
+  sayfamHome.includes("Talepo · ${planLabel}") && sayfamHome.includes("planLabel={planLabel}") &&
     !sayfamHome.includes('"Standart"') &&
     !sayfamHome.includes('"STANDART"') &&
     !sayfamHome.includes('? "Profesyonel" : "Standart"'),

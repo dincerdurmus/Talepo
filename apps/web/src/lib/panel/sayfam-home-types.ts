@@ -10,12 +10,15 @@ export type SayfamFocusItem = {
   /** Talebin konumu; Sayfam'daki aktif süreç şeridinde gezegen kapağını seçer. */
   city?: string | null;
   district?: string | null;
+  kind?: import("./sayfam-focus").SayfamProcessKind;
+  totalOffers?: number;
   statusLabel: string;
   detailLabel: string;
   href: string;
 };
 
 export type SayfamActivityItem = {
+  type?: string;
   id: string;
   title: string;
   message: string;

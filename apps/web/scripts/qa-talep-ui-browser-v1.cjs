@@ -150,11 +150,6 @@ async function main() {
    * değil, sayı olarak cevaplanır.
    */
   const measureFace = async (index = 0) => {
-    /*
-      GÖRÜNEN yüz ölçülür. Masaüstünde telefon yüzü (`lg:hidden`) DOM'da
-      durur ama genişliği sıfırdır; sıralamayı ona göre yapmak ölçümü boşa
-      düşürüyordu.
-    */
     const box = await evaluate(`(() => {
       const faces = [...document.querySelectorAll('[data-testid="maira-face"]')]
         .filter((el) => el.getBoundingClientRect().width > 4);
@@ -167,6 +162,7 @@ async function main() {
         x: Math.round(r.x), y: Math.round(r.y),
         w: Math.round(r.width), h: Math.round(r.height),
         scene: Boolean(canvas),
+        character: Boolean(el.querySelector('[data-testid="maira-character"] [data-testid="maira-cherry"]')),
         framing: canvas?.dataset.framing ?? null,
         camTarget: canvas?.dataset.camTarget ?? null,
         camDist: canvas?.dataset.camDist ?? null,
@@ -196,12 +192,7 @@ async function main() {
   };
 
   /**
-   * BAŞLANGIÇ HİZASI — GERÇEK GEOMETRİDEN (D-0046, 2026-09-26).
-   *
-   * Kurucu kararı: telefonda başlangıç ekranı videodaki gibi ORTALI, masaüstü
-   * DEĞİŞMEZ. Sınıf adına bakmak yetmez (`text-center` bir üst kapsayıcı
-   * tarafından ezilebilir); burada elemanların ekrandaki gerçek kutuları
-   * okunur.
+   * Mobil ve masaüstünde Maira, başlık ve yazma alanı aynı dikey eksende.
    *
    * BAŞLIK KUTUSU DEĞİL METNİ ÖLÇÜLÜR. `<h1>` blok elemandır: kutusu sola da
    * ortaya da hizalansa hep tam genişliktir. Hizayı yalnız RENDER EDİLEN METİN
@@ -224,12 +215,6 @@ async function main() {
         if (r.width < 1) return null;
         return { x: r.x, w: r.width, merkez: r.x + r.width / 2 };
       };
-      /*
-        SARMALAYICI DEĞİL YÜZÜN KENDİSİ ÖLÇÜLÜR. Dış ızgara hücresi tam
-        genişliktir; onun merkezi her hâlükârda içerik merkezidir ve kapı
-        önemsiz biçimde yeşil kalırdı (ölçüldü: w=350, sapma=0 — hiza yanlışken
-        bile). Kapı, 240px'lik gerçek yüz kutusunu okur.
-      */
       const yuzler = [...document.querySelectorAll('[data-testid="talep-start-maira"]')]
         .filter((el) => el.getBoundingClientRect().width > 4);
       const sarmal = yuzler[0] ?? null;
@@ -240,16 +225,7 @@ async function main() {
         gorunumMerkezi: window.innerWidth / 2,
         yuzSayisi: yuzler.length,
         yuz: kutu(yuz),
-        yuzHizaProp: sarmal?.dataset.align ?? null,
-        /*
-          GÖRÜNEN ETİKET ÖLÇÜLÜR. Masaüstünde telefon markı (lg:hidden) hâlâ
-          DOM'dadır ve belgedeki İLK talep-start-maira-mark odur; belge geneli
-          bir querySelector orada genişliği sıfır olan gizli etiketi okuyup
-          ölçümü boş bırakıyordu. Etiket, görünen yüzün kendi sarmalayıcısından
-          alınır. (Bu blok bir şablon dizesinin İÇİNDEDİR: ters tırnak yazılmaz,
-          dizeyi kapatır ve dosya derlenmez.)
-        */
-        maira: kutu(sarmal?.querySelector('[data-testid="talep-start-maira-mark"]')),
+        aciklama: metinKutusu(document.querySelector('[data-testid="talep-start-description"]')),
         baslikKutusu: kutu(h1),
         baslikMetni: metinKutusu(h1),
         baslikHizasi: h1 ? getComputedStyle(h1).textAlign : null,
@@ -257,31 +233,28 @@ async function main() {
       };
     })()`);
 
-  /**
-   * YÜZ İLK EKRANDA GÖRÜNÜR — SABİT BEKLEME İLE KANITLANMAZ (2026-09-26).
-   *
-   * Önceki turda başlangıç karesi (`sonuc4/m-1-baslangic.png`) yüz yerine
-   * halka yer tutucusunu gösteriyordu: kare, sahne tam opaklığa ulaşmadan
-   * çekiliyordu. Artık sahnenin gerçekten çizdiği (dataset.framing) ve tam
-   * opak olduğu YOKLANIR; geçen süre kareye etiket olarak yazılır.
-   */
+  // Sahne adresi tanımsızsa uygulamadaki özgün kiraz tokalı karakter çizilir.
   const waitForFace = async (budgetMs = 6000) => {
     let last = null;
     for (;;) {
       last = await evaluate(`(() => {
-        const c = document.querySelector('[data-testid="maira-contour-canvas"]');
-        if (!c) return { canvas: false };
+        const face = document.querySelector('[data-testid="talep-start-maira"] [data-testid="maira-face"]');
+        const c = face?.querySelector('[data-testid="maira-contour-canvas"]');
+        const svg = face?.querySelector('[data-testid="maira-character"]');
+        const svgVisible = svg && svg.getBoundingClientRect().width > 0 &&
+          svg.querySelector('[data-testid="maira-cherry"]');
         return {
-          canvas: true,
-          framing: c.dataset.framing || null,
-          opacity: Number(getComputedStyle(c).opacity),
-          ringOpacity: Number(
-            getComputedStyle(document.querySelector('[data-testid="maira-face"] svg')).opacity,
-          ),
+          canvas: Boolean(c),
+          character: Boolean(svgVisible),
+          framing: c?.dataset.framing || null,
+          opacity: c ? Number(getComputedStyle(c).opacity) : 0,
+          characterOpacity: svgVisible ? Number(getComputedStyle(svg.parentElement).opacity) : 0,
         };
       })()`);
       const elapsed = Date.now() - lastNavAt;
-      if (last?.canvas && last.framing && last.opacity >= 0.99) {
+      if (last.canvas
+        ? last.framing && last.opacity >= 0.99 && last.characterOpacity < 0.1
+        : last.character && last.characterOpacity >= 0.99) {
         return { ...last, ms: elapsed, drawn: true };
       }
       if (elapsed > budgetMs) return { ...last, ms: elapsed, drawn: false };
@@ -347,7 +320,7 @@ async function main() {
       const el = [...document.querySelectorAll('[data-testid="maira-face"]')]
         .filter((e) => e.getBoundingClientRect().width > 40)[0];
       if (!el) return null;
-      if (!el.querySelector('[data-testid="maira-contour-canvas"]')) return null;
+      if (!el.querySelector('[data-testid="maira-contour-canvas"], [data-testid="maira-character"]')) return null;
       const r = el.getBoundingClientRect();
       return {
         x: r.x + window.scrollX,
@@ -739,8 +712,8 @@ async function main() {
         ),
         startHeading: q('[data-testid="talep-start"] h1')?.textContent?.trim() ?? null,
         startPlaceholder: q("#talep-composer")?.getAttribute("placeholder") ?? null,
-        startMairaMark:
-          q('[data-testid="talep-start-maira-mark"]')?.textContent?.trim() ?? null,
+        startDescription:
+          q('[data-testid="talep-start-description"]')?.textContent?.trim() ?? null,
         publishedMono:
           q('[data-testid="talep-published-mono"]')?.textContent?.trim() ?? null,
         publishOutcome:
@@ -776,28 +749,9 @@ async function main() {
   );
   check("390: başlangıç ekranı çiziliyor", s.start === true, JSON.stringify(s).slice(0, 120));
   check("390: Maira yüzü var", s.faces >= 1, `faces=${s.faces}`);
-  /* VİDEODAKİ İLK AN: büyük yüz, mono MAIRA, "Tek cümle yaz." ve kutu. */
-  check(
-    "390: başlık 'Tek cümle yaz.'",
-    s.startHeading === "Tek cümle yaz.",
-    s.startHeading,
-  );
-  check(
-    "390: kutu placeholder'ı 'Ne arıyorsun?'",
-    s.startPlaceholder === "Ne arıyorsun?",
-    s.startPlaceholder,
-  );
-  check(
-    "390: yüzün altında mono MAIRA etiketi",
-    s.startMairaMark === "MAIRA",
-    s.startMairaMark,
-  );
-  /*
-    TELEFON HİZASI (D-0046). Referans `ref-1.png` ölçüldü: yüz %50.8, MAIRA
-    %49.7, başlık %50.0. Eski ürün karesi (sonuc5/m-1) %33.3 / %8.0 / %34.6
-    veriyordu. Tolerans ±%2 — yüzün mürekkebi kutusunun içinde birkaç piksel
-    kaçık olabilir, karar kutunun hizasıdır.
-  */
+  check("390: başlık", s.startHeading === "Ne arıyorsunuz?", s.startHeading);
+  check("390: talep örneği", s.startPlaceholder === "Örn. İstanbul’da 1.000 adet baskılı kraft çanta arıyorum.", s.startPlaceholder);
+  check("390: Maira açıklaması", s.startDescription === "İhtiyacınızı yazın, ayrıntıları Maira ile netleştirin.", s.startDescription);
   const hizaMobil = await measureStartAlignment();
   {
     const sapma = (el) =>
@@ -809,17 +763,17 @@ async function main() {
       JSON.stringify({ kutu: hizaMobil.kutu, sapma: sapma(hizaMobil.kutu) }),
     );
     check(
-      "390: Maira'nın yüzü yatayda ortalı (videodaki ilk an)",
+      "390: Maira'nın yüzü yatayda ortalı",
       sapma(hizaMobil.yuz) !== null && sapma(hizaMobil.yuz) <= TOL,
       JSON.stringify({ yuz: hizaMobil.yuz, sapma: sapma(hizaMobil.yuz) }),
     );
     check(
-      "390: MAIRA etiketi yatayda ortalı",
-      sapma(hizaMobil.maira) !== null && sapma(hizaMobil.maira) <= TOL,
-      JSON.stringify({ maira: hizaMobil.maira, sapma: sapma(hizaMobil.maira) }),
+      "390: Maira açıklaması yatayda ortalı",
+      sapma(hizaMobil.aciklama) !== null && sapma(hizaMobil.aciklama) <= TOL,
+      JSON.stringify({ maira: hizaMobil.aciklama, sapma: sapma(hizaMobil.aciklama) }),
     );
     check(
-      "390: 'Tek cümle yaz.' başlığının METNİ ortalı",
+      "390: başlık metni ortalı",
       sapma(hizaMobil.baslikMetni) !== null && sapma(hizaMobil.baslikMetni) <= TOL,
       JSON.stringify({
         metin: hizaMobil.baslikMetni,
@@ -828,18 +782,13 @@ async function main() {
         sapma: sapma(hizaMobil.baslikMetni),
       }),
     );
-    /*
-      BAŞLIK PUNTOSU VİDEODAKİ İLE AYNI ÖLÇEKTE. Ölçek-bağımsız ölçüt:
-      "Tek cümle yaz." metninin genişliği ÷ görünüm genişliği. ref-1'de
-      668/1080 = %61.9. Kapı bu bandı korur; başlık küçültülürse kırmızı olur.
-    */
     const oran = hizaMobil.baslikMetni
       ? hizaMobil.baslikMetni.w / hizaMobil.gorunum
       : null;
     check(
-      "390: başlık puntosu videodaki ölçekte (metin genişliği %55–%70)",
+      "390: başlık metni görünümün %55–%70 genişliğinde",
       oran !== null && oran >= 0.55 && oran <= 0.7,
-      JSON.stringify({ oran, ref: 0.619 }),
+      JSON.stringify({ oran }),
     );
   }
   {
@@ -854,45 +803,34 @@ async function main() {
   }
   check("başlangıçta koyu tema sınıfı yok", s.darkThemeClasses === false);
   const cats = await evaluate(
-    `[...document.querySelectorAll('[data-testid="talep-start-category"] b')].map(b=>b.textContent.trim())`,
+    `[...document.querySelectorAll('[data-testid="talep-start-category"]')].filter(b=>b.querySelector("img")).map(b=>b.textContent.trim())`,
   );
-  check("390: kategori şeridi fotoğraflı kartlarla dolu", cats.length >= 10, cats.join(","));
+  check("390: kategori şeridi fotoğraflı kartlarla dolu", cats.length === 6, cats.join(","));
 
-  /*
-    YÜZ KADRAJI — ÖLÇÜLÜR, GÖZLE KARAR VERİLMEZ. Mürekkep kutunun dikey
-    ortasında ve yüksekliğinin çoğunda durmalı; gövde kadrajında mürekkep
-    kutunun altına yığılıyordu.
-  */
-  /*
-    ÖNCE YÜZÜN ÇİZİLDİĞİ KANITLANIR, SONRA ÖLÇÜLÜR (2026-09-26). Eski sıra
-    sahne tam opaklığa ulaşmadan ölçüyordu: kadraj kapıları aslında HALKA YER
-    TUTUCUSUNU ölçüp yeşil veriyordu (`sonuc4/m-1-baslangic.png` yüzü hiç
-    göstermiyor ama kapılar geçmişti). Ölçüm artık gerçekten yüzü ölçer.
-  */
   const faceTiming = await waitForFace();
   check(
     "390: Maira'nın yüzü başlangıç ekranında ÇİZİLMİŞ (halka yer tutucusu değil)",
-    faceTiming.drawn === true && faceTiming.ringOpacity < 0.1,
+    faceTiming.drawn === true,
     JSON.stringify(faceTiming),
   );
   const faceMobile = await measureFace(0);
   check(
-    "240px yüz: telefonda büyütüldü (videodaki ilk an)",
-    Boolean(faceMobile && faceMobile.box.w >= 220),
+    "390: yüz tam 116px",
+    Boolean(faceMobile && faceMobile.box.w === 116 && faceMobile.box.h === 116),
     JSON.stringify(faceMobile?.box),
   );
   check(
-    "240px yüz: sahne portre kadrajında kuruldu",
-    Boolean(faceMobile && faceMobile.box.framing === "portrait"),
+    "116px yüz: özgün karakter veya portre sahnesi var",
+    Boolean(faceMobile && (faceMobile.box.scene ? faceMobile.box.framing === "portrait" : faceMobile.box.character)),
     JSON.stringify(faceMobile?.box),
   );
   check(
-    "240px yüz: mürekkep kutunun yüksekliğinin çoğunu kaplıyor",
+    "116px yüz: mürekkep kutunun yüksekliğinin çoğunu kaplıyor",
     Boolean(faceMobile && faceMobile.inkSoft.heightRatio >= 0.55),
     JSON.stringify({ sert: faceMobile?.ink, yumusak: faceMobile?.inkSoft }),
   );
   check(
-    "240px yüz: mürekkep dikeyde ortalı (gövdeye kaymıyor)",
+    "116px yüz: mürekkep dikeyde ortalı (gövdeye kaymıyor)",
     Boolean(
       faceMobile &&
         faceMobile.inkSoft.centerY > 0.3 &&
@@ -914,7 +852,7 @@ async function main() {
     /* Kare kendi kanıtını taşır: yüz kaç ms'de tam göründü. */
     faceFirstPaintMs: faceTiming.ms,
     faceDrawn: faceTiming.drawn,
-    ringOpacity: faceTiming.ringOpacity,
+    characterOpacity: faceTiming.characterOpacity,
   });
 
   /* 2) OKUMA ANI — Arçelik buzdolabı                                   */
@@ -1637,22 +1575,23 @@ async function main() {
   const faceTimingDesktop = await waitForFace();
   check(
     "1280: Maira'nın yüzü başlangıç ekranında ÇİZİLMİŞ",
-    faceTimingDesktop.drawn === true && faceTimingDesktop.ringOpacity < 0.1,
+    faceTimingDesktop.drawn === true,
     JSON.stringify(faceTimingDesktop),
   );
   const faceDesktop = await measureFace(0);
+  check("1280: yüz tam 147px", faceDesktop?.box.w === 147 && faceDesktop?.box.h === 147, JSON.stringify(faceDesktop?.box));
   check(
-    "380px yüz: sahne portre kadrajında kuruldu",
-    Boolean(faceDesktop && faceDesktop.box.framing === "portrait"),
+    "147px yüz: özgün karakter veya portre sahnesi var",
+    Boolean(faceDesktop && (faceDesktop.box.scene ? faceDesktop.box.framing === "portrait" : faceDesktop.box.character)),
     JSON.stringify(faceDesktop?.box),
   );
   check(
-    "380px yüz: mürekkep kutunun yüksekliğinin çoğunu kaplıyor",
+    "147px yüz: mürekkep kutunun yüksekliğinin çoğunu kaplıyor",
     Boolean(faceDesktop && faceDesktop.ink.heightRatio >= 0.55),
     JSON.stringify(faceDesktop?.ink),
   );
   check(
-    "380px yüz: mürekkep dikeyde ortalı (gövdeye kaymıyor)",
+    "147px yüz: mürekkep dikeyde ortalı (gövdeye kaymıyor)",
     Boolean(
       faceDesktop &&
         faceDesktop.ink.centerY > 0.3 &&
@@ -1660,39 +1599,20 @@ async function main() {
     ),
     JSON.stringify(faceDesktop?.ink),
   );
-  /*
-    MASAÜSTÜ DEĞİŞMEDİ — İDDİA DEĞİL ÖLÇÜM (D-0046). Telefon hizası değişirken
-    masaüstünün aynı kaldığı, dokunulmayan durumun kendi geometrisiyle
-    kanıtlanır: başlık metni SOL kenarda başlar (ortalanmaz) ve büyük yüz
-    kendi sağ sütununda durur, görünümün ortasında değil.
-  */
   const hizaMasaustu = await measureStartAlignment();
-  check(
-    "1280: başlık sola hizalı kalır (masaüstü DEĞİŞMEDİ)",
-    hizaMasaustu.baslikHizasi === "left" &&
-      hizaMasaustu.baslikMetni != null &&
-      hizaMasaustu.baslikKutusu != null &&
-      Math.abs(hizaMasaustu.baslikMetni.x - hizaMasaustu.baslikKutusu.x) <= 2,
-    JSON.stringify({
-      hiza: hizaMasaustu.baslikHizasi,
-      metinX: hizaMasaustu.baslikMetni?.x,
-      kutuX: hizaMasaustu.baslikKutusu?.x,
-    }),
-  );
-  check(
-    "1280: büyük yüz sağ sütununda kalır (görünümün ortasında değil)",
-    hizaMasaustu.yuz != null &&
-      hizaMasaustu.yuzHizaProp === "start" &&
-      hizaMasaustu.yuz.merkez > hizaMasaustu.gorunumMerkezi + 40,
-    JSON.stringify({ yuz: hizaMasaustu.yuz, prop: hizaMasaustu.yuzHizaProp }),
-  );
+  check("1280: başlık ortalı", hizaMasaustu.baslikHizasi === "center");
+  check("1280: tek bir Maira yüzü var", hizaMasaustu.yuzSayisi === 1);
+  for (const field of ["baslikMetni", "yuz", "kutu", "aciklama"]) {
+    const box = hizaMasaustu[field];
+    check(`1280: ${field} yatayda ortalı`, box && Math.abs(box.merkez - hizaMasaustu.gorunumMerkezi) <= 2, JSON.stringify(box));
+  }
   await shot("d-1-baslangic", "masaüstü 1280 — başlangıç", {
     faces: s.faces,
     face: faceDesktop,
     hiza: hizaMasaustu,
     faceFirstPaintMs: faceTimingDesktop.ms,
     faceDrawn: faceTimingDesktop.drawn,
-    ringOpacity: faceTimingDesktop.ringOpacity,
+    characterOpacity: faceTimingDesktop.characterOpacity,
   });
 
   await typeInto("#talep-composer", "1000 adet kartvizit, mat selefonlu, Topkapı");
