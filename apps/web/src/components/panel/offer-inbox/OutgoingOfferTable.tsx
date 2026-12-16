@@ -70,8 +70,10 @@ function Title({ row }: { row: OutgoingOfferTableRow }) {
   );
 }
 
-/** The table and phone summary are read-only. The link covers the entire row
- * except for the separate conversation shortcut on an agreed offer. */
+// WebKit does not reliably contain the stretched link inside a native table row.
+// Use the same grid for headings and rows, with explicit roles for screen readers.
+const rowLayout = "grid grid-cols-[32%_14%_16%_14%_24%] items-center lg:grid-cols-[36%_14%_16%_14%_20%]";
+
 export function OutgoingOfferTable({ rows }: { rows: OutgoingOfferTableRow[] }) {
   return (
     <div className="min-w-0 overflow-hidden rounded-[20px] border border-[#dde7e4] bg-white text-[14px] text-[#486460] tabular-nums [overflow-wrap:anywhere]">
@@ -90,27 +92,27 @@ export function OutgoingOfferTable({ rows }: { rows: OutgoingOfferTableRow[] }) 
           </li>
         ))}
       </ul>
-      <table className="hidden w-full table-fixed border-collapse text-left md:table">
-        <thead>
-          <tr className="text-[13px] [&>th]:px-2 [&>th]:py-4 [&>th]:font-[420]">
-            <th scope="col" className="w-[32%] pl-6! lg:w-[36%]">Talep</th>
-            <th scope="col" className="w-[14%]">Durum</th>
-            <th scope="col" className="w-[16%] text-right">Teklifim</th>
-            <th scope="col" className="w-[14%] text-center">Gönderim</th>
-            <th scope="col">Son durum</th>
+      <table role="table" aria-label="Tekliflerim" className="hidden w-full text-left md:block">
+        <thead role="rowgroup" className="block">
+          <tr role="row" className={`${rowLayout} text-[13px] [&>th]:px-2 [&>th]:py-4 [&>th]:font-[420]`}>
+            <th role="columnheader" scope="col" className="pl-6!">Talep</th>
+            <th role="columnheader" scope="col">Durum</th>
+            <th role="columnheader" scope="col" className="text-right">Teklifim</th>
+            <th role="columnheader" scope="col" className="text-center">Gönderim</th>
+            <th role="columnheader" scope="col">Son durum</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup" className="block">
           {rows.map(row => (
-            <tr key={row.id} className="relative border-t border-[#dde7e4] hover:bg-[#f4f8f7] [&>td]:px-2">
-              <td className="py-5 pl-6!">
+            <tr role="row" key={row.id} className={`${rowLayout} relative border-t border-[#dde7e4] hover:bg-[#f4f8f7] [&>td]:px-2`}>
+              <td role="cell" className="py-5 pl-6!">
                 <Title row={row} />
                 <span className="mt-1 block text-[13px]">{row.meta}</span>
               </td>
-              <td><OutgoingStatus row={row} /></td>
-              <td className="text-right text-[15px] text-[#102c2a]">{row.amountLabel}</td>
-              <td className="text-center">{row.sentLabel}</td>
-              <td className="pr-9!">
+              <td role="cell"><OutgoingStatus row={row} /></td>
+              <td role="cell" className="text-right text-[15px] text-[#102c2a]">{row.amountLabel}</td>
+              <td role="cell" className="text-center">{row.sentLabel}</td>
+              <td role="cell" className="pr-9!">
                 <OutgoingTurn row={row} link />
                 <ChevronRight aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
               </td>
