@@ -83,17 +83,20 @@ export default async function IncomingOfferRequestWorkspacePage({
       ? classifyIncomingOfferInbox(highlightOffer)
       : null,
   });
-  if (resolvedView.archived !== archiveView || resolvedFilter.redirect) {
-    redirect(
-      buildIncomingRequestWorkspacePath({
-        requestId,
-        filter: resolvedFilter.filter,
-        teklif: highlightOfferId,
-        tur: highlightNegotiationId,
-        archiveView: resolvedView.archived,
-        compare,
-      }),
-    );
+  const archiveChanged = resolvedView.archived !== archiveView;
+  let implicitFilterHref: string | undefined;
+  if (archiveChanged || resolvedFilter.redirect) {
+    const href = buildIncomingRequestWorkspacePath({
+      requestId,
+      filter: resolvedFilter.filter,
+      teklif: highlightOfferId,
+      tur: highlightNegotiationId,
+      archiveView: resolvedView.archived,
+      compare,
+    });
+    if (archiveChanged || archiveView || parsedDurum.explicit) redirect(href);
+    // A notification may omit the filter. Its authorized offer is already loaded.
+    implicitFilterHref = href;
   }
 
   const activeFilter = archiveView ? "all" : resolvedFilter.filter;
@@ -155,6 +158,7 @@ export default async function IncomingOfferRequestWorkspacePage({
       offers={workspaceOffers}
       key={`${requestId}:${archiveView}:${compare}:${highlightOfferId ?? "list"}`}
       initialOfferId={highlightOfferId}
+      implicitFilterHref={implicitFilterHref}
       initialCompareOpen={compare && pending.length >= 2}
       filter={activeFilter}
       highlightNegotiationId={highlightNegotiationId}

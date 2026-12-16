@@ -36,6 +36,7 @@ export function IncomingOfferWorkspace({
   request,
   offers,
   initialOfferId,
+  implicitFilterHref,
   initialCompareOpen = false,
   filter,
   highlightNegotiationId,
@@ -48,6 +49,7 @@ export function IncomingOfferWorkspace({
   request: IncomingRequestSummaryData;
   offers: WorkspaceOffer[];
   initialOfferId: string | null;
+  implicitFilterHref?: string;
   initialCompareOpen?: boolean;
   filter: IncomingOfferInboxFilter;
   highlightNegotiationId?: string | null;
@@ -81,6 +83,14 @@ export function IncomingOfferWorkspace({
   const [seenGeneration, setSeenGeneration] = useState<string | null>(null);
 
   const selected = offers.find((row) => row.card.id === selectedOfferId) ?? null;
+
+  useEffect(() => {
+    if (!implicitFilterHref || !initialOfferId) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("teklif")?.trim() !== initialOfferId || url.searchParams.get("durum")?.trim()) return;
+    // Canonicalize the current entry without replacing a streamed page or adding a Back step.
+    window.history.replaceState(null, "", implicitFilterHref + url.hash);
+  }, [implicitFilterHref, initialOfferId]);
 
   const selectOffer = useCallback(
     (offerId: string) => {
