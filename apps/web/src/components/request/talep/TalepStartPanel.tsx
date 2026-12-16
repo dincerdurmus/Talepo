@@ -1,37 +1,39 @@
 "use client";
 
-/**
- * BAŞLANGIÇ EKRANI — /talep'in ilk anı (kurucu tasarımı, 2026-09-25).
- *
- * Tek bir cümle kutusu, üç örnek satırı ve fotoğraflı kategori şeridi.
- * Masaüstünde solda başlık + kutu + örnekler, sağda büyük Maira yüzü,
- * altta altı sütunlu kategori ızgarası ve 12. kutu olarak "Tümü →".
- *
- * KUTUNUN ALTINDAKİ ETİKETLER ÇIKARIM DEĞİL, AYNA. Yazarken görünen küçük
- * etiketler mevcut anlama sonucundan gelir ve `detected` ile hazır verilir;
- * bu dosya hiçbir şey çıkarmaz. Liste boşsa hiçbir şey gösterilmez.
- */
-
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { PurchaseMemory } from "@/components/panel/my-requests/BuyerReorder";
-import { ConnectImport } from "./ConnectImport";
-import { ArrowUp, ChevronRight } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Layers,
+  MapPin,
+  MoveRight,
+  X,
+} from "lucide-react";
 
+import { PurchaseMemory } from "@/components/panel/my-requests/BuyerReorder";
 import type { BrowseNode } from "@/lib/knowledge/types";
 import { prefersReducedMotion } from "@/lib/motion/talep-motion";
 import { getCategoryVisual } from "@/lib/visuals/category-visuals";
 
+import { ConnectImport } from "./ConnectImport";
 import type { MairaMood } from "./MairaCharacter";
 import { MairaFace } from "./MairaFace";
 
 const START_MOOD_CYCLE: readonly MairaMood[] = [
+  "hazir",
   "dusunuyor",
   "soruyor",
-  "hazir",
   "okuyor",
   "buldu",
 ];
+
+const EXAMPLE = "İstanbul Zeytinburnu’nda 1.000 adet tek renk baskılı kraft çanta arıyorum.";
+
+// Sadece görüntüleme sırası. Kökler ve seçimler mevcut katalogdan gelir.
+const FEATURED = ["printing", "technology", "furniture", "automotive", "machinery", "appliances"];
 
 export type DetectedChip = {
   key: string;
@@ -40,7 +42,6 @@ export type DetectedChip = {
 };
 
 type Props = {
-  /** Başlığın altında, kutunun üstünde duran kısa bildirim (yarım kalan talep). */
   notice?: ReactNode;
   text: string;
   onTextChange: (value: string) => void;
@@ -53,83 +54,74 @@ type Props = {
   onOpenCategory: (root: BrowseNode) => void;
 };
 
-function RailTile({
-  node,
-  onClick,
-}: {
-  node: BrowseNode;
-  onClick: () => void;
-}) {
-  const image = getCategoryVisual(node.categoryId || node.id).image;
+function RailTile({ node, onClick }: { node: BrowseNode; onClick: () => void }) {
+  const slug = node.categoryId || node.id;
+  const visual = getCategoryVisual(slug);
+  const image = FEATURED.includes(slug) ? `/categories/home/${slug}.webp` : visual.image;
   return (
     <button
       type="button"
       data-testid="talep-start-category"
       onClick={onClick}
-      className="grid flex-none snap-start gap-2.5 text-left lg:w-auto"
-      style={{ width: "148px" }}
+      className="group flex min-w-0 flex-col gap-[11px] text-left text-[16px] leading-[1.35] font-[390] tracking-[-0.016em] hover:text-[#007869] max-[1100px]:text-[14px] max-[675px]:gap-[7px] max-[384px]:text-[13px]"
     >
-      <span className="relative block aspect-[4/5] w-full overflow-hidden rounded-[20px] bg-[#f5f8f7] shadow-[inset_0_0_0_1px_rgba(11,25,23,0.06)] lg:aspect-[16/10] lg:rounded-2xl">
+      <span className="relative grid aspect-[1.55] w-full place-items-center overflow-hidden rounded-[14px] bg-[#f0f7f5] max-[675px]:aspect-[1.32] max-[675px]:rounded-[10px]">
         {image ? (
           <Image
             src={image}
-            alt={`${node.label} kategori görseli`}
+            alt=""
             fill
-            sizes="(min-width: 920px) 180px, 148px"
-            className="object-cover transition-transform duration-500 hover:scale-[1.04]"
+            sizes="(max-width: 355px) 45vw, (max-width: 930px) 30vw, (max-width: 1304px) 15vw, 177px"
+            className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.04]"
           />
-        ) : null}
+        ) : (
+          <visual.icon aria-hidden strokeWidth={1.4} className="size-8 text-[#007869]" />
+        )}
       </span>
-      <b className="pl-0.5 text-[14px] font-medium leading-[1.25] text-[#0f1f1d] lg:text-[13.5px]">
-        {node.label}
-      </b>
+      <span className="max-w-full [overflow-wrap:anywhere]">{node.label}</span>
     </button>
   );
 }
 
-/**
- * YÜZ + ADI. Videoda yüzün altında yalnız mono `MAIRA` etiketi durur; başka
- * hiçbir açıklama yoktur. Etiket kimliği söyler, bir eylem önermez.
- *
- * HİZA PROP'TUR, SINIF DEĞİL (2026-09-26). `justify-items-*` sınıfını dışarıdan
- * `className` ile ezmek Tailwind'de güvenilir değil: iki sınıf aynı özgüllükte
- * olduğu için kazananı sınıf dizisindeki sıra değil, üretilen stil sayfasındaki
- * sıra belirler. Hiza bu yüzden tek bir prop'tan okunur.
- */
-function MairaMark({
-  size,
-  align = "start",
-  className = "",
-}: {
-  size: number;
-  align?: "start" | "center";
-  className?: string;
-}) {
-  const centered = align === "center";
+function MairaMark({ writing }: { writing: boolean }) {
   const [moodIdx, setMoodIdx] = useState(0);
-
   useEffect(() => {
-    if (prefersReducedMotion()) return;
+    if (writing || prefersReducedMotion()) return;
     const timer = window.setInterval(() => {
       setMoodIdx((i) => (i + 1) % START_MOOD_CYCLE.length);
     }, 2600);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [writing]);
 
   return (
-    <span
+    <div
       data-testid="talep-start-maira"
-      data-align={align}
-      className={`grid gap-2 ${centered ? "justify-items-center" : "justify-items-start"} ${className}`}
+      className="relative isolate mb-[10px] grid place-items-center max-[675px]:mb-2"
     >
-      <MairaFace size={size} mood={START_MOOD_CYCLE[moodIdx]} />
-      <span
-        data-testid="talep-start-maira-mark"
-        className={`font-mono text-[11px] font-medium tracking-[0.22em] text-[#0f766e] ${centered ? "" : "pl-0.5"}`}
+      <svg
+        aria-hidden
+        viewBox="0 0 750 160"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute -z-10 h-[160px] w-[750px] max-w-none -rotate-6 [mask-image:linear-gradient(90deg,transparent,#000_28%,#000_72%,transparent)] max-[675px]:h-[120px] max-[675px]:w-[120vw] max-[675px]:-rotate-8"
       >
-        MAIRA
-      </span>
-    </span>
+        <g fill="none" stroke="#9bd9cc">
+          <ellipse cx="375" cy="84" rx="171" ry="37" opacity=".5" />
+          <ellipse cx="375" cy="84" rx="268" ry="52" opacity=".33" />
+          <ellipse cx="375" cy="84" rx="374" ry="72" opacity=".22" />
+        </g>
+        <g fill="#81d1bf" stroke="#a6e9d9" strokeOpacity=".26" strokeWidth="4">
+          <circle cx="254" cy="110" r="4" />
+          <circle cx="496" cy="58" r="4" />
+          <circle cx="185" cy="47" r="4" />
+          <circle cx="565" cy="121" r="4" />
+        </g>
+      </svg>
+      <MairaFace
+        size={147}
+        className="max-[675px]:size-[116px]!"
+        mood={writing ? "okuyor" : START_MOOD_CYCLE[moodIdx]}
+      />
+    </div>
   );
 }
 
@@ -146,170 +138,167 @@ export function TalepStartPanel({
   onOpenCategory,
 }: Props) {
   const canSubmit = text.trim().length >= 5;
+  const writing = Boolean(text.trim());
+  const input = useRef<HTMLTextAreaElement>(null);
+  const [showExamples, setShowExamples] = useState(false);
+  const featured = FEATURED.flatMap((slug) =>
+    roots.filter((node) => (node.categoryId || node.id) === slug),
+  );
+  const categories = [...featured, ...roots.filter((node) => !featured.includes(node))].slice(0, 6);
+
+  function replaceText(value: string) {
+    setShowExamples(false);
+    onTextChange(value);
+    input.current?.focus();
+  }
 
   return (
     <section
       data-testid="talep-start"
-      className="grid gap-7 pt-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-x-16"
+      className="relative isolate overflow-x-clip bg-white text-[#102c2a] leading-[1.45]"
     >
-      {/*
-        `min-w-0` ŞART: ızgara çocuklarının varsayılan `min-width:auto` değeri,
-        yatay kaydırılan kategori şeridinin min-içerik genişliğini bütün
-        sütuna yansıtıyor ve sayfa telefonda taşıyordu (tarayıcıda ölçüldü).
-      */}
-      <div className="grid min-w-0 gap-[18px] lg:col-start-1">
-        {/*
-          TELEFONDA YÜZ BÜYÜKTÜR (kurucu, 2026-09-25 tanıtım videosu). 132px'te
-          Maira bir ikona dönüşüyor ve ilk ekranı başlık ile açıklama
-          dolduruyordu; videoda ilk anı yüz taşır. Masaüstündeki 380px sağ
-          sütunda olduğu gibi kalır.
-        */}
-        {/*
-          TELEFONDA BAŞLANGIÇ ORTALIDIR (kurucu kararı D-0046, 2026-09-26;
-          referans `talep-video-ref-2026-09-25/ref-1.png`). Videodaki ilk anda
-          yüz, MAIRA etiketi ve başlık ekranın yatay ortasında durur —
-          ölçüldü: ref-1'de üçünün merkezi %50.8 / %49.7 / %50.0, bizim eski
-          karemizde (sonuc5/m-1) %33.3 / %8.0 / %34.6.
-
-          MASAÜSTÜ DEĞİŞMEZ: orada yüz zaten sağ sütunda durur ve başlık sola
-          hizalı kalır (`lg:text-left`).
-        */}
-        <MairaMark size={240} align="center" className="lg:hidden" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[550px] bg-[radial-gradient(ellipse_at_50%_10%,#e5f9f4_0%,#f4fbfa94_40%,#fff_70%)]"
+      />
+      <div className="mx-auto flex w-[89%] max-w-[1160px] flex-col items-center pt-[31px] pb-4 max-[930px]:w-[91%] max-[930px]:max-w-[730px] max-[675px]:pt-[29px] max-[675px]:pb-2">
+        <MairaMark writing={writing} />
         <h1
           data-testid="talep-start-title"
-          className="m-0 text-center text-[clamp(36px,9vw,56px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#0f1f1d] lg:text-left"
+          className="text-center text-[clamp(46px,3.8vw,57px)] leading-[1.1] font-[330] tracking-[-0.05em] max-[930px]:text-[44px] max-[675px]:text-[36px] max-[384px]:text-[33px]"
         >
-          Tek cümle yaz.
+          Ne arıyorsunuz?
         </h1>
-
-        {notice}
-        {!notice && !text.trim() && <PurchaseMemory />}
-
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (canSubmit) onSubmit();
-          }}
-          className="grid gap-2 rounded-[26px] bg-white px-4 pb-3 pt-[18px] pl-5 shadow-[0_0_0_1px_rgba(11,25,23,0.07),0_18px_44px_-24px_rgba(11,25,23,0.22)] focus-within:shadow-[0_0_0_1.5px_#0d9488,0_18px_44px_-24px_rgba(11,25,23,0.22)]"
+        <p
+          data-testid="talep-start-description"
+          className="mt-[13px] text-center text-[18px] font-[345] tracking-[-0.015em] text-balance text-[#4f6d68] max-[930px]:text-[16px] max-[675px]:mt-[10px] max-[675px]:max-w-[318px] max-[675px]:text-[15.5px] max-[384px]:text-[14px]"
         >
-          <label htmlFor="talep-composer" className="sr-only">
-            Ne arıyorsun?
-          </label>
-          <textarea
-            id="talep-composer"
-            rows={3}
-            value={text}
-            onChange={(event) => onTextChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                if (canSubmit) onSubmit();
-              }
+          İhtiyacınızı yazın, ayrıntıları Maira ile netleştirin.
+        </p>
+
+        <div className="mt-[29px] w-full max-w-[798px] min-w-0 max-[675px]:mt-6 [&>section]:mb-4 [&>details]:mb-4 [&>section]:[overflow-wrap:anywhere]">
+          {notice}
+          {!notice && !writing && <PurchaseMemory />}
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (canSubmit) onSubmit();
             }}
-            placeholder="Ne arıyorsun?"
-            className="min-h-20 resize-none bg-transparent text-[17.5px] leading-[1.45] text-[#0f1f1d] outline-none placeholder:text-[#a0afac]"
-          />
-          <div className="flex items-center justify-between gap-3">
-            {/*
-              İPUCU SATIRI KALKTI (kurucu, 2026-09-25): kutunun altında hiçbir
-              şey anlatılmaz. Burada yalnız zaten ANLAŞILMIŞ alanların aynası
-              durur; anlaşılan yoksa satır boş kalır.
-            */}
-            <div
-              data-testid="talep-start-detected"
-              className="flex min-h-[26px] flex-wrap items-center gap-1.5"
-            >
-              {detected.map((chip) => (
-                <span
-                  key={chip.key}
-                  className="inline-flex h-[26px] items-center gap-1.5 rounded-lg bg-[#e4f1ee] px-2.5 text-[13px] text-[#3a4c49]"
+            className={`rounded-[22px] border bg-white pt-[23px] pr-[22px] pb-[19px] pl-[26px] transition-shadow focus-within:border-[#168a7e] focus-within:ring-4 focus-within:ring-[#edf9f5] max-[930px]:px-[17px] max-[930px]:pt-5 max-[930px]:pb-4 max-[675px]:rounded-[17px] max-[675px]:px-[13px] max-[675px]:pt-4 max-[675px]:pb-[13px] max-[384px]:px-[10px] ${writing
+              ? "border-[#168a7e] shadow-[0_12px_30px_-4px_#3367560e] ring-4 ring-[#edf9f5]"
+              : "border-[#adcac4] shadow-[0_12px_40px_-9px_#23494216,0_2px_6px_#326b6007]"
+            }`}
+          >
+            <label htmlFor="talep-composer" className="sr-only">Talebinizi yazın</label>
+            <textarea
+              id="talep-composer"
+              ref={input}
+              rows={3}
+              value={text}
+              onChange={(event) => {
+                setShowExamples(false);
+                onTextChange(event.target.value);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  if (canSubmit) onSubmit();
+                }
+              }}
+              placeholder="Örn. İstanbul’da 1.000 adet baskılı kraft çanta arıyorum."
+              className="block h-[78px] w-full resize-none bg-transparent text-[21px] leading-[1.48] font-[365] tracking-[-0.019em] caret-[#00796b] outline-none placeholder:font-[340] placeholder:text-[#708782] max-[930px]:text-[19px] max-[675px]:h-[94px] max-[675px]:px-0.5 max-[675px]:text-[17.5px] max-[675px]:leading-[1.45] max-[355px]:h-[108px]"
+            />
+            <div className="mt-2 flex items-center gap-[18px] max-[675px]:mt-1.5 max-[675px]:gap-1.5">
+              <div
+                data-testid="talep-start-detected"
+                aria-live="polite"
+                className="flex min-w-0 flex-1 flex-wrap items-center gap-[9px] text-sm text-[#17665d] max-[675px]:gap-[5px] max-[675px]:text-[12.5px] max-[384px]:text-[12px]"
+              >
+                {!writing ? (
+                  <div className="flex items-center text-[15px] text-[#007869] max-[675px]:text-[14px]">
+                    <button type="button" className="inline-flex min-h-11 items-center gap-2 hover:underline" onClick={() => replaceText(EXAMPLE)}>
+                      <FileText aria-hidden size={16} strokeWidth={1.5} /> Örnekle dene
+                    </button>
+                    {examples.length > 0 && (
+                      <button
+                        type="button"
+                        aria-expanded={showExamples}
+                        aria-controls="talep-examples"
+                        aria-label="Diğer örnekler"
+                        className="grid size-11 place-items-center rounded-xl hover:bg-[#eef7f4]"
+                        onClick={() => setShowExamples(!showExamples)}
+                      >
+                        <ChevronDown size={16} aria-hidden className={showExamples ? "rotate-180" : ""} />
+                      </button>
+                    )}
+                  </div>
+                ) : detected.map((chip) => {
+                  const Icon = chip.key === "city" || chip.key === "district" ? MapPin : chip.key === "quantity" ? Layers : null;
+                  return (
+                    <span
+                      key={chip.key}
+                      title={`${chip.label} · ${chip.value}`}
+                      className="inline-flex min-w-0 max-w-full items-center gap-[5px] rounded-lg bg-[#eef7f4] px-[11px] py-[7px] max-[675px]:gap-1 max-[675px]:px-[7px] max-[675px]:py-1.5 max-[384px]:px-1.5"
+                    >
+                      {Icon && <Icon aria-hidden size={15} strokeWidth={1.6} className="shrink-0 max-[675px]:w-[13px]" />}
+                      <span className="sr-only">{chip.label} </span>
+                      <span className="truncate">{chip.value}</span>
+                    </span>
+                  );
+                })}
+              </div>
+              <button
+                type="submit"
+                data-testid="composer-intro-continue"
+                aria-label="Devam et"
+                disabled={!canSubmit}
+                className="inline-flex h-12 min-w-[142px] shrink-0 items-center justify-center gap-[18px] rounded-[13px] bg-[#00786b] text-base font-[395] tracking-[-0.015em] text-white enabled:hover:bg-[#00675b] disabled:cursor-default disabled:bg-[#e1eeeb] disabled:text-[#5a736c] max-[675px]:size-[42px] max-[675px]:min-w-[42px] max-[675px]:rounded-full"
+              >
+                <span className="max-[675px]:hidden">Devam et</span>
+                <ArrowRight aria-hidden size={19} strokeWidth={1.6} />
+              </button>
+            </div>
+          </form>
+          {!writing && (
+            <div id="talep-examples" hidden={!showExamples} className="divide-y divide-[#e2ece9]">
+              {examples.map((example) => (
+                <button
+                  key={example}
+                  type="button"
+                  onClick={() => onPickExample(example)}
+                  className="flex w-full items-center justify-between gap-3 py-3 text-left text-[15px] text-[#3a4c49] hover:text-[#007869]"
                 >
-                  <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#0f766e]">
-                    {chip.label}
-                  </span>
-                  {chip.value}
-                </span>
+                  {example}
+                  <ChevronRight size={17} aria-hidden className="shrink-0" />
+                </button>
               ))}
             </div>
-            <button
-              type="submit"
-              data-testid="composer-intro-continue"
-              aria-label="Devam"
-              disabled={!canSubmit}
-              className="grid h-[42px] w-[42px] flex-none place-items-center rounded-full bg-[#0f766e] text-white transition active:scale-95 disabled:cursor-default disabled:opacity-30"
-            >
-              <ArrowUp className="h-[19px] w-[19px] stroke-[2.2]" aria-hidden />
-            </button>
+          )}
+          <div className="flex min-h-[46px] items-center justify-end px-[3px] max-[675px]:min-h-11 [&>button]:text-[13.5px] [&>button]:font-normal [&>button]:text-[#58756d]">
+            {writing ? (
+              <button type="button" onClick={() => replaceText("")} className="inline-flex min-h-11 items-center gap-1.5 hover:underline">
+                <X aria-hidden size={15} strokeWidth={1.5} /> Metni temizle
+              </button>
+            ) : <ConnectImport onAccept={onPickExample} />}
           </div>
-        </form>
-      </div>
-
-      <div className="hidden lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid lg:justify-self-center">
-        <MairaMark size={380} />
-      </div>
-
-      <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="m-0 text-[17px] font-semibold tracking-[-0.02em] text-[#0f1f1d]">
-            Örnekle dene
-          </h2>
-          {!text.trim() && <ConnectImport onAccept={onPickExample} />}
-        </div>
-        <div className="grid">
-          {examples.map((example, index) => (
-            <button
-              key={example}
-              type="button"
-              onClick={() => onPickExample(example)}
-              className={`flex min-w-0 items-center gap-3 py-3 text-left text-[15px] text-[#3a4c49] ${
-                index === 0 ? "" : "border-t border-[#0b1917]/[0.08]"
-              }`}
-            >
-              <span className="font-mono text-[13px] text-[#a0afac]">“</span>
-              <span className="min-w-0 flex-1">{example}</span>
-              <ChevronRight
-                className="h-5 w-5 flex-none text-[#a0afac]"
-                aria-hidden
-              />
-            </button>
-          ))}
         </div>
       </div>
 
-      <div className="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-3">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="m-0 text-[17px] font-semibold tracking-[-0.02em] text-[#0f1f1d]">
+      <section aria-label="Kategoriler" className="mx-auto w-[89%] max-w-[1160px] border-t border-[#e2ece9] pt-[23px] pb-[38px] max-[930px]:w-[91%] max-[930px]:max-w-[730px] max-[675px]:pt-5 max-[675px]:pb-[27px]">
+        <div className="mb-[18px] flex items-center justify-between max-[675px]:mb-[15px]">
+          <h2 className="text-[23.5px] font-[370] tracking-[-0.034em] text-[#183530] max-[675px]:text-[21px]">
             Kategoriler
           </h2>
-          <button
-            type="button"
-            onClick={onOpenCategories}
-            className="text-sm font-medium text-[#0f766e]"
-          >
-            Tümü
+          <button type="button" onClick={onOpenCategories} className="inline-flex items-center gap-2.5 text-[15px] text-[#007869] hover:underline max-[675px]:text-[14px]">
+            Tümünü gör <MoveRight aria-hidden size={19} strokeWidth={1.5} />
           </button>
         </div>
-        <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-3.5 pt-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-x-3.5 lg:gap-y-[18px] lg:overflow-visible lg:px-0">
-          {roots.map((root) => (
-            <RailTile
-              key={root.id}
-              node={root}
-              onClick={() => onOpenCategory(root)}
-            />
+        <div className="grid grid-cols-6 gap-5 max-[1100px]:gap-[14px] max-[930px]:grid-cols-3 max-[930px]:gap-x-[13px] max-[930px]:gap-y-[19px] max-[675px]:gap-x-[10px] max-[675px]:gap-y-4 max-[355px]:grid-cols-2">
+          {categories.map((root) => (
+            <RailTile key={root.id} node={root} onClick={() => onOpenCategory(root)} />
           ))}
-          <button
-            type="button"
-            onClick={onOpenCategories}
-            className="grid flex-none snap-start gap-2.5 text-left lg:w-auto"
-            style={{ width: "148px" }}
-          >
-            <span className="grid aspect-[4/5] w-full place-items-center rounded-[20px] bg-[#f5f8f7] text-[15px] font-semibold text-[#0f766e] shadow-[inset_0_0_0_1px_rgba(11,25,23,0.06)] lg:aspect-[16/10] lg:rounded-2xl lg:text-sm">
-              Tümü →
-            </span>
-            <b className="pl-0.5 text-[14px] font-medium">&nbsp;</b>
-          </button>
         </div>
-      </div>
+      </section>
     </section>
   );
 }

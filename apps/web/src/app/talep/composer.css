@@ -1,0 +1,182 @@
+.compose-page {
+  --compose-teal: #007869;
+  --compose-ink: #102c2a;
+  --compose-line: #dce8e5;
+  overflow-x: clip;
+}
+.compose-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: #011815;
+  color: white;
+  border-bottom: 1px solid #ffffff17;
+}
+.compose-header > div, .compose-header nav, .compose-header nav > *,
+.compose-account, .compose-bell, .compose-progress, .compose-progress button, .compose-caption {
+  display: flex;
+  align-items: center;
+}
+.compose-header > div {
+  margin: auto;
+  width: min(90%,1240px);
+  height: 76px;
+  font-size: 15px;
+  font-weight: 380;
+  gap: 24px;
+}
+.compose-brand { font-size: 34px; font-weight: 490; letter-spacing: -.07em; line-height: 1; }
+.compose-brand span, .compose-header nav > span, .compose-header a:hover { color: #80f2d7; }
+.compose-header nav { margin-left: clamp(16px, 5vw, 70px); gap: clamp(16px, 2.5vw, 36px); height: 100%; }
+.compose-header nav > * { height: 100%; color: #dbe9e6; }
+.compose-header nav > span { box-shadow: 0 2px #80f2d7; }
+.compose-bell { margin-left: auto; height: 44px; padding: 0 4px; }
+.compose-account { border-left: 1px solid #ffffff33; gap: 11px; padding-left: 21px; font-size: 14px; }
+.compose-account > span:first-child { display:grid; place-items:center; border-radius:50%; background:#153a35; color:#a2f1df; width:34px; height:34px; }
+.compose-work { margin: auto; padding-bottom: 96px; width: min(89%, 1150px); }
+.compose-work :is(.font-medium,.font-semibold,.font-bold,.font-extrabold),
+.compose-page [aria-modal="true"] :is(.font-medium,.font-semibold,.font-bold) { font-weight: 435; }
+.compose-work button, .compose-progress button { cursor:pointer; }
+.compose-work button:disabled {cursor:default}
+.compose-progress:not([hidden]) { min-height: 104px; position: relative; justify-content: center; }
+.compose-progress[hidden] { display:none; }
+.compose-progress button { position:absolute; left:0; gap:8px; color:#4c6964; min-height:44px; font-size:15px; }
+.compose-progress ol { width:min(100%,454px); font-size:15px; }
+.compose-progress li[aria-current] > :last-child { color:var(--compose-teal); }
+.compose-grid { column-gap: clamp(44px, 7vw, 108px); }
+.compose-grid:has(.compose-speaker:not([data-reading="quote"])) { padding-top: 60px; }
+.compose-speaker[data-reading="quote"] {
+  background:#eff8f5;
+  border-radius: 18px;
+  padding: 19px 22px 19px 90px;
+  gap:4px;
+  position:relative;
+  min-height:93px;
+  align-content:center;
+}
+.compose-speaker[data-reading="quote"] [data-testid="maira-status-line"] > :first-child {
+  position:absolute;
+  left:26px;
+  top:50%;
+  transform:translateY(-50%) scale(1.38);
+}
+.compose-speaker[data-reading="quote"] [data-testid="maira-status-line"] > span,
+.compose-speaker[data-reading="quote"] [data-testid="maira-status"] {
+  color:var(--compose-teal);
+  font-family:inherit;
+  text-transform:none;
+  font-weight:400;
+  font-size:14px;
+  letter-spacing:0;
+}
+.compose-speaker [data-testid="maira-reading-sentence"] {overflow-wrap:anywhere}
+.compose-speaker [data-phase="quote"] { font-size:17px; font-weight:370; line-height:1.48; color:var(--compose-ink); }
+.compose-speaker [data-phase="quote"] mark {font-weight:400;background:transparent;color:inherit}
+.compose-grid [data-question-phase] { background:transparent; border-radius:0; padding:0; }
+.compose-grid [data-testid="composer-question-prompt"] {
+  font-size:clamp(34px,3vw,44px);
+  letter-spacing:-.045em;
+  font-weight:340;
+  color:var(--compose-ink);
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+.compose-grid [data-testid="composer-question-optional"] {font:inherit;font-size:13px;background:#f0f7f5;text-transform:none;letter-spacing:0}
+.compose-grid [data-testid="composer-questions"] :is(input:not([type="radio"],[type="checkbox"]),textarea,select) {font-weight:375;background:#fff;border-color:#a8c9c2}
+.compose-caption { justify-content:space-between; gap:8px; margin:0 0 13px; font-size:14px; color:#4e6662; }
+.compose-caption a {font-size:13px;color:var(--compose-teal)}
+.compose-caption a:hover {text-decoration:underline}
+.compose-cover {width:100%;aspect-ratio:4/3;overflow:hidden;}
+.compose-grid [data-testid="talep-request-card"] { border-radius:20px; border:1px solid var(--compose-line); box-shadow:0 12px 34px #173d3310; }
+.compose-grid [data-testid="talep-request-card"] h2 { font-size:23px; font-weight:385; overflow-wrap:anywhere; line-height:1.26; margin-top:8px;}
+.compose-grid [data-testid="talep-card-header"] {background:#fff;padding:14px 21px 4px;}
+.compose-grid [data-testid="talep-card-header"] .font-mono,
+.compose-grid [data-testid="talep-card-meter"] {font-family:inherit;letter-spacing:0;text-transform:none;font-size:12px;}
+.compose-grid [data-testid="talep-card-row"] { min-height:41px; border-width:1px; border-radius:12px; flex-wrap:wrap; column-gap:6px; row-gap:1px; }
+.compose-grid [data-testid="talep-card-row"] span { font-size:13px; overflow-wrap:anywhere; }
+.compose-grid [data-testid="talep-card-row"] span[aria-hidden] { width:15px; height:15px; }
+.compose-grid [data-testid="talep-card-row"] span[aria-hidden] svg {width:11px}
+.compose-grid [data-testid="talep-card-media"] {scroll-margin-top:104px;padding:20px;}
+.compose-final {margin-top:20px;border:1px solid var(--compose-line);border-radius:18px;overflow:hidden;}
+.compose-work [inert] {opacity:.5}
+.compose-page [aria-modal="true"] h2, .compose-work [data-testid="talep-published"] h1 {font-weight:360;letter-spacing:-.035em}
+@media(min-width:1024px) {
+  .compose-grid [data-testid="talep-card-column"] { top:96px;max-height:calc(100dvh - 110px);scrollbar-width:none; }
+}
+@media(max-width:1023px) {
+  .compose-work { max-width:710px; padding-bottom:165px; }
+  .compose-header > div {gap:14px;font-size:14px}
+  .compose-header nav {margin-left:9px;gap:18px}
+  .compose-progress:not([hidden]) { min-height:86px; }
+  .compose-progress ol {font-size:13px;width:min(375px,85%)}
+}
+@media(max-width:855px) {
+  .compose-header nav {display:none}
+  .compose-header > div {height:60px;width:91%}
+  .compose-brand {font-size:29px;}
+  .compose-account {padding-left:13px;gap:7px}
+}
+@media(max-width:675px) {
+  .compose-work { width:91%; }
+  .compose-progress:not([hidden]) { display:grid;gap:8px;grid-template-columns:minmax(0,1fr);padding:13px 0 22px; }
+  .compose-progress button { position:static; min-height:34px; font-size:14px; justify-self:start; }
+  .compose-progress ol { width:100%;font-size:clamp(11px,3.35vw,13.5px); }
+  .compose-progress :is(ol,li,li>span) { gap:4px; }
+  .compose-progress li>span:first-child:not(:last-child) { min-width:7px; }
+  .compose-progress li>span>span { width:15px;height:15px; }
+  .compose-speaker[data-reading="quote"] { padding:15px 14px 15px 64px;min-height:83px; }
+  .compose-speaker[data-reading="quote"] [data-testid="maira-status-line"] > :first-child {left:14px;transform:translateY(-50%);}
+  .compose-speaker [data-phase="quote"] {font-size:15px;}
+  .compose-grid [data-testid="composer-question-prompt"] {font-size:clamp(28px,7.7vw,35px)}
+  .compose-grid [data-testid="talep-card-media"] {padding:16px}
+}
+.compose-picker { min-width:0; display:grid; gap:10px; container-type:inline-size; }
+.compose-picker legend {font-size:18px;letter-spacing:-.025em; color:#102c2a; font-weight:390; }
+.compose-picker-top,.compose-picker-top button,.compose-choices button {display:flex; align-items:center; gap:6px}
+.compose-picker-top { justify-content:space-between; font-size:12px; color:#516964; flex-wrap:wrap}
+.compose-picker-top button { font-size:13px;color:#007869;min-height:38px; }
+.compose-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.compose-choices button { border:1px solid #dce8e5; border-radius:13px; min-height:72px; padding:10px; text-align:left; line-height:1.35; font-size:14px; color:#143631; }
+.compose-choices button[aria-pressed="true"] {background:#f2fbf8; border-color:#008b78;box-shadow:0 0 0 .5px #008b78}
+.compose-choices button svg { flex-shrink:0;color:#008370 }
+.compose-choices button svg:last-child {margin-left:auto}
+.compose-choices img { width:36px; height:39px; border-radius:7px; object-fit:cover; }
+.compose-choices small { font-size:12px; display:block; color:#58736e; margin-top:3px; }
+.compose-picker > p {color:#536d68;font-size:13px;line-height:1.5}
+.compose-picker > p[role="alert"] {color:#9f3319}
+@container (max-width:330px) {
+  .compose-choices {grid-template-columns:minmax(0,1fr)}
+  .compose-choices button {min-height:53px}
+}
+.compose-speaker[data-reading="quote"] [data-testid="maira-status"] {text-transform:lowercase}
+.compose-speaker[data-reading="quote"] [data-testid="maira-status"]::before {content:"· ";color:#64827c}
+.compose-speaker [data-phase="quote"] mark {box-shadow:none}
+.compose-grid [data-testid="control-money-range-form"] {margin-top:22px}
+.compose-grid #budget-amount {
+  width:100%;
+  height:clamp(60px,5.5vw,80px);
+  font-size:clamp(19px,2.2vw,30px);
+  letter-spacing:-.025em;
+  padding-inline:19px;
+  font-weight:350;
+  color:var(--compose-ink);
+}
+.compose-grid [data-testid="control-money-range-form"] > div:last-child {
+  margin-top:20px;
+  display:flex;
+  gap:16px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.compose-grid [data-testid="control-money-range-form"] > div:last-child button:first-child {min-width:126px;min-height:49px;font-size:15px}
+.compose-grid [data-testid="control-money-range-form"] > div:last-child button:disabled {background:#e6efed;color:#637c77;opacity:1}
+.compose-grid [data-testid="control-money-range-form"] > div:last-child button:last-child {text-decoration:none;font-size:14px}
+.compose-grid [data-testid="composer-optional-details"] {border:0;box-shadow:none;border-radius:0;}
+.compose-grid [data-testid="composer-optional-details"] > :is(summary,div) {padding-inline:0}
+.compose-grid [data-testid="composer-optional-note"] {font-size:14px;color:#57716d}
+.compose-grid [data-testid="composer-optional-question"] [data-testid="composer-question-prompt"] {font-size:clamp(28px,3vw,41px)}
+@media(max-width:420px){
+  .compose-grid [data-testid="control-money-range-form"] > div:last-child {gap:10px;}
+  .compose-grid [data-testid="control-money-range-form"] > div:last-child button:first-child {min-width:96px;}
+  .compose-grid [data-testid="control-money-range-form"] > div:last-child button:last-child {font-size:13px;}
+}

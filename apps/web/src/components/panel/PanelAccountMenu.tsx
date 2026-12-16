@@ -49,6 +49,7 @@ type PanelAccountMenuProps = {
   isCorporate: boolean;
   canViewTeam?: boolean;
   companyName?: string | null;
+  companyMark?: { image: string | null; initials: string };
   activeCompanyId?: string | null;
   companies: PanelCompanyOption[];
   platformRole: "USER" | "SUPPORT" | "MODERATOR" | "ANALYST" | "ADMIN" | "SUPER_ADMIN";
@@ -84,6 +85,7 @@ export const PanelAccountMenu = forwardRef<
     isCorporate,
     canViewTeam,
     companyName,
+    companyMark,
     activeCompanyId,
     companies,
     platformRole,
@@ -103,6 +105,7 @@ export const PanelAccountMenu = forwardRef<
   const hasCompanies = companies.length > 0;
   const platformRoleLabel = getPlatformRoleLabel(platformRole);
   const isPublic = surface === "public";
+  const triggerImage = companyMark ? companyMark.image : image;
 
   useImperativeHandle(
     ref,
@@ -134,8 +137,10 @@ export const PanelAccountMenu = forwardRef<
       accountMenu.close();
       onCompanyContextChange?.(companyId);
       if (!isPublic) {
-        // Eski hesaba ait bir teklif, talep veya sohbet yeni alanda açılamayabilir.
-        router.replace("/panel");
+        // Fetch the whole workspace with the new cookie, even on /panel itself.
+        // Concurrent router.replace and refresh can reuse the previous account.
+        window.location.replace("/panel");
+        return;
       } else if (navigateToPanelOnCompany && companyId) {
         router.push("/panel");
       }
@@ -164,11 +169,11 @@ export const PanelAccountMenu = forwardRef<
           triggerTone === "ink" ? " talepo-header-action--ink" : ""
         }`}
       >
-        {image ? (
+        {triggerImage ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={image}
-            alt={displayName}
+            src={triggerImage}
+            alt={companyMark ? companyName ?? "Firma" : displayName}
             className="talepo-header-action-avatar"
             referrerPolicy="no-referrer"
           />
@@ -178,7 +183,7 @@ export const PanelAccountMenu = forwardRef<
               isCorporate ? " talepo-header-action-avatar--company" : ""
             }`}
           >
-            {initials}
+            {companyMark?.initials ?? initials}
           </div>
         )}
         {triggerName ? (

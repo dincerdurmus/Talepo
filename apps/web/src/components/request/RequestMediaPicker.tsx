@@ -17,7 +17,7 @@
 import { IllustrationPreview } from "./IllustrationPreview";
 import { visualFacts } from "@/lib/request/illustration";
 import { useId, useRef, useState } from "react";
-import { ImagePlus, LoaderCircle, Star, X } from "lucide-react";
+import { Camera, CheckCircle2, ImagePlus, LoaderCircle, Radio, Star, X } from "lucide-react";
 
 import {
   REQUEST_MEDIA_COPY,
@@ -101,6 +101,61 @@ export function RequestMediaPicker({
     if (inputRef.current) inputRef.current.value = "";
   }
 
+  if (compact) {
+    const item = items[0];
+    const usePhoto = Boolean(item && item.id === coverId);
+    const changeCover = (id: string | null) => {
+      if (id !== coverId) void run(() => onCoverChange(id), "Kapak değiştirilemedi.");
+    };
+    return (
+      <fieldset data-testid="request-media-picker" className="compose-picker" disabled={disabled || busy}>
+        <legend>Talep kapağı</legend>
+        <div className="compose-picker-top">
+          <span data-testid="request-media-count">{items.length} / {REQUEST_MEDIA_MAX_COUNT} fotoğraf</span>
+          {item ? (
+            <button type="button" data-testid="request-media-remove"
+              onClick={() => run(() => onRemove(item.id), "Fotoğraf kaldırılamadı.")}>
+              <X size={16} aria-hidden /> Fotoğrafı kaldır
+            </button>
+          ) : (
+            <button type="button" data-testid="request-media-add" disabled={!canAdd}
+              onClick={() => inputRef.current?.click()}>
+              {busy ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : <ImagePlus size={16} aria-hidden />}
+              Fotoğraf yükle
+            </button>
+          )}
+        </div>
+        <input ref={inputRef} id={inputId} type="file" accept="image/jpeg,image/png,image/webp"
+          aria-label="Kapak için fotoğraf yükle" hidden disabled={!canAdd}
+          onChange={(event) => void addFiles(event.target.files)} />
+        <div className="compose-choices">
+          <button type="button" aria-pressed={!usePhoto} onClick={() => changeCover(null)}>
+            <Radio size={19} aria-hidden />
+            <span>Konum sinyali<small>Varsayılan</small></span>
+            {!usePhoto && <CheckCircle2 size={16} aria-hidden />}
+          </button>
+          <button type="button" data-testid="request-media-cover-toggle" aria-pressed={usePhoto}
+            onClick={() => item ? changeCover(item.id) : inputRef.current?.click()}>
+            {item ? (
+              /* eslint-disable-next-line @next/next/no-img-element -- tarayıcıda tutulan yerel dosya */
+              <img data-testid="request-media-item" data-cover={usePhoto} src={item.src} alt="" />
+            ) : <Camera size={19} aria-hidden />}
+            <span>Fotoğraf<small>{item ? "Yüklenen görsel" : "Fotoğraf seç"}</small></span>
+            {usePhoto && <CheckCircle2 size={16} aria-hidden />}
+          </button>
+        </div>
+        <p aria-live="polite">
+          {usePhoto ? "Fotoğrafınız talep kartında görünecek."
+            : item ? "Kapakta konum sinyali kalacak. Fotoğrafınız talebin ayrıntılarında görünecek."
+            : "Fotoğraf seçmezseniz kapakta konum sinyali görünecek."}
+        </p>
+        {error && <p role="alert" data-testid="request-media-error">{error}</p>}
+        {!item && illustration && <IllustrationPreview
+          key={JSON.stringify(visualFacts(illustration.facts))} {...illustration} disabled={!canAdd} onAdd={onAdd} />}
+      </fieldset>
+    );
+  }
+
   return (
     <div data-testid="request-media-picker" className="grid gap-3">
       <div className="grid gap-0.5">
@@ -113,7 +168,7 @@ export function RequestMediaPicker({
         </span>
       </div>
 
-      <ul className={`m-0 grid list-none gap-2.5 p-0 ${compact ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-5"}`}>
+      <ul className="m-0 grid list-none gap-2.5 p-0 grid-cols-2 sm:grid-cols-5">
         {items.map((item) => {
           const isCover = item.id === coverId;
           return (

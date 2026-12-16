@@ -656,9 +656,9 @@ console.log("\n=== SUMMARY + MEDIA CONSISTENCY ===\n");
   );
   check(
     "G Keşfet uses the buyer photo before the approved planet fallback",
-    exploreCard.includes("<RequestCoverMedia") &&
-      read("src/components/visuals/RequestCoverMedia.tsx").includes("resolveRequestCardMedia({ coverImageUrl, categorySlug })") &&
-      /media\.kind === "cover" \? media\.src : null[\s\S]*if \(ownPhoto\)[\s\S]*src=\{ownPhoto\}[\s\S]*<PlanetCover/.test(read("src/components/visuals/RequestCoverMedia.tsx")) &&
+    exploreCard.includes("<RequestGeoCover") &&
+      read("src/components/visuals/RequestGeoCover.tsx").includes("primaryRequestCoverImageUrl(coverImageUrl)") &&
+      /photo \? \([\s\S]*src=\{photo\}[\s\S]*thumb \? \([\s\S]*<PlanetCover/.test(read("src/components/visuals/RequestGeoCover.tsx")) &&
       exploreCard.includes("coverImageUrl={coverImageUrl}") &&
       read("src/app/panel/talepler/page.tsx").includes(
         "coverImageUrl={request.coverImageUrl}",
@@ -828,9 +828,9 @@ console.log("\n=== CATEGORY ARTWORK FALLBACK ===\n");
   check(
     "H Opportunity/Keşfet media consistency",
     hub.includes("allowCategoryStockImage") &&
-      exploreCard.includes("<RequestCoverMedia") &&
+      exploreCard.includes("<RequestGeoCover") &&
       exploreCard.includes("categorySlug={categorySlug}") &&
-      read("src/components/visuals/RequestCoverMedia.tsx").includes('alt={title}') &&
+      read("src/components/visuals/RequestGeoCover.tsx").includes('alt={title || "Talep fotoğrafı"}') &&
       !hub.includes("allowCategoryStockImage={false}") &&
       requestCardMediaAlt(furnitureOnly, "Mobilya ve Ofis").includes(
         "kategori görseli",

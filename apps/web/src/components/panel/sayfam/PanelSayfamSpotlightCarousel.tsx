@@ -16,47 +16,32 @@ import {
   shouldShowSayfamCarouselControls,
 } from "@/lib/panel/sayfam-focus";
 import type { SayfamFocusItem } from "@/lib/panel/sayfam-home-types";
-import { CategoryVisualThumb } from "@/components/visuals/CategoryVisualThumb";
-import { PlanetCover } from "@/components/visuals/PlanetCover";
-import { planetCoverAccent, resolvePlanetCover } from "@/lib/visuals/planet-cover";
+import { RequestThumb } from "./SayfamSummary";
+
+const PAGE_SIZE = 3;
+
+function requestAction(item: SayfamFocusItem) {
+  if (item.href.startsWith("/panel/mesajlar/")) return "Mesajı aç";
+  if (item.href.startsWith("/panel/taleplerim/")) return "Talebi gör";
+  if (item.kind === "negotiating" || item.kind === "waiting_counterparty") return "Pazarlığı gör";
+  return "Teklifleri incele";
+}
 
 function SpotlightSlide({ item }: { item: SayfamFocusItem }) {
   return (
     <>
-      {/* Konum şeridi (kurucu, 2026-12-06): talep detayındaki gibi gezegen üstte, küçük görsel kategori fotoğrafı. */}
-      <PlanetCover
-        cover={resolvePlanetCover({ city: item.city ?? null, district: item.district ?? null })}
-        accent={planetCoverAccent(item.categorySlug)}
-        eager
-        className="relative h-[7.5rem] w-full rounded-2xl ring-1 ring-black/[0.06] sm:h-[8.5rem]"
-      />
-      <div className="flex items-center gap-3.5 sm:gap-5">
-        <div className="shrink-0">
-          <CategoryVisualThumb
-            categorySlug={item.categorySlug}
-            categoryName={item.categoryName}
-            coverImageUrl={item.coverImageUrl}
-            requestTitle={item.title}
-            size="lg"
-            className="talepo-beacon-spotlight-thumb h-[4.5rem] w-[4.5rem] sm:h-[5.25rem] sm:w-[5.25rem]"
-          />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#0f766e]">
-            <span className="talepo-beacon-pulse-dot" aria-hidden />
-            {item.statusLabel}
-          </p>
-          <p className="mt-1.5 text-[1.2rem] font-semibold tracking-[-0.03em] text-[#0f1f1d] sm:text-[1.5rem]">
-            {item.title}
-          </p>
-          {item.detailLabel ? (
-            <p className="mt-1 text-[14px] text-[#0f1f1d]/48">{item.detailLabel}</p>
-          ) : null}
-        </div>
-        <span className="talepo-beacon-spotlight-cta shrink-0">
-          <ArrowRight className="h-4 w-4" strokeWidth={2.25} />
+      <RequestThumb item={item} />
+      <span className="sf-taskInfo">
+        <span className="sf-taskLabel" data-status={item.kind}>
+          <i aria-hidden />{item.statusLabel}
         </span>
-      </div>
+        <span className="sf-taskTitle">{item.title}</span>
+        <span className="sf-taskMeta">
+          {item.city && <>{item.city}<i aria-hidden /></>}
+          {item.totalOffers ? `${item.totalOffers} teklif` : item.detailLabel || "Henüz teklif yok"}
+        </span>
+      </span>
+      <span className="sf-taskDo">{requestAction(item)} <ArrowRight size={16} aria-hidden /></span>
     </>
   );
 }
@@ -66,10 +51,11 @@ export function PanelSayfamSpotlightCarousel({
 }: {
   items: SayfamFocusItem[];
 }) {
-  const count = items.length;
+  const count = Math.ceil(items.length / PAGE_SIZE);
   const showControls = shouldShowSayfamCarouselControls(count);
   const labelId = useId();
   const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
   const [paused, setPaused] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -82,7 +68,6 @@ export function PanelSayfamSpotlightCarousel({
   const dragRef = useRef<{
     pointerId: number;
     x: number;
-    moved: boolean;
   } | null>(null);
 
   const goTo = useCallback(
@@ -113,28 +98,22 @@ export function PanelSayfamSpotlightCarousel({
   }, []);
 
   useEffect(() => {
-    if (paused || hidden || reduceMotion || !showControls) return;
+    if (!playing || paused || hidden || reduceMotion || !showControls) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % count);
     }, SAYFAM_CAROUSEL_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [paused, hidden, reduceMotion, showControls, count, resumeKey]);
+  }, [playing, paused, hidden, reduceMotion, showControls, count, resumeKey]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    skipClickRef.current = false;
     if (!showControls || (event.pointerType === "mouse" && event.button !== 0)) {
       return;
     }
     dragRef.current = {
       pointerId: event.pointerId,
       x: event.clientX,
-      moved: false,
     };
-  };
-
-  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    if (Math.abs(event.clientX - drag.x) > 8) drag.moved = true;
   };
 
   const endPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -143,6 +122,7 @@ export function PanelSayfamSpotlightCarousel({
     dragRef.current = null;
     const dx = event.clientX - drag.x;
     if (Math.abs(dx) < 48) return;
+    window.setTimeout(() => { skipClickRef.current = false; }, 350);
     skipClickRef.current = true;
     bumpResume();
     if (dx < 0) goNext();
@@ -157,25 +137,20 @@ export function PanelSayfamSpotlightCarousel({
 
   if (count === 0) {
     return (
-      <div className="talepo-beacon-spotlight talepo-rise rounded-[1.35rem] border border-dashed border-[#0f1f1d]/10 bg-white/80 px-5 py-8 text-center sm:px-8">
-        <p className="text-[15px] font-semibold text-[#0f1f1d]">Henüz aktif süreç yok</p>
-        <p className="mt-2 text-[14px] leading-relaxed text-[#0f1f1d]/48">
-          İlk talebinizi yazdığınızda süreçler burada görünür.
-        </p>
-        <Link
-          href="/talep"
-          className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0f766e] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#115e59]"
-        >
-          İlk talebinizi oluşturun
-          <ArrowRight className="h-4 w-4" strokeWidth={2} />
-        </Link>
-      </div>
+      <form action="/talep" method="get" className="sf-empty">
+        <label htmlFor="sayfam-query">Ne arıyorsunuz?</label>
+        <textarea id="sayfam-query" name="query" rows={3} maxLength={2000} required
+          placeholder="İhtiyacınızı bir cümleyle yazın." />
+        <button type="submit" className="sf-more">
+          İlk talebinizi oluşturun <ArrowRight size={16} aria-hidden />
+        </button>
+      </form>
     );
   }
 
   return (
     <div
-      className="talepo-beacon-spotlight-wrap"
+      className="sf-list"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -186,7 +161,7 @@ export function PanelSayfamSpotlightCarousel({
       }}
     >
       <div
-        className="talepo-beacon-spotlight talepo-rise"
+        className="sf-viewport"
         role="region"
         aria-roledescription={showControls ? "carousel" : undefined}
         aria-labelledby={labelId}
@@ -205,92 +180,46 @@ export function PanelSayfamSpotlightCarousel({
           }
         }}
         onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
         onPointerUp={endPointer}
-        onPointerCancel={endPointer}
+        onPointerCancel={() => { dragRef.current = null; }}
       >
-        <div className="talepo-beacon-spotlight-ring" aria-hidden />
-        <p id={labelId} className="sr-only">
-          Aktif süreçler
-        </p>
-        <div className="talepo-beacon-spotlight-viewport">
-          <div
-            className="talepo-beacon-spotlight-track"
-            data-instant={reduceMotion ? "true" : undefined}
-            style={{ transform: `translateX(-${activeIndex * 100}%)` }}
-          >
-            {items.map((item, i) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                className="talepo-beacon-spotlight-slide talepo-beacon-spotlight-slide--banner"
-                aria-hidden={i !== activeIndex}
-                tabIndex={i === activeIndex ? 0 : -1}
-                aria-label={`${item.title}, ${item.statusLabel}`}
-                onClick={onSlideClick}
-              >
-                <SpotlightSlide item={item} />
-              </Link>
-            ))}
-          </div>
+        <p id={labelId} className="sr-only">Aktif taleplerim</p>
+        <div className="sf-track" style={{ transform: `translateX(-${activeIndex * 100}%)` }}>
+          {Array.from({ length: count }, (_, i) => (
+            <div key={i} className="sf-page" inert={i !== activeIndex}>
+              {items.slice(i * PAGE_SIZE, (i + 1) * PAGE_SIZE).map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className="sf-taskRow"
+                  prefetch={false}
+                  title={item.detailLabel}
+                  onClick={onSlideClick}
+                >
+                  <SpotlightSlide item={item} />
+                </Link>
+              ))}
+            </div>
+          ))}
         </div>
       </div>
 
-      {showControls ? (
-        <div className="talepo-beacon-carousel-bar">
-          <button
-            type="button"
-            className="talepo-beacon-carousel-nav"
-            aria-label="Önceki talep"
-            onClick={() => {
-              bumpResume();
-              goPrev();
-            }}
-          >
-            <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+      {showControls && (
+        <div className="sf-pagination">
+          <button type="button" aria-label="Önceki talepler" onClick={() => { bumpResume(); goPrev(); }}>
+            <ChevronLeft size={18} aria-hidden />
           </button>
-
-          <div className="flex min-w-0 items-center gap-2">
-            <p className="talepo-beacon-carousel-count" aria-hidden>
-              {activeIndex + 1} / {count}
-            </p>
-            <div
-              className="flex items-center"
-              role="tablist"
-              aria-label="Aktif süreçler"
-            >
-              {items.map((focus, i) => (
-                <button
-                  key={focus.id}
-                  type="button"
-                  role="tab"
-                    aria-selected={i === activeIndex}
-                    aria-label={`${focus.title} (${i + 1}/${count})`}
-                    className={`talepo-beacon-carousel-dot ${
-                      i === activeIndex ? "talepo-beacon-carousel-dot--active" : ""
-                    }`}
-                  onClick={() => {
-                    bumpResume();
-                    goTo(i);
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="talepo-beacon-carousel-nav"
-            aria-label="Sonraki talep"
-            onClick={() => {
-              bumpResume();
-              goNext();
-            }}
-          >
-            <ChevronRight className="h-4 w-4" strokeWidth={2} />
+          <span aria-live={playing ? "off" : "polite"}>{activeIndex + 1} / {count}</span>
+          {!reduceMotion && (
+            <button type="button" aria-pressed={playing} onClick={() => setPlaying(!playing)}>
+              {playing ? "Durdur" : "Otomatik geçiş"}
+            </button>
+          )}
+          <button type="button" aria-label="Sonraki talepler" onClick={() => { bumpResume(); goNext(); }}>
+            <ChevronRight size={18} aria-hidden />
           </button>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

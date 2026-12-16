@@ -35,7 +35,17 @@ export type CorporateHomeData = {
     offersWaiting: number;
     offersAccepted: number;
   };
-  requests: Array<{ id: string; title: string; meta: string; href: string }>;
+  requests: Array<{
+    id: string;
+    title: string;
+    categorySlug: string;
+    categoryName: string;
+    city: string | null;
+    district: string | null;
+    coverImageUrl: string | null;
+    meta: string;
+    href: string;
+  }>;
   team: Array<{ initials: string; name: string }>;
 };
 
@@ -136,9 +146,11 @@ export async function loadCorporateHomeData(input: {
               id: true,
               title: true,
               city: true,
+              district: true,
+              coverImageUrl: true,
               createdAt: true,
               publishedAt: true,
-              category: { select: { name: true } },
+              category: { select: { name: true, slug: true } },
             },
           },
         },
@@ -166,7 +178,12 @@ export async function loadCorporateHomeData(input: {
     requests: matches.map(({ request }) => ({
       id: request.id,
       title: request.title,
-      meta: [request.category.name, request.city, corporateRelativeTime(request.publishedAt ?? request.createdAt, now)]
+      categorySlug: request.category.slug,
+      categoryName: request.category.name,
+      city: request.city,
+      district: request.district,
+      coverImageUrl: request.coverImageUrl,
+      meta: [request.city, corporateRelativeTime(request.publishedAt ?? request.createdAt, now)]
         .filter(Boolean)
         .join(" · "),
       href: attributedRequestDetailHref({ userId: input.userId, requestId: request.id, source: "DISCOVERY" }),

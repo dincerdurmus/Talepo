@@ -1,0 +1,192 @@
+/* Sayfam ve Keşfet, başlık ve yüzen paneller için aynı ölçüleri kullanır. */
+.tp-panel-overview {
+  --panel-header-height: 77px;
+  --panel-gap: 12px;
+  --panel-start: calc(var(--panel-header-height) + var(--panel-gap));
+  --panel-rail: 95px;
+  background: #f4f8f7;
+  font-family: var(--font-geist-sans), sans-serif;
+}
+.tp-panel-overview .tp-fsb-slot { margin-right: 7px; }
+.tp-panel-inner { width: min(93%, 1240px); margin-inline: auto; }
+.tp-panel-body { padding-bottom: 32px; }
+.tp-panel-body :where(a, button, input, select) { scroll-margin-top: var(--panel-start); }
+.tp-panel-band {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  height: var(--panel-header-height);
+  padding-left: var(--panel-rail);
+  background: white;
+  color: #102c2a;
+  border-bottom: 1px solid #dfe8e5;
+}
+.tp-panel-band-dark { background: #011815; border-color: #ecfff31c; color: white; }
+.tp-panel-nav { display: flex; height: 100%; align-items: center; gap: 26px; }
+.tp-panel-nav > :last-child { margin-left: auto; }
+.tp-panel-brand {
+  flex: none;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: -.072em;
+  font-weight: 480;
+  color: inherit;
+}
+.tp-panel-brand span { color: #008d7b; }
+.tp-panel-band-dark .tp-panel-brand span { color: #80f2d7; }
+.tp-panel-location {
+  display: flex;
+  gap: 19px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 385;
+  letter-spacing: -.012em;
+  white-space: nowrap;
+}
+.tp-panel-location::before { content: ""; width: 1px; height: 24px; background: currentColor; opacity: .22; }
+.tp-panel-location button { cursor: pointer; min-height: 44px; font-size: 13px; opacity: .8; }
+.tp-panel-location button:hover { opacity: 1; }
+.tp-panel-nav .talepo-header-action,
+.tp-panel-nav .talepo-header-action-well {
+  color: inherit;
+  background: transparent;
+  border: none;
+}
+.tp-panel-nav .talepo-header-action:hover { background: #68b9ad18; }
+.tp-panel-nav .talepo-header-action:focus-visible { outline-color: currentColor; }
+.tp-panel-nav .talepo-header-action--notify svg { color: inherit; width: 19px; height: 19px; stroke-width: 1.6; }
+.tp-panel-nav .talepo-header-action-unread { top: 10px; right: 11px; box-shadow: 0 0 0 1px white; }
+.tp-panel-band-dark .talepo-header-action-unread { background: #36d9b2; box-shadow: 0 0 0 1px #011815; }
+.tp-panel-nav .talepo-header-action--account { gap: 11px; padding: 0 0 0 22px; }
+.tp-panel-nav .talepo-header-action--account::before {
+  position: absolute;
+  left: 0;
+  content: "";
+  height: 23px;
+  width: 1px;
+  opacity: .19;
+  background: currentColor;
+}
+.tp-panel-nav .talepo-header-action-avatar {
+  height: 34px;
+  width: 34px;
+  font-weight: 400;
+  font-size: 13px;
+  color: #10695e;
+  background: #e1f4ef;
+  border: none;
+}
+.tp-panel-band-dark .talepo-header-action-avatar { color: #aef6df; background: #163a36; }
+.tp-panel-nav .talepo-header-action--account .talepo-header-action-name,
+.tp-panel-nav .talepo-header-action--account .talepo-header-action-chevron {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: inherit;
+  max-width: min(22vw, 240px);
+}
+.tp-panel-nav .talepo-header-action-chevron { flex: none; stroke-width: 1.5; }
+.tp-panel-nav .talepo-account-menu { color: #102c2a; }
+
+/* Menü sağa genişlediğinde hem üst bant hem de içerik yerinde kalır. */
+.tp-panel-overview :is(.tp-fsb, .tp-fsb-maira) {
+  top: var(--panel-start);
+  bottom: max(var(--panel-gap), env(safe-area-inset-bottom, 0px));
+  border: none;
+}
+.tp-panel-overview .tp-fsb-scrim { top: var(--panel-header-height); }
+.tp-panel-overview .tp-fsb {
+  left: var(--panel-gap);
+  background: linear-gradient(180deg, #2a433e, #1a2c29);
+}
+.tp-panel-overview .tp-fsb.is-open,
+.tp-panel-overview .tp-fsb-maira { background: linear-gradient(180deg, #203833, #142622); }
+.tp-panel-overview .tp-fsb .overflow-y-auto { overscroll-behavior: contain; }
+.tp-panel-overview .tp-fsb:not(.is-open) .tp-fsb-row {
+  width: 72px;
+  grid-template-columns: 72px 176px;
+}
+.tp-panel-overview .tp-fsb > button:last-child { margin-top: 8px; }
+.tp-panel-overview .tp-fsb :is(a, button):focus-visible { outline: 2px solid #5de7d3; outline-offset: -2px; }
+.tp-panel-overview :is(.tp-fsb, .tp-fsb-maira) :is(.font-semibold, .font-bold, .font-medium) { font-weight: 420; }
+.tp-panel-overview .tp-fsb .font-extrabold { font-weight: 490; }
+.tp-panel-overview .tp-fsb a[aria-label="Ana sayfa"]:not(.tp-fsb-row) {
+  background: linear-gradient(135deg, #0b8075, #19c7ac);
+  letter-spacing: -.04em;
+}
+@media (max-height: 1000px) {
+  .tp-panel-overview .tp-fsb .h-11:not(button) { height: 39px; }
+  .tp-panel-overview .tp-fsb .h-6 { height: 22px; }
+  .tp-panel-overview .tp-fsb .h-10 { width: 35px; height: 35px; }
+  .tp-panel-overview .tp-fsb .h-12 { height: 42px; }
+}
+@media (max-height: 935px) {
+  .tp-panel-overview .tp-fsb .overflow-y-auto > div { margin-top: 2px; }
+  .tp-panel-overview .tp-fsb .h-11:not(button) { height: 34px; }
+  .tp-panel-overview .tp-fsb .h-6 { height: 17px; }
+  .tp-panel-overview .tp-fsb .h-10 { width: 32px; height: 32px; }
+  .tp-panel-overview .tp-fsb .h-12 { height: 40px; }
+}
+@media (max-height: 485px) {
+  .tp-panel-overview .tp-fsb { overflow-y: auto; scrollbar-width: none; }
+  .tp-panel-overview .tp-fsb > .overflow-y-auto { flex-shrink: 0; flex-basis: auto; overflow: visible; }
+}
+@media (max-width: 1023px) {
+  .tp-panel-overview { --panel-rail: 0px; }
+  .tp-panel-body { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+  .tp-panel-nav { gap: 10px; }
+  .tp-panel-nav .tp-panel-menu-button {
+    width: 44px;
+    height: 44px;
+    margin-left: -10px;
+    margin-right: -5px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    color: inherit;
+    background: none;
+    border: none;
+  }
+  .tp-panel-dock {
+    position: fixed;
+    z-index: 35;
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    width: min(480px, calc(100% - 24px));
+    transform: translateX(-50%);
+    background: #fffffff7;
+    padding: 7px 8px;
+    border-radius: 23px;
+    box-shadow: 0 8px 35px #0f2f2921;
+    border: 1px solid #dbe6e1;
+  }
+  .tp-panel-dock > div > a { min-height: 50px; font-size: 11px; font-weight: 390; }
+  .tp-panel-dock > div > .talepo-plan-cta {
+    width: 56px;
+    height: 56px;
+    background: #007869;
+    color: white;
+    margin-top: -26px;
+    border-width: 4px;
+    box-shadow: 0 6px 15px #0f614029;
+  }
+}
+@media (max-width: 930px) {
+  .tp-panel-overview { --panel-header-height: 66px; }
+  .tp-panel-brand { font-size: 31px; }
+}
+@media (max-width: 720px) { .tp-panel-location { display: none; } }
+@media (max-width: 675px) {
+  .tp-panel-overview { --panel-header-height: 61px; }
+  .tp-panel-inner { width: calc(100% - 32px); }
+  .tp-panel-brand { font-size: 30px; }
+  .tp-panel-nav .talepo-header-action--account { padding-left: 10px; gap: 7px; }
+  .tp-panel-nav .talepo-header-action--account::before { height: 18px; }
+  .tp-panel-nav .talepo-header-action-avatar { width: 28px; height: 28px; font-size: 11px; }
+  .tp-panel-nav .talepo-header-action--account .talepo-header-action-name { max-width: 25vw; font-size: 13px; }
+}
+@media (max-width: 370px) {
+  .tp-panel-nav { gap: 5px; }
+  .tp-panel-nav .talepo-header-action--account .talepo-header-action-name { display: none; }
+  .tp-panel-dock > div > a { font-size: 10px; }
+}

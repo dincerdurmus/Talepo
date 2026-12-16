@@ -196,6 +196,17 @@ export function FloatingPanelSidebar({
   }, [onMobileClose]);
 
   // Telefonda ilk dokunuşta yazıları göster. Maira açılınca dar simge şeridi kalır.
+  const [wasMobileOpen, setWasMobileOpen] = useState(mobileOpen);
+  if (wasMobileOpen !== mobileOpen) {
+    setWasMobileOpen(mobileOpen);
+    if (!mobileOpen) setMaira(false);
+  }
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    desktop.addEventListener("change", closeAll);
+    return () => desktop.removeEventListener("change", closeAll);
+  }, [closeAll]);
+
   const expanded = mobileOpen ? !maira : open;
   const anyOpen = open || maira || mobileOpen;
   useEffect(() => {
@@ -203,8 +214,17 @@ export function FloatingPanelSidebar({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeAll();
     };
+    const onHeaderPress = (event: PointerEvent) => {
+      if (event.target instanceof Element &&
+        event.target.closest(".tp-panel-band") &&
+        !event.target.closest(".tp-panel-menu-button")) closeAll();
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onHeaderPress);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onHeaderPress);
+    };
   }, [anyOpen, closeAll]);
 
   const groups = useMemo<MenuGroup[]>(() => {
@@ -357,7 +377,7 @@ export function FloatingPanelSidebar({
   return (
     <>
       {/* Masaüstünde içerik için sabit yer: menü açılınca sayfa yeniden dizilmez. */}
-      <div className="hidden shrink-0 lg:block" style={{ width: FLOATING_RAIL_WIDTH_PX + 16 }} aria-hidden />
+      <div className="tp-fsb-slot hidden shrink-0 lg:block" style={{ width: FLOATING_RAIL_WIDTH_PX + 16 }} aria-hidden />
 
       <button
         type="button"

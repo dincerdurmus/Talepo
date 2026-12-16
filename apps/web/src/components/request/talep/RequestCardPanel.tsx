@@ -81,6 +81,7 @@ type Props = {
    * vermez; sayfanın verdiği seçiciyi notun altında gösterir.
    */
   mediaSlot?: ReactNode;
+  coverSlot?: ReactNode;
 };
 
 /**
@@ -282,6 +283,7 @@ export function RequestCardPanel({
   note = "",
   onNoteChange,
   mediaSlot = null,
+  coverSlot = null,
 }: Props) {
   /**
    * Hareket kararı BİR KEZ okunur. Azaltılmış hareket isteniyorsa yay girişi
@@ -319,6 +321,7 @@ export function RequestCardPanel({
       className="overflow-hidden rounded-[28px] bg-white shadow-[0_0_0_1px_rgba(11,25,23,0.07),0_18px_44px_-24px_rgba(11,25,23,0.22)]"
     >
       <style>{`@keyframes talep-card-in{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}@keyframes talep-row-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes talep-seg-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}`}</style>
+      {coverSlot}
       <CardHeader
         categoryId={categoryId}
         categoryLabel={categoryLabel}
@@ -496,7 +499,7 @@ export function RequestCardPanel({
       ) : null}
 
       {mediaSlot ? (
-        <div data-testid="talep-card-media" className="border-t border-[#0b1917]/[0.08] px-[22px] py-3">
+        <div id="talep-kapagi" data-testid="talep-card-media" className="border-t border-[#0b1917]/[0.08] px-[22px] py-3">
           {mediaSlot}
         </div>
       ) : null}

@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import "./panel-shell.css";
 
 import {
   PanelShell,

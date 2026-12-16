@@ -6,7 +6,7 @@ import { ArrowRight, PencilLine } from "lucide-react";
 import { ExploreAutoRefresh } from "@/components/panel/ExploreAutoRefresh";
 import { ExploreCategoryFilterBar } from "@/components/panel/ExploreCategoryFilterBar";
 import { ExploreFilterUpsell } from "@/components/panel/ExploreFilterUpsell";
-import { ExploreRequestCard } from "@/components/panel/ExploreRequestCard";
+import { ExploreRequestCard, ExploreResults } from "@/components/panel/ExploreRequestCard";
 import { InterestCategoryPicker } from "@/components/panel/InterestCategoryPicker";
 import {
   ExploreTabLink,
@@ -30,6 +30,9 @@ import {
   stripAdvancedExploreFilters,
 } from "@/lib/explore/category-filters";
 import { parseInterestSlugs } from "@/lib/explore/interest-categories";
+import { canMutateCompanyWorkspace } from "@/lib/membership/company-permissions";
+import { stripContactInfo } from "@/lib/membership/contact-filter";
+import { formatListingBudget } from "@/lib/visuals/category-visuals";
 import { buildSupplierVisibilityFilter } from "@/lib/membership/assert-entitlement";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
@@ -376,7 +379,7 @@ export default async function ExploreRequestsPage({
   const result = showInterestPicker
     ? { requests: [], total: 0, page: 1, pageCount: 1 }
     : await loadRequestPage(
-        tab === "matched" ? matchedWhere : tab === "all" ? allWhere : baseWhere,
+        tab === "matched" ? matchedWhere : allWhere,
         orderBy,
         Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1,
         canonicalExploreFilter,
@@ -496,12 +499,29 @@ export default async function ExploreRequestsPage({
     return s ? `/panel/talepler?${s}` : "/panel/talepler";
   };
 
+  const canWrite = !companyId || canMutateCompanyWorkspace(entitlements.companyRole);
+  const searchFields: Record<string, string> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (value && !["q", "sayfa", "edit"].includes(key)) searchFields[key] = value;
+  }
+  if (showInterestPicker) searchFields.tab = "all";
+  const filtered = Boolean(canonicalExploreFilter) || (tab === "matched"
+    ? filtersActive || scopeMatchedToFocus
+    : Boolean(categoryFilter) || hasActiveExploreFilters(allExploreFilters));
+  const clearHref = tab === "matched" ? clearMatchedFiltersHref
+    : `/panel/talepler?tab=${tab}${fromTakiplerim ? "&from=takiplerim" : ""}`;
+
   return (
     <>
       <ExploreAutoRefresh enabled={tab === "newest"} />
       <PanelExploreHome
         matchedCount={matchedCount}
-        matchedHref={tabHref("matched")}
+        key={pageHref(result.page)}
+        total={result.total}
+        search={exploreFilters.q}
+        searchFields={searchFields}
+        filtered={filtered}
+        clearHref={clearHref}
         showInterestPicker={showInterestPicker}
         corporate={Boolean(companyId)}
         tabs={
@@ -509,15 +529,7 @@ export default async function ExploreRequestsPage({
             <ExploreTabLink href={tabHref("matched")} active={tab === "matched"}>
               Size uygun
               {!showInterestPicker && matchedCount > 0 ? (
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
-                    tab === "matched"
-                      ? "bg-white/15 text-white"
-                      : "bg-teal-700/10 text-teal-900"
-                  }`}
-                >
-                  {matchedCount}
-                </span>
+                <span>{matchedCount}</span>
               ) : null}
             </ExploreTabLink>
             <ExploreTabLink href={tabHref("all")} active={tab === "all"}>
@@ -534,161 +546,227 @@ export default async function ExploreRequestsPage({
             </ExploreTabLink>
           </>
         }
-      >
-        {tab === "all" && (
-          <div className="mb-5 space-y-3">
-            <form
-              method="get"
-              className="flex flex-col gap-2 rounded-[1.35rem] border border-[#0f1f1d]/10 bg-white/80 p-3 lg:flex-row lg:flex-wrap lg:items-end"
-            >
-              <input type="hidden" name="tab" value="all" />
-              {hasAdvancedFilters && ["urgent", "budgetMin", "budgetMax", "since"].map(key =>
-                params[key] ? <input key={key} type="hidden" name={key} value={params[key]} /> : null)}
-              {fromTakiplerim ? (
-                <input type="hidden" name="from" value="takiplerim" />
-              ) : null}
-              {!categoryFilter ? (
-                <label className="min-w-0 flex-1 text-xs font-semibold text-[#0f1f1d]/60">
-                  Ara
-                  <input name="q" type="search" defaultValue={allExploreFilters.q} placeholder="Talep adı veya açıklama"
-                    className="mt-1 h-11 w-full rounded-xl border border-[#0f1f1d]/10 bg-white px-3 text-sm text-[#0f1f1d]" />
-                </label>
-              ) : params.q?.trim() ? <input type="hidden" name="q" value={params.q.trim()} /> : null}
-              <label className="flex-1 text-xs font-semibold text-[#0f1f1d]/45">
-                Kategori
-                <select
-                  name="category"
-                  defaultValue={categoryFilter}
-                  className="mt-1 h-11 w-full rounded-xl border border-[#0f1f1d]/10 bg-white px-3 text-sm text-[#0f1f1d] outline-none focus:border-[#0f1f1d]/30"
+        filters={
+          <>
+            {tab !== "matched" && (
+              <div className="mb-5 space-y-3">
+                <form
+                  method="get"
+                  className="flex flex-col gap-2 rounded-[1.35rem] border border-[#0f1f1d]/10 bg-white/80 p-3 lg:flex-row lg:flex-wrap lg:items-end"
                 >
-                  <option value="">Tüm kategoriler</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.slug}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <ExploreLocationFilterFields
-                key={`${cityFilter}|${districtFilter}`}
-                initialCities={cityFilter}
-                initialDistricts={districtFilter}
-              />
-              <button
-                type="submit"
-                className="h-11 rounded-xl bg-[#0f1f1d] px-5 text-sm font-semibold text-white transition hover:bg-black"
-              >
-                Filtrele
-              </button>
-            </form>
-
-            {hasAdvancedFilters && !categoryFilter ? (
-              <form
-                method="get"
-                className="rounded-[1.35rem] border border-[#0f1f1d]/10 bg-white/80 p-3"
-              >
-                <input type="hidden" name="tab" value="all" />
-                {fromTakiplerim ? (
-                  <input type="hidden" name="from" value="takiplerim" />
-                ) : null}
-                {cityFilter ? (
-                  <input type="hidden" name="city" value={cityFilter} />
-                ) : null}
-                {districtFilter ? <input type="hidden" name="district" value={districtFilter} /> : null}
-                {params.q?.trim() ? <input type="hidden" name="q" value={params.q.trim()} /> : null}
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0f766e]">
-                  Gelişmiş filtreler
-                </p>
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
-                  {hasUrgentPriority ? (
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-teal-900/70">
-                      <input
-                        type="checkbox"
-                        name="urgent"
-                        value="1"
-                        defaultChecked={allExploreFilters.advanced.urgentOnly}
-                        className="h-4 w-4 rounded border-teal-900/20 text-teal-700"
-                      />
-                      Sadece acil talepler
-                    </label>
+                  <input type="hidden" name="tab" value={tab} />
+                  {hasAdvancedFilters && ["urgent", "budgetMin", "budgetMax", "since"].map(key =>
+                    params[key] ? <input key={key} type="hidden" name={key} value={params[key]} /> : null)}
+                  {fromTakiplerim ? (
+                    <input type="hidden" name="from" value="takiplerim" />
                   ) : null}
-                  <label className="min-w-[7rem] flex-1 text-xs font-semibold text-teal-900/55 sm:max-w-[9rem]">
-                    Min bütçe (₺)
-                    <TrMoneyInput
-                      name="budgetMin"
-                      defaultValue={allExploreFilters.advanced.budgetMin}
-                      placeholder="ör. 10.000"
-                      className="mt-1 h-10 w-full rounded-xl border border-[#0f1f1d]/10 bg-white px-3 text-sm text-[#0f1f1d] outline-none focus:border-teal-600/50"
-                    />
-                  </label>
-                  <label className="min-w-[7rem] flex-1 text-xs font-semibold text-teal-900/55 sm:max-w-[9rem]">
-                    Max bütçe (₺)
-                    <TrMoneyInput
-                      name="budgetMax"
-                      defaultValue={allExploreFilters.advanced.budgetMax}
-                      placeholder="ör. 500.000"
-                      className="mt-1 h-10 w-full rounded-xl border border-[#0f1f1d]/10 bg-white px-3 text-sm text-[#0f1f1d] outline-none focus:border-teal-600/50"
-                    />
-                  </label>
-                  <label className="min-w-[8rem] flex-1 text-xs font-semibold text-teal-900/55 sm:max-w-[10rem]">
-                    Yayın tarihi
+                  {params.q?.trim() ? <input type="hidden" name="q" value={params.q.trim()} /> : null}
+                  <label className="flex-1 text-xs font-semibold text-[#0f1f1d]/45">
+                    Kategori
                     <select
-                      name="since"
-                      defaultValue={
-                        allExploreFilters.advanced.sinceDays != null
-                          ? String(allExploreFilters.advanced.sinceDays)
-                          : ""
-                      }
-                      className="mt-1 h-10 w-full rounded-xl border border-[#0f1f1d]/10 bg-white px-3 text-sm text-[#0f1f1d] outline-none focus:border-teal-600/50"
+                      name="category"
+                      defaultValue={categoryFilter}
+                      className="mt-1 h-11 w-full rounded-xl border border-[#0f1f1d]/10 bg-white px-3 text-sm text-[#0f1f1d] outline-none focus:border-[#0f1f1d]/30"
                     >
-                      <option value="">Tüm zamanlar</option>
-                      <option value="1">Son 24 saat</option>
-                      <option value="7">Son 7 gün</option>
-                      <option value="30">Son 30 gün</option>
-                      <option value="90">Son 90 gün</option>
+                      <option value="">Tüm kategoriler</option>
+                      {categories.map((category) => (
+                        <option key={category.id} value={category.slug}>
+                          {category.name}
+                        </option>
+                      ))}
                     </select>
                   </label>
+                  <ExploreLocationFilterFields
+                    key={`${cityFilter}|${districtFilter}`}
+                    initialCities={cityFilter}
+                    initialDistricts={districtFilter}
+                  />
                   <button
                     type="submit"
-                    className="h-10 rounded-xl bg-[#0f1f1d] px-4 text-sm font-semibold text-white transition hover:bg-black"
+                    className="h-11 rounded-xl bg-[#0f1f1d] px-5 text-sm font-semibold text-white transition hover:bg-black"
                   >
-                    Uygula
+                    Filtrele
                   </button>
+                </form>
+
+                {hasAdvancedFilters && !categoryFilter ? (
+                  <form
+                    method="get"
+                    className="rounded-[1.35rem] border border-[#0f1f1d]/10 bg-white/80 p-3"
+                  >
+                    <input type="hidden" name="tab" value={tab} />
+                    {fromTakiplerim ? (
+                      <input type="hidden" name="from" value="takiplerim" />
+                    ) : null}
+                    {cityFilter ? (
+                      <input type="hidden" name="city" value={cityFilter} />
+                    ) : null}
+                    {districtFilter ? <input type="hidden" name="district" value={districtFilter} /> : null}
+                    {params.q?.trim() ? <input type="hidden" name="q" value={params.q.trim()} /> : null}
+                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0f766e]">
+                      Gelişmiş filtreler
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+                      {hasUrgentPriority ? (
+                        <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-teal-900/70">
+                          <input
+                            type="checkbox"
+                            name="urgent"
+                            value="1"
+                            defaultChecked={allExploreFilters.advanced.urgentOnly}
+                            className="h-4 w-4 rounded border-teal-900/20 text-teal-700"
+                          />
+                          Sadece acil talepler
+                        </label>
+                      ) : null}
+                      <label className="min-w-[7rem] flex-1 text-xs font-semibold text-teal-900/55 sm:max-w-[9rem]">
+                        Min bütçe (₺)
+                        <TrMoneyInput
+                          name="budgetMin"
+                          defaultValue={allExploreFilters.advanced.budgetMin}
+                          placeholder="ör. 10.000"
+                          className="mt-1 h-10 w-full rounded-xl border border-[#0f1f1d]/10 bg-white px-3 text-sm text-[#0f1f1d] outline-none focus:border-teal-600/50"
+                        />
+                      </label>
+                      <label className="min-w-[7rem] flex-1 text-xs font-semibold text-teal-900/55 sm:max-w-[9rem]">
+                        Max bütçe (₺)
+                        <TrMoneyInput
+                          name="budgetMax"
+                          defaultValue={allExploreFilters.advanced.budgetMax}
+                          placeholder="ör. 500.000"
+                          className="mt-1 h-10 w-full rounded-xl border border-[#0f1f1d]/10 bg-white px-3 text-sm text-[#0f1f1d] outline-none focus:border-teal-600/50"
+                        />
+                      </label>
+                      <label className="min-w-[8rem] flex-1 text-xs font-semibold text-teal-900/55 sm:max-w-[10rem]">
+                        Yayın tarihi
+                        <select
+                          name="since"
+                          defaultValue={
+                            allExploreFilters.advanced.sinceDays != null
+                              ? String(allExploreFilters.advanced.sinceDays)
+                              : ""
+                          }
+                          className="mt-1 h-10 w-full rounded-xl border border-[#0f1f1d]/10 bg-white px-3 text-sm text-[#0f1f1d] outline-none focus:border-teal-600/50"
+                        >
+                          <option value="">Tüm zamanlar</option>
+                          <option value="1">Son 24 saat</option>
+                          <option value="7">Son 7 gün</option>
+                          <option value="30">Son 30 gün</option>
+                          <option value="90">Son 90 gün</option>
+                        </select>
+                      </label>
+                      <button
+                        type="submit"
+                        className="h-10 rounded-xl bg-[#0f1f1d] px-4 text-sm font-semibold text-white transition hover:bg-black"
+                      >
+                        Uygula
+                      </button>
+                    </div>
+                  </form>
+                ) : !hasAdvancedFilters ? (
+                  <ExploreFilterUpsell />
+                ) : null}
+
+                {categoryFilter ? (
+                  <ExploreCategoryFilterBar
+                    interestOptions={categories
+                      .filter((c) => c.slug === categoryFilter)
+                      .map((c) => ({ slug: c.slug, name: c.name }))}
+                    filters={allExploreFilters}
+                    hiddenFields={{
+                      tab,
+                      category: categoryFilter,
+                      ...(fromTakiplerim ? { from: "takiplerim" } : {}),
+                      ...(cityFilter ? { city: cityFilter } : {}),
+                      ...(districtFilter ? { district: districtFilter } : {}),
+                      ...(taxonomyLeaf ? { taxonomyLeaf } : {}),
+                      ...(taxonomyNode ? { taxonomyNode } : {}),
+                      ...(leafExact ? { leafExact: "1" } : {}),
+                    }}
+                    clearHref={`/panel/talepler?tab=${tab}&category=${encodeURIComponent(categoryFilter)}${fromTakiplerim ? "&from=takiplerim" : ""}${cityFilter ? `&city=${encodeURIComponent(cityFilter)}` : ""}${districtFilter ? `&district=${encodeURIComponent(districtFilter)}` : ""}`}
+                    advancedFiltersEnabled={hasAdvancedFilters}
+                    showUrgentFilter={hasUrgentPriority}
+                    savedSearchesEnabled={hasSavedSearches}
+                    city={cityFilter}
+                    taxonomyLeaf={taxonomyLeaf}
+                    taxonomyNode={taxonomyNode}
+                    leafExact={leafExact}
+                  />
+                ) : null}
+              </div>
+            )}
+
+            {tab === "matched" && !showInterestPicker && interestLabels.length > 0 ? (
+              <>
+                <div className="mb-4 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-[#0f1f1d]/45">
+                    İlgi alanlarınız
+                  </span>
+                  {interestLabels.map((label) => (
+                    <span
+                      key={label}
+                      className="rounded-full border border-[#0f1f1d]/8 bg-white/80 px-2.5 py-1 text-xs font-semibold text-[#0f1f1d]"
+                    >
+                      {label}
+                    </span>
+                  ))}
+                  <Link
+                    href={editInterestsHref}
+                    className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-teal-800 hover:underline"
+                  >
+                    <PencilLine className="h-3.5 w-3.5" />
+                    Değiştir
+                  </Link>
                 </div>
-              </form>
-            ) : !hasAdvancedFilters ? (
-              <ExploreFilterUpsell />
+                <ExploreCategoryFilterBar
+                  interestOptions={interestOptions}
+                  filters={exploreFilters}
+                  allInterests={!scopeMatchedToFocus && interestOptions.length > 1}
+                  hiddenFields={{
+                    ...(fromTakiplerim ? { from: "takiplerim" } : {}),
+                    ...(districtFilter ? { district: districtFilter } : {}),
+                    ...(taxonomyLeaf ? { taxonomyLeaf } : {}),
+                    ...(taxonomyNode ? { taxonomyNode } : {}),
+                    ...(leafExact ? { leafExact: "1" } : {}),
+                  }}
+                  clearHref={clearMatchedFiltersHref}
+                  advancedFiltersEnabled={hasAdvancedFilters}
+                  showUrgentFilter={hasUrgentPriority}
+                  savedSearchesEnabled={hasSavedSearches}
+                  city={cityFilter}
+                  taxonomyLeaf={taxonomyLeaf}
+                  taxonomyNode={taxonomyNode}
+                  leafExact={leafExact}
+                />
+                {hasSmartMatching && profileReadiness && !profileReadiness.ready ? (
+                  <div className="mb-4 rounded-[1.25rem] border border-[#0f1f1d]/8 bg-white/80 px-4 py-3 text-sm text-[#0f1f1d]/75">
+                    Akıllı eşleştirme için firma profilinizi tamamlayın:{" "}
+                    {profileReadiness.missing.join(", ")}.{" "}
+                    <Link
+                      href="/panel/firma"
+                      className="font-semibold text-teal-800 underline-offset-2 hover:underline"
+                    >
+                      Firma profili
+                    </Link>
+                  </div>
+                ) : null}
+                {advancedFiltersAttempted ? (
+                  <p className="mb-4 rounded-[1.25rem] border border-[#0f1f1d]/8 bg-white/80 px-3 py-2 text-xs text-[#0f1f1d]/70">
+                    Gelişmiş filtre parametreleri Profesyonel planda geçerlidir; şu an
+                    uygulanmadı.
+                  </p>
+                ) : null}
+                {hasUrgentPriority ? (
+                  <p className="mb-4 text-xs font-medium text-[#0f1f1d]/45">
+                    Acil talepler listenizde öncelikli sıralanır.
+                  </p>
+                ) : null}
+              </>
             ) : null}
 
-            {categoryFilter ? (
-              <ExploreCategoryFilterBar
-                interestOptions={categories
-                  .filter((c) => c.slug === categoryFilter)
-                  .map((c) => ({ slug: c.slug, name: c.name }))}
-                filters={allExploreFilters}
-                hiddenFields={{
-                  tab: "all",
-                  category: categoryFilter,
-                  ...(fromTakiplerim ? { from: "takiplerim" } : {}),
-                  ...(cityFilter ? { city: cityFilter } : {}),
-                  ...(districtFilter ? { district: districtFilter } : {}),
-                  ...(taxonomyLeaf ? { taxonomyLeaf } : {}),
-                  ...(taxonomyNode ? { taxonomyNode } : {}),
-                  ...(leafExact ? { leafExact: "1" } : {}),
-                }}
-                clearHref={`/panel/talepler?tab=all&category=${encodeURIComponent(categoryFilter)}${fromTakiplerim ? "&from=takiplerim" : ""}${cityFilter ? `&city=${encodeURIComponent(cityFilter)}` : ""}${districtFilter ? `&district=${encodeURIComponent(districtFilter)}` : ""}`}
-                advancedFiltersEnabled={hasAdvancedFilters}
-                showUrgentFilter={hasUrgentPriority}
-                savedSearchesEnabled={hasSavedSearches}
-                city={cityFilter}
-                taxonomyLeaf={taxonomyLeaf}
-                taxonomyNode={taxonomyNode}
-                leafExact={leafExact}
-              />
-            ) : null}
-          </div>
-        )}
-
+          </>
+        }
+      >
         {showInterestPicker ? (
           <InterestCategoryPicker
             categories={categories.map((c) => ({
@@ -698,72 +776,6 @@ export default async function ExploreRequestsPage({
             initialSelected={interestSlugs}
             preserveFrom={fromTakiplerim ? "takiplerim" : undefined}
           />
-        ) : tab === "matched" && interestLabels.length > 0 ? (
-          <>
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[#0f1f1d]/45">
-                İlgi alanlarınız
-              </span>
-              {interestLabels.map((label) => (
-                <span
-                  key={label}
-                  className="rounded-full border border-[#0f1f1d]/8 bg-white/80 px-2.5 py-1 text-xs font-semibold text-[#0f1f1d]"
-                >
-                  {label}
-                </span>
-              ))}
-              <Link
-                href={editInterestsHref}
-                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-teal-800 hover:underline"
-              >
-                <PencilLine className="h-3.5 w-3.5" />
-                Değiştir
-              </Link>
-            </div>
-            <ExploreCategoryFilterBar
-              interestOptions={interestOptions}
-              filters={exploreFilters}
-              allInterests={!scopeMatchedToFocus && interestOptions.length > 1}
-              hiddenFields={{
-                ...(fromTakiplerim ? { from: "takiplerim" } : {}),
-                ...(districtFilter ? { district: districtFilter } : {}),
-                ...(taxonomyLeaf ? { taxonomyLeaf } : {}),
-                ...(taxonomyNode ? { taxonomyNode } : {}),
-                ...(leafExact ? { leafExact: "1" } : {}),
-              }}
-              clearHref={clearMatchedFiltersHref}
-              advancedFiltersEnabled={hasAdvancedFilters}
-              showUrgentFilter={hasUrgentPriority}
-              savedSearchesEnabled={hasSavedSearches}
-              city={cityFilter}
-              taxonomyLeaf={taxonomyLeaf}
-              taxonomyNode={taxonomyNode}
-                leafExact={leafExact}
-            />
-            {hasSmartMatching && profileReadiness && !profileReadiness.ready ? (
-              <div className="mb-4 rounded-[1.25rem] border border-[#0f1f1d]/8 bg-white/80 px-4 py-3 text-sm text-[#0f1f1d]/75">
-                Akıllı eşleştirme için firma profilinizi tamamlayın:{" "}
-                {profileReadiness.missing.join(", ")}.{" "}
-                <Link
-                  href="/panel/firma"
-                  className="font-semibold text-teal-800 underline-offset-2 hover:underline"
-                >
-                  Firma profili
-                </Link>
-              </div>
-            ) : null}
-            {advancedFiltersAttempted ? (
-              <p className="mb-4 rounded-[1.25rem] border border-[#0f1f1d]/8 bg-white/80 px-3 py-2 text-xs text-[#0f1f1d]/70">
-                Gelişmiş filtre parametreleri Profesyonel planda geçerlidir; şu an
-                uygulanmadı.
-              </p>
-            ) : null}
-            {hasUrgentPriority ? (
-              <p className="mb-4 text-xs font-medium text-[#0f1f1d]/45">
-                Acil talepler listenizde öncelikli sıralanır.
-              </p>
-            ) : null}
-          </>
         ) : null}
 
         {tab === "newest" && requests.length > 0 ? (
@@ -779,14 +791,14 @@ export default async function ExploreRequestsPage({
         {!showInterestPicker && requests.length === 0 ? (
           <EmptyState
             variant={
-              tab === "matched" && filtersActive
+              filtered
                 ? "search"
                 : tab === "newest"
                   ? "requests"
                   : "search"
             }
             title={
-              tab === "matched" && filtersActive
+              filtered
                 ? "Filtreye uyan talep yok"
                 : tab === "matched"
                   ? "Bu kategorilerde henüz açık talep yok"
@@ -795,7 +807,7 @@ export default async function ExploreRequestsPage({
                     : "Filtreye uyan talep yok"
             }
             body={
-              tab === "matched" && filtersActive
+              filtered
                 ? "Arama veya kategori filtrelerini gevşeterek tekrar deneyin."
                 : tab === "matched"
                   ? "Yeni talepler düştükçe burada görünecek. İsterseniz kategorileri değiştirin veya En yeniler’e bakın."
@@ -804,8 +816,8 @@ export default async function ExploreRequestsPage({
                     : "Kategori, şehir veya alan filtrelerini değiştirerek tekrar deneyin."
             }
             actionHref={
-              tab === "matched" && filtersActive
-                ? clearMatchedFiltersHref
+              filtered
+                ? clearHref
                 : tab === "matched"
                   ? editInterestsHref
                   : tab === "newest"
@@ -817,7 +829,7 @@ export default async function ExploreRequestsPage({
                       : "/panel/talepler?tab=newest"
             }
             actionLabel={
-              tab === "matched" && filtersActive
+              filtered
                 ? "Filtreleri temizle"
                 : tab === "matched"
                   ? "Kategorileri değiştir"
@@ -829,50 +841,49 @@ export default async function ExploreRequestsPage({
         ) : !showInterestPicker ? (
           <>
           {smartMissingIds.length > 0 ? <SmartMatchRefresher missingIds={smartMissingIds} /> : null}
-          <ul className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+          <ExploreResults ids={requests.map(request => request.id)}>
             {requests.map((request) => {
               const when = request.publishedAt ?? request.createdAt;
               return (
-                <li key={request.id}>
-                  <ExploreRequestCard
-                    href={attributedRequestDetailHref({
-                      userId: user.id,
-                      requestId: request.id,
-                      source: "DISCOVERY",
-                    })}
-                    title={request.title}
-                    categoryName={request.category.name}
-                    categorySlug={request.category.slug}
-                    city={request.city}
-                    district={request.district}
-                    coverImageUrl={request.coverImageUrl}
-                    description={request.description}
-                    budgetMin={request.budgetMin}
-                    budgetMax={request.budgetMax}
-                    currency={request.currency}
-                    offerCount={request._count.offers}
-                    timeLabel={
-                      tab === "newest"
-                        ? formatRelativeTime(when)
-                        : formatShortDate(when)
-                    }
-                    isUrgent={request.isUrgent}
-                    isFeatured={request.isFeatured}
-                    isFresh={tab === "newest" && isFresh(when)}
-                    matchReason={hasSmartMatching ? request.matchReason : null}
-                    matchReasons={
-                      hasSmartMatching ? (request.matchReasons ?? null) : null
-                    }
-                    matchScore={
-                      hasSmartMatching ? (request.matchScore ?? null) : null
-                    }
-                    emphasizeTime={tab === "newest"}
-                    fitReason={smartFitReasons.get(request.id) ?? null}
-                  />
-                </li>
+                <ExploreRequestCard
+                  key={request.id}
+                  id={request.id}
+                  offerHref={canWrite ? attributedRequestDetailHref({
+                    userId: user.id,
+                    requestId: request.id,
+                    source: "DISCOVERY",
+                    pathSuffix: "/teklif",
+                  }) : null}
+                  href={attributedRequestDetailHref({
+                    userId: user.id,
+                    requestId: request.id,
+                    source: "DISCOVERY",
+                  })}
+                  title={request.title}
+                  categoryName={request.category.name}
+                  categorySlug={request.category.slug}
+                  city={request.city}
+                  district={request.district}
+                  coverImageUrl={request.coverImageUrl}
+                  description={stripContactInfo(request.description).slice(0, 600)}
+                  budget={formatListingBudget(request.budgetMin, request.budgetMax, request.currency) ?? "Belirtilmedi"}
+                  offerCount={request._count.offers}
+                  timeLabel={formatRelativeTime(when)}
+                  isUrgent={request.isUrgent}
+                  isFeatured={request.isFeatured}
+                  isFresh={tab === "newest" && isFresh(when)}
+                  matchReason={hasSmartMatching ? request.matchReason : null}
+                  matchReasons={
+                    hasSmartMatching ? (request.matchReasons ?? null) : null
+                  }
+                  matchScore={
+                    hasSmartMatching ? (request.matchScore ?? null) : null
+                  }
+                  fitReason={smartFitReasons.get(request.id) ?? null}
+                />
               );
             })}
-          </ul>
+          </ExploreResults>
           {result.pageCount > 1 ? (
             <nav aria-label="Talep sayfaları" className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm">
               {result.page > 1 ? (

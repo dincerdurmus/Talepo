@@ -136,6 +136,7 @@ function rankedItemFromSignals(input: {
     coverImageUrl: input.coverImageUrl,
     city: input.city,
     district: input.district,
+    totalOffers: input.totalOffers,
     statusLabel: sayfamProcessStatusLabel(kind),
     detailLabel: resolveFocusDetailLabel({
       kind,
@@ -310,6 +311,7 @@ export async function buildSayfamHomeData(userId: string): Promise<SayfamHomeDat
     if (activity.length >= SAYFAM_ACTIVITY_MAX_ITEMS) break;
     activity.push({
       id: notification.id,
+      type: notification.type,
       title: notification.title,
       message: notification.message,
       href: `/panel/bildirimler/r/${notification.id}`,

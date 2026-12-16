@@ -1,3 +1,4 @@
+import "@/components/panel/sayfam/sayfam.css";
 import { CorporateHome } from "@/components/panel/CorporateHome";
 import { canManageCompany } from "@/lib/membership/company-permissions";
 import { loadCorporateHomeData, type CorporateHomeData } from "@/server/company/corporate-home-data";
@@ -120,11 +121,11 @@ export default async function PanelPage() {
     return (
       <>
         {pendingInvite && (
-          <section className="mb-5 rounded-2xl border border-teal-800/15 bg-[#e7f7f2] px-5 py-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-teal-800/70">
+          <section className="mt-5 rounded-2xl border border-teal-800/15 bg-[#e7f7f2] px-5 py-4">
+            <p className="text-xs font-normal uppercase tracking-[0.14em] text-teal-800/70">
               Firma daveti
             </p>
-            <p className="mt-2 font-semibold text-teal-950">
+            <p className="mt-2 font-normal text-teal-950">
               {pendingInvite.companyName} sizi ekibe davet etti
             </p>
             <InviteActions

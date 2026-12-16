@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
@@ -53,6 +54,8 @@ import {
   type MairaStatus,
 } from "@/components/request/talep/MairaVoice";
 import { JourneySteps } from "@/components/request/talep/JourneySteps";
+import { ComposeHeader } from "@/components/request/talep/ComposeHeader";
+import { RequestGeoCover } from "@/components/visuals/RequestGeoCover";
 import { RequestCardPanel } from "@/components/request/talep/RequestCardPanel";
 import { RequestMediaPicker } from "@/components/request/RequestMediaPicker";
 import { SoftExit } from "@/components/request/talep/SoftExit";
@@ -295,6 +298,19 @@ function comparableMoney(value: string): string {
 
 /** Kurucu (2026-11-30): "Kullanım alanı" çipi kaldırıldı; gerekirse cümleye yazılır. */
 const CARD_CHIP_EXCLUDED_KEYS = new Set(["usageArea"]);
+
+// Only order the short preview. Never reorder the facts used to ask questions.
+const START_HINT_ORDER = new Map([
+  ["city", 0], ["district", 0], ["quantity", 1], ["bagPrint", 2], ["printType", 2],
+]);
+
+function startHintValue(key: string, value: string) {
+  if (key === "city") return singleDistrictOf(value)?.ilce || value;
+  if (key === "quantity") {
+    return value.replace(/^([1-9]\d{3,8})(?=\s|$)/, (n) => Number(n).toLocaleString("tr-TR"));
+  }
+  return value;
+}
 
 export default function TalepOlusturPage() {
   return (
@@ -3927,8 +3943,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         viewHref,
       });
       /* Seçilmiş görseller yayından SONRA yüklenir; hatası yayını geri almaz. */
-      if (requestId) void requestPhotos.uploadTo(requestId);
-      router.refresh();
+      if (requestId && requestPhotos.count) {
+        void requestPhotos.uploadTo(requestId).then(() => router.refresh());
+      } else {
+        router.refresh();
+      }
     } catch (error) {
       surfacePublishFailure(
         error instanceof Error
@@ -4852,25 +4871,20 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     startReading();
   }
 
-  return (
-    <main className="relative min-h-screen overflow-x-hidden bg-white text-[#0f1f1d]">
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl backdrop-saturate-150">
-        <div className="mx-auto flex h-[60px] max-w-[1080px] items-center justify-between px-5">
-          <Link href="/" aria-label="Talepo ana sayfa" className="shrink-0">
-            <span className="text-[21px] font-bold tracking-[-0.04em] text-[#0f1f1d]">
-              tale<span className="text-[#0f766e]">po</span>
-            </span>
-          </Link>
-          <nav className="flex items-center gap-4 text-sm text-[#3a4c49]">
-            <Link href="/panel" className="hidden sm:inline">
-              Panele dön
-            </Link>
-            <Link href="/panel/taleplerim">Taleplerim</Link>
-          </nav>
-        </div>
-      </header>
+  const selectedPhoto = requestPhotos.items.find((item) => item.id === requestPhotos.coverId);
+  const coverLocation = {
+    city: mergedCommonDraft.city,
+    district: isRealEstate ? realEstateLocation.ilce : undefined,
+    categorySlug: activeCategoryId,
+    title: mergedCommonDraft.title,
+    coverImageUrl: selectedPhoto?.src,
+  };
+  const starting = !introDecided && !publishSuccess;
 
-      <div className="mx-auto max-w-[1080px] px-5 pb-[72px] pt-5 lg:pb-20 lg:pt-9">
+  return (
+    <main className="compose-page relative min-h-screen bg-white text-[#102c2a]">
+      <ComposeHeader />
+      <div className={starting ? "mx-auto w-full px-0" : "compose-work"}>
         {publishSuccess && publishOutcome ? (
           /*
             YAYIN SONU — DURUM SUNUCUDAN GELİR (D-0032). İncelemeye düşen
@@ -4968,8 +4982,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 ) : null}
               </div>
             ) : null}
-            <div className="mt-4 flex flex-wrap gap-3">
+            <div className="mt-4 flex flex-wrap gap-3" inert={requestPhotos.upload.status === "uploading"}>
               <Link
+                prefetch={false}
                 href={publishSuccess.viewHref}
                 className="inline-flex h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#0f766e] px-5 text-sm font-semibold text-white"
               >
@@ -5113,12 +5128,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               Kutunun altındaki etiketler YALNIZ mevcut anlama sonucundan
               gelir; senkron sürerken bayat olgu gösterilmez.
             */
-            detected={(hybrid.isSyncing ? [] : cardFacts)
+            detected={(hybrid.isSyncing ? [] : [...cardFacts])
+              .sort((a, b) => (START_HINT_ORDER.get(a.key) ?? 3) - (START_HINT_ORDER.get(b.key) ?? 3))
               .slice(0, 3)
               .map((fact) => ({
                 key: fact.key,
                 label: fact.label,
-                value: fact.displayValue,
+                value: startHintValue(fact.key, fact.displayValue),
               }))}
             examples={EXAMPLE_CHIPS}
             onPickExample={(example) => {
@@ -5141,9 +5157,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             tek satıra (soru satırına) verilir; `items-start` de içeriği
             satırın başında tutar.
           */
-          <div className="grid items-start gap-[22px] max-lg:grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-[26px]">
-            <div className="grid min-w-0 gap-[22px] lg:col-start-1 lg:row-start-1">
+          <>
+          <div className="compose-progress" hidden={readingPhase !== "quote"}>
+              <button type="button" onClick={editSentence} aria-label="Geri, talep cümlesini düzenle">
+                <ArrowLeft size={17} aria-hidden /> Geri
+              </button>
               {readingPhase === "quote" ? <JourneySteps /> : null}
+          </div>
+          <div className="compose-grid grid items-start gap-[22px] max-lg:grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:gap-y-[26px]">
+            <div className="compose-speaker grid min-w-0 gap-[22px] lg:col-start-1 lg:row-start-1" data-reading={readingPhase}>
               <MairaStatusLine
                 status={mairaStatus}
                 thinking={mairaThinking}
@@ -5168,6 +5190,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               className="min-w-0 max-lg:order-[3] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-[84px] lg:self-start lg:-mx-5 lg:max-h-[calc(100dvh-96px)] lg:overflow-y-auto lg:overscroll-contain lg:px-5 lg:pb-8 lg:[scrollbar-width:thin]"
             >
               {readingPhase === "quote" ? (
+                <>
+                <div className="compose-caption">
+                  <span>Firmaların göreceği kart</span>
+                  <a href="#talep-kapagi">{selectedPhoto ? "Fotoğraf" : "Konum sinyali"}</a>
+                </div>
                 <RequestCardPanel
                   model={requestCard}
                   /*
@@ -5238,6 +5265,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   onChangeRequest={editSentence}
                   note={userNote}
                   onNoteChange={setUserNote}
+                  coverSlot={
+                    <div className="compose-cover" data-testid="talep-cover-preview">
+                      <RequestGeoCover {...coverLocation} animated eager />
+                    </div>
+                  }
                   mediaSlot={
                     <RequestMediaPicker
                       illustration={!hybrid.isSyncing && !["services", "real-estate"].includes(activeCategoryId)
@@ -5252,6 +5284,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     />
                   }
                 />
+                </>
               ) : null}
               {/*
                 MASAÜSTÜNDE YAYIN DÜĞMESİ KARTIN ALTINDA (onaylanan tasarım,
@@ -5924,6 +5957,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               )}
             </div>
           </div>
+          </>
         )}
       </div>
 
@@ -6041,13 +6075,16 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               düzenlemeye dön.
             </p>
 
-            {photoReview && (
-              <div className="mt-4 rounded-2xl border border-teal-800/15 px-4 py-3">
-                <p role="status" className="mb-2 text-sm leading-5 text-teal-900">
+            <div className="compose-final">
+              <div className="compose-cover">
+                <RequestGeoCover {...coverLocation} />
+              </div>
+              <div className="p-4">
+                {photoReview && <p role="status" className="mb-2 text-sm leading-5 text-teal-900">
                   {requestPhotos.count > 0
                     ? "Yayınlamadan önce görseli ve kapak seçimini kontrol et."
                     : "Görsel ekli değil. Yeniden seçebilir veya görselsiz yayınlayabilirsin."}
-                </p>
+                </p>}
                 <RequestMediaPicker
                   items={requestPhotos.items}
                   coverId={requestPhotos.coverId}
@@ -6058,7 +6095,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                   compact
                 />
               </div>
-            )}
+            </div>
 
             {/*
               YAYIN ÖNİZLEMESİ (kurucu, 2026-11-30). "Talebi yayınla" doğrudan
