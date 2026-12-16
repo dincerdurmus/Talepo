@@ -10,6 +10,7 @@
  */
 import type { ReactNode } from "react";
 
+import { RequestGeoCover } from "@/components/visuals/RequestGeoCover";
 import { PlanetCover } from "@/components/visuals/PlanetCover";
 import { resolveRequestCardMedia } from "@/lib/panel/request-card-media";
 import { planetCoverAccent, resolvePlanetCover } from "@/lib/visuals/planet-cover";
@@ -26,6 +27,9 @@ type Props = {
   badges?: ReactNode;
   /** Biten ya da süresi geçen talepte görsel soluklaşır. */
   muted?: boolean;
+  /** Liste önizlemesinde başlık ve tutar, kapağın dışında gösterilir. */
+  geo?: boolean;
+  className?: string;
 };
 
 const FRAME =
@@ -41,7 +45,21 @@ export function RequestCoverMedia({
   budgetLabel,
   badges,
   muted = false,
+  geo = false,
+  className = "",
 }: Props) {
+  if (geo) {
+    return (
+      <div className={`relative aspect-[4/3] overflow-hidden rounded-[14px] ${muted ? "opacity-60 saturate-50" : ""} ${className}`}>
+        <RequestGeoCover
+          title={title} city={city} district={district}
+          categorySlug={categorySlug} coverImageUrl={coverImageUrl}
+          animated={!muted}
+        />
+        {badges ? <div className="absolute right-3 top-3">{badges}</div> : null}
+      </div>
+    );
+  }
   const accent = planetCoverAccent(categorySlug);
   const cover = resolvePlanetCover({ city: city ?? null, district: district ?? null });
   const media = resolveRequestCardMedia({ coverImageUrl, categorySlug });

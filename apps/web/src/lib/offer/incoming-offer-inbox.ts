@@ -184,6 +184,7 @@ export function buildIncomingOffersInboxPath(input: {
 
 export function buildIncomingRequestWorkspacePath(input: {
   requestId: string;
+  compare?: boolean;
   filter?: IncomingOfferInboxFilter;
   teklif?: string | null;
   tur?: string | null;
@@ -195,6 +196,7 @@ export function buildIncomingRequestWorkspacePath(input: {
   if (input.archiveView) params.set("gorunum", "arsiv");
   if (input.teklif) params.set("teklif", input.teklif);
   if (input.tur) params.set("tur", input.tur);
+  if (input.compare) params.set("karsilastir", "1");
   const query = params.toString();
   return query
     ? `/panel/gelen-teklifler/${input.requestId}?${query}`

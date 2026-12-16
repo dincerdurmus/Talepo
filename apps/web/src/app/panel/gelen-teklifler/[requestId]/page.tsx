@@ -1,3 +1,4 @@
+import "@/components/panel/offer-compare.css";
 import { costComparisonWarning } from "@/lib/offer/offer-cost";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -32,11 +33,12 @@ export default async function IncomingOfferRequestWorkspacePage({
   searchParams,
 }: {
   params: Promise<{ requestId: string }>;
-  searchParams: Promise<{ teklif?: string; tur?: string; durum?: string; gorunum?: string }>;
+  searchParams: Promise<{ teklif?: string; tur?: string; durum?: string; gorunum?: string; karsilastir?: string }>;
 }) {
   const user = await requireUser();
   const { requestId } = await params;
-  const { teklif, tur, durum, gorunum } = await searchParams;
+  const { teklif, tur, durum, gorunum, karsilastir } = await searchParams;
+  const compare = karsilastir === "1" && !teklif;
   const archiveView = parseOfferArchiveView(gorunum) === "archive";
   const highlightOfferId = teklif?.trim() || null;
   const highlightNegotiationId = tur?.trim() || null;
@@ -64,9 +66,9 @@ export default async function IncomingOfferRequestWorkspacePage({
     if (highlightOfferId) notFound();
     return (
       <section className="rounded-2xl border border-teal-900/10 bg-white px-6 py-8">
-        <h1 className="text-xl font-semibold">Bu talep için görüntülenebilecek teklif yok</h1>
+        <h1 className="text-xl font-[390]">Bu talep için görüntülenebilecek teklif yok</h1>
         <p className="mt-2 text-sm text-[#4b635f]">Yeni teklifler geldiğinde burada listelenecek.</p>
-        <div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold text-teal-800">
+        <div className="mt-5 flex flex-wrap gap-5 text-sm font-[425] text-teal-800">
           <Link href={`/panel/taleplerim/${request.id}`}>Talebime dön</Link>
           <Link href="/panel/gelen-teklifler">Tüm gelen teklifler</Link>
         </div>
@@ -81,16 +83,20 @@ export default async function IncomingOfferRequestWorkspacePage({
       ? classifyIncomingOfferInbox(highlightOffer)
       : null,
   });
-  if (resolvedView.archived !== archiveView || resolvedFilter.redirect) {
-    redirect(
-      buildIncomingRequestWorkspacePath({
-        requestId,
-        filter: resolvedFilter.filter,
-        teklif: highlightOfferId,
-        tur: highlightNegotiationId,
-        archiveView: resolvedView.archived,
-      }),
-    );
+  const archiveChanged = resolvedView.archived !== archiveView;
+  let implicitFilterHref: string | undefined;
+  if (archiveChanged || resolvedFilter.redirect) {
+    const href = buildIncomingRequestWorkspacePath({
+      requestId,
+      filter: resolvedFilter.filter,
+      teklif: highlightOfferId,
+      tur: highlightNegotiationId,
+      archiveView: resolvedView.archived,
+      compare,
+    });
+    if (archiveChanged || archiveView || parsedDurum.explicit) redirect(href);
+    // A notification may omit the filter. Its authorized offer is already loaded.
+    implicitFilterHref = href;
   }
 
   const activeFilter = archiveView ? "all" : resolvedFilter.filter;
@@ -150,8 +156,10 @@ export default async function IncomingOfferRequestWorkspacePage({
     <IncomingOfferWorkspace
       request={requestSummary}
       offers={workspaceOffers}
-      key={`${requestId}:${archiveView}:${highlightOfferId ?? "list"}`}
+      key={`${requestId}:${archiveView}:${compare}:${highlightOfferId ?? "list"}`}
       initialOfferId={highlightOfferId}
+      implicitFilterHref={implicitFilterHref}
+      initialCompareOpen={compare && pending.length >= 2}
       filter={activeFilter}
       highlightNegotiationId={highlightNegotiationId}
       inboxBackHref={inboxBackHref}

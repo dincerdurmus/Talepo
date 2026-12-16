@@ -38,7 +38,7 @@ export function ExtendRequestControl({ requestId, expired = false }: { requestId
         data-testid="my-request-extend"
         onClick={onExtend}
         disabled={loading}
-        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#0f766e]/30 px-4 text-sm font-semibold text-[#0f766e] disabled:opacity-60"
+        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#0f766e]/30 px-4 text-sm font-[420] text-[#0f766e] disabled:opacity-60"
       >
         {loading ? "Uzatılıyor…" : expired ? "1 ay yeniden yayımla" : "Süreyi 1 ay uzat"}
       </button>

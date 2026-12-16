@@ -4,7 +4,9 @@ import { OfferAcceptanceReview, type OfferReviewDetails } from "@/components/pan
 import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { priceLabel } from "@/components/panel/NegotiationTimeline";
 import {
   ArrowLeftRight,
   Check,
@@ -18,7 +20,12 @@ import {
   type OfferDecisionPhase,
 } from "@/components/panel/OfferDecisionOutcome";
 
+// Keep a single decision controller. Buyer actions for the original offer live
+// next to its terms, apart from the current counteroffer.
+export const OriginalOfferActionsSlot = createContext<HTMLDivElement | null>(null);
+
 type OfferActionsProps = {
+  workspace?: { partnerName: string };
   offerId: string;
   review: OfferReviewDetails;
   expectedPendingId: string | null;
@@ -251,7 +258,9 @@ export function OfferActions({
   negotiationSubmitting = false,
   waitingMessage,
   waitingHint,
+  workspace,
 }: OfferActionsProps) {
+  const originalSlot = useContext(OriginalOfferActionsSlot);
   const router = useRouter();
   const locked = !useCompanyCanWrite() || suppliedLocked;
   const [target, setTarget] = useState<"offer" | "counter">("offer");
@@ -261,6 +270,7 @@ export function OfferActions({
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const mounted = useRef(true);
   const sentHandled = useRef(false);
+  const refreshDue = useRef(false);
 
   // Composer-driven states are derived from the parent, so closing or
   // submitting the composer never needs an effect to unwind local state.
@@ -280,12 +290,16 @@ export function OfferActions({
   useEffect(() => {
     mounted.current = true;
     const pending = timers.current;
+    const path = window.location.pathname;
     return () => {
       mounted.current = false;
       for (const timer of pending) clearTimeout(timer);
       pending.length = 0;
+      // A quick return to comparison can close the card during the success animation.
+      if (refreshDue.current && window.location.pathname === path) router.refresh();
+      refreshDue.current = false;
     };
-  }, []);
+  }, [router]);
 
   const schedule = useCallback((run: () => void, delay: number) => {
     const timer = setTimeout(() => {
@@ -301,7 +315,11 @@ export function OfferActions({
     // The result dwells, then the same area morphs into the waiting state so
     // the footer never collapses to empty space before the refresh lands.
     schedule(() => setSentStage("waiting"), RESULT_DWELL_MS);
-    schedule(() => router.refresh(), RESULT_DWELL_MS + MORPH_MS);
+    refreshDue.current = true;
+    schedule(() => {
+      refreshDue.current = false;
+      router.refresh();
+    }, RESULT_DWELL_MS + MORPH_MS);
   }, [negotiationSent, router, schedule]);
 
   const runLifecycleAction = useCallback(
@@ -316,6 +334,7 @@ export function OfferActions({
       setPhase(action === "accept" ? "accept-loading" : "reject-loading");
       setError(null);
 
+      const path = window.location.pathname;
       try {
         const response = await fetch(`/api/offers/${offerId}`, {
           method: "POST",
@@ -332,9 +351,15 @@ export function OfferActions({
           throw new Error(result.message || "İşlem tamamlanamadı.");
         }
 
+        if (!mounted.current) {
+          if (window.location.pathname === path) router.refresh();
+          return;
+        }
+        refreshDue.current = true;
         setPhase(action === "accept" ? "accept-success" : "reject-success");
 
         schedule(() => {
+          refreshDue.current = false;
           if (action === "accept" && result.redirectTo) {
             router.push(result.redirectTo);
             return;
@@ -477,11 +502,11 @@ export function OfferActions({
 
   const buttons = (
     <DecisionButtons
-      primaryClass={primaryClass}
-      bargainClass={bargainClass}
-      rejectClass={rejectClass}
-      secondaryAcceptClass={secondaryAcceptClass}
-      buttonRow={buttonRow}
+      primaryClass={workspace ? "neg-primary" : primaryClass}
+      bargainClass={workspace ? "neg-alternative" : bargainClass}
+      rejectClass={workspace ? "neg-reject" : rejectClass}
+      secondaryAcceptClass={workspace ? "neg-alternative" : secondaryAcceptClass}
+      buttonRow={workspace ? "neg-buttons" : buttonRow}
       busy={busy}
       loadingAction={
         resolvedPhase === "accept-loading"
@@ -494,7 +519,10 @@ export function OfferActions({
       originalAmountLabel={originalAmountLabel}
       showBargain={showBargain}
       bargainDisabled={bargainDisabled}
-      pendingCounter={pendingCounter}
+      pendingCounter={workspace && pendingCounter ? {
+        ...pendingCounter,
+        acceptLabel: "Kabul et · " + priceLabel(pendingCounter.amountLabel),
+      } : pendingCounter}
       onAccept={() => reviewDecision("accept", counterMode ? "counter" : "offer")}
       onReject={() => reviewDecision("reject", counterMode ? "counter" : "offer")}
       onBargain={() => void handleBargain()}
@@ -537,6 +565,11 @@ export function OfferActions({
     return (
       <OfferAcceptanceReview
         details={review}
+        workspace={workspace && {
+          partnerName: workspace.partnerName,
+          initialPrice: originalAmountLabel,
+          seller: Boolean(pendingCounter?.hideOfferLifecycle),
+        }}
         price={reviewedPrice ?? "Tutar belirtilmedi"}
         counter={target === "counter"}
         discardCounter={target === "offer" && hasPendingNegotiation}
@@ -547,7 +580,7 @@ export function OfferActions({
     );
   }
 
-  if (isFooter || isCompact || resolvedPhase !== "idle") {
+  if (workspace || isFooter || isCompact || resolvedPhase !== "idle") {
     return (
       <OfferDecisionOutcome
         phase={resolvedPhase}
@@ -560,7 +593,7 @@ export function OfferActions({
         onCancelReject={() => setPhase("idle")}
         confirmRejectBusy={locked || resolvedPhase === "reject-loading"}
       >
-        {pendingHint ? (
+        {pendingHint && !workspace ? (
           <p
             className={`mb-2.5 flex gap-2 text-xs leading-5 text-black/50 ${
               isCompact
@@ -576,7 +609,15 @@ export function OfferActions({
           </p>
         ) : null}
         {buttons}
-        {lifecycleFooter}
+        {workspace && originalSlot && lifecycleFooter
+          ? createPortal(
+              <div className="neg-original-actions">
+                {pendingHint && <p>{pendingHint}</p>}
+                {lifecycleFooter}
+              </div>,
+              originalSlot,
+            )
+          : lifecycleFooter}
       </OfferDecisionOutcome>
     );
   }

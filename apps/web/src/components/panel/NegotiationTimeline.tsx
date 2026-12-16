@@ -1,6 +1,72 @@
 import { ArrowDownLeft, ArrowUpRight, Check, Clock3, X } from "lucide-react";
 
+import type { OfferNegotiationDto } from "@/lib/offer/offer-negotiation";
 import type { NegotiationHistoryEvent } from "@/lib/offer/negotiation-history";
+
+/** Preserve the server-formatted amount, including cents and foreign currencies. */
+export function priceLabel(label: string) {
+  return label.replace(/^₺\s*(.+)$/, "$1 TL");
+}
+
+type TimelineWorkspace = {
+  partnerName: string;
+  viewer: "buyer" | "provider";
+  createdAt?: string | null;
+  negotiations: OfferNegotiationDto[];
+  highlightNegotiationId?: string | null;
+};
+
+const day = new Intl.DateTimeFormat("tr-TR", {
+  timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric",
+});
+const clock = new Intl.DateTimeFormat("tr-TR", {
+  timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit",
+});
+
+function WorkspaceTimeline({ events, workspace }: {
+  events: NegotiationHistoryEvent[];
+  workspace: TimelineWorkspace;
+}) {
+  const rows = new Map(workspace.negotiations.map(row => [row.id, row]));
+  const buyer = workspace.viewer === "buyer";
+
+  return (
+    <ol className="neg-timeline" aria-label="Fiyat ve pazarlık geçmişi">
+      {events.map((event, index) => {
+        const row = event.negotiationId ? rows.get(event.negotiationId) : null;
+        const proposed = event.id.endsWith("-proposed");
+        const byProvider = event.id === "original-offer" || (proposed && row?.proposedBySide === "PROVIDER");
+        const name = buyer && byProvider ? workspace.partnerName
+          : !buyer && proposed && row?.proposedBySide === "BUYER" ? "Alıcının karşı teklifi"
+          : event.title;
+        const at = row ? (proposed ? row.createdAt : row.respondedAt ?? row.createdAt)
+          : event.id === "original-offer" ? workspace.createdAt : null;
+        const selected = Boolean(row && row.id === workspace.highlightNegotiationId);
+        return (
+          <li key={event.id} data-negotiation-id={event.negotiationId}
+            data-history-event={event.id} data-highlight={selected || undefined}>
+            <span>
+              {name}
+              {name !== event.title && <span className="sr-only"> · {event.title}</span>}
+              {event.detail && <span className="sr-only"> · {event.detail}</span>}
+              {at ? (
+                <time dateTime={at}>
+                  <span className="neg-date">{day.format(new Date(at))} · </span>
+                  {clock.format(new Date(at))}
+                </time>
+              ) : event.id !== "original-offer" && <time>{event.at}</time>}
+            </span>
+            {event.amountLabel && (
+              <span className="neg-event-price" aria-current={index === events.length - 1 ? "step" : undefined}>
+                {priceLabel(event.amountLabel)}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 const TONE_STYLES: Record<
   NegotiationHistoryEvent["tone"],
@@ -67,11 +133,14 @@ function isBuyerSideEvent(title: string) {
 export function NegotiationTimeline({
   events,
   turnCopy,
+  workspace,
 }: {
   events: NegotiationHistoryEvent[];
   turnCopy?: string | null;
+  workspace?: TimelineWorkspace;
 }) {
   if (events.length === 0) return null;
+  if (workspace) return <WorkspaceTimeline events={events} workspace={workspace} />;
 
   return (
     <div className="mt-3">

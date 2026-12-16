@@ -74,6 +74,7 @@ export function NegotiationHistory({
   deliveryDays,
   categorySlug,
   completeness,
+  detailsOnly = false,
 }: {
   viewer: NegotiationHistoryViewer;
   originalAmount: number;
@@ -85,6 +86,7 @@ export function NegotiationHistory({
   deliveryDays?: number | null;
   categorySlug?: string;
   completeness?: OfferCompleteness;
+  detailsOnly?: boolean;
 }) {
   const rounds = negotiationRoundCount(negotiations);
   const events = buildNegotiationHistory({
@@ -124,9 +126,9 @@ export function NegotiationHistory({
 
   return (
     <div className="mt-3 space-y-2.5">
-      {rounds > 0 ||
+      {!detailsOnly && (rounds > 0 ||
       offerStatus === "ACCEPTED" ||
-      offerStatus === "REJECTED" ? (
+      offerStatus === "REJECTED") ? (
         <DisclosureRow
           open={open}
           onToggle={() => setOpen((value) => !value)}

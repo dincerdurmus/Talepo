@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { priceLabel } from "@/components/panel/NegotiationTimeline";
 import { OfferCostSummary } from "@/components/panel/OfferCostSummary";
 import type { OfferCost } from "@/lib/offer/offer-cost";
 import { formatOfferValidity } from "@/lib/offer/validity";
 
 export type OfferReviewDetails = {
+  createdAt?: string | null;
   updatedAt?: string | null;
   validUntil?: string | null;
   categorySlug?: string;
@@ -41,6 +43,44 @@ export function offerTiming(details: Pick<OfferReviewDetails, "categorySlug" | "
   return response ? `${details.deliveryDays} günde yanıt` : `${details.deliveryDays} günde teslim`;
 }
 
+/** Only original terms are recorded. A negotiated price does not recalculate them. */
+export function NegotiationTerms({ details, mode }: {
+  details: OfferReviewDetails;
+  mode: "decision" | "compose" | "review";
+}) {
+  const cost = details.cost;
+  const terms = cost?.terms;
+  const quantity = terms?.quantity && terms.unit
+    ? terms.quantity.toLocaleString("tr-TR") + " " + terms.unit : null;
+  const scope = terms?.scope === "FULL" ? "Tamamı" : terms?.scope === "PARTIAL" ? "Kısmi" : null;
+  const validity = details.validUntil ? new Date(details.validUntil) : null;
+  const validLabel = validity && validity.toISOString().endsWith("T20:59:59.999Z")
+    ? validity.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" })
+    : formatOfferValidity(details.validUntil);
+  return (
+    <dl className="neg-terms">
+      {mode !== "decision" && (
+        <div>
+          <dt>Kapsam</dt>
+          <dd>{[quantity, scope].filter(Boolean).join(" · ") || "Belirtilmedi"}</dd>
+        </div>
+      )}
+      <div>
+        <dt>{details.categorySlug === "real-estate" ? "Yanıt süresi" : "Teslimat"}</dt>
+        <dd>{details.deliveryDays == null ? "Belirtilmedi" : details.deliveryDays + " gün"}</dd>
+      </div>
+      {mode === "review" && (
+        <div>
+          <dt>KDV ve nakliye</dt>
+          <dd>{terms?.vat === "INCLUDED" && terms.shipping === "INCLUDED" ? "Dâhil"
+            : cost?.chargesKnown ? "Toplama eklendi" : cost ? "Teyit gerekli" : "Belirtilmedi"}</dd>
+        </div>
+      )}
+      {mode !== "compose" && <div><dt>Geçerlilik</dt><dd>{validLabel}</dd></div>}
+    </dl>
+  );
+}
+
 export function OfferAcceptanceReview({
   details,
   price,
@@ -49,6 +89,7 @@ export function OfferAcceptanceReview({
   disabled,
   onCancel,
   onConfirm,
+  workspace,
 }: {
   details: OfferReviewDetails;
   price: string;
@@ -57,10 +98,66 @@ export function OfferAcceptanceReview({
   disabled: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  workspace?: { partnerName: string; initialPrice?: string; seller: boolean };
 }) {
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
+  if (workspace) {
+    const amount = priceLabel(price);
+    const { partnerName, initialPrice, seller } = workspace;
+    return (
+      <section role="alertdialog" aria-labelledby={titleId} className="neg-review"
+        onKeyDown={event => { if (event.key === "Escape") onCancel(); }}>
+        <div className="neg-review-terms">
+          <h2 id={titleId} tabIndex={-1} ref={heading}>
+            <span className="sr-only">{counter ? "Karşı teklifi" : "İlk teklifi"} kabul etmeden önce kontrol edin · </span>
+            {partnerName}
+            <span className="neg-mobile">{amount}</span>
+          </h2>
+          <p className="neg-terms-title">İlk teklifin koşulları</p>
+          <NegotiationTerms details={details} mode="review" />
+          {details.previousScope ? <OfferScopeComparison details={details} /> : (
+            <div className="neg-description">
+              {details.title && <p>{details.title}</p>}
+              <p>{details.description || "Açıklama belirtilmedi."}</p>
+            </div>
+          )}
+          {details.cost && (
+            <details className="neg-breakdown" open={details.cost.terms.basis === "UNIT" || !details.cost.chargesKnown ||
+              details.cost.terms.vat !== "INCLUDED" || details.cost.terms.shipping !== "INCLUDED"}>
+              <summary>İlk teklifin fiyat dökümü</summary>
+              <OfferCostSummary cost={details.cost} />
+            </details>
+          )}
+          {counter && (
+            <p className="neg-warning">
+              Karşı teklifte yalnızca tutar değişti. İlk teklifin kapsamını, teslim, KDV ve nakliye koşullarını {seller ? "alıcıyla" : "satıcıyla"} teyit ettiyseniz onaylayın.
+            </p>
+          )}
+        </div>
+        <div className="neg-sheet">
+          {initialPrice && (
+            <div className="neg-initial">
+              <span>İlk teklif</span><span>{priceLabel(initialPrice)}</span>
+            </div>
+          )}
+          <div className="neg-desktop">
+            <p>Kabul edeceğiniz tutar</p>
+            <p className="neg-price">{amount}</p>
+          </div>
+          <p className="neg-consequence">
+            {discardCounter && "Bekleyen karşı teklif iptal edilecek. "}
+            Diğer açık teklifler reddedilecek ve {seller ? "alıcı" : partnerName} ile mesajlaşma açılacak.
+          </p>
+          <button type="button" className="neg-primary" disabled={disabled} onClick={onConfirm}>
+            Kabulü onayla · {amount}
+          </button>
+          <button type="button" className="neg-back" onClick={onCancel}>Geri dön</button>
+        </div>
+      </section>
+    );
+  }
   return (
     <section
       role="alertdialog"

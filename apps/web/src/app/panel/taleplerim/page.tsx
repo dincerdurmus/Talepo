@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { archivedRequestIds, changeArchive } from "@/server/request/personal-archive";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { loadSavedPurchases } from "@/server/request/reorder";
-import { MyRequestCard } from "@/components/panel/my-requests/MyRequestCard";
+import { PanelSplit } from "@/components/panel/trade/PanelSplit";
+import { MyRequestCard, MyRequestRow } from "@/components/panel/my-requests/MyRequestCard";
 import { MyRequestsFilterBar } from "@/components/panel/my-requests/MyRequestsFilterBar";
 import {
   MyRequestsEmpty,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/panel/my-requests-surface";
 import { BOOST_COMING_SOON_NOTE } from "@/lib/request/publish-result-status";
 import { requireUser } from "@/server/auth/require-user";
+import "@/components/panel/my-requests/my-requests.css";
 
 export default async function MyRequestsPage({
   searchParams,
@@ -46,44 +48,75 @@ export default async function MyRequestsPage({
       <PanelMyRequestsHome
         banner={summarizeMyRequestBanner(cards)}
         filterBar={
-          counts.all > 0 && !archive ? (
+          archive ? (
+            <div className="trade-filters">
+              <Link className="trade-secondary" href="/panel/taleplerim">← Taleplerime dön</Link>
+            </div>
+          ) : (
             <MyRequestsFilterBar active={filter} counts={counts} />
-          ) : null
+          )
         }
       >
-        {!archive && <PurchaseMemory purchases={purchases} />}
-        {(archive || ids.size > 0) && (
-          <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-800 underline"
-            href={archive ? "/panel/taleplerim" : "/panel/taleplerim?arsiv=1"}>
-            {archive ? "← Taleplerime dön" : "Kişisel arşivim"}
-          </Link>
-        )}
-        {archive && <p className="text-sm">Arşiv yalnızca sizin listenizi değiştirir. Yazışma ve işlemler devam eder.</p>}
-        {visible.length === 0 ? (
-          archive ? <p>Arşiviniz boş.</p> : <MyRequestsEmpty filter={filter} totalCount={counts.all} />
-        ) : (
-          <section className="grid gap-4" aria-label="Taleplerim listesi">
-            <p data-testid="my-requests-boost-coming-soon" className="text-[13px] text-[#0f1f1d]/60">
-              {BOOST_COMING_SOON_NOTE}
+        {archive ? (
+          <section aria-label="Kişisel arşivim">
+            <h2 className="text-2xl font-[380] tracking-tight">Kişisel arşivim</h2>
+            <p className="my-3 text-sm text-[#486360]">
+              Arşiv yalnızca sizin listenizi değiştirir. Yazışma ve işlemler devam eder.
             </p>
-            <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
-              {visible.map((request) => (
-                <div key={request.id}>
-                  <MyRequestCard request={request} />
-                  {(archive || ["OFFER_SELECTED", "IN_PROGRESS", "COMPLETED", "CANCELLED"].includes(request.status)) && (
-                    <form action={toggleArchive.bind(null, request.id, !archive)}>
-                      <button className="min-h-11 text-sm text-teal-800 underline" type="submit">
-                        {archive ? "Arşivden çıkar" : "Kişisel arşive taşı"}
-                      </button>
-                    </form>
-                  )}
-                </div>
-              ))}
-            </div>
+            {visible.length === 0 ? <p>Arşiviniz boş.</p> : (
+              <div className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {visible.map((request) => (
+                  <MyRequestCard key={request.id} request={request} archived>
+                    <ArchiveAction id={request.id} archive={false} />
+                  </MyRequestCard>
+                ))}
+              </div>
+            )}
           </section>
+        ) : visible.length === 0 ? (
+          <MyRequestsEmpty filter={filter} totalCount={counts.all} />
+        ) : (
+          <PanelSplit
+            key={filter}
+            label="Taleplerim listesi"
+            header={
+              <span className="my-request-columns">
+                <span>Talep</span><span>Süre</span><span className="text-right">Teklif</span>
+              </span>
+            }
+            items={visible.map((request) => ({
+              id: request.id,
+              row: <MyRequestRow request={request} />,
+              detail: (
+                <MyRequestCard key={request.id} request={request}>
+                  {["OFFER_SELECTED", "IN_PROGRESS", "COMPLETED", "CANCELLED"].includes(request.status) && (
+                    <ArchiveAction id={request.id} archive />
+                  )}
+                </MyRequestCard>
+              ),
+            }))}
+          />
+        )}
+        {!archive && purchases.length > 0 && (
+          <div className="mt-5"><PurchaseMemory purchases={purchases} /></div>
+        )}
+        {!archive && visible.length > 0 && (
+          <p data-testid="my-requests-boost-coming-soon" className="mt-5 text-[13px] text-[#486360]">
+            {BOOST_COMING_SOON_NOTE}
+          </p>
         )}
       </PanelMyRequestsHome>
     </>
+  );
+}
+
+function ArchiveAction({ id, archive }: { id: string; archive: boolean }) {
+  return (
+    <form action={toggleArchive.bind(null, id, archive)} className="text-center">
+      <button className="trade-secondary min-h-11" type="submit">
+        {archive ? "Kişisel arşive taşı" : "Arşivden çıkar"}
+      </button>
+    </form>
   );
 }
 

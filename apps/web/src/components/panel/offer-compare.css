@@ -1,0 +1,147 @@
+.offer-compare {
+  --oc-ink: #102c2a;
+  --oc-muted: #496560;
+  --oc-accent: #007869;
+  --oc-line: #dde7e4;
+  min-width: 0;
+  color: var(--oc-ink);
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 390;
+  letter-spacing: -.015em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.offer-compare .oc-frame {
+  overflow: hidden;
+  border: 1px solid var(--oc-line);
+  border-radius: 22px;
+  background: #fff;
+}
+.offer-compare table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.offer-compare :is(th, td) {
+  padding: 10px 12px;
+  height: 61px;
+  text-align: center;
+  vertical-align: middle;
+  font-weight: inherit;
+}
+.offer-compare tr > :first-child {
+  width: 27%;
+  padding-left: clamp(16px, 2.1vw, 30px);
+  text-align: left;
+  font-size: 15px;
+  color: var(--oc-muted);
+}
+.offer-compare thead th { height: 118px; padding-top: 22px; }
+.offer-compare .oc-request { display: block; margin-bottom: 8px; color: var(--oc-accent); }
+.offer-compare .oc-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: clamp(18px, 1.55vw, 22px);
+  letter-spacing: -.035em;
+  color: var(--oc-accent);
+}
+.offer-compare .oc-picker > span { min-width: 0; }
+.offer-compare .oc-picker > span svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 5px;
+  color: var(--oc-accent);
+}
+.offer-compare .oc-picker > svg { flex-shrink: 0; }
+.offer-compare .oc-picker select {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  cursor: pointer;
+  opacity: 0;
+  font-size: 16px;
+}
+.offer-compare .oc-picker:focus-within,
+.offer-compare :is(button, summary):focus-visible {
+  outline: 2px solid var(--oc-accent);
+  outline-offset: 2px;
+}
+.offer-compare small {
+  display: block;
+  color: var(--oc-muted);
+  font-size: 14px;
+}
+.offer-compare .oc-total { background: #e8f6f2; }
+.offer-compare .oc-total td {
+  height: 68px;
+  font-size: clamp(20px, 1.85vw, 26px);
+  letter-spacing: -.04em;
+}
+.offer-compare .oc-best { color: var(--oc-accent); font-weight: 435; }
+.offer-compare tbody tr:not(.oc-total) { border-bottom: 1px solid var(--oc-line); }
+.offer-compare tfoot :is(td, th) { height: 105px; }
+.offer-compare tfoot button {
+  border: 1px solid #c7dbd6;
+  border-radius: 12px;
+  min-height: 48px;
+  width: min(100%, 220px);
+  font-size: 15px;
+  font-weight: 415;
+  cursor: pointer;
+}
+.offer-compare tfoot button:hover { background: #f4faf8; border-color: var(--oc-accent); }
+.offer-compare :is(.oc-note, .oc-more, .oc-warning) { font-size: 14px; color: var(--oc-muted); }
+.offer-compare .oc-note { margin: 20px 2px 0; }
+.offer-compare .oc-warning { margin: 0 2px 16px; color: #864917; }
+.offer-compare .oc-more { margin: 4px 2px 0; }
+.offer-compare .oc-more summary {
+  width: fit-content;
+  max-width: 100%;
+  padding: 12px 0;
+  color: var(--oc-accent);
+  cursor: pointer;
+}
+.offer-compare .oc-more p { margin-top: 6px; }
+.offer-compare .oc-breakdown {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 18px;
+  margin: 8px 0 20px;
+}
+.offer-compare .oc-breakdown h3 { font-size: 17px; color: var(--oc-ink); font-weight: 420; }
+
+@media (width > 900px) {
+  .offer-compare .oc-small,
+  .offer-compare .oc-pair > :is(svg, select) { display: none; }
+  .offer-compare .oc-pair { color: var(--oc-ink); }
+}
+@media (width <= 900px) {
+  .offer-compare .oc-wide,
+  .offer-compare tr > :nth-child(4),
+  .offer-compare .oc-breakdown > :nth-child(3) { display: none; }
+  .offer-compare { font-size: 14px; }
+  .offer-compare .oc-frame { border-radius: 17px; }
+  .offer-compare :is(th, td) { padding: 8px 5px; height: 45px; }
+  .offer-compare thead th { height: 70px; }
+  .offer-compare tr > :first-child {
+    width: 30%;
+    padding-left: clamp(9px, 3.4vw, 16px);
+    font-size: 13px;
+  }
+  .offer-compare .oc-request { display: none; }
+  .offer-compare .oc-picker { font-size: 15px; line-height: 1.25; gap: 2px; letter-spacing: -.015em; }
+  .offer-compare .oc-picker > span svg { width: 13px; margin-left: 2px; }
+  .offer-compare .oc-total td { height: 52px; font-size: clamp(15px, 4.1vw, 18px); }
+  .offer-compare small { font-size: 12px; }
+  .offer-compare tfoot :is(td, th) { height: 92px; padding-bottom: 16px; }
+  .offer-compare tfoot button { min-height: 46px; font-size: 14px; }
+  .offer-compare :is(.oc-note, .oc-more, .oc-warning) { font-size: 13px; }
+  .offer-compare .oc-note { margin-top: 12px; }
+}

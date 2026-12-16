@@ -122,7 +122,9 @@ async function verifyLocal(connection: string) {
   const { prisma: db } = await import("../src/lib/prisma");
   try {
     const { createOffer, updateOffer, OfferValidationError } = await import("../src/server/offer/offer-service");
-    const { getRequestOfferIntelligence } = await import("../src/server/monetization/offer-intelligence");
+    const { getRequestOfferIntelligence, getRequestOfferIntelligenceBatch, OfferIntelligenceLookupError } =
+      await import("../src/server/monetization/offer-intelligence");
+    const { resolveEntitlements } = await import("../src/lib/membership/resolve-entitlements");
     const { getProductSignalDebug } = await import("../src/server/price-intelligence/price-intelligence-engine");
     const { proposeOfferNegotiation, acceptPendingNegotiation } = await import("../src/server/offer/offer-negotiation-service");
     const { recordOfferPriceObservation } = await import("../src/server/price-intelligence/record-observation");
@@ -185,6 +187,57 @@ async function verifyLocal(connection: string) {
     assert.ok(costComparisonWarning([closedRow]));
     assert.equal((await getProductSignalDebug({ categoryId })).signals.length, 1);
     console.log("PASS transactional creation, buyer readback, negotiated price and isolated price statistics");
+
+    // Same currency, different requests and cohorts. Neither the viewer nor
+    // another request may supply the third price for a thin cohort.
+    await db.request.createMany({ data: ["legacy", "thin", "own"].map(id => ({
+      id, categoryId, createdById: id === "own" ? "a" : "buyer",
+      title: id, description: id, status: "PUBLISHED" as const,
+    })) });
+    await db.offer.createMany({ data: ["legacy", "thin"].flatMap(id =>
+      ["a", "b", "c", "d"].map((user, index) => ({
+        requestId: id, submittedById: user, description: "Teklif",
+        amount: [99, 20, 30, 40][index]!, status: "SUBMITTED" as const,
+        currency: id === "thin" && user === "d" ? "USD" as const : "TRY" as const,
+      })),
+    ) });
+    const entitlements = await resolveEntitlements("a", { preferUserSubject: true });
+    const batch = await getRequestOfferIntelligenceBatch({
+      entitlements, requestIds: ["legacy", requestId, "thin", "own", "missing", "legacy"],
+    });
+    assert.equal(batch.size, 5);
+    const unavailable = batch.get("missing");
+    assert.ok(unavailable instanceof OfferIntelligenceLookupError && unavailable.code === "NOT_FOUND");
+    for (const id of [requestId, "legacy", "thin", "own"]) {
+      assert.deepEqual(batch.get(id), await getRequestOfferIntelligence({ userId: "a", requestId: id }));
+    }
+    assert.deepEqual(batch.get(requestId), stats, "Negotiation must not change the original quote cohort");
+    const thin = batch.get("thin");
+    assert.ok(thin && !(thin instanceof OfferIntelligenceLookupError));
+    assert.equal(thin.otherCount, 2);
+    for (const [id, state, median] of [
+      ["legacy", "READY", 30], ["thin", "INSUFFICIENT_SAMPLE", null], ["own", "NOT_APPLICABLE", null],
+    ] as const) {
+      const result = batch.get(id);
+      assert.ok(result && !(result instanceof OfferIntelligenceLookupError));
+      assert.equal(result.state, state);
+      assert.equal(result.median, median);
+    }
+    const company = await db.company.create({ data: {
+      name: "Matbaa", slug: "matbaa", createdById: "a", status: "ACTIVE",
+      planTier: "PROFESSIONAL", planExpiresAt: new Date(Date.now() + 86_400_000),
+      members: { create: { userId: "a", role: "OWNER", status: "ACTIVE" } },
+    } });
+    const workspace = await resolveEntitlements("a", { companyId: company.id });
+    assert.equal(workspace.subject.type, "company");
+    const separate = await getRequestOfferIntelligenceBatch({
+      entitlements: workspace, requestIds: ["legacy", "thin"],
+    });
+    for (const result of separate.values()) {
+      assert.ok(!(result instanceof OfferIntelligenceLookupError));
+      assert.equal(result.state, "LOCKED_OWN_OFFER", "Personal quote must not grant company access");
+    }
+    console.log("PASS batch privacy, currencies, legacy cohorts, missing requests and single lookup parity");
   } finally {
     mock.restoreAll();
     await db.$disconnect();

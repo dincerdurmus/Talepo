@@ -30,24 +30,23 @@ function groupWaitingForCounterparty(group: IncomingRequestGroup): boolean {
   });
 }
 
-function conversationIdForRequest(
-  requestId: string,
-  offers: BuyerIncomingOfferRow[],
-): string | null {
-  const accepted = offers.find(
-    (row) => row.request.id === requestId && row.status === "ACCEPTED" && row.conversation?.id,
-  );
-  if (accepted?.conversation?.id) return accepted.conversation.id;
-  const any = offers.find(
-    (row) => row.request.id === requestId && row.conversation?.id,
-  );
-  return any?.conversation?.id ?? null;
+/** Önce kabul edilmiş teklifin sohbetini, yoksa en yeni sohbeti göster. */
+function conversationIdsByRequest(offers: BuyerIncomingOfferRow[]) {
+  const ids = new Map<string, string>();
+  const accepted = new Set<string>();
+  for (const offer of offers) {
+    const id = offer.request.id;
+    if (!offer.conversation?.id || accepted.has(id)) continue;
+    if (offer.status === "ACCEPTED") accepted.add(id);
+    else if (ids.has(id)) continue;
+    ids.set(id, offer.conversation.id);
+  }
+  return ids;
 }
 
 function signalsFromGroup(
   group: IncomingRequestGroup | undefined,
-  offers: BuyerIncomingOfferRow[],
-  requestId: string,
+  conversationId: string | null,
   status: string,
   offerCount: number,
 ): MyRequestSignals {
@@ -59,7 +58,7 @@ function signalsFromGroup(
     newCount: group?.newCount ?? 0,
     negotiatingCount: group?.negotiatingCount ?? 0,
     waitingForCounterparty: group ? groupWaitingForCounterparty(group) : false,
-    conversationId: conversationIdForRequest(requestId, offers),
+    conversationId,
   };
 }
 
@@ -104,12 +103,14 @@ export async function loadMyRequestsHome(
     incoming.archivedOfferIds,
     "active",
   );
+  const conversationIds = conversationIdsByRequest(incoming.offers);
+  const activeById = new Map(activeOffers.map(offer => [offer.id, offer]));
   const groups = sortIncomingRequestGroups(
     aggregateIncomingRequestGroups({
       offers: activeOffers.map(mapIncomingRequestOfferRow),
       unreadOfferIds: incoming.unreadOfferIds,
       getRequest: (offer) => {
-        const source = activeOffers.find((row) => row.id === offer.id);
+        const source = activeById.get(offer.id);
         if (!source) {
           throw new Error("Incoming offer row missing for Taleplerim mapping");
         }
@@ -143,14 +144,14 @@ export async function loadMyRequestsHome(
           request.budgetMax,
           request.currency,
         ),
+        expiresAt: publication.isPublished ? publication.expiresAt : null,
         lastActivityAt,
         offerCount,
         isUrgent: request.isUrgent,
         canExtend: requestExtensionState(request).canExtend,
         signals: signalsFromGroup(
           group,
-          incoming.offers,
-          request.id,
+          conversationIds.get(request.id) ?? null,
           publication.status,
           offerCount,
         ),

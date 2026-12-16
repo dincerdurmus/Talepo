@@ -1,89 +1,110 @@
-import { ExtendRequestControl } from "@/components/panel/my-requests/ExtendRequestControl";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
+import { ExtendRequestControl } from "@/components/panel/my-requests/ExtendRequestControl";
 import { MyRequestOverflowMenu } from "@/components/panel/my-requests/MyRequestOverflowMenu";
-import { CoverBadge, RequestCoverMedia } from "@/components/visuals/RequestCoverMedia";
+import { RequestCoverMedia } from "@/components/visuals/RequestCoverMedia";
+import { RequestGeoCover } from "@/components/visuals/RequestGeoCover";
 import type { MyRequestCardModel } from "@/lib/panel/my-requests-surface";
 
-export function MyRequestCard({ request }: { request: MyRequestCardModel }) {
-  const offerLabel =
-    request.offerCount === 0
-      ? null
-      : request.offerCount === 1
-        ? "1 teklif"
-        : `${request.offerCount} teklif`;
-  const newOfferLabel =
-    request.newCount <= 0
-      ? null
-      : request.newCount === 1
-        ? "1 yeni teklif"
-        : `${request.newCount} yeni teklif`;
-  const actionLabel =
-    request.actionRequiredCount > 0 ? "Yanıt bekleniyor" : null;
-  const showOverflow =
-    request.canEdit ||
-    request.canDelete ||
-    request.canCloneAsDraft ||
-    request.primaryCta.kind !== "view";
+function rowStatus(request: MyRequestCardModel) {
+  if (request.lifecycle === "active" && request.status !== "PENDING_REVIEW" && request.statusLabel !== "Yayında değil") {
+    if (request.actionRequiredCount > 0) return "Yanıtınız bekleniyor";
+    if (request.newCount > 0) return `${request.newCount} yeni teklif`;
+    if (request.hasNegotiationSignal) return "Pazarlıkta";
+    if (request.lane === "awaiting_offers" && !request.offerCount) return "Teklif bekleniyor";
+  }
+  return request.statusLabel;
+}
 
-  const muted = request.lifecycle === "concluded" || request.lifecycle === "expired";
-  const statusTone =
-    request.newCount > 0 ? "teal" : request.actionRequiredCount > 0 ? "amber" : "neutral";
-  const statusChip = newOfferLabel ?? actionLabel ?? request.statusLabel;
+export function MyRequestRow({ request }: { request: MyRequestCardModel }) {
+  const time = request.remainingLabel ?? request.lastActivityLabel;
+  const status = rowStatus(request);
+  const signals = [
+    request.isUrgent && "Acil",
+    status,
+    request.hasNegotiationSignal && status !== "Pazarlıkta" && "Pazarlıkta",
+    request.hasMessageSignal && request.lane === "in_progress" && "Mesaj",
+  ].filter(Boolean);
+  return (
+    <span className="my-request-columns">
+      <span className="my-request-summary">
+        <span className="my-request-thumb" aria-hidden>
+          <RequestGeoCover
+            title={request.title} city={request.city} district={request.district}
+            categorySlug={request.categorySlug} coverImageUrl={request.coverImageUrl} thumb
+          />
+        </span>
+        <span className="grid min-w-0 gap-1">
+          <span className="line-clamp-2 text-[clamp(15px,1.35vw,18px)] leading-tight tracking-[-.02em] text-[#102c2a] [overflow-wrap:anywhere]">
+            {request.title}
+          </span>
+          <span className="my-request-meta truncate">
+            {[request.categoryName, request.city].filter(Boolean).join(" · ")}
+          </span>
+          <span data-testid="my-request-status" className={request.actionRequiredCount || request.isUrgent
+            ? "text-[#91541b]" : request.hasNegotiationSignal || request.newCount ? "text-[#007869]" : ""}>
+            {signals.join(" · ")}
+          </span>
+          <span className="my-request-mobile">{request.offerCount} teklif · {time}</span>
+        </span>
+      </span>
+      <span className="my-request-meta">{time}</span>
+      <span className="my-request-meta text-right tabular-nums text-[#102c2a]">{request.offerCount}</span>
+    </span>
+  );
+}
 
-  /* Kart "Keşfet akışı" tasarımında (kurucu onayı, 2026-12-06): büyük konum görseli, sağ üstte
-     talebin durumu; altında sonraki adım, son hareket ve işlemler. */
+export function MyRequestCard({ request, archived = false, children }: {
+  request: MyRequestCardModel;
+  archived?: boolean;
+  children?: ReactNode;
+}) {
+  const showOverflow = request.canEdit || request.canDelete || request.canCloneAsDraft || request.primaryCta.kind !== "view";
   return (
     <article
-      className="flex min-w-0 flex-col gap-3"
+      className="my-request-detail"
+      data-archived={archived}
       data-lifecycle={request.lifecycle}
       data-testid="my-request-card"
     >
-      <Link
-        href={request.viewHref}
-        className="group flex min-w-0 flex-col gap-3 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f1f1d]/30"
-      >
+      <Link href={request.viewHref} prefetch={false} className="my-request-cover" aria-label={`${request.title} ayrıntıları`}>
         <RequestCoverMedia
+          geo
+          muted={archived}
           title={request.title}
-          categoryName={request.categoryName}
           categorySlug={request.categorySlug}
           city={request.city}
           district={request.district}
           coverImageUrl={request.coverImageUrl}
-          budgetLabel={request.budgetLabel}
-          muted={muted}
-          badges={
-            <>
-              <CoverBadge tone={statusTone}>
-                <span data-testid="my-request-status">{statusChip}</span>
-              </CoverBadge>
-              {request.isUrgent ? <CoverBadge tone="amber">Acil</CoverBadge> : null}
-            </>
-          }
         />
-        <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
-          <h2 className={`line-clamp-2 text-[16px] font-semibold tracking-[-0.02em] ${muted ? "text-[#0f1f1d]/48" : "text-[#0f1f1d]"}`}>
-            {request.title}
-          </h2>
-          <p className="text-[13.5px] leading-5 text-[#0f1f1d]/70">{request.nextStep}</p>
-          <p className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[12.5px] text-[#5b6b68]">
-            <span>{request.lastActivityLabel}</span>
-            {offerLabel ? <span>{offerLabel}</span> : null}
-            {request.hasNegotiationSignal ? <span>Pazarlıkta</span> : null}
-            {request.hasMessageSignal && request.lane === "in_progress" ? <span>Mesaj</span> : null}
-          </p>
-        </div>
       </Link>
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href={request.primaryCta.href}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#115e59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]/40"
-        >
-          {request.primaryCta.label}
-        </Link>
-        {request.canExtend ? <ExtendRequestControl requestId={request.id} expired={request.status === "EXPIRED"} /> : null}
-        {showOverflow ? <MyRequestOverflowMenu request={request} /> : null}
+      <div className="my-request-copy">
+        <p className="text-[#007869]">{request.categoryName}{request.isUrgent && " · Acil"}</p>
+        <h2><Link href={request.viewHref} prefetch={false}>{request.title}</Link></h2>
+        <p>{[request.locationLabel, request.lastActivityLabel].filter(Boolean).join(" · ")}</p>
       </div>
+      <div className="my-request-facts">
+        <p className={request.status === "PENDING_REVIEW" || archived ? "mb-3" : "sr-only"}>
+          {request.statusLabel} · {request.nextStep}
+        </p>
+        <dl className="grid gap-3">
+          {request.budgetLabel && <div><dt>Bütçe</dt><dd>{request.budgetLabel}</dd></div>}
+          <div>
+            <dt>Gelen teklifler</dt>
+            <dd>
+              {request.offerCount} teklif
+              {request.newCount > 0 && <span className="text-[#007869]"> · {request.newCount} yeni</span>}
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <Link href={request.primaryCta.href} prefetch={false} className="trade-primary min-h-11">
+        {request.primaryCta.label}
+      </Link>
+      {showOverflow && <div className="my-request-menu"><MyRequestOverflowMenu request={request} /></div>}
+      {request.canExtend && <ExtendRequestControl requestId={request.id} expired={request.status === "EXPIRED"} />}
+      {children}
     </article>
   );
 }

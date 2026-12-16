@@ -1,5 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import { offerCostKey, offerCostObservation, readOfferCost } from "@/lib/offer/offer-cost";
+import type { EntitlementContext } from "@/lib/membership/types";
 import { canAccessRequest } from "@/lib/membership/assert-entitlement";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { hasFeature } from "@/lib/membership/entitlements";
@@ -33,100 +34,147 @@ const MARKETPLACE_REQUEST_STATUSES = [
   "IN_PROGRESS",
 ] as const;
 
-/**
- * Canonical Offer Intelligence for one request.
- * Viewer identity and competitor rows never leave this function.
- */
+type Lookup = OfferIntelligenceDTO | OfferIntelligenceLookupError;
+
+/** The detail, API and exposure paths retain their single-request contract. */
 export async function getRequestOfferIntelligence(input: {
   userId: string;
   requestId: string;
 }): Promise<OfferIntelligenceDTO> {
-  const request = await prisma.request.findFirst({
+  const results = await lookupIntelligence({ userId: input.userId }, [input.requestId]);
+  const result = results.get(input.requestId)!;
+  if (result instanceof OfferIntelligenceLookupError) throw result;
+  return result;
+}
+
+/** Use only the context resolved by the server for this page and workspace. */
+export function getRequestOfferIntelligenceBatch(input: {
+  entitlements: EntitlementContext;
+  requestIds: readonly string[];
+}) {
+  return lookupIntelligence(input.entitlements, input.requestIds);
+}
+
+async function lookupIntelligence(
+  input: { userId: string } | EntitlementContext,
+  requestIds: readonly string[],
+): Promise<Map<string, Lookup>> {
+  const results = new Map<string, Lookup>();
+  const ids = [...new Set(requestIds)];
+  if (!ids.length) return results;
+
+  const requests = await prisma.request.findMany({
     where: {
-      id: input.requestId,
+      id: { in: ids },
       deletedAt: null,
       status: { in: [...MARKETPLACE_REQUEST_STATUSES] },
     },
-    select: {
-      id: true,
-      createdById: true,
-      visibleToSuppliersAt: true,
-    },
+    select: { id: true, createdById: true, visibleToSuppliersAt: true },
   });
-
-  if (!request) {
-    throw new OfferIntelligenceLookupError("NOT_FOUND", "Talep bulunamadı.");
+  const byId = new Map(requests.map(request => [request.id, request]));
+  const eligible: string[] = [];
+  let entitlements = "subject" in input ? input : undefined;
+  for (const id of ids) {
+    const request = byId.get(id);
+    if (!request) {
+      results.set(id, new OfferIntelligenceLookupError("NOT_FOUND", "Talep bulunamadı."));
+    } else if (request.createdById === input.userId) {
+      results.set(id, emptyOfferIntelligence("NOT_APPLICABLE"));
+    } else {
+      entitlements ??= await resolveEntitlements(input.userId, await getCompanyContextOptions());
+      if (!canAccessRequest(entitlements, request)) {
+        results.set(id, new OfferIntelligenceLookupError(
+          "ACCESS_DENIED", "Bu talep henüz erişime açık değil.",
+        ));
+      } else if (!hasFeature(entitlements.features, OFFER_INTELLIGENCE_FEATURE)) {
+        results.set(id, emptyOfferIntelligence("LOCKED_PLAN"));
+      } else {
+        eligible.push(id);
+      }
+    }
   }
-
-  if (request.createdById === input.userId) {
-    return emptyOfferIntelligence("NOT_APPLICABLE");
-  }
-
-  const entitlements = await resolveEntitlements(
-    input.userId,
-    await getCompanyContextOptions(),
-  );
-
-  if (!canAccessRequest(entitlements, request)) {
-    throw new OfferIntelligenceLookupError(
-      "ACCESS_DENIED",
-      "Bu talep henüz erişime açık değil.",
-    );
-  }
-
-  if (!hasFeature(entitlements.features, OFFER_INTELLIGENCE_FEATURE)) {
-    return emptyOfferIntelligence("LOCKED_PLAN");
-  }
+  if (!eligible.length || !entitlements) return results;
 
   const companyId =
     entitlements.subject.type === "company" ? entitlements.subject.id : null;
-
-  const viewerOffer = await prisma.offer.findFirst({
+  // Filters and archive selections must not change which quote represents the viewer.
+  const viewerOffers = await prisma.offer.findMany({
     where: {
-      requestId: request.id,
+      requestId: { in: eligible },
       status: { in: [...OFFER_INTELLIGENCE_STATUSES] },
       ...(companyId
         ? { companyId }
         : { submittedById: input.userId, companyId: null }),
     },
     orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
+    distinct: ["requestId"],
     select: {
-      id: true,
-      amount: true,
-      currency: true,
+      id: true, requestId: true, amount: true, currency: true,
       priceObservations: offerCostObservation,
     },
   });
-
-  if (!viewerOffer) {
-    return emptyOfferIntelligence("LOCKED_OWN_OFFER");
+  const viewers = new Map(viewerOffers.map(offer => [offer.requestId, offer]));
+  type Cohort = {
+    currency: (typeof viewerOffers)[number]["currency"];
+    key: string | null;
+    ids: string[];
+  };
+  const cohorts = new Map<string, Cohort>();
+  const comparable = new Map<string, (typeof viewerOffers)[number]>();
+  for (const id of eligible) {
+    const viewer = viewers.get(id);
+    if (!viewer) {
+      results.set(id, emptyOfferIntelligence("LOCKED_OWN_OFFER"));
+      continue;
+    }
+    const key = offerCostKey(readOfferCost(viewer));
+    const hasTerms = viewer.priceObservations.some(({ metadata }) =>
+      metadata && typeof metadata === "object" && "offerCostV1" in metadata);
+    if (hasTerms && !key) {
+      results.set(id, emptyOfferIntelligence("INSUFFICIENT_SAMPLE", {
+        otherCount: 0, viewerAmount: toMoney(Number(viewer.amount)), currency: viewer.currency,
+      }));
+      continue;
+    }
+    const group = JSON.stringify([viewer.currency, key]);
+    const cohort = cohorts.get(group) ?? { currency: viewer.currency, key, ids: [] as string[] };
+    cohort.ids.push(id);
+    cohorts.set(group, cohort);
+    comparable.set(id, viewer);
   }
+  if (!comparable.size) return results;
 
-  const viewerAmount = toMoney(Number(viewerOffer.amount));
-  const currency = viewerOffer.currency;
-
-  const key = offerCostKey(readOfferCost(viewerOffer));
-  const hasTerms = viewerOffer.priceObservations.some(({ metadata }) =>
-    metadata && typeof metadata === "object" && "offerCostV1" in metadata);
-  if (hasTerms && !key) {
-    return emptyOfferIntelligence("INSUFFICIENT_SAMPLE", { otherCount: 0, viewerAmount, currency });
-  }
-
-  // Keep legacy quotes in their own cohort. Never mix them with a known
-  // all-in price or reveal stats across different quantities or units.
-  const others = await prisma.offer.findMany({
-    where: {
-      requestId: request.id,
-      id: { not: viewerOffer.id },
-      status: { in: [...OFFER_INTELLIGENCE_STATUSES] },
+  // Keep request ids paired with their own currency and cost terms. Grouping
+  // reduces repeated JSON predicates; the anonymity threshold is still per request.
+  const where: Prisma.OfferWhereInput = {
+    id: { notIn: [...comparable.values()].map(viewer => viewer.id) },
+    status: { in: [...OFFER_INTELLIGENCE_STATUSES] },
+    OR: [...cohorts.values()].map(({ ids, currency, key }) => ({
+      requestId: { in: ids },
       currency,
       priceObservations: key
         ? { some: { sourceType: "TALEPO_OFFER", metadata: { path: ["comparisonKeyV1"], equals: key } } }
         : { none: { sourceType: "TALEPO_OFFER", metadata: { path: ["offerCostV1"], not: Prisma.DbNull } } },
-    },
-    select: { amount: true },
-  });
+    })),
+  };
+  const others = comparable.size === 1
+    ? [{
+        id: [...comparable.keys()][0]!,
+        offers: await prisma.offer.findMany({ where, select: { amount: true } }),
+      }]
+    : await prisma.request.findMany({
+        where: { id: { in: [...comparable.keys()] } },
+        select: { id: true, offers: { where, select: { amount: true } } },
+      });
+  const prices = new Map(others.map(row => [row.id, row.offers]));
+  for (const [id, viewer] of comparable) {
+    const amounts = (prices.get(id) ?? []).map(row => Number(row.amount));
+    results.set(id, summarize(toMoney(Number(viewer.amount)), viewer.currency, amounts));
+  }
+  return results;
+}
 
+function summarize(viewerAmount: number, currency: string, others: number[]): OfferIntelligenceDTO {
   const otherCount = others.length;
   if (!canRevealOfferStats(otherCount)) {
     return emptyOfferIntelligence("INSUFFICIENT_SAMPLE", {
@@ -136,9 +184,7 @@ export async function getRequestOfferIntelligence(input: {
     });
   }
 
-  const stats = computeOfferPriceStats(
-    others.map((row) => Number(row.amount)),
-  );
+  const stats = computeOfferPriceStats(others);
   if (!stats) {
     return emptyOfferIntelligence("INSUFFICIENT_SAMPLE", {
       otherCount,

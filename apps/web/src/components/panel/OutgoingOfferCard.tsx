@@ -60,6 +60,7 @@ export function OutgoingOfferCard({
   compareStripLayout = false,
   canArchive = false,
   isArchived = false,
+  negotiationContext,
 }: {
   offer: OutgoingOfferCardData;
   completeness?: OfferCompleteness;
@@ -69,6 +70,7 @@ export function OutgoingOfferCard({
   compareStripLayout?: boolean;
   canArchive?: boolean;
   isArchived?: boolean;
+  negotiationContext?: React.ReactNode;
 }) {
   const router = useRouter();
   const canMutate = useCompanyCanWrite() && suppliedCanMutate;
@@ -168,12 +170,77 @@ export function OutgoingOfferCard({
     [offer.id, offer.updatedAt, pendingNegotiation?.id, panelBusy, router],
   );
 
-  return (
+  const inNegotiation = negotiationContext !== undefined && awaiting &&
+    Boolean(pendingNegotiation || composerOpen || negotiationSent);
+
+  const actions = showActions ? (
+    <OfferActions
+      key={JSON.stringify([offer.id, offer.updatedAt, pendingNegotiation?.id])}
+      offerId={offer.id}
+      workspace={inNegotiation ? { partnerName: "Alıcı" } : undefined}
+      review={offer}
+      expectedPendingId={pendingNegotiation?.id ?? null}
+      hasPendingNegotiation={Boolean(pendingNegotiation)}
+      originalAmountLabel={originalLabel}
+      acceptAmountLabel={decisionAmountLabel}
+      showBargain={canPropose}
+      onBargain={() => setComposerOpen(true)}
+      bargainDisabled={busy || composerOpen}
+      locked={Boolean(panelBusy)}
+      layout="footer"
+      composerOpen={composerOpen}
+      negotiationSent={negotiationSent}
+      negotiationSubmitting={panelBusy === "propose"}
+      waitingMessage="Alıcının yanıtı bekleniyor"
+      waitingHint="Alıcı yanıt verdiğinde bildirim alırsınız."
+      pendingCounter={
+        canRespond && pendingNegotiation
+          ? {
+              amountLabel: pendingLabel ?? originalLabel,
+              acceptLabel: `${pendingLabel} teklifini kabul et`,
+              rejectLabel: "Pazarlık teklifini reddet",
+              hideOfferLifecycle: true,
+              onAccept: () => postPending("accept"),
+              onReject: () => postPending("reject"),
+            }
+          : undefined
+      }
+    />
+  ) : null;
+
+  const renderPanel = (original?: React.ReactNode) => (
+    <OfferNegotiationPanel
+      key={JSON.stringify([offer.id, offer.updatedAt, pendingNegotiation?.id])}
+      workspace={inNegotiation ? {
+        partnerName: "Alıcı",
+        highlightNegotiationId,
+        original,
+        actions,
+      } : undefined}
+      review={offer}
+      offerId={offer.id}
+      originalAmount={amount}
+      currency={offer.currency}
+      offerStatus={offer.status}
+      viewer="provider"
+      negotiations={offer.negotiations}
+      canMutate={canMutate}
+      hideTriggers
+      composerOpen={composerOpen}
+      onComposerOpenChange={setComposerOpen}
+      onBusyChange={setPanelBusy}
+      onProposeSuccess={() => setNegotiationSent(true)}
+      bargainCopy
+    />
+  );
+
+  const details = (
     <article
       className={`min-w-0 bg-[#f4faf9] px-4 py-4 sm:px-5 ${
         compareStripLayout ? "flex flex-col" : ""
       }`}
     >
+      {negotiationContext}
       <div className={`flex flex-wrap items-center gap-2 ${compareStripLayout ? "order-1" : ""}`}>
         {isUnread ? (
           <span className="rounded-full bg-[#0f766e] px-2 py-0.5 text-[11px] font-semibold text-white">
@@ -198,7 +265,7 @@ export function OutgoingOfferCard({
                   : "text-[#0f1f1d]"
           }`}
         >
-          {statusHeader}
+          {inNegotiation ? "İlk teklifiniz" : statusHeader}
         </p>
 
         {!compareStripLayout ? (
@@ -209,7 +276,7 @@ export function OutgoingOfferCard({
               }`}
             >
               {Number.isFinite(displayAmount)
-                ? formatOfferMoney(displayAmount, offer.currency)
+                ? formatOfferMoney(inNegotiation ? amount : displayAmount, offer.currency)
                 : "—"}
             </p>
             <p className="mt-1.5 text-[11px] font-medium text-black/40">
@@ -228,7 +295,7 @@ export function OutgoingOfferCard({
             }`}
           >
             {Number.isFinite(displayAmount)
-              ? formatOfferMoney(displayAmount, offer.currency)
+              ? formatOfferMoney(inNegotiation ? amount : displayAmount, offer.currency)
               : "—"}
           </p>
         )}
@@ -270,6 +337,7 @@ export function OutgoingOfferCard({
 
       <div className={historyOrder}>
         <NegotiationHistory
+          detailsOnly={inNegotiation}
           viewer="seller"
           originalAmount={amount}
           currency={offer.currency}
@@ -283,71 +351,21 @@ export function OutgoingOfferCard({
         />
       </div>
 
-      {canMutate || composerOpen ? (
-        <div className={panelOrder}>
-          <OfferNegotiationPanel
-            key={JSON.stringify([offer.id, offer.updatedAt, pendingNegotiation?.id])}
-            review={offer}
-            offerId={offer.id}
-            originalAmount={amount}
-            currency={offer.currency}
-            offerStatus={offer.status}
-            viewer="provider"
-            negotiations={offer.negotiations}
-            canMutate={canMutate}
-            hideTriggers
-            composerOpen={composerOpen}
-            onComposerOpenChange={setComposerOpen}
-            onBusyChange={setPanelBusy}
-            onProposeSuccess={() => setNegotiationSent(true)}
-            bargainCopy
-          />
-        </div>
+      {!inNegotiation && (canMutate || composerOpen) ? (
+        <div className={panelOrder}>{renderPanel()}</div>
       ) : null}
-
       {showActions ? (
         <div className={footerOrder}>
-          <OfferActions
-            key={JSON.stringify([offer.id, offer.updatedAt, pendingNegotiation?.id])}
-            offerId={offer.id}
-            review={offer}
-            expectedPendingId={pendingNegotiation?.id ?? null}
-            hasPendingNegotiation={Boolean(pendingNegotiation)}
-            originalAmountLabel={originalLabel}
-            acceptAmountLabel={decisionAmountLabel}
-            showBargain={canPropose}
-            onBargain={() => setComposerOpen(true)}
-            bargainDisabled={busy || composerOpen}
-            locked={Boolean(panelBusy)}
-            layout="footer"
-            composerOpen={composerOpen}
-            negotiationSent={negotiationSent}
-            negotiationSubmitting={panelBusy === "propose"}
-            waitingMessage="Alıcının yanıtı bekleniyor"
-            waitingHint="Alıcı yanıt verdiğinde bildirim alırsınız."
-            pendingCounter={
-              canRespond && pendingNegotiation
-                ? {
-                    amountLabel: pendingLabel ?? originalLabel,
-                    acceptLabel: `${pendingLabel} teklifini kabul et`,
-                    rejectLabel: "Pazarlık teklifini reddet",
-                    hideOfferLifecycle: true,
-                    onAccept: () => postPending("accept"),
-                    onReject: () => postPending("reject"),
-                  }
-                : undefined
-            }
-          />
+          {!inNegotiation ? actions : null}
           <OfferQuestionButton offerId={offer.id} />
         </div>
       ) : null}
 
-      {showWaitingFooter ? (
+      {!inNegotiation && showWaitingFooter ? (
         <div className={footerOrder}>
           <OfferWaitingFooter message={statusHeader} hint={waitingHint} />
         </div>
       ) : null}
-
       {(offer.status === "ACCEPTED" || offer.status === "CANCELLED") && offer.conversationId ? (
         <Link
           href={`/panel/mesajlar/${offer.conversationId}`}
@@ -369,4 +387,6 @@ export function OutgoingOfferCard({
       </div>
     </article>
   );
+
+  return inNegotiation ? renderPanel(details) : details;
 }
