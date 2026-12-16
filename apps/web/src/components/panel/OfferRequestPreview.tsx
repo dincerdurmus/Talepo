@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, MapPin, Sparkles } from "lucide-react";
+import { ChevronDown, Sparkles } from "lucide-react";
+import { offerFacts } from "@/lib/panel/request-preview-facts";
 
 import { RequestBriefCard } from "@/components/panel/RequestBriefCard";
 import { splitEditorialRequestDescription } from "@/lib/panel/editorial-request-description";
@@ -44,38 +45,40 @@ export function OfferRequestPreview({
     [description, fields, city, budgetLabel],
   );
 
+  const facts = offerFacts(fields, editorial.textCriteria, city);
   return (
     <section className="overflow-hidden rounded-[20px] border border-teal-900/[0.08] bg-[#fcfdfc] shadow-[0_10px_28px_rgba(15,31,29,0.035)]">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-start justify-between gap-3 p-4 text-left sm:p-5 lg:cursor-default lg:pointer-events-none"
+        className="flex w-full items-start justify-between gap-2 p-3 text-left sm:p-5"
         aria-expanded={open}
       >
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-teal-900/10 bg-white px-2.5 py-1 text-[11px] font-semibold text-teal-900/75">
               {categoryName}
             </span>
-            {city ? (
-              <span className="inline-flex items-center gap-1 text-[12px] text-[#536b68]">
-                <MapPin className="h-3.5 w-3.5" />
-                {city}
-              </span>
-            ) : null}
+            <span className="ml-auto text-xs font-medium text-teal-800">
+              {open ? "Detayları gizle" : "Detayları göster"}
+            </span>
           </div>
-          <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#3d5c58]/90">
-            Talep özeti
-          </p>
-          <h2 className="mt-1 text-[17px] font-semibold tracking-tight text-[#0f1f1d] sm:text-lg">
+          <h2 className="mt-2 text-base font-semibold tracking-tight text-[#0f1f1d]">
             {title}
           </h2>
-          <p className="mt-1 line-clamp-2 text-[13px] text-[#0f1f1d]/52 lg:hidden">
-            {open ? "Detayları gizle" : "Talebi görmek için açın"}
-          </p>
+          {facts.length > 0 && (
+            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+              {facts.map(({ label, value }) => (
+                <div key={label + value} className="min-w-0">
+                  <dt className="text-[#536b68]">{label}</dt>
+                  <dd className={`font-semibold text-teal-950 [overflow-wrap:anywhere] ${open ? "" : "line-clamp-2"}`}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
         <ChevronDown
-          className={`mt-1 h-5 w-5 shrink-0 text-[#0f1f1d]/35 transition lg:hidden ${
+          className={`mt-1 h-5 w-5 shrink-0 text-[#0f1f1d]/35 transition ${
             open ? "rotate-180" : ""
           }`}
         />
@@ -83,7 +86,7 @@ export function OfferRequestPreview({
 
       <div
         className={`space-y-5 border-t border-teal-900/[0.06] px-4 pb-5 sm:px-5 ${
-          open ? "block" : "hidden lg:block"
+          open ? "block" : "hidden"
         }`}
       >
         <div className="pt-4">

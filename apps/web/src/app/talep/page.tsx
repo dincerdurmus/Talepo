@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { previewDescription, uniqueFacts } from "@/lib/panel/request-preview-facts";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Suspense,
@@ -4414,6 +4415,10 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     ],
     answeredFieldKeys: [...answeredQuestionKeys, ...skippedQuestionKeys],
   });
+  const previewFacts = urgencyPromptVersion
+    ? uniqueFacts(requestCard.rows.flatMap(row => row.value ? [{ ...row, value: row.value }] : []))
+    : [];
+  const previewText = urgencyPromptVersion ? previewDescription(professionalText, previewFacts) : "";
 
   /**
    * OKUMA ANI KENDİ KENDİNE KAPANIR. Süre tek yerden (`readingDurationMs`)
@@ -6058,15 +6063,16 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             role="dialog"
             aria-modal="true"
             aria-labelledby="urgency-prompt-title"
-            className="max-h-[calc(100dvh-48px)] w-full max-w-md overflow-y-auto overscroll-contain rounded-[28px] border border-[#0f1f1d]/10 bg-white p-6 shadow-[0_24px_64px_rgba(15,31,29,0.18)] sm:p-7"
+            className="flex max-h-[calc(100dvh-48px)] w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-[28px] border border-[#0f1f1d]/10 bg-white shadow-[0_24px_64px_rgba(15,31,29,0.18)]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f0fdfa] text-[#0f766e]">
+            <div className="min-h-28 overflow-y-auto overscroll-contain p-4 sm:p-6" tabIndex={0}>
+            <div className="hidden h-12 w-12 items-center justify-center rounded-2xl bg-[#f0fdfa] text-[#0f766e] sm:flex">
               <Send className="h-6 w-6" />
             </div>
             <h2
               id="urgency-prompt-title"
-              className="mt-4 text-xl font-semibold tracking-tight text-[#0f1f1d]"
+              className="text-lg font-semibold tracking-tight text-[#0f1f1d] sm:mt-4 sm:text-xl"
             >
               Yayınlamadan önce son bir bakış
             </h2>
@@ -6127,17 +6133,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               >
                 {mergedCommonDraft.title}
               </p>
-              {requestCard.rows.some((row) => row.value) ? (
+              {previewFacts.length > 0 ? (
                 <dl
                   data-testid="publish-preview-facts"
                   className="mt-3 divide-y divide-[#0f1f1d]/[0.06] border-t border-[#0f1f1d]/[0.06]"
                 >
-                  {requestCard.rows
-                    .filter((row) => row.value)
-                    .map((row) => (
+                  {previewFacts.map((row) => (
                       <div
                         key={row.key}
-                        className="flex items-baseline justify-between gap-4 py-2 text-[13.5px]"
+                        className="flex items-baseline justify-between gap-3 py-1 text-[13px] sm:py-2"
                       >
                         <dt className="shrink-0 text-[#0f1f1d]/50">{row.label}</dt>
                         <dd className="m-0 min-w-0 text-right font-medium text-[#0f1f1d]">
@@ -6147,7 +6151,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     ))}
                 </dl>
               ) : null}
-              {professionalText.trim() ? (
+              {previewText ? (
                 <div className="mt-3 border-t border-[#0f1f1d]/[0.06] pt-3">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0f1f1d]/40">
                     Açıklama
@@ -6156,7 +6160,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     data-testid="publish-preview-description"
                     className="mt-1 whitespace-pre-line text-[13.5px] leading-6 text-[#0f1f1d]/75"
                   >
-                    {professionalText.trim()}
+                    {previewText}
                   </p>
                 </div>
               ) : null}
@@ -6267,7 +6271,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
               </div>
             ) : null}
 
-            <div className="mt-6 space-y-2.5">
+            </div>
+            <div className="shrink-0 space-y-1 border-t border-teal-900/10 px-4 py-2 sm:px-6 sm:py-3">
               {publishCategoryCheck ? (
                 <>
                   <button

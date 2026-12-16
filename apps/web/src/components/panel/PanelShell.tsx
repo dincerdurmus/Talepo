@@ -560,6 +560,7 @@ function PanelBackLink({ pathname }: { pathname: string }) {
   const searchParams = useSearchParams();
 
   if (pathname.startsWith("/panel/taleplerim/")) return null;
+  if (/^\/panel\/talepler\/[^/]+(?:\/teklif)?\/?$/.test(pathname)) return null;
 
   const frostBackClass =
     "talepo-cloud-pill mb-2 px-3.5 py-2 text-sm font-medium text-teal-950/50 transition hover:text-[#0f1f1d]";

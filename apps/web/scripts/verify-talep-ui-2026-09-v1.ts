@@ -23,6 +23,7 @@
  */
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { offerFacts, previewDescription, uniqueFacts } from "../src/lib/panel/request-preview-facts";
 
 import { scheduleComposerQuestions, resolveEditQuestion } from "../src/lib/request-composer/v2/focused-questions";
 import { computeComposerPublishReadiness } from "../src/lib/request-composer/v2/publish-readiness";
@@ -2293,6 +2294,24 @@ ok(
   tedarikçinin göreceği başlığı, bilgileri ve açıklamayı yayına giden
   değerlerin kendisinden gösterir ve onaydan önce gelir.
 */
+{
+  const facts = uniqueFacts([
+    { label: "Ölçü", value: "25x35 cm" },
+    { label: "Çanta ölçüsü", value: "25x35 cm" },
+    { label: "Baskı alanı", value: "25x35 cm" },
+    { label: "Çanta ölçüsü", value: "30x40 cm" },
+    { label: "Konum", value: "İstanbul" },
+    { label: "Bütçe", value: "₺12.000" },
+  ]);
+  ok("yalnız eşdeğer ölçü birleşir", facts.length === 5);
+  ok("ayrı teslim yeri, farklı fiyat ve serbest metin korunur",
+    previewDescription("İstanbul için.\n• Şehir / Teslimat yeri: İstanbul\n• Bütçe: 12.000 TL\n• Konum: Kadıköy\n• Bütçe: 13.000 TL", facts)
+      === "İstanbul için.\n• Konum: Kadıköy\n• Bütçe: 13.000 TL");
+  ok("satıcı özeti fiyat ve ürün öncesinde dört temel alanı gösterir",
+    offerFacts(facts, ["Satın alma miktarı ve birimi: 500 adet", "Baskı: Tek renk"], "İstanbul")
+      .map(item => item.value).join("|") === "500 adet|25x35 cm|Tek renk|İstanbul");
+  ok("boş talebe özellik eklenmez", offerFacts([], [], null).length === 0);
+}
 ok(
   "yayın penceresi onaydan önce talebin önizlemesini gösterir",
   Boolean(
@@ -2304,8 +2323,10 @@ ok(
         return dialog >= 0 && preview > dialog && confirm > preview;
       })() &&
       /data-testid="publish-preview-title"[\s\S]{0,200}?\{mergedCommonDraft\.title\}/.test(page) &&
-      /data-testid="publish-preview-facts"[\s\S]{0,300}?requestCard\.rows/.test(page) &&
-      /data-testid="publish-preview-description"[\s\S]{0,200}?\{professionalText\.trim\(\)\}/.test(page) &&
+      page.includes("uniqueFacts(requestCard.rows") &&
+      /data-testid="publish-preview-facts"[\s\S]{0,300}?previewFacts\.map/.test(page) &&
+      page.includes("previewDescription(professionalText, previewFacts)") &&
+      /data-testid="publish-preview-description"[\s\S]{0,200}?\{previewText\}/.test(page) &&
       /data-testid="publish-preview-back"[\s\S]{0,300}?Düzenlemeye dön/.test(page),
   ),
 );
