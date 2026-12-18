@@ -22,11 +22,13 @@ import {
   MessageCircle,
   LogOut,
   ShieldCheck,
+  Sparkles,
   UserPlus,
   UserRound,
   Users,
 } from "lucide-react";
 
+import { useMairaBalance } from "./useMairaBalance";
 import { MembershipNumberLabel } from "@/components/panel/MembershipNumberLabel";
 import { useHoverDisclosure } from "@/hooks/useHoverDisclosure";
 
@@ -71,6 +73,22 @@ function getPlatformRoleLabel(
   return null;
 }
 
+// Mounted only while the signed-in account menu is open.
+function MairaBalanceLink({ close }: { close: () => void }) {
+  const { balance } = useMairaBalance();
+  return (
+    <Link href="/panel/plan#maira-kredileri" prefetch={false} role="menuitem" onClick={close} className="talepo-account-menu-item">
+      <Sparkles aria-hidden />
+      Maira kredilerim
+      {balance && (
+        <span className="ml-auto rounded-full bg-teal-50 px-2 py-1 text-xs font-medium tabular-nums text-teal-800">
+          {balance.remaining.toLocaleString("tr-TR")} kredi
+        </span>
+      )}
+    </Link>
+  );
+}
+
 export const PanelAccountMenu = forwardRef<
   PanelAccountMenuHandle,
   PanelAccountMenuProps
@@ -100,7 +118,7 @@ export const PanelAccountMenu = forwardRef<
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [switchError, setSwitchError] = useState<string | null>(null);
-  const accountMenu = useHoverDisclosure();
+  const { rootRef, ...accountMenu } = useHoverDisclosure();
   const inCompanyContext = Boolean(activeCompanyId);
   const hasCompanies = companies.length > 0;
   const platformRoleLabel = getPlatformRoleLabel(platformRole);
@@ -153,7 +171,7 @@ export const PanelAccountMenu = forwardRef<
   }
 
   return (
-    <div ref={accountMenu.rootRef} className="relative z-50"
+    <div ref={rootRef} className="relative z-50"
       onKeyDown={(event) => {
         if (event.key === "Escape") event.currentTarget.querySelector("button")?.focus();
       }}
@@ -218,7 +236,7 @@ export const PanelAccountMenu = forwardRef<
               {email && <p className="truncate text-xs text-teal-50/80">{email}</p>}
             </div>
             <button type="button" aria-label="Hesap menüsünü kapat" onClick={() => {
-              accountMenu.rootRef.current?.querySelector("button")?.focus();
+              rootRef.current?.querySelector("button")?.focus();
               accountMenu.close();
             }}><X size={18}/></button>
           </div>
@@ -226,6 +244,8 @@ export const PanelAccountMenu = forwardRef<
             <span>Plan · {planLabel}</span>
             {membershipNumber && <MembershipNumberLabel membershipNumber={membershipNumber}/>}
           </div>
+
+          <MairaBalanceLink close={accountMenu.close} />
 
           {platformRole !== "USER" && (
             <div className="talepo-account-menu-divider talepo-account-menu-section">

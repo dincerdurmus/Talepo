@@ -69,7 +69,7 @@ export function CompanySetupAi({
         return;
       }
       onSuggestion({ categories: value.categories ?? [], keywords: value.keywords ?? [] });
-      const left = typeof value.remaining === "number" ? ` Bu ay kalan hakkınız: ${value.remaining}.` : "";
+      const left = typeof value.remaining === "number" ? ` Kalan Maira kredisi: ${value.remaining}.` : "";
       setNote(`Öneriler işaretlendi; kontrol edip kaydedin.${left}`);
     } catch {
       setNote("Öneri şu an hazırlanamadı. Kategorileri elle seçebilirsiniz.");
@@ -98,7 +98,7 @@ export function CompanySetupAi({
           className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#0f766e] px-3 text-[12px] font-semibold text-white disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <WandSparkles className="h-3.5 w-3.5" aria-hidden />}
-          {busy ? "Okunuyor" : "Tanıtımdan öner"}
+          {busy ? "Okunuyor" : "Tanıtımdan öner · 5 kredi"}
         </button>
       </div>
       {note ? (

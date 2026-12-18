@@ -70,7 +70,17 @@ assert.ok(proCard.includes("Talepo Radar"));
 assert.ok(proCard.includes("Teklif Zekâsı"));
 assert.ok(proCard.includes("Takiplerim"));
 assert.ok(proCard.includes("Fırsatlar"));
-assert.ok(!proCard.toLowerCase().includes("ai"));
+assert.ok(!/\bai\b/i.test(proCard));
+assert.ok(proCard.includes("1.800 Maira kredisi"));
+assert.ok(proCard.includes("Danışmanlık başına 18 kredi"));
+assert.ok(PUBLIC_PLAN_CARD_FEATURES.STANDARD.some(feature => feature.includes("ilk 2 danışmanlık ücretsiz, sonrası 18 kredi")));
+const advisory = PUBLIC_FEATURE_MATRIX.find(row => row.label === "Maira danışmanlığı");
+assert.equal(advisory?.standard, "İlk 2 ücretsiz, sonra 18 kredi");
+assert.equal(advisory?.professional, "18 kredi / danışmanlık");
+for (const plan of ["standard", "professional"] as const) {
+  assert.equal(PUBLIC_FEATURE_MATRIX.find(row => row.label === "Teklif karşılaştırma")?.[plan], "Ücretsiz");
+  assert.equal(PUBLIC_FEATURE_MATRIX.find(row => row.label === "Maira ile ayrıntılı karşılaştırma")?.[plan], "10 kredi");
+}
 assert.ok(!proCard.includes("Price Intelligence"));
 assert.ok(!proCard.toLowerCase().includes("gizli envanter"));
 assert.ok(!proCard.includes("koltuk"));

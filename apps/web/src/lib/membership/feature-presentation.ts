@@ -1,3 +1,4 @@
+import { MAIRA_COSTS } from "@/lib/maira/credits";
 import type { FeatureKey } from "./entitlements";
 export type FeaturePresentation = {
   label: string;
@@ -24,8 +25,16 @@ export const PRO_FEATURE_PRESENTATION: Partial<Record<FeatureKey | "follow_up_in
   saved_searches: { label: "Takiplerim", description: "Kaydettiğiniz kategori ve filtreleri Talepo sizin için izler. Kriterlerinize uygun yeni fırsatları takip etmenizi sağlar.", contexts: ["PERSONAL", "WORKSPACE"] },
   opportunity_intelligence: { label: "Fırsatlar", description: "Kriterlerinize ve ilgi alanlarınıza uygun açık talepleri tek yerde öne çıkarır.", howItWorks: "Kayıtlı takipler ve eşleşme sinyalleri Fırsatlar’da bir araya gelir.", resultLocation: "Fırsatlar", interactionType: "INFORMATIONAL", status: "LIVE", contexts: ["PERSONAL", "WORKSPACE"] },
   basic_market_insights: { label: "Platform talep özeti", description: "Son 30 günde yayınlanan taleplerin anonim sayısını ve ortalama talep bütçesini gösterir.", howItWorks: "Yayınlanmış talep kayıtlarının toplu özetidir. Piyasa fiyatı veya fiyat trendi üretmez.", resultLocation: "Analiz", interactionType: "INFORMATIONAL", status: "LIVE", contexts: ["PERSONAL", "WORKSPACE"] },
-  /* Kurucu, 2026-12-03: taslak yapay zekâ ile yazılır; fiyat yazmaz, ayda 300 kullanım Pro'ya dahil. */
-  ai_offer_assistant: { label: "Teklif taslağı", description: "Talebi okuyup resmi ve kısa bir teklif metni yazar: talebe madde madde cevap ve eksik olanı soran en fazla iki soru.", howItWorks: "\"Taslak yaz\" düğmesine basınca yapay zekâ talebi okur ve metni teklif kutusuna yazar. Fiyat yazmaz; fiyatı siz girersiniz. Ayda 300 kullanım üyeliğe dahildir.", resultLocation: "Teklif formu", interactionType: "ASSISTED_ACTION", status: "LIVE", trustNote: "Metni düzenleyebilirsiniz; teklif sizin onayınız olmadan gönderilmez.", contexts: ["PERSONAL", "WORKSPACE"] },
+  ai_offer_assistant: {
+    label: "Teklif taslağı",
+    description: "Maira talebi okuyup kısa bir teklif metni hazırlar. Fiyatı siz girersiniz.",
+    howItWorks: `“Taslak yaz” ile oluşturulan her taslak Profesyonel planda ${MAIRA_COSTS.offer_draft} Maira kredisi kullanır. Kendi yazdığınız teklifler kredi harcamaz.`,
+    resultLocation: "Teklif formu",
+    interactionType: "ASSISTED_ACTION",
+    status: "LIVE",
+    trustNote: "Metni düzenleyebilirsiniz. Teklif onayınız olmadan gönderilmez.",
+    contexts: ["PERSONAL", "WORKSPACE"],
+  },
   follow_up_intelligence: { label: "Takiplerim", description: "Kaydettiğiniz kategori ve filtreleri Talepo sizin için izler. Kriterlerinize uygun yeni fırsatları takip etmenizi sağlar.", howItWorks: "Takip kriteri ve bildirim birlikte çalışır.", resultLocation: "Takiplerim", interactionType: "ALERT", status: "LIVE", contexts: ["PERSONAL", "WORKSPACE"] },
   competition_signals: { label: "Rekabet Sinyalleri", description: "Bir fırsattaki mevcut rekabet seviyesini gerçek teklif ve fırsat verileri üzerinden daha hızlı değerlendirmenize yardımcı olur.", howItWorks: "Mevcut anonim fırsat ve teklif sinyallerini değerlendirir.", resultLocation: "Fırsat analizi", interactionType: "AUTOMATIC_SIGNAL", status: "LIVE", actionLabel: "Fırsatı gör →", contexts: ["PERSONAL", "WORKSPACE"] },
   hidden_inventory: { label: "Gizli Envanter", description: "Firma çalışma alanına özel ücretli eklenti. Public marketplace listing değildir; Professional üyeliğe otomatik dahil değildir.", contexts: ["WORKSPACE"] },

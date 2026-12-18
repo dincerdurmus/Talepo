@@ -111,7 +111,7 @@ console.log("\n=== PLANS AUTHORITY ===\n");
   const available = getAvailablePlans();
   check("two public plans", available.length === 2);
   check("standard free", available.find((p) => p.id === "STANDARD")?.priceTry === null);
-  check("professional 2490", available.find((p) => p.id === "PROFESSIONAL")?.priceTry === 2490);
+  check("professional 10 USD", available.find((p) => p.id === "PROFESSIONAL")?.priceUsd === 10);
   check("plans from getAvailablePlans", plans.includes("getAvailablePlans()"));
   check("no hardcoded fake price", !plans.includes("₺9.990") && !plans.includes("9990"));
   for (const plan of available) {

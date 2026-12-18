@@ -1,4 +1,6 @@
+import { MAIRA_COSTS } from "@/lib/maira/credits";
 import { NextResponse } from "next/server";
+import { MairaCreditError, withMairaCredits } from "@/server/ai/maira-credits";
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { assertRateLimit, clientKeyFromRequest } from "@/lib/observability/rate-limit";
@@ -11,9 +13,11 @@ import { isLocalRequestPreview } from "@/server/request/local-preview";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
-function conversationService() {
+function conversationService(ownerId?: string, trialOnly = false) {
   const store = requestConversationRepository();
   return createConversationService(store, {
+  meterStart: ownerId?.startsWith("user:") ? async work =>
+    (await withMairaCredits(ownerId.slice(5), "request", work, result => result.status !== "error", trialOnly ? 0 : undefined)).value : undefined,
   extract: extractWithEngine, analyze: analyzeTopicsWithEngine, question: questionWithEngine, interpret: interpretReplyWithEngine,
   trustedContext: trustedQuestionContext,
   });
@@ -46,6 +50,7 @@ function classifyFailureReason(error: unknown): string {
   return "unexpected";
 }
 function failure(error: unknown) {
+  if (error instanceof MairaCreditError) return reply({ ok: false, message: error.message }, 429);
   if (error instanceof Error && error.name === "AuthenticationError") return reply({ ok: false, message: "Devam etmek için giriş yapmalısın." }, 401);
   if (error instanceof ConversationError) return reply({ ok: false, message: error.code === "busy" ? "Talebin hâlâ değerlendiriliyor. Biraz bekleyip kaydı yenile." : "Kayıt güncellendi. Son durumu yükleyip tekrar dene." }, error.code === "not_found" ? 404 : 409);
   const reason = classifyFailureReason(error);
@@ -55,9 +60,12 @@ function failure(error: unknown) {
 }
 export async function GET(request: Request) {
   try {
-    const status = engineStatus();
+    const status = await engineStatus();
     if (!status.enabled || !status.configured) return reply({ ok: true, enabled: false, conversation: null });
     const user = await owner(request); const id = new URL(request.url).searchParams.get("id");
+    if (new URL(request.url).searchParams.get("status") === "1") {
+      return reply({ ok: true, enabled: true, localPreview: isLocalRequestPreview(), conversation: null });
+    }
     const { store, view } = conversationService();
     const conversation = id ? await store.read(id, user) : await store.latest(user);
     return reply({ ok: true, enabled: true, localPreview: isLocalRequestPreview(), conversation: conversation ? view(conversation) : null });
@@ -73,7 +81,7 @@ export async function POST(request: Request) {
       ["localhost", "127.0.0.1", "[::1]"].includes(target.hostname) &&
       ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) && origin.port === target.port && origin.protocol === target.protocol;
     if (!sameHost && !loopbackAlias) return reply({ ok: false, message: "İstek doğrulanamadı." }, 403);
-    const status = engineStatus(); if (!status.enabled || !status.configured) return reply({ ok: false, message: "Bu hizmet henüz etkin değil." }, 503);
+    const status = await engineStatus(); if (!status.enabled || !status.configured) return reply({ ok: false, message: "Bu hizmet henüz etkin değil." }, 503);
     const user = await owner(request);
     assertRateLimit({ key: clientKeyFromRequest(request, "request.assistant"), limit: 30, windowMs: 60_000 });
     assertRateLimit({ key: `request.assistant:${user}`, limit: 100, windowMs: 3_600_000 });
@@ -81,7 +89,9 @@ export async function POST(request: Request) {
     const body = JSON.parse(text);
     if (!body || typeof body !== "object" || typeof body.id !== "string") throw new ConversationError("invalid");
     assertId(body.id);
-    const service = conversationService();
+    // Old clients displayed a different rate. Never interpret a stale or missing
+    // price as consent to spend the current number of credits.
+    const service = conversationService(user, body.trialOnly === true || body.maxCost !== MAIRA_COSTS.request);
     let view;
     if (body.action === "start" && typeof body.text === "string") view = await service.start(user, body.id, body.text, typeof body.selectedRootCategoryId === "string" ? body.selectedRootCategoryId : undefined);
     else if (body.action === "answer" && Number.isSafeInteger(body.revision) && typeof body.pendingId === "string" && typeof body.actionId === "string" && typeof body.text === "string" && typeof body.skipped === "boolean") {

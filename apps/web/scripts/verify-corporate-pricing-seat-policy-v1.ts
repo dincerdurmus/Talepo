@@ -38,7 +38,7 @@ function read(rel: string) {
 
 // --- Pricing SoT ---
 check("1 premium price 990", PLAN_PRICING.PREMIUM.priceTry === 990);
-check("2 professional price 2490", PLAN_PRICING.PROFESSIONAL.priceTry === 2490);
+check("2 professional price 10 USD", PLAN_PRICING.PROFESSIONAL.priceUsd === 10 && PLAN_PRICING.PROFESSIONAL.priceTry === null);
 check("3 corporate price 5990", PLAN_PRICING.CORPORATE.priceTry === 5990);
 check(
   "4 corporate monthly not custom",

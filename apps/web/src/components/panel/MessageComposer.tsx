@@ -4,9 +4,10 @@ import { useCompanyCanWrite, CompanyReadOnlyNotice } from "@/components/panel/Co
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUp, ImageIcon, LoaderCircle, X } from "lucide-react";
+import { ArrowUp, ImageIcon, LoaderCircle, Sparkles, X } from "lucide-react";
 
 import type { MessageRow } from "@/lib/message/attachment-group";
+import { MAIRA_COSTS } from "@/lib/maira/credits";
 import { MAX_MESSAGE_IMAGES } from "@/lib/message/limits";
 import { compressImageToDataUrl } from "@/lib/media/compress-image";
 
@@ -206,6 +207,17 @@ export function MessageComposer({
         </div>
       )}
 
+      {canSend && content.trim() && (
+        <MairaDraft
+          conversationId={conversationId}
+          content={content}
+          disabled={isSending}
+          onApply={(draft) => {
+            setContent(draft);
+            textRef.current?.focus();
+          }}
+        />
+      )}
       <div className="tm-compose-field">
         {canSendImages && (
           <>
@@ -272,5 +284,74 @@ export function MessageComposer({
         </p>
       )}
     </form>
+  );
+}
+
+function MairaDraft({ conversationId, content, disabled, onApply }: {
+  conversationId: string;
+  content: string;
+  disabled: boolean;
+  onApply: (draft: string) => void;
+}) {
+  const drawer = useRef<HTMLDetailsElement>(null);
+  const [suggestion, setSuggestion] = useState<{ source: string; draft: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [issue, setIssue] = useState("");
+
+  async function prepare() {
+    if (busy || disabled) return;
+    setBusy(true);
+    setIssue("");
+    const fallback = "Maira şu anda yanıt veremiyor. Mesajınızı kendiniz yazabilirsiniz.";
+    try {
+      const response = await fetch(`/api/conversations/${conversationId}/negotiation-draft`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: content.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok || !result.draft) {
+        setIssue(result.message || fallback);
+      } else {
+        setSuggestion({ source: content, draft: result.draft });
+      }
+    } catch {
+      setIssue(fallback);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function close() {
+    setSuggestion(null);
+    setIssue("");
+    if (drawer.current) drawer.current.open = false;
+  }
+
+  const changed = suggestion && content !== suggestion.source;
+  return (
+    <details className="tm-maira" ref={drawer}>
+      <summary><Sparkles size={15} aria-hidden /> Maira ile düzenle</summary>
+      {suggestion ? (
+        <>
+          <p role="status">{suggestion.draft}</p>
+          {changed && <p>Mesajınız değişti. Öneri önceki metne ait.</p>}
+          <button type="button" disabled={disabled || Boolean(changed)} onClick={() => {
+            onApply(suggestion.draft);
+            close();
+          }}>Taslağı kullan</button>
+          <button type="button" onClick={close}>Vazgeç</button>
+        </>
+      ) : (
+        <>
+          <p>Yazdığınız metin, rolünüz, kategori ve teklif aşaması yapay zekâya iletilir.
+            Sohbet geçmişi ve ekler paylaşılmaz. Göndermeden önce öneriyi inceleyebilirsiniz.</p>
+          {issue && <p role="alert">{issue}</p>}
+          <button type="button" disabled={disabled || busy} onClick={prepare} aria-busy={busy}>
+            {busy ? "Düzenleniyor…" : `Taslak hazırla · ${MAIRA_COSTS.negotiation} kredi veya deneme hakkı`}
+          </button>
+        </>
+      )}
+    </details>
   );
 }

@@ -1,0 +1,1704 @@
+[
+  {
+    "id": 1,
+    "name": "Ticari baskı",
+    "products": [
+      {
+        "id": "kartvizit",
+        "name": "Kartvizit",
+        "question": "Kaç farklı isim basılacak, isim başına kaç adet istiyorsunuz?",
+        "capability": "Karton baskı, hassas kesim ve isim bazında ayırma"
+      },
+      {
+        "id": "cepli-dosya",
+        "name": "Cepli dosya",
+        "question": "Cep gövdeyle tek parça mı, ayrı basılıp yapıştırılacak mı?",
+        "capability": "Özel kesim, kırım ve istenirse cep yapıştırma"
+      },
+      {
+        "id": "el-ilani",
+        "name": "El ilanı",
+        "question": "İlanları tek tek mi, belirli sayılarda paketli mi istersiniz?",
+        "capability": "İnce kâğıda baskı, kesim ve sayılı paketleme"
+      },
+      {
+        "id": "katlamali-brosur",
+        "name": "Katlamalı broşür",
+        "question": "Broşür nasıl açılacak, kaç panelden oluşacak?",
+        "capability": "Panel yerleşimi, katlama ve kırım kontrolü"
+      },
+      {
+        "id": "kagit-afis",
+        "name": "Kâğıt afiş",
+        "question": "Afişin asılacağı alana göre tek parça baskı gerekli mi?",
+        "capability": "Bitmiş ölçüyü karşılayan kâğıt baskı ve kesim"
+      },
+      {
+        "id": "antetli-kagit",
+        "name": "Antetli kâğıt",
+        "question": "Baskılı kâğıdı daha sonra hangi yazıcıda kullanacaksınız?",
+        "capability": "Yazıcıyla uyumlu kâğıt ve antet baskısı"
+      },
+      {
+        "id": "kurumsal-zarf",
+        "name": "Kurumsal zarf",
+        "question": "Pencere olacak mı, varsa hangi konumda olmalı?",
+        "capability": "Zarf baskısı ve pencere konumuna uygun yerleşim"
+      },
+      {
+        "id": "davetiye",
+        "name": "Davetiye",
+        "question": "Zarf, iç kart veya özel kesim de istiyor musunuz?",
+        "capability": "Kalın ve dokulu kâğıtta baskı, kesim ve takım yapma"
+      },
+      {
+        "id": "otokopili-form",
+        "name": "Otokopili form",
+        "question": "Bir takım kaç nüsha olmalı, sıra numarası istiyor musunuz?",
+        "capability": "Otokopili kâğıt baskısı, harman ve numaratör"
+      },
+      {
+        "id": "menu",
+        "name": "Menü",
+        "question": "Menü masada ayakta mı duracak, elde mi kullanılacak?",
+        "capability": "Suya dayanıklı yüzey seçimi, kırım ve kesim"
+      },
+      {
+        "id": "bloknot",
+        "name": "Bloknot",
+        "question": "Bir blokta kaç yaprak olsun, hangi kenardan tutturulsun?",
+        "capability": "Üstten veya yandan tutkallama, arka karton"
+      },
+      {
+        "id": "kase",
+        "name": "Kaşe",
+        "question": "Baskı alanı nedir, hazır gövde mi yoksa yalnız lastik mi lazım?",
+        "capability": "Kaşe lastiği ve gövde uyumu"
+      },
+      {
+        "id": "klasor",
+        "name": "Klasör",
+        "question": "Sırt genişliği ve mekanizma türü nedir?",
+        "capability": "Kapak sıvama ve klasör mekanizması montajı"
+      },
+      {
+        "id": "tebrik-karti",
+        "name": "Tebrik kartı",
+        "question": "Katlanacak mı, zarfıyla birlikte mi teslim edilsin?",
+        "capability": "Kart baskısı, katlama ve istenirse zarflama"
+      }
+    ],
+    "questions": [
+      [
+        "Bitmiş ölçü",
+        "Ürünün kesilmiş, katlanıyorsa kapalı ölçüsü nedir?",
+        "8,5 × 5,5 cm / A4 / firma önersin"
+      ],
+      [
+        "Baskı yüzü",
+        "Hangi yüzlere baskı yapılacak?",
+        "Tek yüz / çift yüz / dış yüz"
+      ],
+      [
+        "Renk",
+        "Ön ve arka yüzde hangi renkleri istiyorsunuz?",
+        "Ön renkli, arka siyah / özel marka rengi"
+      ],
+      [
+        "Kâğıt veya karton",
+        "Kâğıdın türü, gramajı veya kalınlığı için tercihiniz var mı?",
+        "350 g/m² mat kuşe / numuneye göre / bilmiyorum"
+      ],
+      [
+        "Yüzey işlemi",
+        "Baskıdan sonra nasıl bir yüzey istiyorsunuz?",
+        "İşlemsiz / mat selefon / kabartma / firma önersin"
+      ]
+    ],
+    "branches": [
+      [
+        "Katlama veya özel kesim varsa",
+        "Açık ölçüyü ve varsa kesim şablonunu paylaşabilir misiniz?"
+      ],
+      [
+        "Yaldız veya bölgesel lak varsa",
+        "İşlem hangi yüzde, yaklaşık ne büyüklükte bir alana uygulanacak?"
+      ],
+      [
+        "Kurumsal renk kritikse",
+        "Renk kodunuz veya karşılaştırma için mevcut bir baskı örneğiniz var mı?"
+      ]
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Kitap ve yayıncılık",
+    "products": [
+      {
+        "id": "urun-katalogu",
+        "name": "Ürün kataloğu",
+        "question": "Ürün fotoğrafları için baskı öncesi renk provası ister misiniz?",
+        "capability": "Renk kontrollü iç baskı, kapak ve cilt"
+      },
+      {
+        "id": "dergi",
+        "name": "Dergi",
+        "question": "Tek sayı mı, belirli aralıklarla çıkan bir yayın mı?",
+        "capability": "Süreli yayın üretimi, harman ve cilt"
+      },
+      {
+        "id": "roman-ve-oyku-kitabi",
+        "name": "Roman ve öykü kitabı",
+        "question": "İç sayfalarda metin dışında görsel veya renkli bölüm var mı?",
+        "capability": "Metin baskısı, sırt hesabı ve kitap cildi"
+      },
+      {
+        "id": "ders-ve-test-kitabi",
+        "name": "Ders ve test kitabı",
+        "question": "Cevap anahtarı ayrılabilir bir ek mi olacak?",
+        "capability": "Çok sayfalı baskı ve gerektiğinde koparılabilir ek"
+      },
+      {
+        "id": "cocuk-kitabi",
+        "name": "Çocuk kitabı",
+        "question": "Sayfalar normal kâğıt mı, kalın karton yaprak mı olacak?",
+        "capability": "Seçilen yaprak kalınlığına uygun baskı ve cilt"
+      },
+      {
+        "id": "fotograf-albumu",
+        "name": "Fotoğraf albümü",
+        "question": "Karşılıklı iki sayfada kesintisiz fotoğraf olacak mı?",
+        "capability": "Fotoğraf baskısı ve gerektiğinde tam açılır cilt"
+      },
+      {
+        "id": "kullanim-kilavuzu",
+        "name": "Kullanım kılavuzu",
+        "question": "Kaç dil veya model için ayrı kitapçık üretilecek?",
+        "capability": "Küçük ebatta okunaklı baskı ve sürüm takibi"
+      },
+      {
+        "id": "faaliyet-raporu",
+        "name": "Faaliyet raporu",
+        "question": "Katlanır tablo veya farklı boyda ek sayfa var mı?",
+        "capability": "Renkli yayın baskısı ve özel ek yerleştirme"
+      },
+      {
+        "id": "gazete-ve-bulten",
+        "name": "Gazete ve bülten",
+        "question": "Yapraklar iç içe katlı mı, zımbalı mı olacak?",
+        "capability": "Uygun ebatta gazete baskısı, katlama ve toplama"
+      },
+      {
+        "id": "spiralli-egitim-foyu",
+        "name": "Spiralli eğitim föyü",
+        "question": "Spiral hangi kenarda olacak, sayfalar arkaya dönmeli mi?",
+        "capability": "Harman, delik açma ve spiral takma"
+      },
+      {
+        "id": "kitapcik",
+        "name": "Kitapçık",
+        "question": "Kaç iç sayfa var, ortadan tel dikiş uygun mu?",
+        "capability": "Küçük ebatta harman ve kitapçık cildi"
+      },
+      {
+        "id": "ciltli-yillik",
+        "name": "Ciltli yıllık",
+        "question": "Kapakta ve iç sayfalarda kişiye özel değişiklik olacak mı?",
+        "capability": "Sert kapak cilt ve gerekiyorsa değişken baskı"
+      }
+    ],
+    "questions": [
+      [
+        "Kapalı ölçü",
+        "Kapalı hâlde yayının eni ve boyu nedir?",
+        "A4 dikey / A5 yatay / 21 × 21 cm"
+      ],
+      [
+        "Sayfa sayısı",
+        "Kapak hariç kaç iç sayfa var, kapak ayrıca kaç sayfa?",
+        "64 iç + 4 kapak / kapak dâhil 68 sayfa"
+      ],
+      [
+        "İç baskı",
+        "İç sayfalar hangi kâğıda ve hangi renklerde basılacak?",
+        "115 g/m² kuşe renkli / 70 g/m² kitap kâğıdı siyah"
+      ],
+      [
+        "Kapak",
+        "Kapak malzemesi ve yüzeyi nasıl olsun?",
+        "300 g/m² kuşe mat selefon / sert kapak / öneri"
+      ],
+      [
+        "Cilt",
+        "Sayfalar nasıl birleştirilsin?",
+        "Tel dikiş / Amerikan cilt / iplik dikiş / öneri"
+      ]
+    ],
+    "branches": [
+      [
+        "Toplam sayfa sayısı verildiyse",
+        "Kapak bu sayıya dâhil mi, yoksa ayrıca mı basılacak?"
+      ],
+      [
+        "Ortadan tel dikişte sayı 4’e bölünmüyor",
+        "Boş sayfa eklenebilir mi, yoksa başka bir cilt türü önerilmesini ister misiniz?"
+      ],
+      [
+        "Renkli ve siyah sayfalar karışıksa",
+        "Renkli sayfalar tek bölümde mi, kitabın geneline mi dağılmış?"
+      ]
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Katlanır karton ambalaj",
+    "products": [
+      {
+        "id": "gecme-kapakli-urun-kutusu",
+        "name": "Geçme kapaklı ürün kutusu",
+        "question": "Kutunun iki ucu da açılacak mı?",
+        "capability": "Kapak payı ayarı, kesim, katlama ve yan yapıştırma"
+      },
+      {
+        "id": "otomatik-tabanli-kutu",
+        "name": "Otomatik tabanlı kutu",
+        "question": "Düz sevk mi, tabanı açılmış ve kurulmuş teslim mi istersiniz?",
+        "capability": "Otomatik dip katlama ve çok noktalı yapıştırma"
+      },
+      {
+        "id": "askili-raf-kutusu",
+        "name": "Askılı raf kutusu",
+        "question": "Raf kancasının ölçüsü ve ürünün ağırlığı nedir?",
+        "capability": "Askı deliği kesimi ve askı bölgesi takviyesi"
+      },
+      {
+        "id": "pencereli-urun-kutusu",
+        "name": "Pencereli ürün kutusu",
+        "question": "Pencere açık mı kalsın, şeffaf filmle mi kapansın?",
+        "capability": "Pencere kesimi ve istenirse film yapıştırma"
+      },
+      {
+        "id": "karton-ambalaj-kilifi",
+        "name": "Karton ambalaj kılıfı",
+        "question": "Kılıfın saracağı kabın çevresi ve yüksekliği nedir?",
+        "capability": "Kalıba göre kırım ve ölçülü kılıf yapıştırma"
+      },
+      {
+        "id": "kendinden-kilitli-pasta-kutusu",
+        "name": "Kendinden kilitli pasta kutusu",
+        "question": "Pasta altlığının çapı ve pastanın yüksekliği nedir?",
+        "capability": "Kilitli bıçak tasarımı ve gıdaya uygun karton seçimi"
+      },
+      {
+        "id": "bardak-tasima-aparati",
+        "name": "Bardak taşıma aparatı",
+        "question": "Kaç bardak taşınacak, bardakların çapı nedir?",
+        "capability": "Bardak yuvası kesimi ve yük altında numune denemesi"
+      },
+      {
+        "id": "karton-sise-tasiyici",
+        "name": "Karton şişe taşıyıcı",
+        "question": "Şişeler doluyken toplam ağırlık ne kadar?",
+        "capability": "Takviyeli taşıma sapı ve şişe bölmeleri"
+      },
+      {
+        "id": "tezgah-ustu-teshir-kutusu",
+        "name": "Tezgâh üstü teşhir kutusu",
+        "question": "Rafta kaç ürün, kaç sıra hâlinde sergilenecek?",
+        "capability": "Yırtma hattı ve teşhir formu için özel kesim"
+      },
+      {
+        "id": "katlanir-kutu-ici-urun-yatagi",
+        "name": "Katlanır kutu içi ürün yatağı",
+        "question": "Ürünün hangi kısmı sabit tutulmalı?",
+        "capability": "Ürüne göre karton yuva tasarımı ve hassas kesim"
+      },
+      {
+        "id": "ilac-veya-kozmetik-kutusu",
+        "name": "İlaç veya kozmetik kutusu",
+        "question": "Özel kabartma, seri kodu veya okunurluk kontrolü var mı?",
+        "capability": "Hassas katlama, belirtilen kod veya kabartma"
+      },
+      {
+        "id": "elle-kilitlenen-dipli-kutu",
+        "name": "Elle kilitlenen dipli kutu",
+        "question": "Tabana kaç gram yük binecek, altına ek destek gerekiyor mu?",
+        "capability": "Taban kilidi kesimi ve taşıma denemesi"
+      },
+      {
+        "id": "kartondan-yemek-kutusu",
+        "name": "Kartondan yemek kutusu",
+        "question": "İçine sıvı veya yağlı ürün girecek mi, nasıl kapanacak?",
+        "capability": "İstenen temasa uygun karton ve kapama yöntemi"
+      }
+    ],
+    "questions": [
+      [
+        "İç ölçü",
+        "Kutu kurulduğunda içten en, derinlik ve yükseklik ne olmalı?",
+        "60 × 40 × 145 mm / ürüne göre önerilsin"
+      ],
+      [
+        "İçerik ve yük",
+        "İçine ne girecek, dolu kutu yaklaşık kaç gram olacak?",
+        "Tek parfüm şişesi, toplam 320 g"
+      ],
+      [
+        "Açma ve kapama",
+        "Kutu nasıl açılıp kapanmalı, dolum elle mi yapılacak?",
+        "Üstten geçme kapak, otomatik taban, elle dolum"
+      ],
+      [
+        "Karton",
+        "Kartonun yüzeyi, gramajı veya kalınlığı için tercihiniz var mı?",
+        "350 g/m² beyaz karton / firma önersin"
+      ],
+      [
+        "Baskı ve bitiş",
+        "Hangi yüzler basılacak, özel bir yüzey işlemi ister misiniz?",
+        "Dış yüz renkli, mat selefon ve logoda yaldız"
+      ]
+    ],
+    "branches": [
+      [
+        "Gıda doğrudan temas edecekse",
+        "Gıda yağlı, nemli veya sıcak mı? Temas edecek yüzey için hangi özellikler gerekli?"
+      ],
+      [
+        "Dolum makinede yapılacaksa",
+        "Dolum hattına uygun bir kutu örneği veya onaylı kesim çizimi paylaşabilir misiniz?"
+      ],
+      [
+        "Yaldız veya kabartma varsa",
+        "İşlem hangi alana uygulanacak? Logonun yaklaşık en ve boyunu yazabilir misiniz?"
+      ]
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Mukavva ve sıvama kutu",
+    "products": [
+      {
+        "id": "ayri-kapakli-sivama-kutu",
+        "name": "Ayrı kapaklı sıvama kutu",
+        "question": "Kapak, gövdeyi tamamen mi örtsün, kısmen mi?",
+        "capability": "Ayrı gövde ve kapak sıvama, geçme payı ayarı"
+      },
+      {
+        "id": "miknatisli-kitap-kutu",
+        "name": "Mıknatıslı kitap kutu",
+        "question": "Kapak tek kanat mı, iki yana açılan çift kanat mı olsun?",
+        "capability": "Sırt menteşesi ve gizli mıknatıs montajı"
+      },
+      {
+        "id": "cekmeceli-kutu",
+        "name": "Çekmeceli kutu",
+        "question": "İç çekmece kurdeleyle mi, parmak oyuğuyla mı açılsın?",
+        "capability": "Kılıf ve çekmece sıvama, kayma payı ayarı"
+      },
+      {
+        "id": "boyunlu-kutu",
+        "name": "Boyunlu kutu",
+        "question": "Kapakla gövde arasındaki iç kuşak görünsün mü?",
+        "capability": "İç kuşak sıvama ve üç parçalı kutu montajı"
+      },
+      {
+        "id": "silindir-sivama-kutu",
+        "name": "Silindir sıvama kutu",
+        "question": "İç çap, yükseklik ve kapak derinliği ne olmalı?",
+        "capability": "Mukavva silindir sarımı ve dairesel kapak üretimi"
+      },
+      {
+        "id": "katlanabilir-sert-hediye-kutusu",
+        "name": "Katlanabilir sert hediye kutusu",
+        "question": "Kutu düz sevk edilip satış noktasında mı kurulacak?",
+        "capability": "Katlanır köşe, bant ve menteşe montajı"
+      },
+      {
+        "id": "saat-ve-taki-kutusu",
+        "name": "Saat ve takı kutusu",
+        "question": "İçinde yastık mı, takıyı tutan yarıklı bir yatak mı olsun?",
+        "capability": "Kaplı iç yatak ve hassas küçük kutu montajı"
+      },
+      {
+        "id": "bolmeli-cikolata-kutusu",
+        "name": "Bölmeli çikolata kutusu",
+        "question": "Kaç göz gerekli, çikolatalar tek tek ambalajlı mı?",
+        "capability": "Bölme veya kapsül yerleşimi ve sıvama kutu üretimi"
+      },
+      {
+        "id": "numune-sunum-kutusu",
+        "name": "Numune sunum kutusu",
+        "question": "Kaç numune var ve her numunenin ölçüsü nedir?",
+        "capability": "Çoklu numune yuvası açma ve iç tabla yerleştirme"
+      },
+      {
+        "id": "sert-kitap-muhafazasi",
+        "name": "Sert kitap muhafazası",
+        "question": "Birlikte konacak kitapların toplam sırt kalınlığı nedir?",
+        "capability": "Tek yanı açık mukavva kılıf ve geçme provası"
+      },
+      {
+        "id": "ic-ice-gecen-kutu-seti",
+        "name": "İç içe geçen kutu seti",
+        "question": "İç kutular birbirinin içine mi, yan yana mı yerleşecek?",
+        "capability": "Birbirine geçen farklı ölçülerde kutu seti"
+      }
+    ],
+    "questions": [
+      [
+        "Ölçü referansı",
+        "En, boy ve yükseklik iç kullanım alanına mı, dıştan kapalı kutuya mı ait?",
+        "İç ölçü 20 × 20 × 8 cm / dış ölçü 20 × 20 × 8 cm"
+      ],
+      [
+        "Kapak yapısı",
+        "Kapak tamamen ayrılacak mı, gövdeye bağlı mı kalacak?",
+        "Ayrı kapak / kitap gibi açılan kapak"
+      ],
+      [
+        "Gövde",
+        "İçine ne koyacaksınız, mukavva kalınlığı için tercihiniz var mı?",
+        "Hediye seti, 2 mm mukavva / firma önersin"
+      ],
+      [
+        "Sıvama ve baskı",
+        "Kutunun içinde ve dışında hangi kaplamayı, hangi baskıyı istersiniz?",
+        "Dışı baskılı ve mat selefonlu, içi siyah kâğıt"
+      ],
+      [
+        "İç yerleşim",
+        "Ürünü yerinde tutacak bir iç parça gerekli mi?",
+        "Boş / karton bölme / sünger / özel kesim EVA"
+      ]
+    ],
+    "branches": [
+      [
+        "Kapak tamamen ayrılıyorsa",
+        "Kapağın yan duvarı kaç cm aşağı insin? Gövdeyi tamamen örtmesini de seçebilirsiniz."
+      ],
+      [
+        "Özel iç yatak isteniyorsa",
+        "Ürünün ölçü çizimi veya fiziksel numunesi var mı? Kaç ayrı yuva gerekiyor?"
+      ],
+      [
+        "Kapakta logo işlemi varsa",
+        "Logonun ölçüsü nedir, baskı mı, yaldız mı, kabartma mı tercih ediyorsunuz?"
+      ]
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Oluklu mukavva ve koli",
+    "products": [
+      {
+        "id": "standart-kapakli-koli",
+        "name": "Standart kapaklı koli",
+        "question": "Alt ve üst kapaklar bantla mı kapatılacak?",
+        "capability": "Kapak yarma, oluk yönü ayarı ve yan birleştirme"
+      },
+      {
+        "id": "kilitli-e-ticaret-kutusu",
+        "name": "Kilitli e-ticaret kutusu",
+        "question": "İade için ikinci bant ve kolay açma şeridi ister misiniz?",
+        "capability": "Geçmeli kesim ve istenirse çift bant uygulaması"
+      },
+      {
+        "id": "pizza-kutusu",
+        "name": "Pizza kutusu",
+        "question": "En büyük pizzanın çapı nedir, buhar delikleri açılsın mı?",
+        "capability": "Sıcak ve yağlı gıdaya uygun oluklu kutu üretimi"
+      },
+      {
+        "id": "meyve-ve-sebze-kasasi",
+        "name": "Meyve ve sebze kasası",
+        "question": "Kasa kaç kat istiflenecek, soğuk depoya girecek mi?",
+        "capability": "Nem koşuluna uygun levha ve istif tırnağı kesimi"
+      },
+      {
+        "id": "teleskopik-koli",
+        "name": "Teleskopik koli",
+        "question": "Üst parça alt gövdeyi kaç cm örtecek?",
+        "capability": "İki parçalı gövde ve kapak geçme ayarı"
+      },
+      {
+        "id": "sarma-tipi-kitap-kutusu",
+        "name": "Sarma tipi kitap kutusu",
+        "question": "Paketlenecek kitabın en az ve en fazla kalınlığı nedir?",
+        "capability": "Çoklu kırım çizgisi ve köşe korumalı sarma kesimi"
+      },
+      {
+        "id": "palet-tipi-buyuk-koli",
+        "name": "Palet tipi büyük koli",
+        "question": "Hangi palete oturacak, toplam yük kaç kg olacak?",
+        "capability": "Büyük ebatlı ağır yük ambalajı ve taban takviyesi"
+      },
+      {
+        "id": "koli-ici-bolme",
+        "name": "Koli içi bölme",
+        "question": "Kaç sıra bölme olacak, her gözün iç ölçüsü nedir?",
+        "capability": "Yarıklı ara karton kesimi ve geçme bölme üretimi"
+      },
+      {
+        "id": "sivamali-oluklu-urun-kutusu",
+        "name": "Sıvamalı oluklu ürün kutusu",
+        "question": "Baskılı dış yüz hangi görseli veya renkleri taşıyacak?",
+        "capability": "Baskılı tabakayı oluklu levhaya sıvama ve kesim"
+      },
+      {
+        "id": "rafa-hazir-sevkiyat-kolisi",
+        "name": "Rafa hazır sevkiyat kolisi",
+        "question": "Rafta sergilemek için kolinin neresi koparılarak açılmalı?",
+        "capability": "Taşımaya dayanıklı yırtma hattı ve teşhir kesimi"
+      },
+      {
+        "id": "kose-koruyucu-ve-dolgu",
+        "name": "Köşe koruyucu ve dolgu",
+        "question": "Ürünün neresini koruyacak, kesim şekli hazır mı?",
+        "capability": "Ölçüye özel koruyucu oluklu parça üretimi"
+      }
+    ],
+    "questions": [
+      [
+        "Kullanım ve yük",
+        "Ne paketleyeceksiniz, bir kutunun dolu ağırlığı ne kadar?",
+        "12 cam şişe, yaklaşık 9 kg"
+      ],
+      [
+        "İç ölçü",
+        "İçten uzunluk, genişlik ve yükseklik kaç cm olmalı?",
+        "40 × 30 × 25 cm / ürüne göre önerilsin"
+      ],
+      [
+        "Taşıma koşulu",
+        "Koli nasıl taşınacak ve üst üste kaç kat konacak?",
+        "Kargo / palette 5 kat / elde taşıma"
+      ],
+      [
+        "Levha yapısı",
+        "Oluklu mukavva için tercihiniz var mı?",
+        "Mikro oluk / tek dalga / çift dalga / firma önersin"
+      ],
+      [
+        "Baskı",
+        "Hangi yüzlerde, kaç renk baskı istiyorsunuz?",
+        "Baskısız / kapakta tek renk / dış yüz tam renkli"
+      ]
+    ],
+    "branches": [
+      [
+        "Sıcak gıda konacaksa",
+        "Gıda kutuya doğrudan temas edecek mi? Yağ veya buhar için özel beklentiniz var mı?"
+      ],
+      [
+        "Kırılabilir ürün taşınacaksa",
+        "Ürünler birbirine değmemeli mi? Her parçanın ölçüsü ve ihtiyaç duyduğu koruma nedir?"
+      ],
+      [
+        "İstif dayanımı isteniyorsa",
+        "Üstteki toplam yük ve depolama süresi nedir? Varsa dayanım şartnamenizi paylaşır mısınız?"
+      ]
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Kâğıt çanta ve torba",
+    "products": [
+      {
+        "id": "bukum-kagit-sapli-canta",
+        "name": "Büküm kâğıt saplı çanta",
+        "question": "Sapın rengi ve elde tutulan kısmın uzunluğu ne olsun?",
+        "capability": "Büküm kâğıt sap ve iç takviye yapıştırma"
+      },
+      {
+        "id": "duz-kagit-sapli-canta",
+        "name": "Düz kâğıt saplı çanta",
+        "question": "Saplar içe katlı mı, açık mı teslim edilsin?",
+        "capability": "Yassı kâğıt sap katlama ve yapıştırma"
+      },
+      {
+        "id": "ip-sapli-karton-veya-kraft-canta",
+        "name": "İp saplı karton veya kraft çanta",
+        "question": "Sap ipi pamuklu mu, sentetik mi olsun?",
+        "capability": "Ağız takviyesi, delik açma ve ip sap takma"
+      },
+      {
+        "id": "el-gecmeli-kagit-canta",
+        "name": "El geçmeli kâğıt çanta",
+        "question": "Elin geçeceği açıklığın ölçüsü ne olmalı?",
+        "capability": "Takviyeli ağız ve el yuvası kesimi"
+      },
+      {
+        "id": "sapsiz-kare-tabanli-torba",
+        "name": "Sapsız kare tabanlı torba",
+        "question": "Torba dolum sırasında kendi başına dik durmalı mı?",
+        "capability": "Kendiliğinden açılan blok taban katlama"
+      },
+      {
+        "id": "sandvic-ve-durum-kesesi",
+        "name": "Sandviç ve dürüm kesesi",
+        "question": "Kese tek kenardan mı, iki bitişik kenardan mı açık olsun?",
+        "capability": "Yağa dayanıklı kâğıt kesimi ve gıda kesesi üretimi"
+      },
+      {
+        "id": "ekmek-torbasi",
+        "name": "Ekmek torbası",
+        "question": "Ekmeğin boyu nedir, torbada pencere ister misiniz?",
+        "capability": "Uzun körüklü torba ve isteğe göre pencere açma"
+      },
+      {
+        "id": "sise-cantasi",
+        "name": "Şişe çantası",
+        "question": "Şişe çapı ve yüksekliği nedir, kaç şişe taşınacak?",
+        "capability": "Dar tabanlı, takviyeli şişe çantası üretimi"
+      },
+      {
+        "id": "kagit-kargo-torbasi",
+        "name": "Kâğıt kargo torbası",
+        "question": "İade için tekrar kapatılabilir ikinci bant gerekli mi?",
+        "capability": "Kâğıt torba üretimi ve kapama bandı uygulaması"
+      },
+      {
+        "id": "cok-katli-kagit-cuval",
+        "name": "Çok katlı kâğıt çuval",
+        "question": "Dolum açık ağızdan mı, valf üzerinden mi yapılacak?",
+        "capability": "Çok katlı çuval, talebe göre valf veya dikiş"
+      },
+      {
+        "id": "pencereli-kagit-torba",
+        "name": "Pencereli kâğıt torba",
+        "question": "Pencerenin yeri ve görünmesini istediğiniz alan nedir?",
+        "capability": "Kâğıt torbada pencere açma ve film ekleme"
+      }
+    ],
+    "questions": [
+      [
+        "Çanta biçimi",
+        "Saplı çanta mı, sapsız torba mı istiyorsunuz?",
+        "İp sap / kâğıt sap / el geçmeli / sapsız"
+      ],
+      [
+        "Ölçü",
+        "Önden eni, açılınca yan derinliği ve sapsız gövde boyu kaç cm?",
+        "En 26 cm, körük 12 cm, boy 35 cm"
+      ],
+      [
+        "Taşıma yükü",
+        "Çantada ne taşınacak, toplam ağırlığı ne kadar olacak?",
+        "İki kutu kahve, toplam 2 kg"
+      ],
+      [
+        "Kâğıt",
+        "Kâğıdın rengi, dokusu veya gramajı için tercihiniz var mı?",
+        "Esmer kraft / beyaz kraft / kuşe / firma önersin"
+      ],
+      [
+        "Baskı alanı",
+        "Ön ve arka yüzde aynı baskı mı olsun, yanlar da basılacak mı?",
+        "İki yüzde aynı tek renk logo, yanlar baskısız"
+      ]
+    ],
+    "branches": [
+      [
+        "İp sap seçildiyse",
+        "Elde mi, omuzda mı taşınacak? Sap boyu ve rengi için tercihiniz var mı?"
+      ],
+      [
+        "Ağır veya köşeli ürün taşınacaksa",
+        "Tabana karton destek ister misiniz? Dolu bir numuneyle taşıma denemesi yapılmalı mı?"
+      ],
+      [
+        "Gıdayla doğrudan temas varsa",
+        "Ürün sıcak, yağlı veya nemli mi? Torbada ne kadar süre kalacak?"
+      ]
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Etiket ve sticker",
+    "products": [
+      {
+        "id": "rulo-etiket",
+        "name": "Rulo etiket",
+        "question": "Etiketi elle mi yoksa bir etiketleme hattında mı uygulayacaksınız?",
+        "capability": "Ruloda kesim, ayıklama ve yönlü sarım"
+      },
+      {
+        "id": "tabaka-etiket",
+        "name": "Tabaka etiket",
+        "question": "Bir tabakada kaç etiket ve nasıl bir dizilim istiyorsunuz?",
+        "capability": "Tabaka üzerinde taşıyıcıyı kesmeden kesim"
+      },
+      {
+        "id": "tekli-kesilmis-sticker",
+        "name": "Tekli kesilmiş sticker",
+        "question": "Taşıyıcı kâğıt da dış hat boyunca kesilsin mi?",
+        "capability": "Özel şekilli tam kesim ve tekli teslim"
+      },
+      {
+        "id": "barkod-ve-seri-numarasi-etiketi",
+        "name": "Barkod ve seri numarası etiketi",
+        "question": "Kodlar aynı mı kalacak, her etikette değişecek mi?",
+        "capability": "Kod baskısı ve okunabilirlik kontrolü"
+      },
+      {
+        "id": "kesilmis-bos-yazici-etiketi",
+        "name": "Kesilmiş boş yazıcı etiketi",
+        "question": "Yazıcınız şerit kullanıyor mu, modelini paylaşabilir misiniz?",
+        "capability": "Yazıcıyla uyumlu yüzey, aralık ve rulo hazırlama"
+      },
+      {
+        "id": "guvenlik-muhru",
+        "name": "Güvenlik mührü",
+        "question": "Söküldüğünde iz mi bıraksın, parçalanarak mı açılsın?",
+        "capability": "Kurcalamayı gösteren malzeme ve hassas kesim"
+      },
+      {
+        "id": "cok-katli-kitapcik-etiket",
+        "name": "Çok katlı kitapçık etiket",
+        "question": "Açıldığında kaç yüz okunacak, tekrar kapatılacak mı?",
+        "capability": "Çok katlı birleştirme ve kontrollü açılma"
+      },
+      {
+        "id": "isiyla-daralan-kilif-etiket",
+        "name": "Isıyla daralan kılıf etiket",
+        "question": "Şişenin çevresini ve kaplanacak yüksekliği paylaşır mısınız?",
+        "capability": "Daralan film baskısı ve kılıf birleştirme"
+      },
+      {
+        "id": "kalin-seffaf-kaplamali-etiket",
+        "name": "Kalın şeffaf kaplamalı etiket",
+        "question": "Kabartılı yüzey iç mekânda mı, dışarıda mı kullanılacak?",
+        "capability": "Kubbeli reçine kaplama ve kesim"
+      },
+      {
+        "id": "tekstil-bakim-etiketi",
+        "name": "Tekstil bakım etiketi",
+        "question": "Etiket giysiye nasıl dikilecek ve nereden katlanacak?",
+        "capability": "Tekstil şeridine dayanıklı baskı, kesim ve katlama"
+      },
+      {
+        "id": "hologramli-dogrulama-etiketi",
+        "name": "Hologramlı doğrulama etiketi",
+        "question": "Hazır desen mi, markanıza özel desen mi istiyorsunuz?",
+        "capability": "Belirtilen hologram ve seri takibi"
+      },
+      {
+        "id": "raf-ve-fiyat-etiketi",
+        "name": "Raf ve fiyat etiketi",
+        "question": "Raf kanalına mı takılacak, yüzeye mi yapışacak?",
+        "capability": "Raf ölçüsünde kesim ve değişken fiyat baskısı"
+      },
+      {
+        "id": "karton-aski-etiketi",
+        "name": "Karton askı etiketi",
+        "question": "İp deliği nerede olsun, ip takılı mı teslim edilsin?",
+        "capability": "Karton baskı, delme ve isteğe göre ip takma"
+      }
+    ],
+    "questions": [
+      [
+        "Yüzey",
+        "Etiket hangi ürüne, nasıl tutturulacak?",
+        "Cam şişe / plastik kap / kraft kutu / kumaş"
+      ],
+      [
+        "Ölçü ve biçim",
+        "Tek etiketin eni, boyu ve şekli nedir?",
+        "70 × 90 mm oval / çap 40 mm / numuneye göre"
+      ],
+      [
+        "Kullanım ortamı",
+        "Etiket su, yağ, soğuk veya güneşle temas edecek mi?",
+        "Kuru raf / buzluk / ıslak ortam / açık hava"
+      ],
+      [
+        "Yapışma",
+        "Yapışkanlıysa kalıcı mı olsun, iz bırakmadan sökülsün mü?",
+        "Kalıcı / sökülebilir / firma önersin"
+      ],
+      [
+        "Baskı ve çeşit",
+        "Kaç farklı tasarım basılacak, adetler nasıl bölünecek?",
+        "2 çeşit × 5.000 / tek tasarım / baskısız"
+      ]
+    ],
+    "branches": [
+      [
+        "Rulo etiket hatta uygulanacaksa",
+        "Sarım yönü, göbek çapı ve en büyük rulo çapı nedir? Makine şemasını da yükleyebilirsiniz."
+      ],
+      [
+        "Yapışkanlı etiket soğukta ise",
+        "Etiket soğuk yüzeye mi yapıştırılacak, ürün yapıştırıldıktan sonra mı soğutulacak?"
+      ],
+      [
+        "Her kod farklıysa",
+        "Kod listesini siz mi vereceksiniz, belirli bir sırayla mı üretilecek?"
+      ]
+    ]
+  },
+  {
+    "id": 8,
+    "name": "Esnek ambalaj",
+    "products": [
+      {
+        "id": "dik-duran-poset-doypack",
+        "name": "Dik duran poşet (doypack)",
+        "question": "Taban körüğü ne kadar açılmalı, örnek bir poşetiniz var mı?",
+        "capability": "Taban körüğü ve dik duran poşet üretimi"
+      },
+      {
+        "id": "uc-kenari-kapali-poset",
+        "name": "Üç kenarı kapalı poşet",
+        "question": "Dolum için hangi kenar açık kalacak?",
+        "capability": "Üç kenar kaynağı ve açık dolum ağzı"
+      },
+      {
+        "id": "duz-tabanli-kahve-paketi",
+        "name": "Düz tabanlı kahve paketi",
+        "question": "Kahvenin gazını dışarı verecek tek yönlü valf gerekiyor mu?",
+        "capability": "Düz tabanlı paket ve istenirse valf takma"
+      },
+      {
+        "id": "agizlikli-poset",
+        "name": "Ağızlıklı poşet",
+        "question": "Dökme ağzı köşede mi, ortada mı olsun? Kapak ölçüsü belli mi?",
+        "capability": "Filmle uyumlu ağızlık kaynağı ve sızdırmazlık testi"
+      },
+      {
+        "id": "vakum-poseti",
+        "name": "Vakum poşeti",
+        "question": "Makineniz hazneli mi, yoksa dışarıdan emişli mi?",
+        "capability": "Vakum makinesine uygun düz veya kanallı yapı"
+      },
+      {
+        "id": "kargo-poseti",
+        "name": "Kargo poşeti",
+        "question": "İade için ikinci bir kapatma bandı gerekiyor mu?",
+        "capability": "Güvenlik bantlı kargo poşeti üretimi"
+      },
+      {
+        "id": "kilitli-saklama-poseti",
+        "name": "Kilitli saklama poşeti",
+        "question": "Sürgülü kilit mi, bastırarak kapatılan kilit mi istersiniz?",
+        "capability": "Tekrar kapanan kilit ve yan kaynak"
+      },
+      {
+        "id": "koruklu-tasima-poseti",
+        "name": "Körüklü taşıma poşeti",
+        "question": "Poşet kaç kilo taşıyacak, sapı nasıl olsun?",
+        "capability": "Sap açma, körük ve yüke uygun kaynak"
+      },
+      {
+        "id": "otomatik-dolum-icin-bobin-film",
+        "name": "Otomatik dolum için bobin film",
+        "question": "Paketin makinede kesileceği yerler kaç mm aralıklı?",
+        "capability": "Baskı tekrarı, dilimleme ve kontrollü bobin sarımı"
+      },
+      {
+        "id": "kap-kapatma-filmi",
+        "name": "Kap kapatma filmi",
+        "question": "Film hangi kabın ağzına yapışacak, kolay soyulsun mu?",
+        "capability": "Kap yüzeyine uygun yapışma ve soyulma kontrolü"
+      },
+      {
+        "id": "baskili-ambalaj-bandi",
+        "name": "Baskılı ambalaj bandı",
+        "question": "Bant hangi yüzeye yapışacak, eni ve rulo boyu nedir?",
+        "capability": "Bant üzerine tekrarlı baskı ve dilimleme"
+      },
+      {
+        "id": "buzusen-paketleme-filmi",
+        "name": "Büzüşen paketleme filmi",
+        "question": "Ürünleri birlikte mi saracak, tek paketi mi kaplayacak?",
+        "capability": "Makineye ve paketlemeye uygun büzüşen film"
+      }
+    ],
+    "questions": [
+      [
+        "Dolacak ürün",
+        "İçine ne konacak, bir paket kaç gram veya mililitre alacak?",
+        "250 g kahve / 500 ml sıvı / numuneye göre"
+      ],
+      [
+        "Ölçü",
+        "Bitmiş ambalajın eni, boyu ve varsa körük ölçüsü belli mi?",
+        "160 × 240 mm / mevcut numune / firma önersin"
+      ],
+      [
+        "Koruma ihtiyacı",
+        "Ürün nemden, ışıktan veya havadan korunmalı mı?",
+        "Neme duyarlı / ışık geçirmesin / firma önersin"
+      ],
+      [
+        "Dolum ve kapama",
+        "Dolum nasıl yapılacak ve ambalaj nasıl kapatılacak?",
+        "Elle dolum / otomatik hat / ısıyla kapama"
+      ],
+      [
+        "Baskı ve çeşit",
+        "Kaç tasarım var, hangi yüzlere baskı istiyorsunuz?",
+        "Tek tasarım çift yüz / 3 çeşit / baskısız"
+      ]
+    ],
+    "branches": [
+      [
+        "Gıdaya doğrudan temas varsa",
+        "Ürünün saklama koşulu nedir? İstediğiniz özel uygunluk belgesi varsa belirtir misiniz?"
+      ],
+      [
+        "Bobinle teslim isteniyorsa",
+        "Bobin eni, göbek çapı, sarım yönü ve makinenin algıladığı işaretin yeri nedir?"
+      ],
+      [
+        "Yapı bilinmiyorsa",
+        "Kullandığınız paketin fotoğrafı ya da numunesi var mı, firma alternatif önersin mi?"
+      ]
+    ]
+  },
+  {
+    "id": 9,
+    "name": "Dijital baskı ve kopyalama",
+    "products": [
+      {
+        "id": "belge-ciktisi",
+        "name": "Belge çıktısı",
+        "question": "Dosyada kaç sayfa var, her sayfadan kaç kopya gerekiyor?",
+        "capability": "Dosyadan baskı ve takım sırasına göre harman"
+      },
+      {
+        "id": "fotokopi",
+        "name": "Fotokopi",
+        "question": "Asıllar tek tek yaprak mı, ciltli bir belge mi?",
+        "capability": "Orijinale uygun tarama ve kopyalama"
+      },
+      {
+        "id": "mimari-proje-ciktisi",
+        "name": "Mimari proje çıktısı",
+        "question": "Pafta boyutları nedir, hangi ölçekte basılacak?",
+        "capability": "Geniş format çizim baskısı ve ölçek kontrolü"
+      },
+      {
+        "id": "harita-ciktisi",
+        "name": "Harita çıktısı",
+        "question": "Tek parça mı istersiniz, harita paftalara bölünebilir mi?",
+        "capability": "Geniş en baskı ve pafta bölme"
+      },
+      {
+        "id": "fotograf-baskisi",
+        "name": "Fotoğraf baskısı",
+        "question": "Fotoğrafın tamamı mı görünsün, kenarlar kırpılabilir mi?",
+        "capability": "Fotoğraf kâğıdı, görüntü oranı ve renk kontrolü"
+      },
+      {
+        "id": "tez-ve-odev-cogaltma",
+        "name": "Tez ve ödev çoğaltma",
+        "question": "Kurumunuzun istediği kapak veya cilt biçimi var mı?",
+        "capability": "Belge harmanı ve talep edilen tez cildi"
+      },
+      {
+        "id": "kisiye-ozel-sertifika",
+        "name": "Kişiye özel sertifika",
+        "question": "Her belgede hangi bilgiler değişecek?",
+        "capability": "Değişken veri baskısı ve kayıt kontrolü"
+      },
+      {
+        "id": "numarali-giris-bileti",
+        "name": "Numaralı giriş bileti",
+        "question": "Her bilete farklı numara veya QR kod basılacak mı?",
+        "capability": "Değişken kod baskısı ve tekrar kontrolü"
+      },
+      {
+        "id": "tarama-ve-dijital-arsiv",
+        "name": "Tarama ve dijital arşiv",
+        "question": "Metinde arama yapılabilmesi gerekiyor mu?",
+        "capability": "Belge tarama ve gerektiğinde metin tanıma"
+      },
+      {
+        "id": "kisisellestirilmis-mektup",
+        "name": "Kişiselleştirilmiş mektup",
+        "question": "Mektup ile zarfın aynı alıcıya ait olması nasıl kontrol edilsin?",
+        "capability": "Değişken veri, harman ve zarf eşleme"
+      },
+      {
+        "id": "tek-adet-ambalaj-maketi",
+        "name": "Tek adet ambalaj maketi",
+        "question": "Ölçü denemesi mi, baskılı sunum numunesi mi istiyorsunuz?",
+        "capability": "Kalıpsız kesim ve bire bir maket montajı"
+      }
+    ],
+    "questions": [
+      [
+        "Kaynak",
+        "Çoğaltma için elinizde ne var?",
+        "PDF / fiziksel asıl / fotoğraf / veri tablosu"
+      ],
+      [
+        "Ölçü",
+        "Hangi boyutta çıktı istiyorsunuz?",
+        "A4 / A0 / 10 × 15 cm / aslıyla aynı"
+      ],
+      [
+        "Renk dağılımı",
+        "Tamamı renkli mi, yalnızca belirli sayfalar mı?",
+        "Siyah beyaz / renkli / bazı sayfalar renkli"
+      ],
+      [
+        "Baskı malzemesi",
+        "Çıktı hangi malzemeye alınsın?",
+        "80 g/m² kâğıt / fotoğraf kâğıdı / firma önersin"
+      ],
+      [
+        "Teslim düzeni",
+        "Çıktıları nasıl teslim almak istiyorsunuz?",
+        "Sıralı takımlar / rulo / katlanmış / zımbalı"
+      ]
+    ],
+    "branches": [
+      [
+        "Ölçekli çizim basılacaksa",
+        "Dosya gerçek baskı boyutunda mı, kontrol için bir referans ölçüsü verebilir misiniz?"
+      ],
+      [
+        "İçerik her baskıda değişiyorsa",
+        "Kaç farklı kayıt var, örnek yerleşimi gerçek kişisel veri olmadan gösterebilir misiniz?"
+      ],
+      [
+        "Yalnız tarama isteniyorsa",
+        "Dijital dosyalar hangi biçimde, çözünürlükte ve nasıl adlandırılmış olsun?"
+      ]
+    ]
+  },
+  {
+    "id": 10,
+    "name": "Tabela ve açık hava reklam",
+    "products": [
+      {
+        "id": "vinil-branda",
+        "name": "Vinil branda",
+        "question": "Brandayı gerdirecek misiniz, yoksa kuşgözlerinden mi asacaksınız?",
+        "capability": "Geniş format vinil baskı ve kenar hazırlığı"
+      },
+      {
+        "id": "delikli-cephe-brandasi",
+        "name": "Delikli cephe brandası",
+        "question": "Cepheyi tek parça mı, bölümler hâlinde mi kaplayacaksınız?",
+        "capability": "Fileli branda baskısı ve panel birleştirme"
+      },
+      {
+        "id": "isikli-kutu-tabela",
+        "name": "Işıklı kutu tabela",
+        "question": "Yeni kasa mı istiyorsunuz, mevcut kasanın yüzü mü değişecek?",
+        "capability": "Işık geçiren yüzey ve tabela kasası uygulaması"
+      },
+      {
+        "id": "kutu-harf-tabela",
+        "name": "Kutu harf tabela",
+        "question": "Işıksız mı, önden mi, arkadan mı aydınlatılsın?",
+        "capability": "Harf üretimi ve istenirse aydınlatma"
+      },
+      {
+        "id": "yonlendirme-levhasi",
+        "name": "Yönlendirme levhası",
+        "question": "Levha duvara mı, direğe mi, tavana mı bağlanacak?",
+        "capability": "Sert levha işleme ve bağlantı hazırlığı"
+      },
+      {
+        "id": "vitrin-kaplama",
+        "name": "Vitrin kaplama",
+        "question": "İçeriden dışarının görünmesini ister misiniz?",
+        "capability": "Cam yüzeye uygun folyo baskısı ve uygulama"
+      },
+      {
+        "id": "arac-giydirme",
+        "name": "Araç giydirme",
+        "question": "Aracın marka, model ve yılı nedir, hangi alanlar kaplanacak?",
+        "capability": "Araç kaplama ve kıvrımlı yüzey uygulaması"
+      },
+      {
+        "id": "roll-up-stand",
+        "name": "Roll-up stand",
+        "question": "Mekanizma da gerekiyor mu, yalnızca görsel mi yenilenecek?",
+        "capability": "Mekanizmaya uyumlu rulo baskı ve kurulum"
+      },
+      {
+        "id": "fuar-standi",
+        "name": "Fuar standı",
+        "question": "Hazır bir iskeletiniz var mı, standın tamamı mı üretilecek?",
+        "capability": "Modüler stand üretimi veya panel uygulaması"
+      },
+      {
+        "id": "yelken-bayrak",
+        "name": "Yelken bayrak",
+        "question": "Bayrak zemine saplanacak mı, ağırlıklı ayak mı kullanılacak?",
+        "capability": "Bayrak baskısı, direk cebi ve ayak tedariki"
+      },
+      {
+        "id": "kaldirim-panosu",
+        "name": "Kaldırım panosu",
+        "question": "Tek yüz mü, çift yüz mü, görsel değişecek mi?",
+        "capability": "Dış mekân için pano ve ayak üretimi"
+      },
+      {
+        "id": "uyari-levhasi",
+        "name": "Uyarı levhası",
+        "question": "İstenen ölçü, malzeme ve varsa hazır sembol dosyası nedir?",
+        "capability": "İstenen yüzey ve görünürlükte levha üretimi"
+      }
+    ],
+    "questions": [
+      [
+        "İş kapsamı",
+        "Üretim mi, yerinde uygulama mı, yoksa ikisini birlikte mi istiyorsunuz?",
+        "Üretim / yalnız uygulama / ikisi birlikte"
+      ],
+      [
+        "Ölçü",
+        "Görselin en ve boyu nedir, yerinde ölçü alınması gerekir mi?",
+        "En 3 m, boy 2 m / keşif gerekli"
+      ],
+      [
+        "Kullanım",
+        "Nerede ve ne kadar süreyle kullanılacak?",
+        "Açık havada 6 ay / kapalı alanda 3 gün"
+      ],
+      [
+        "Görsel",
+        "Baskıya uygun dosyanız veya mevcut bir tasarımınız var mı?",
+        "Hazır PDF / logom var / tasarım gerekli"
+      ],
+      [
+        "Yüzey",
+        "Görsel hangi yüzeyde veya taşıyıcıda kullanılacak?",
+        "Cam / duvar / metal çerçeve / firma önersin"
+      ]
+    ],
+    "branches": [
+      [
+        "Yerinde uygulama isteniyorsa",
+        "Montaj yüksekliği nedir, çalışma alanına araç veya platform girebiliyor mu?"
+      ],
+      [
+        "Aydınlatma isteniyorsa",
+        "Montaj noktasında hazır elektrik bağlantısı var mı?"
+      ],
+      [
+        "Mevcut reklam değişecekse",
+        "Eski görselin sökülmesi ve yüzeyin temizlenmesi teklife dâhil olsun mu?"
+      ]
+    ]
+  },
+  {
+    "id": 11,
+    "name": "Promosyon ve tekstil baskı",
+    "products": [
+      {
+        "id": "tisort-baskisi",
+        "name": "Tişört baskısı",
+        "question": "Tişörtlerin kumaşı ve zemin rengi nedir?",
+        "capability": "Kumaş ve zemin rengine uygun tekstil baskısı"
+      },
+      {
+        "id": "polo-yaka-ve-is-kiyafeti",
+        "name": "Polo yaka ve iş kıyafeti",
+        "question": "Logo baskı mı, nakış mı olsun, mevcut üniformaya mı uygulanacak?",
+        "capability": "Hazır giysiye baskı veya nakış"
+      },
+      {
+        "id": "sapka",
+        "name": "Şapka",
+        "question": "Logo ön panele mi, yan tarafa mı uygulanacak?",
+        "capability": "Kavisli şapka yüzeyine baskı veya nakış"
+      },
+      {
+        "id": "bez-canta",
+        "name": "Bez çanta",
+        "question": "Çantanın kumaşı, sap boyu ve körüğü nasıl olsun?",
+        "capability": "Tekstil çanta tedariki ve kumaş baskısı"
+      },
+      {
+        "id": "kupa",
+        "name": "Kupa",
+        "question": "Görsel kulpun iki yanında mı, kupayı saracak biçimde mi olsun?",
+        "capability": "Kupa yüzeyi ve baskı alanına uygun uygulama"
+      },
+      {
+        "id": "termos-ve-matara",
+        "name": "Termos ve matara",
+        "question": "Logo yüzeye renkli mi basılsın, kazınsın mı?",
+        "capability": "Silindirik üründe baskı veya lazer markalama"
+      },
+      {
+        "id": "promosyon-kalemi",
+        "name": "Promosyon kalemi",
+        "question": "Kalemin gövdesi plastik mi metal mi, baskı nereye gelecek?",
+        "capability": "Küçük baskı alanında hassas logo uygulaması"
+      },
+      {
+        "id": "logolu-ajanda",
+        "name": "Logolu ajanda",
+        "question": "Hazır ajandanın kapağı mı, iç sayfaları da mı özelleşecek?",
+        "capability": "Ajanda tedariki ve kapak kişiselleştirme"
+      },
+      {
+        "id": "masa-takvimi",
+        "name": "Masa takvimi",
+        "question": "Takvim nasıl ayakta duracak, kaç yaprak olacak?",
+        "capability": "Takvim baskısı, ayak hazırlığı ve ciltleme"
+      },
+      {
+        "id": "magnet",
+        "name": "Magnet",
+        "question": "Standart dikdörtgen mi, logonun şeklinde kesim mi istersiniz?",
+        "capability": "Mıknatıslı malzeme baskısı ve şekilli kesim"
+      },
+      {
+        "id": "anahtarlik",
+        "name": "Anahtarlık",
+        "question": "Hazır modele logo mu, özel biçimde gövde mi istiyorsunuz?",
+        "capability": "Seçilen gövdeye baskı, kazıma veya şekil verme"
+      },
+      {
+        "id": "rozet",
+        "name": "Rozet",
+        "question": "Çapı nedir, arkası iğneli mi, mıknatıslı mı olsun?",
+        "capability": "Görsel baskı ve rozet parçalarını birleştirme"
+      },
+      {
+        "id": "baskili-usb-bellek-veya-powerbank",
+        "name": "Baskılı USB bellek veya powerbank",
+        "question": "Cihazı kim sağlıyor, ürün modeli ve baskı alanı belli mi?",
+        "capability": "Seçilen cihaz yüzeyine logo uygulama"
+      },
+      {
+        "id": "duvar-takvimi",
+        "name": "Duvar takvimi",
+        "question": "Kaç yaprak, hangi ölçü ve hangi askı türünü istersiniz?",
+        "capability": "Takvim baskısı, delik veya askılı spiral"
+      }
+    ],
+    "questions": [
+      [
+        "Ürün temini",
+        "Ürünü siz mi vereceksiniz, firma mı temin edecek?",
+        "Ürün bende / ürün ve baskı birlikte"
+      ],
+      [
+        "Yüzey",
+        "Ürünün malzemesini ve rengini biliyor musunuz?",
+        "Siyah pamuk / beyaz seramik / firma önersin"
+      ],
+      [
+        "Uygulama alanı",
+        "Görsel nereye gelecek ve yaklaşık ne büyüklükte olacak?",
+        "Sol göğse 8 × 8 cm / iki yüze ayrı logo"
+      ],
+      [
+        "Logo",
+        "Logonuz kaç renk, baskıya uygun dosyanız var mı?",
+        "2 renk, vektör dosya hazır / dosya hazırlanacak"
+      ],
+      [
+        "Kişiselleştirme",
+        "Her üründe aynı görsel mi olacak, isim veya numara değişecek mi?",
+        "Aynı logo / her ürüne farklı isim"
+      ]
+    ],
+    "branches": [
+      [
+        "Bedenli ürün temin edilecekse",
+        "Bedenlere göre adet dağılımını paylaşır mısınız?"
+      ],
+      [
+        "Her ürüne farklı isim gelecekse",
+        "İsim listesi hazır mı, paketlerin üzerinde de isim olmasını ister misiniz?"
+      ],
+      [
+        "Ürünleri alıcı veriyorsa",
+        "Ürünler yeni mi, deneme uygulaması için bir örnek ayırabilir misiniz?"
+      ]
+    ]
+  },
+  {
+    "id": 12,
+    "name": "Fason baskı ve son işlemler",
+    "products": [
+      {
+        "id": "fason-tabaka-baski",
+        "name": "Fason tabaka baskı",
+        "question": "Kâğıdı kim verecek, tabaka ölçüsü ve renk sayısı nedir?",
+        "capability": "İstenen ebatta yalnız baskı hizmeti"
+      },
+      {
+        "id": "kalipli-kesim",
+        "name": "Kalıplı kesim",
+        "question": "Kesim bıçağınız hazır mı, firma mı hazırlasın?",
+        "capability": "Hazır tabakaya kalıplı kesim"
+      },
+      {
+        "id": "giyotin-kesim",
+        "name": "Giyotin kesim",
+        "question": "Bir tabakadan hangi ölçüde kaç parça çıkarılacak?",
+        "capability": "Tabaka istifinde hassas düz kesim"
+      },
+      {
+        "id": "kirim-ve-katlama",
+        "name": "Kırım ve katlama",
+        "question": "Nereden katlanacağını gösteren çizim veya örnek var mı?",
+        "capability": "Kâğıt veya kartonda kat izi açma ve katlama"
+      },
+      {
+        "id": "perforaj",
+        "name": "Perforaj",
+        "question": "Koparılacak bölüm nerede, kaç koparma hattı olacak?",
+        "capability": "Belirtilen hatta kontrollü koparma izi açma"
+      },
+      {
+        "id": "kutu-katlama-ve-yapistirma",
+        "name": "Kutu katlama ve yapıştırma",
+        "question": "Kutunun yalnız yan dikişi mi, tabanı da mı yapıştırılacak?",
+        "capability": "Kesilmiş kutu taslağını katlayıp yapıştırma"
+      },
+      {
+        "id": "selefon-kaplama",
+        "name": "Selefon kaplama",
+        "question": "Tek yüz mü, çift yüz mü kaplanacak, mat mı parlak mı olsun?",
+        "capability": "Tabakaya film kaplama"
+      },
+      {
+        "id": "kismi-lak",
+        "name": "Kısmi lak",
+        "question": "Parlayacak alanları gösteren ayrı bir dosya var mı?",
+        "capability": "Mevcut baskıyla hizalı bölgesel lak uygulaması"
+      },
+      {
+        "id": "varak-yaldiz",
+        "name": "Varak yaldız",
+        "question": "Yaldız rengi nedir, uygulama kalıbınız var mı?",
+        "capability": "İstenen yüzeye metalik folyo aktarımı"
+      },
+      {
+        "id": "gofre",
+        "name": "Gofre",
+        "question": "Desen kabarık mı, çökük mü olsun, arka yüz görünecek mi?",
+        "capability": "Karton üzerinde kabartma veya çökertme"
+      },
+      {
+        "id": "hazir-etiket-uygulama",
+        "name": "Hazır etiket uygulama",
+        "question": "Etiketler ruloda mı, tek tek mi, hangi ürüne yapıştırılacak?",
+        "capability": "Hazır etiketleri ürün yüzeyine uygulama"
+      },
+      {
+        "id": "fason-ciltleme",
+        "name": "Fason ciltleme",
+        "question": "Basılı işler forma mı, tek yaprak mı, hangi cilt gerekli?",
+        "capability": "Hazır iç ve kapağa seçilen cildi uygulama"
+      },
+      {
+        "id": "fason-sivama",
+        "name": "Fason sıvama",
+        "question": "Neyi neyin üzerine sıvayacağız, kenarlar dönecek mi?",
+        "capability": "Belirtilen levhada hizalı sıvama"
+      },
+      {
+        "id": "plotter-kesim",
+        "name": "Plotter kesim",
+        "question": "Sadece dış hat mı, kırım veya yarım kesim de gerekli mi?",
+        "capability": "Malzeme ve tabakaya uygun dijital kesim"
+      },
+      {
+        "id": "bobin-dilimleme",
+        "name": "Bobin dilimleme",
+        "question": "Ana bobinin eni ve istenen çıkış enleri nedir?",
+        "capability": "Müşteri bobinini ölçüye göre dilimleme"
+      }
+    ],
+    "questions": [
+      [
+        "İşlem kapsamı",
+        "Elinizdeki malzemeye hangi işlemler hangi sırayla yapılsın?",
+        "Yalnız kesim / önce selefon, sonra kesim"
+      ],
+      [
+        "Malzeme",
+        "Malzemenin türü ve varsa kalınlığı veya gramajı nedir?",
+        "350 g/m² karton / cam şişe / bilmiyorum"
+      ],
+      [
+        "Giriş ölçüsü",
+        "Firmaya vereceğiniz malzemenin ölçüleri nedir?",
+        "50 × 70 cm tabaka / 7 cm çapında şişe"
+      ],
+      [
+        "İşaret ve örnek",
+        "İşlemin yerini gösteren çizim, işaret veya örnek var mı?",
+        "Çizim var / numune var / firma belirlesin"
+      ],
+      [
+        "Teslim biçimi",
+        "İşlemden sonra malzemeyi nasıl teslim almak istersiniz?",
+        "Tabaka hâlinde / ayıklanmış / paketli"
+      ]
+    ],
+    "branches": [
+      [
+        "Hazır kesim bıçağı varsa",
+        "Bıçağın dış ölçüsü nedir, uyum kontrolü için fotoğrafını paylaşabilir misiniz?"
+      ],
+      [
+        "Net çıktı adedi önemliyse",
+        "Deneme ve fire için elinizde kaç fazla tabaka veya ürün var?"
+      ],
+      [
+        "Birden fazla işlem isteniyorsa",
+        "Tüm işlemleri aynı firmanın üstlenmesi gerekiyor mu?"
+      ]
+    ]
+  },
+  {
+    "id": 13,
+    "name": "Baskı öncesi ve tasarım",
+    "products": [
+      {
+        "id": "kutu-bicak-izi-cizimi",
+        "name": "Kutu bıçak izi çizimi",
+        "question": "Kutunun iç ölçüleri ve kapanma şekli nedir?",
+        "capability": "Karton kalınlığına uygun kesim ve katlama çizimi"
+      },
+      {
+        "id": "ambalaj-grafik-tasarimi",
+        "name": "Ambalaj grafik tasarımı",
+        "question": "Kullanılacak bıçak izi hazır mı, kaç ürün çeşidi olacak?",
+        "capability": "Kutu veya poşet açılımına grafik yerleşimi"
+      },
+      {
+        "id": "ticari-baski-tasarimi",
+        "name": "Ticari baskı tasarımı",
+        "question": "Hangi basılı ürün için hangi metin ve görseller hazır?",
+        "capability": "Baskı ölçülerine uygun özgün sayfa tasarımı"
+      },
+      {
+        "id": "kitap-ve-katalog-mizanpaji",
+        "name": "Kitap ve katalog mizanpajı",
+        "question": "Kaç sayfa var, tablo ve görsel yerleşimi de yapılacak mı?",
+        "capability": "Çok sayfalı yayın dizgisi ve sayfa düzeni"
+      },
+      {
+        "id": "logo-vektorlestirme",
+        "name": "Logo vektörleştirme",
+        "question": "Mevcut logonun en net hâlini paylaşabilir misiniz?",
+        "capability": "Pikselli logoyu ölçeklenebilen çizime dönüştürme"
+      },
+      {
+        "id": "fotograf-rotusu",
+        "name": "Fotoğraf rötuşu",
+        "question": "Fotoğraflarda hangi alanlar düzeltilsin veya temizlensin?",
+        "capability": "Baskı çözünürlüğünde görsel düzenleme"
+      },
+      {
+        "id": "baski-dosyasi-kontrolu",
+        "name": "Baskı dosyası kontrolü",
+        "question": "Yalnız hata raporu mu, düzeltilmiş baskı dosyası da mı lazım?",
+        "capability": "Taşma payı, yazı tipi, renk ve çözünürlük kontrolü"
+      },
+      {
+        "id": "renk-ayrimi",
+        "name": "Renk ayrımı",
+        "question": "Baskıda hangi renkler ayrı hazırlanacak, özel renk var mı?",
+        "capability": "Üretim koşullarına göre renk kanalı hazırlığı"
+      },
+      {
+        "id": "tabaka-montaji",
+        "name": "Tabaka montajı",
+        "question": "Matbaanın tabaka ölçüsü ve yerleşim şablonu var mı?",
+        "capability": "Baskı ve son işlemlere göre tabaka yerleşimi"
+      },
+      {
+        "id": "renk-provasi",
+        "name": "Renk provası",
+        "question": "Rengi hangi örnekle karşılaştıracaksınız, basılı prova lazım mı?",
+        "capability": "Hedef baskı koşuluna uygun renk provası"
+      },
+      {
+        "id": "kesim-bicagi-imalati",
+        "name": "Kesim bıçağı imalatı",
+        "question": "Fiziksel bıçak hangi makineye yapılacak, çiziminiz var mı?",
+        "capability": "Bıçak tahtası, kesim ve kırım bıçağı üretimi"
+      },
+      {
+        "id": "klise-hazirlama",
+        "name": "Klişe hazırlama",
+        "question": "Hangi baskı veya yaldız işlemi için klişe gerekiyor?",
+        "capability": "İstenen işleme ve makineye uygun klişe"
+      }
+    ],
+    "questions": [
+      [
+        "Beklenen çalışma",
+        "Sıfırdan çalışma mı, mevcut dosyada düzenleme mi istiyorsunuz?",
+        "Yeni çizim / revizyon / yalnız kontrol"
+      ],
+      [
+        "Başlangıç dosyası",
+        "Elinizde hangi dosyalar veya örnekler var?",
+        "Logo / PDF / fotoğraf / fiziksel örnek / yok"
+      ],
+      [
+        "Ölçü ve ölçek",
+        "Çalışmanın bitmiş ölçüsü veya istenen ölçeği nedir?",
+        "A4 / gerçek ölçü / firma önersin"
+      ],
+      [
+        "Üretim bilgisi",
+        "Üreticinin ilettiği şablon veya teknik istek var mı?",
+        "Matbaa şablonu var / henüz belirlenmedi"
+      ],
+      [
+        "Teslim dosyası",
+        "Çalışmayı hangi biçimde teslim almak istersiniz?",
+        "Baskı PDF’i / düzenlenebilir dosya / basılı prova"
+      ]
+    ],
+    "branches": [
+      [
+        "Kutu açılımı çizilecekse",
+        "Kullanılacak kartonun kalınlığı belli mi, üreticinizden bilgi alabilir misiniz?"
+      ],
+      [
+        "Birden fazla sürüm varsa",
+        "Sürümlerde yalnızca metin mi değişiyor, görseller ve ölçüler de değişiyor mu?"
+      ],
+      [
+        "Düzenlenebilir dosya isteniyorsa",
+        "Dosyayı hangi programda açıp değiştireceksiniz?"
+      ]
+    ]
+  },
+  {
+    "id": 14,
+    "name": "Matbaa ve ambalaj sarfları",
+    "products": [
+      {
+        "id": "baski-kagidi",
+        "name": "Baskı kâğıdı",
+        "question": "Kâğıdın yüzeyi, gramajı ve varsa lif yönü nasıl olmalı?",
+        "capability": "İstenen gramajda tabaka veya bobin tedariki"
+      },
+      {
+        "id": "kutu-kartonu",
+        "name": "Kutu kartonu",
+        "question": "Kartonun ön ve arka yüzü nasıl, kalınlığı veya gramajı belli mi?",
+        "capability": "Kutu üretimine uygun karton tedariki"
+      },
+      {
+        "id": "gri-mukavva",
+        "name": "Gri mukavva",
+        "question": "Kaç mm kalınlıkta ve hangi tabaka ölçüsünde olmalı?",
+        "capability": "Kalınlık ve ebada göre mukavva tedariki"
+      },
+      {
+        "id": "kendinden-yapiskanli-ham-malzeme",
+        "name": "Kendinden yapışkanlı ham malzeme",
+        "question": "Ön yüz, yapışkan ve taşıyıcı kâğıt için tercihiniz var mı?",
+        "capability": "Etiketlik ham bobin veya tabaka tedariki"
+      },
+      {
+        "id": "selefon-filmi",
+        "name": "Selefon filmi",
+        "question": "Makineniz hazır tutkallı film mi kullanıyor, tutkalı ayrı mı sürüyor?",
+        "capability": "Yönteme uygun laminasyon filmi tedariki"
+      },
+      {
+        "id": "baski-murekkebi",
+        "name": "Baskı mürekkebi",
+        "question": "Hangi baskı sistemi, yüzey ve renk için kullanılacak?",
+        "capability": "Baskı sistemiyle uyumlu mürekkep tedariki"
+      },
+      {
+        "id": "termal-transfer-seridi-ribon",
+        "name": "Termal transfer şeridi (ribon)",
+        "question": "Yazıcı modeli ve baskı yapılacak etiket yüzeyi nedir?",
+        "capability": "Yazıcıya ve yüzeye uygun ribon tedariki"
+      },
+      {
+        "id": "cilt-ve-kutu-tutkali",
+        "name": "Cilt ve kutu tutkalı",
+        "question": "Hangi iki yüzeyi hangi yöntemle yapıştıracaksınız?",
+        "capability": "Uygulama biçimine uygun yapıştırıcı tedariki"
+      },
+      {
+        "id": "palet-strec-filmi",
+        "name": "Palet streç filmi",
+        "question": "Elle mi sarılacak, makinede mi? Net film ağırlığı belli mi?",
+        "capability": "İstenen kalınlık ve net ağırlıkta streç tedariki"
+      },
+      {
+        "id": "koli-bandi",
+        "name": "Koli bandı",
+        "question": "Koli yüzeyi ve bantlama ortamının sıcaklığı nasıl?",
+        "capability": "Bant eni, metraj ve yapışkan türüne göre tedarik"
+      },
+      {
+        "id": "oluklu-mukavva-levha",
+        "name": "Oluklu mukavva levha",
+        "question": "Levha ebadı, oluk yönü ve istediğiniz kat yapısı nedir?",
+        "capability": "İstenen ebat ve olukta levha tedariki"
+      },
+      {
+        "id": "balonlu-naylon",
+        "name": "Balonlu naylon",
+        "question": "Rulo mu, kesilmiş parça mı, eni ve toplam uzunluğu nedir?",
+        "capability": "Koruyucu balonlu ambalaj malzemesi"
+      },
+      {
+        "id": "hazir-kosebent-ve-dolgu",
+        "name": "Hazır köşebent ve dolgu",
+        "question": "Köşe koruyucu mu, kutu içi dolgu mu, ölçüsü nedir?",
+        "capability": "Standart koruyucu ambalaj sarfı"
+      }
+    ],
+    "questions": [
+      [
+        "Kullanım",
+        "Malzeme hangi işte ve hangi yüzeyde kullanılacak?",
+        "Kitap cildi / kutu sıvama / etiket baskısı"
+      ],
+      [
+        "Ürün tanımı",
+        "Mevcut ürünün ambalajındaki adı veya stok kodu nedir?",
+        "Etiket fotoğrafı / ürün kodu / ilk alım"
+      ],
+      [
+        "Satış birimi",
+        "Teklifleri hangi birim üzerinden karşılaştıralım?",
+        "Net kg / top / tabaka / bobin / m²"
+      ],
+      [
+        "Ambalaj biçimi",
+        "Nasıl paketlenmiş veya hazırlanmış teslim almanız gerekiyor?",
+        "500’lük paket / tam palet / makineye hazır bobin"
+      ],
+      [
+        "Muadil kabulü",
+        "Aynı özelliklerde farklı bir marka veya seri kabul eder misiniz?",
+        "Aynı ürün / onaylı muadil / numune sonrası karar"
+      ]
+    ],
+    "branches": [
+      [
+        "Bobin malzemesi isteniyorsa",
+        "En, metraj, göbek çapı ve varsa makinenizin kabul ettiği en büyük dış çap nedir?"
+      ],
+      [
+        "Kesilmiş tabaka isteniyorsa",
+        "Net tabaka ölçüsü nedir? Özel kesim ve paketleme fiyata dâhil olsun mu?"
+      ],
+      [
+        "Makine uyumu kritikse",
+        "Makinenin marka ve modelini ya da kullandığınız sarfın fotoğrafını paylaşır mısınız?"
+      ]
+    ]
+  }
+]

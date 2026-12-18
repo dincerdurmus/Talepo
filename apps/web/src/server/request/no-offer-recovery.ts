@@ -1,3 +1,4 @@
+import { printingAllowed, readPrintingJob } from "@/server/request/printing-job";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { COMPANY_STORED_WRITE_ROLES } from "@/lib/membership/company-permissions";
@@ -40,6 +41,7 @@ export function recoveryRequest(
     },
     select: {
       id: true, createdById: true, companyId: true, title: true, description: true, rawInput: true,
+      discoveryProjection: true,
       budgetMin: true, budgetMax: true, currency: true, deadlineAt: true,
       city: true, district: true, country: true, publishedAt: true, updatedAt: true, categoryId: true,
       category: { select: { id: true, name: true, slug: true, isActive: true } },
@@ -56,6 +58,7 @@ export function recoveryVersion(request: RecoveryRequest) {
     request.id, request.createdById, request.companyId, request.publishedAt, request.categoryId,
     request.title, request.description, request.rawInput, request.country, request.city, request.district,
     request.budgetMin, request.budgetMax, request.currency, request.deadlineAt,
+    ...(readPrintingJob(request) !== undefined ? [request.discoveryProjection] : []),
   ])).digest("hex");
 }
 
@@ -124,10 +127,12 @@ export async function recoveryCompanies(
   ]);
   const skip = new Set(sent.map(row => row.id));
   const units = explicitQuantity(quantity);
+  const printingJob = readPrintingJob(request, now);
   return local.filter(firm =>
     !skip.has(invitationId(requestId, firm.id)) &&
     !firm.requestMatches.some(match => declined.has(match.id)) &&
-    !preferenceConflict(prefs.get(preferenceKey(firm.id, request.categoryId)), request.city, units)
+    !preferenceConflict(prefs.get(preferenceKey(firm.id, request.categoryId)), request.city, units) &&
+    printingAllowed(printingJob, prefs.get(preferenceKey(firm.id, request.categoryId)))
   ).map(firm => ({
     id: firm.id, name: firm.name, city: firm.city, recipient: firm.members[0].userId,
     matched: firm.requestMatches.length > 0,

@@ -20,8 +20,11 @@ const NOTIFY_ROLES = COMPANY_STORED_WRITE_ROLES;
  */
 export async function deliverAlertRuleNotifications(
   requestId: string,
+  allowedCompanies?: ReadonlySet<string>,
 ): Promise<{ created: number; skipped: number }> {
-  const matches = await matchRequestToAlertRules(requestId);
+  const matches = (await matchRequestToAlertRules(requestId)).filter(match =>
+    !allowedCompanies || match.ownerType === "USER" ||
+    (match.companyId && allowedCompanies.has(match.companyId)));
   if (matches.length === 0) return { created: 0, skipped: 0 };
 
   const request = await prisma.request.findUnique({

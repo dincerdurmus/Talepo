@@ -7,6 +7,8 @@ import {
   trackProductEvent,
 } from "@/lib/observability/product-events";
 import { prisma } from "@/lib/prisma";
+import { isOfferPackId, OFFER_CREDIT_PACKS } from "@/lib/membership/plans";
+import { BillingError, BillingErrorCode } from "@/lib/billing/errors";
 import {
   assertSubscriptionTransition,
   canTransitionSubscription,
@@ -42,6 +44,13 @@ export async function applyCanonicalBillingEvent(
     const result=await event.tx.billingEvent.createMany({data:[{...stockReceipt(event.buyer,event.requestId),
       processedAt:new Date(),safeMetadata:{requestId:event.requestId,amountMinor:4900,currency:"TRY",simulation:true}}],skipDuplicates:true});
     return {outcome:result.count?"processed":"duplicate"};
+  }
+  if (event.eventType === "CREDIT_PURCHASED" || event.eventType === "CREDIT_REFUNDED") {
+    return applyOfferCredits(event);
+  }
+  // A declined one-off offer pack does not put the recurring subscription into arrears.
+  if (event.eventType === "PAYMENT_FAILED" && event.safeMetadata?.kind === "crd") {
+    return { outcome: "ignored" };
   }
   const existing = await prisma.billingEvent.findUnique({
     where: {
@@ -117,54 +126,87 @@ export async function applyCanonicalBillingEvent(
   }
 }
 
-async function processEvent(
-  event: CanonicalBillingEvent,
-): Promise<{ subscriptionId?: string }> {
-  const subject = event.subject!;
+async function applyOfferCredits(event: CanonicalBillingEvent): Promise<ApplyBillingEventResult> {
+  const { provider, providerEventId, eventType, subject, creditPackId: packId } = event;
+  // Only server-defined offer packs may change this balance. In particular,
+  // a Maira pack ID must never mint both AI credits and manual offers.
+  if (!subject) return { outcome: "ignored" };
+  if (!isOfferPackId(packId) || OFFER_CREDIT_PACKS[packId].credits !== event.credits ||
+      typeof providerEventId !== "string" || !providerEventId.trim() ||
+      !subject.id || (subject.type !== "USER" && subject.type !== "COMPANY")) {
+    throw new BillingError({
+      code: BillingErrorCode.INVALID_WEBHOOK,
+      userMessage: "Ek teklif paketi doğrulanamadı.",
+    });
+  }
 
-  if (event.eventType === "CREDIT_PURCHASED" && event.credits) {
-    await grantBonusCredits({ subject, credits: event.credits });
-    await prisma.creditLedgerEntry.create({
+  const credits = OFFER_CREDIT_PACKS[packId].credits;
+  const purchase = eventType === "CREDIT_PURCHASED";
+  const processed = await prisma.$transaction(async tx => {
+    // The provider/event unique key serializes retries. Nothing is visible
+    // until the event, ledger entry and balance adjustment have all committed.
+    const claim = await tx.billingEvent.createMany({
+      data: [{
+        provider, providerEventId, eventType, subjectType: subject.type, subjectId: subject.id,
+        status: "PROCESSED", processedAt: new Date(), eventTimestamp: event.occurredAt,
+        safeMetadata: { ...event.safeMetadata, packId, credits } as Prisma.InputJsonValue,
+      }],
+      skipDuplicates: true,
+    });
+    if (!claim.count) {
+      const prior = await tx.billingEvent.findUniqueOrThrow({
+        where: { provider_providerEventId: { provider, providerEventId } },
+        select: { status: true, eventType: true, subjectType: true, subjectId: true, safeMetadata: true },
+      });
+      const previousPack = (prior.safeMetadata as { packId?: string } | null)?.packId;
+      // A pre-transaction FAILED/RECEIVED record may already have changed the
+      // balance. Replaying it blindly could grant or debit a second time.
+      if (prior.status !== "PROCESSED" || prior.eventType !== eventType ||
+          prior.subjectType !== subject.type || prior.subjectId !== subject.id ||
+          (previousPack && previousPack !== packId)) {
+        throw new BillingError({
+          code: BillingErrorCode.CREDIT_GRANT_FAILED,
+          status: 409,
+          userMessage: "Ödeme kaydı ile ek teklif paketi uyuşmuyor.",
+        });
+      }
+      return false;
+    }
+    await tx.creditLedgerEntry.create({
       data: {
-        subjectType: subject.type,
-        subjectId: subject.id,
-        entryType: "PURCHASE",
-        credits: event.credits,
-        providerEventId: event.providerEventId,
-        packId: event.creditPackId ?? null,
+        subjectType: subject.type, subjectId: subject.id, packId,
+        entryType: purchase ? "PURCHASE" : "REFUND", credits: purchase ? credits : -credits,
+        // The ledger has one global unique key, unlike the provider-scoped receipt.
+        providerEventId: `offer:${provider}:${providerEventId}`,
       },
     });
+    if (purchase) await grantBonusCredits(tx, { subject, credits });
+    else await reverseBonusCredits(tx, { subject, credits });
+    return true;
+  });
+
+  if (!processed) return { outcome: "duplicate" };
+  if (purchase) {
     trackProductEvent({
       eventName: ProductEventName.CREDIT_PURCHASED,
       actorType: subject.type === "COMPANY" ? "corporate" : "seller",
       surface: "billing.credit",
       companyId: subject.type === "COMPANY" ? subject.id : undefined,
-      metadata: {
-        credits: event.credits,
-      },
+      metadata: { credits },
     });
-    log.info("billing.credit.granted", {
-      outcome: "success",
-      companyId: subject.type === "COMPANY" ? subject.id : undefined,
-      context: { credits: event.credits },
-    });
-    return {};
   }
+  log.info(purchase ? "billing.credit.granted" : "billing.credit.refunded", {
+    outcome: "success",
+    companyId: subject.type === "COMPANY" ? subject.id : undefined,
+    context: { credits },
+  });
+  return { outcome: "processed" };
+}
 
-  if (event.eventType === "CREDIT_REFUNDED" && event.credits) {
-    await reverseBonusCredits({ subject, credits: event.credits });
-    await prisma.creditLedgerEntry.create({
-      data: {
-        subjectType: subject.type,
-        subjectId: subject.id,
-        entryType: "REFUND",
-        credits: -Math.abs(event.credits),
-        providerEventId: event.providerEventId,
-        packId: event.creditPackId ?? null,
-      },
-    });
-    return {};
-  }
+async function processEvent(
+  event: CanonicalBillingEvent,
+): Promise<{ subscriptionId?: string }> {
+  const subject = event.subject!;
 
   const targetStatus = targetStatusForEvent(event.eventType);
   if (!targetStatus) {

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import {
@@ -12,6 +13,7 @@ import {
 } from "@/lib/membership/billing-gates";
 import {
   OFFER_CREDIT_PACKS,
+  isOfferPackId,
   getAvailablePlans,
   PLAN_DEFINITIONS,
   planTierRank,
@@ -116,6 +118,7 @@ export async function POST(request: Request) {
       action?: string;
       planTier?: PlanTierId;
       pack?: keyof typeof OFFER_CREDIT_PACKS;
+      attempt?: string;
       companyId?: string | null;
     };
 
@@ -259,26 +262,29 @@ export async function POST(request: Request) {
         );
       }
 
-      const pack = OFFER_CREDIT_PACKS[body.pack];
-      if (!pack) {
+      if (ctx.quota.isUnlimited) {
+        return NextResponse.json({ ok: false, message: "Planınızda teklif hakkı zaten sınırsız." }, { status: 409 });
+      }
+      if (!isOfferPackId(body.pack)) {
         return NextResponse.json({ ok: false, message: "Geçersiz paket." }, { status: 400 });
       }
 
-      if (ctx.subject.type === "company") {
-        await prisma.company.update({
-          where: { id: ctx.subject.id },
-          data: { bonusOfferCredits: { increment: pack.credits } },
-        });
-      } else {
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { bonusOfferCredits: { increment: pack.credits } },
-        });
+      const pack = OFFER_CREDIT_PACKS[body.pack];
+      const attempt = body.attempt ?? randomUUID();
+      if (typeof attempt !== "string" || !/^[a-f0-9-]{36}$/i.test(attempt)) {
+        return NextResponse.json({ ok: false, message: "İşlem kimliği geçersiz." }, { status: 400 });
       }
+      const subject = billingSubjectFromEntitlements(ctx);
+      const { applyCanonicalBillingEvent } = await import("@/server/billing/apply-billing-event");
+      await applyCanonicalBillingEvent({
+        eventType: "CREDIT_PURCHASED", provider: "mock", subject, occurredAt: new Date(),
+        providerEventId: ["offer", "mock", subject.type, subject.id, body.pack, attempt].join(":"),
+        creditPackId: body.pack, credits: pack.credits, safeMetadata: { simulation: true, priceUsd: pack.priceUsd },
+      });
 
       return NextResponse.json({
         ok: true,
-        message: `${pack.label} hesabınıza eklendi (mock/dev).`,
+        message: `${pack.label} hesabınıza eklendi. Test işlemi için ücret alınmadı.`,
       });
     }
 

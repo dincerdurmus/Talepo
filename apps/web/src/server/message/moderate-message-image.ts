@@ -161,6 +161,9 @@ async function moderateWithOpenAI(
   dataUrl: string,
   context: ImageModerationContext,
 ): Promise<Extract<ImageModerationResult, { ok: false }> | { ok: true }> {
+  let visionStartedAt: number | undefined;
+  let visionUsage = readOpenAiUsage(null);
+  let visionOk = false;
   try {
     const moderationResponse = await fetch(
       "https://api.openai.com/v1/moderations",
@@ -228,7 +231,7 @@ async function moderateWithOpenAI(
       .filter(Boolean)
       .join("\n");
 
-    const visionStartedAt = Date.now();
+    visionStartedAt = Date.now();
     const visionResponse = await fetch(
       "https://api.openai.com/v1/chat/completions",
       {
@@ -280,16 +283,7 @@ async function moderateWithOpenAI(
     } catch {
       return moderationUnavailable("vision_unparsable_body");
     }
-    /* Maliyet kaydı (kurucu, 2026-12-03). Moderasyon ucu ücretsizdir, kaydedilmez. */
-    emitAiUsage({
-      feature: "message_image_check",
-      model: "gpt-4o-mini",
-      ...readOpenAiUsage(visionJson),
-      ok: true,
-      durationMs: Date.now() - visionStartedAt,
-      ...(context.usageFeature ? { feature: context.usageFeature } : {}),
-    });
-
+    visionUsage = readOpenAiUsage(visionJson);
     const raw = visionJson.choices?.[0]?.message?.content;
     if (!raw) {
       return moderationUnavailable("vision_missing_content");
@@ -314,6 +308,7 @@ async function moderateWithOpenAI(
     }
 
     if (parsed.safe === false || parsed.reason === "obscene") {
+      visionOk = true;
       return {
         ok: false,
         reason: "obscene",
@@ -323,6 +318,7 @@ async function moderateWithOpenAI(
     }
 
     if (parsed.relevant === false || parsed.reason === "irrelevant") {
+      visionOk = true;
       return {
         ok: false,
         reason: "irrelevant",
@@ -334,6 +330,7 @@ async function moderateWithOpenAI(
 
     if (context.screenContactInfo) {
       if (parsed.contact === true) {
+        visionOk = true;
         return {
           ok: false,
           reason: "contact",
@@ -353,6 +350,7 @@ async function moderateWithOpenAI(
       return moderationUnavailable("vision_incomplete_verdict");
     }
 
+    visionOk = true;
     return { ok: true };
   } catch (error) {
     // Zaman aşımı, DNS, soket hatası. Yalnız hata TÜRÜ loglanır; görsel,
@@ -361,6 +359,18 @@ async function moderateWithOpenAI(
       "provider_error",
       error instanceof Error ? error.name : "unknown",
     );
+  } finally {
+    // Only the paid vision request produces a usage record, including timeouts.
+    if (visionStartedAt !== undefined) {
+      emitAiUsage({
+        feature: "message_image_check",
+        model: "gpt-4o-mini",
+        ...visionUsage,
+        ok: visionOk,
+        durationMs: Date.now() - visionStartedAt,
+        ...(context.usageFeature ? { feature: context.usageFeature } : {}),
+      });
+    }
   }
 }
 

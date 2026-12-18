@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     if (!origin || origin.host !== request.headers.get("host") || origin.protocol !== target.protocol) {
       return reply({ ok: false, code: "origin" }, 403);
     }
-    if (!aiRouteStatus().enabled) return reply({ ok: false, code: "disabled" });
+    if (!(await aiRouteStatus()).enabled) return reply({ ok: false, code: "disabled" });
     assertRateLimit({ key: clientKeyFromRequest(request, "request.route.min"), limit: 40, windowMs: 60_000 });
     assertRateLimit({ key: clientKeyFromRequest(request, "request.route.day"), limit: 600, windowMs: 86_400_000 });
     const raw = await request.text();

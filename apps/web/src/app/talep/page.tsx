@@ -1,12 +1,23 @@
 "use client";
 
+import { guidedComposerEnabled } from "@/lib/printing/enabled";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import {
+  matchesPrintingHandoff,
+  printCommonFields,
+  readPrintingHandoff,
+  type ChatDraft,
+  type PrintingHandoff,
+} from "@/lib/printing/handoff";
+import { planGeneralHandoff, readSelectedCategory } from "@/lib/printing/general-handoff";
 import { previewDescription, uniqueFacts } from "@/lib/panel/request-preview-facts";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Suspense,
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -57,6 +68,7 @@ import {
 import { JourneySteps } from "@/components/request/talep/JourneySteps";
 import { ComposeHeader } from "@/components/request/talep/ComposeHeader";
 import { RequestGeoCover } from "@/components/visuals/RequestGeoCover";
+import { PostPublishConnect } from "@/components/request/talep/PostPublishConnect";
 import { RequestCardPanel } from "@/components/request/talep/RequestCardPanel";
 import { RequestMediaPicker } from "@/components/request/RequestMediaPicker";
 import { SoftExit } from "@/components/request/talep/SoftExit";
@@ -111,6 +123,9 @@ import { GuestPhotoLogin } from "@/components/request/GuestPhotoLogin";
 import { forgetLoginPhoto, takeLoginPhoto } from "@/lib/request/login-photo";
 import { usePendingRequestPhotos } from "@/hooks/usePendingRequestPhotos";
 import { useRequestAssistant } from "@/hooks/useRequestAssistant";
+import { originalBagDetails } from "@/lib/maira/advisor";
+import { FormAdvisor } from "@/components/request/talep/Advisor";
+import { useChatExtras } from "@/components/request/talep/useChatExtras";
 import { RequestAssistantStatus } from "@/components/request/RequestAssistantStatus";
 import type { FocusedQuestion } from "@/lib/request-composer/v2/focused-questions";
 import { usePublicCategories } from "@/hooks/usePublicCategories";
@@ -123,7 +138,8 @@ import {
 import {
   toHumanQuestions,
 } from "@/lib/request-brain/human-question-layer";
-import { appendUserNote, normalizeUserNote } from "@/lib/request/user-note";
+import { buildPublishDescriptions } from "@/lib/request/publish-descriptions";
+import { normalizeUserNote } from "@/lib/request/user-note";
 import {
   buildCategoryChoice,
   buildCategoryConfirmation,
@@ -262,13 +278,18 @@ import {
   parseRequestDraft,
   shouldGuardLeave,
   type DraftCanonicalAnswer,
-  type RequestDraftSnapshot,
+  type RequestDraftSnapshot as SavedRequestDraft,
 } from "@/lib/request-composer/request-draft";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useQuestionEditor } from "@/hooks/useQuestionEditor";
 import { applyEditToQuestionOptions, editorSkippedKeysFor } from "@/lib/request-composer/v2/question-edit-apply";
 import { isFieldValueKind } from "@/lib/request-composer/types";
 import { VerifyEmailButton } from "@/components/panel/profile/VerifyEmailButton";
+
+type RequestDraftSnapshot = SavedRequestDraft & { printingHandoff?: PrintingHandoff | null; chatSubcategory?: string | null };
+
+const pilotEnabled = guidedComposerEnabled();
+const MairaChat = dynamic(() => import("@/components/request/talep/MairaChat").then((module) => module.MairaChat));
 
 type CommonDraft = {
   title: string;
@@ -334,31 +355,105 @@ export default function TalepOlusturPage() {
 
 function TalepOlusturForm() {
   const categories = usePublicCategories();
+  const params = useSearchParams();
   if (!categories) return <p className="p-8 text-center" role="status">Kategoriler yükleniyor. Bağlantı kurulunca devam edebilirsiniz.</p>;
+  if (pilotEnabled && params.get("sohbet") !== "0") {
+    return <ChatPilot key={params.toString()} categories={categories} initialText={params.get("query")?.trim()} initialCategory={params.get("category") ?? undefined} />;
+  }
   return <AvailableCategoryForm categories={categories} />;
 }
 
-function AvailableCategoryForm({ categories }: { categories: import("@/lib/request-category-engine").RequestCategory[] }) {
+type AvailableCategories = import("@/lib/request-category-engine").RequestCategory[];
+
+function ChatPilot({ categories, initialText, initialCategory }: {
+  categories: AvailableCategories; initialText?: string; initialCategory?: string;
+}) {
+  // This component mounts after the client has loaded the active categories.
+  // A login return must still let the standard form recover its photo and draft.
+  const [entry] = useState(() => {
+    try {
+      const now = Date.now();
+      const pending = parseRequestDraft(window.localStorage.getItem(PENDING_DRAFT_KEY), now, PENDING_DRAFT_TTL_MS);
+      const saved = parseRequestDraft(window.localStorage.getItem(REQUEST_DRAFT_KEY), now);
+      return { pending: Boolean(pending), saved: Boolean(saved) };
+    } catch {
+      return { pending: false, saved: false };
+    }
+  });
+  const [mode, setMode] = useState<"chat" | "classic" | { draft: ChatDraft; preview: boolean }>(
+    entry.pending ? "classic" : "chat",
+  );
+  const [unavailable, setUnavailable] = useState(false);
+  if (mode === "classic") return <AvailableCategoryForm categories={categories} />;
+  return (
+    <>
+      <main hidden={mode !== "chat"} className="compose-page relative min-h-screen bg-white text-[#102c2a]">
+        <ComposeHeader />
+        {unavailable && <p role="alert" className="p-4 text-center">Bu kategori şu anda talep almıyor. Lütfen ihtiyacınızı gözden geçirin.</p>}
+        <MairaChat
+          initialText={initialText}
+          initialCategory={initialCategory}
+          activeIds={categories.map(item => item.id)}
+          showSavedDraft={entry.saved && !initialText}
+          onExit={() => setMode("classic")}
+          onContinue={(draft, intent: "review" | "publish" = "review") => {
+            const category = draft.job ? "printing" : draft.categoryId;
+            if (category && !categories.some(item => item.id === category)) {
+              setUnavailable(true);
+              return;
+            }
+            setUnavailable(false);
+            setMode({ draft, preview: intent === "publish" });
+            window.scrollTo(0, 0);
+          }}
+        />
+      </main>
+      {mode !== "chat" && (
+        <AvailableCategoryForm categories={categories} handoff={mode.draft} previewOnEntry={mode.preview} onReturn={() => {
+          setMode("chat");
+          window.scrollTo(0, 0);
+        }} />
+      )}
+    </>
+  );
+}
+
+function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }: {
+  categories: AvailableCategories;
+  handoff?: ChatDraft;
+  previewOnEntry?: boolean;
+  onReturn?: () => void;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const queryFromHome = formatBudgetNumbersInText(
+  const [printingHandoff, setPrintingHandoff] = useState(() =>
+    readPrintingHandoff(handoff?.job ? handoff : undefined),
+  );
+  const [conversation] = useState(() => planGeneralHandoff(handoff));
+  const [chatSelection, setChatSelection] = useState(conversation?.selection);
+  const queryFromHome = handoff?.text.trim() || formatBudgetNumbersInText(
     searchParams.get("query")?.trim() ?? "",
   );
-  const categoryFromHome = searchParams.get("category")?.trim() ?? "";
+  const categoryFromHome = handoff
+    ? handoff.job ? "printing" : conversation?.selection ?? ""
+    : searchParams.get("category")?.trim() ?? "";
   const validCategoryFromHome = categories.some(
     (category) => category.id === categoryFromHome,
   )
     ? categoryFromHome
     : null;
-  const [manualValues, setManualValues] = useState<Record<string, string>>({});
+  const [manualValues, setManualValues] = useState<Record<string, string>>(conversation?.manualValues ?? {});
   /* Kişinin kendi notu: kartın altında yazılır, yayında açıklamanın sonuna eklenir (user-note.ts). */
-  const [userNote, setUserNote] = useState("");
+  const [userNote, setUserNote] = useState(() =>
+    normalizeUserNote(handoff?.job || conversation ? "" : handoff?.details),
+  );
   const [commonDraft, setCommonDraft] = useState<CommonDraft>({
     title: "",
     quantity: "",
-    city: "",
+    city: conversation ? "" : [handoff?.city, handoff?.district].filter(Boolean).join(" / "),
     delivery: "",
-    budget: "",
+    budget: handoff?.budget ?? "",
+    ...(handoff?.job ? printCommonFields(handoff.job) : conversation?.common),
   });
   /** When true, user edited the title — stop overwriting from AI. */
   const [titleManuallyEdited, setTitleManuallyEdited] = useState(false);
@@ -424,22 +519,23 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const [syncedQueryFromHome, setSyncedQueryFromHome] = useState(queryFromHome);
   const [syncedCategoryFromHome, setSyncedCategoryFromHome] =
     useState(categoryFromHome);
-  const [realEstateDraft, setRealEstateDraft] = useState<RealEstateLocation>({
+  const [realEstateDraft, setRealEstateDraft] = useState<RealEstateLocation>(conversation?.realEstate ?? {
     il: "",
     ilce: "",
     mahalleler: [],
   });
-  const [realEstateTouched, setRealEstateTouched] = useState(false);
-  const [cityTouched, setCityTouched] = useState(false);
+  const [realEstateTouched, setRealEstateTouched] = useState(Boolean(conversation?.realEstate));
+  const [cityTouched, setCityTouched] = useState(Boolean(commonDraft.city));
   /** When true, user edited/cleared budget — stop falling back to AI extraction. */
-  const [budgetTouched, setBudgetTouched] = useState(false);
+  const [budgetTouched, setBudgetTouched] = useState(Boolean(handoff?.budget));
   const [aiCompanionOpen, setAiCompanionOpen] = useState(false);
   const [publishGuidanceAttempted, setPublishGuidanceAttempted] = useState(false);
   const [, setPublishButtonAttention] = useState(false);
   const [, setPublishReadyAnimation] = useState(false);
   // Soru kapalıyken de kullanıcı diğer detaylara tek dokunuşla erişebilir.
   const [optionalOpen, setOptionalOpen] = useState(false);
-  const [optionalClosedByUser, setOptionalClosedByUser] = useState(false);
+  // Sohbette ayrıntıları atlayıp özete geçen kişi kutuyu dilerse kendisi açar.
+  const [optionalClosedByUser, setOptionalClosedByUser] = useState(Boolean(handoff));
   /**
    * OKUMA ANI IŞIK NABZI — DEKORATİF. Her vurgu açıldığında artan sayaç;
    * yalnız Maira'nın yüzüne gider, hiçbir kararı etkilemez.
@@ -504,6 +600,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     kuralla okur (`readSubmittedText`).
   */
   const typedFromHome = (() => {
+    if (conversation) return null;
     const typed = matchTypedCategory(queryFromHome);
     return typed && categories.some((category) => category.id === (typed.root.categoryId || typed.root.id)) ? typed : null;
   })();
@@ -511,15 +608,19 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     validCategoryFromHome ?? (typedFromHome ? typedFromHome.root.categoryId || typedFromHome.root.id : null),
   );
   const [categoryLockedByUser, setCategoryLockedByUser] = useState(
-    () => typedFromHome !== null,
+    () => typedFromHome !== null || Boolean(handoff?.job || (conversation?.selection && validCategoryFromHome)),
   );
   /* Satıcı gibi görünen cümlede kişinin cevabı (kurucu, 2026-12-02; bkz. supply-role.ts).
      Cevap yazıldığı cümleye aittir: cümle değişince silinir. */
   const [supplyAnswerState, setSupplyAnswerState] = useState<{ answer: SupplyAnswer; text: string } | null>(null);
-  const hybrid = useHybridRequestComposer({ initialText: queryFromHome, categories, selectedCategoryId: categoryOverride });
+  const hybrid = useHybridRequestComposer({
+    initialText: queryFromHome, categories, selectedCategoryId: categoryOverride, initialState: conversation?.state,
+  });
+  const chatSubcategory = categoryLockedByUser && chatSelection && categoryOverride === chatSelection
+    ? hybrid.state?.subcategorySlug ?? null : undefined;
   const requestText = hybrid.text;
   const supplyAnswer = supplyAnswerState && supplyAnswerState.text === requestText.trim() ? supplyAnswerState.answer : null;
-  const assistant = useRequestAssistant(requestText, hybrid.resetWithText);
+  const assistant = useRequestAssistant(requestText, hybrid.resetWithText, handoff ? "review" : "classic");
   useEffect(() => {
     const snapshot = assistant.current;
     const extraction = snapshot?.extraction;
@@ -556,12 +657,14 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const [categoryRejectedFor, setCategoryRejectedFor] = useState<
     string | null
   >(null);
-  const [confirmedFactKeys, setConfirmedFactKeys] = useState<string[]>([]);
+  const [confirmedFactKeys, setConfirmedFactKeys] = useState<string[]>(conversation?.answered ?? []);
   const [dismissedFactKeys, setDismissedFactKeys] = useState<string[]>([]);
-  const [skippedQuestionKeys, setSkippedQuestionKeys] = useState<string[]>([]);
-  const [questionDisplay, setQuestionDisplay] = useState<{ keys: string[]; active: string | null }>({ keys: [], active: null });
+  const [skippedQuestionKeys, setSkippedQuestionKeys] = useState<string[]>(conversation?.skipped ?? []);
+  const [questionDisplay, setQuestionDisplay] = useState<{ keys: string[]; active: string | null }>({
+    keys: conversation ? [...conversation.answered, ...conversation.skipped] : [], active: null,
+  });
   const [answeredQuestionKeys, setAnsweredQuestionKeys] = useState<string[]>(
-    [],
+    conversation?.answered ?? [],
   );
   const [focusedDraftByKey, setFocusedDraftByKey] = useState<
     Record<string, string>
@@ -702,6 +805,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   if (queryFromHome !== syncedQueryFromHome) {
     setSyncedQueryFromHome(queryFromHome);
     if (queryFromHome) {
+      setPrintingHandoff(undefined);
       hybrid.resetWithText(queryFromHome);
       if (typedFromHome) lockCategoryFromTile(typedFromHome.root);
       setTileStepWalk(typedFromHome?.walk ?? null);
@@ -752,6 +856,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     hybrid.state?.understanding ?? emptyRequestUnderstanding();
 
   const [liveMatching, setLiveMatching] = useState<{
+    printingHandoff?: PrintingHandoff;
     estimatedCompanyCount: number;
     expectedOfferCount: number;
   } | null>(null);
@@ -874,15 +979,15 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   }
   const catalogProductQuestions = assistant.current?.questionsManagedByApp === true ||
     (questionRoutingReady && catalogQuestionsManagedByApp(understanding, categoryLockedByUser ? activeCategoryId : null));
-  const assistantProductQuestions = assistant.enabled && !catalogProductQuestions;
+  const assistantProductQuestions = assistant.enabled && !catalogProductQuestions && (assistant.busy || (!!assistant.current && assistant.current.status !== "error" && !assistant.error));
   const { pending: productQuestionsPending, verifiedOutsideProduct } = assistantQuestionStage({
     managedExternally: assistantProductQuestions,
     busy: assistant.busy,
     conversation: assistant.current,
   });
-  function startAssistant() {
+  function startAssistant(trialOnly = false) {
     if (!questionRoutingReady) return;
-    assistant.start(categoryLockedByUser ? activeCategoryId : undefined);
+    assistant.start(categoryLockedByUser ? activeCategoryId : undefined, trialOnly);
   }
   const selectedCategory = resolveRequestCategory(activeCategoryId, categories);
   /* Hizmet, yazılım ve kiralamada satın alma miktarı sorulmaz (kurucu,
@@ -1182,7 +1287,11 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     ],
   );
 
-  const canFetchLiveMatching = requestText.trim().length >= 8;
+  const canFetchLiveMatching = requestText.trim().length >= 8 &&
+    (printingHandoff === undefined || Boolean(
+      pilotEnabled && printingHandoff && categoryLockedByUser && categoryOverride === "printing" &&
+      matchesPrintingHandoff(printingHandoff, requestText, mergedCommonDraft, manualValues)
+    ));
 
   if (!canFetchLiveMatching && liveMatching !== null) {
     setLiveMatching(null);
@@ -1200,6 +1309,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           rawInput: requestText,
         });
         if (city) params.set("city", city);
+        if (printingHandoff) params.set("printingJob", JSON.stringify(printingHandoff.job));
         if (mergedCommonDraft.quantity) params.set("quantity", mergedCommonDraft.quantity);
         if (categoryLockedByUser && categoryOverride) {
           params.set("category", categoryOverride);
@@ -1214,8 +1324,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           expectedOfferCount?: number;
           status?: string;
         };
-        if (!response.ok || !data.ok) return;
+        if (controller.signal.aborted || !response.ok || !data.ok) return;
         setLiveMatching({
+          printingHandoff: printingHandoff ?? undefined,
           estimatedCompanyCount: data.estimatedCompanyCount ?? 0,
           expectedOfferCount: data.expectedOfferCount ?? 0,
         });
@@ -1233,12 +1344,13 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     categoryOverride,
     understandingCity,
     canFetchLiveMatching,
+    printingHandoff,
     commonDraft.city,
     mergedCommonDraft.quantity,
     requestText,
   ]);
 
-  const matchingDisplay = liveMatching ?? {
+  const matchingDisplay = (liveMatching?.printingHandoff === printingHandoff ? liveMatching : null) ?? {
     estimatedCompanyCount: 0,
     expectedOfferCount: 0,
   };
@@ -1396,7 +1508,16 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     formKeys: visibleDynamicFields.map((field) => field.key),
   });
 
-  const professionalText = composeProfessionalDescription({
+  const originalSpecs = originalBagDetails(requestText, printingHandoff?.job.productId);
+  const printSummary = printingHandoff
+    ? "\n\n" + [
+        printingHandoff.details,
+        originalSpecs && "İstenen özellikler · " + originalSpecs,
+        printingHandoff.district && `Teslim ilçesi · ${printingHandoff.district}`,
+        printingHandoff.job.allowPartner ? "İş ortağıyla üretim olabilir." : "Firmanın kendi bünyesinde üretim istiyorum.",
+      ].filter(Boolean).join("\n")
+    : "";
+  const composedDescription = composeProfessionalDescription({
     categoryId: activeCategoryId,
     rawText: requestText,
     attributes: draftSafeAttributes,
@@ -1413,6 +1534,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     commonFields: visibleCommonFields,
     answerLines,
   });
+  const professionalText = composedDescription + printSummary;
 
   const requestDraft = useMemo(
     () => ({
@@ -1793,6 +1915,18 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
   const composerOutOfScope =
     isUnsupportedRequestScope(hybrid.state?.understanding?.requestScope?.value);
+
+  const formAdvisor = useChatExtras(!handoff && !assistant.current && questionRoutingReady && activeCategoryId &&
+    requestText.trim().length >= 3 && !composerOutOfScope ? {
+      text: requestText.trim(), category: activeCategoryId, city: mergedCommonDraft.city,
+      quantity: mergedCommonDraft.quantity, delivery: mergedCommonDraft.delivery, budget: mergedCommonDraft.budget,
+      details: Object.entries(manualValues).filter(([,v])=>v).map(([k,v])=>k+" · "+v).join("\n"), answers: [],
+    } : null, !handoff);
+  // Only carry answers confirmed in this chat. Never import an unrelated latest
+  // server conversation on the way from the chat to publication.
+  const publishedReplies = handoff
+    ? (requestText.trim() === handoff.text.trim() ? handoff.assistantReplies ?? [] : [])
+    : assistant.current?.replies ?? assistant.current?.turns ?? formAdvisor.answers;
 
   /*
     SORU EDİTÖRÜ (kurucu, 2026-12-06: "editörü siteye bağla"). Kural
@@ -2208,6 +2342,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
    */
   const pendingAnswerReplayRef = useRef<DraftCanonicalAnswer[] | null>(null);
   function restoreDraftSnapshot(draft: RequestDraftSnapshot) {
+    setPrintingHandoff(readPrintingHandoff(draft.printingHandoff));
     setManualValues(draft.manualValues ?? {});
     setPhotoReview(Boolean(draft.hadPhoto));
     setUserNote(typeof draft.userNote === "string" ? normalizeUserNote(draft.userNote) : "");
@@ -2248,7 +2383,14 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     if (draft.answeredQuestionKeys?.length) setAnsweredQuestionKeys(draft.answeredQuestionKeys);
     if (draft.skippedQuestionKeys?.length) setSkippedQuestionKeys(draft.skippedQuestionKeys);
     pendingAnswerReplayRef.current = draft.canonicalAnswers?.length ? draft.canonicalAnswers : null;
-    hybrid.setText(draft.text);
+    if (draft.categoryLockedByUser && draft.categoryOverride &&
+        categories.some(category => category.id === draft.categoryOverride) &&
+        (draft.chatSubcategory === null || typeof draft.chatSubcategory === "string")) {
+      setChatSelection(draft.categoryOverride);
+      hybrid.resetWithText(draft.text, readSelectedCategory(draft.text, draft.categoryOverride, draft.chatSubcategory));
+    } else {
+      hybrid.setText(draft.text);
+    }
     setIntroDecided(true);
     setWizardStep(2);
     setAiCompanionOpen(true);
@@ -2260,7 +2402,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
 
   // Üyelik dönüşü: saklanan taslağı geri yükle (kurucu, 2026-08-23).
   useEffect(() => {
-    if (resumeAttemptedRef.current) return;
+    if (resumeAttemptedRef.current || handoff) return;
     resumeAttemptedRef.current = true;
     try {
       const raw = window.localStorage.getItem(PENDING_DRAFT_KEY);
@@ -2337,6 +2479,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
           savedAt: Date.now(),
           hadPhoto: requestPhotos.count > 0 || photoReview,
           text: requestText,
+          printingHandoff,
+          chatSubcategory,
           manualValues,
           userNote,
           commonDraft,
@@ -2360,9 +2504,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     const timer = window.setTimeout(() => saveDraftNowRef.current(), 700);
     return () => window.clearTimeout(timer);
   }, [
-    publishSuccess, introDecided, requestText, manualValues, userNote, commonDraft, realEstateDraft, requestPhotos.count, photoReview,
+    publishSuccess, introDecided, requestText, printingHandoff, manualValues, userNote, commonDraft, realEstateDraft, requestPhotos.count, photoReview,
     categoryOverride, categoryLockedByUser, categoryUserChoice, cityTouched, budgetTouched,
-    questionDisplay, supplyAnswer, draftCanonicalAnswers, answeredQuestionKeys, skippedQuestionKeys,
+    questionDisplay, supplyAnswer, draftCanonicalAnswers, answeredQuestionKeys, skippedQuestionKeys, chatSubcategory,
   ]);
   /* Sayfadan çıkarken bekleyen son değişiklik de yazılır. */
   useEffect(() => {
@@ -3587,7 +3731,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     }
   }
 
-  function handlePublishAttempt() {
+  function handlePublishAttempt(source?: "chat") {
     // Never publish against the previous analysis after the user edits or
     // deletes text. The composer is the authority for every category.
     if (hybrid.isSyncing) {
@@ -3617,7 +3761,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     const locationError = isRealEstate
       ? realEstateLocationError(realEstateLocation)
       : null;
-    if (locationError) {
+    if (locationError || source === "chat") {
       requestPublish("ai");
       return;
     }
@@ -3674,6 +3818,25 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     }
     if (isPublishing) return;
 
+    /* Yayın penceresindeki onay bu çağrıya parametreyle gelir: aynı olay
+       işleyicisinde yapılan durum güncellemesi bu kapanışta henüz görünmez. */
+    const publishCategoryUserChoice = categoryUserChoiceAtPublish({
+      categoryUserChoice,
+      confirmedAtPublish: categoryConfirmedAtPublish,
+    });
+    const persistCategorySlug = resolvePublishCategorySlug({
+      categoryUserChoice: publishCategoryUserChoice,
+      categoryLockedByUser,
+      selectedCategoryId: selectedCategory.id,
+    });
+    if (printingHandoff !== undefined && (
+      !pilotEnabled || !printingHandoff || persistCategorySlug !== "printing" || !categoryLockedByUser ||
+      !matchesPrintingHandoff(printingHandoff, requestText, mergedCommonDraft, manualValues)
+    )) {
+      surfacePublishFailure("Matbaa koşulları sohbet özetiyle eşleşmiyor. Sohbete dönüp bilgileri tekrar onaylayın.");
+      return;
+    }
+
     if (!categories.length || (proposedCategoryId && !activeCategoryId)) {
       surfacePublishFailure("Seçilen kategori şu anda kullanılamıyor. Lütfen aktif bir kategori seçin.");
       return;
@@ -3688,30 +3851,24 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       }
     }
 
+    const descriptions = buildPublishDescriptions({
+      description: appliedProfessionalDescription || version === "ai"
+        ? professionalText
+        : requestText.trim() + printSummary,
+      professionalText,
+      replies: publishedReplies,
+      userNote,
+    });
+    if (!descriptions) {
+      surfacePublishFailure("Talep açıklaması 10.000 karakteri aşıyor. Lütfen talebinizi veya notunuzu kısaltın.");
+      return;
+    }
     setPublishedVersion(version);
     setPublishError(null);
     setIsPublishing(true);
     brain.setAnalysisStatus("PUBLISHING");
 
-    const descriptionForPublish = appendUserNote(
-      (appliedProfessionalDescription || version === "ai"
-        ? professionalText
-        : requestText.trim()) + (assistant.answerText ? `\n\nVerdiğim ek bilgiler:\n${assistant.answerText}` : ""),
-      userNote,
-    );
-
     const rawInputForPublish = sanitizeRawInput(requestText);
-    /* Yayın penceresindeki onay bu çağrıya parametreyle gelir: aynı olay
-       işleyicisinde yapılan durum güncellemesi bu kapanışta henüz görünmez. */
-    const publishCategoryUserChoice = categoryUserChoiceAtPublish({
-      categoryUserChoice,
-      confirmedAtPublish: categoryConfirmedAtPublish,
-    });
-    const persistCategorySlug = resolvePublishCategorySlug({
-      categoryUserChoice: publishCategoryUserChoice,
-      categoryLockedByUser,
-      selectedCategoryId: selectedCategory.id,
-    });
     const persistCategoryName =
       persistCategorySlug === UNRESOLVED_CATEGORY_SLUG
         ? "Belirsiz kategori (sistem)"
@@ -3799,18 +3956,16 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         },
         body: JSON.stringify({
           title: mergedCommonDraft.title,
-          description: descriptionForPublish,
+          ...descriptions,
           rawInput: rawInputForPublish,
-          /* Not düzenlenmiş açıklamaya da eklenir: panel ve tedarikçi sayfaları önce onu okur
-             (2026-12-05, canlı denemede görüldü: not tedarikçiye hiç ulaşmıyordu). */
-          professionalDescription: appendUserNote(professionalText, userNote),
+          ...(printingHandoff ? { printingJob: printingHandoff.job } : {}),
           category: {
             slug: persistCategorySlug,
             name: persistCategoryName,
             description: selectedCategory.description,
           },
           city: mergedCommonDraft.city,
-          district: isRealEstate ? realEstateLocation.ilce : undefined,
+          district: isRealEstate ? realEstateLocation.ilce : printingHandoff?.district,
           quantity: mergedCommonDraft.quantity,
           delivery: mergedCommonDraft.delivery,
           budget: mergedCommonDraft.budget,
@@ -3904,6 +4059,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             pendingPublish: true,
             hadPhoto: requestPhotos.count > 0,
             text: requestText,
+            printingHandoff,
+            chatSubcategory,
             manualValues,
             userNote,
             commonDraft,
@@ -4246,7 +4403,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
         ? { city: String(understanding.location.city.value) }
         : {}),
     },
-  }), ...(assistant.current?.replies ?? assistant.current?.turns ?? []).map((turn, index) => ({
+  }), ...publishedReplies.filter(turn => !turn.skipped).map((turn, index) => ({
     fieldKey: `assistant-turn:${index}`, label: turn.question, displayValue: turn.skipped ? "Bu konu geçildi." : turn.answer,
     mode: (turn.skipped ? "UNKNOWN" : "VALUE") as import("@/lib/request-composer").FieldValueKind,
     source: "canonical" as const,
@@ -4457,15 +4614,18 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
       zaten baştan açık geliyordu ama sayaç yine tam süre bekliyor, kart
       gereksiz yere geç açılıyordu. Tercih açıksa doğrudan karta geçilir.
     */
-    const wait = prefersReducedMotion()
+    // A conversation has already displayed and clarified the submitted text.
+    // Go straight to review without replaying the reading animation.
+    const wait = (handoff && requestText.trim() === handoff.text.trim()) || prefersReducedMotion()
       ? 0
       : readingDurationMs(readingEntityCount);
     const timer = window.setTimeout(() => setReadingPhase("quote"), wait);
     return () => window.clearTimeout(timer);
-  }, [hybrid.isSyncing, readingEntityCount, readingPhase]);
+  }, [hybrid.isSyncing, readingEntityCount, readingPhase, handoff, requestText]);
 
   const publishOutcome = publishSuccess
     ? publishOutcomeFrom({
+        requestId: publishSuccess.requestId,
         status: publishStatus?.status ?? null,
         publishedAt: publishStatus?.publishedAt ?? null,
       })
@@ -4701,9 +4861,9 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     ayıran tek çizgi olur. Yayını kilitleyen alan (bütçe, konum) eskisi gibi
     butonun üstünde sorulur.
   */
-  const isAssistantQuestionActive = Boolean(
-    activeQuestion?.fieldKey.startsWith("assistant:"),
-  );
+  const assistantQuestion = activeQuestion?.fieldKey.startsWith("assistant:");
+  const chatExtra = Boolean(handoff && composerReadiness.canReview && assistantQuestion && !askingFieldKey);
+  const isAssistantQuestionActive = Boolean(assistantQuestion && !chatExtra);
   /*
     KUTU GÖZDEN KAÇMAZ (kurucu, 2026-12-02: "orası gözden kaçıyor, insanlar
     oraya bakıp bakmamak gerektiğini anlamıyorlar"). Öne çıkarılan soru varken
@@ -4734,6 +4894,24 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   /** Masaüstünde kartın altındaki yayın düğmesi: soldaki düğmeyle aynı kapı (senkron bitti, yayın açık). */
   const publishReadyOnCard =
     readingPhase === "quote" && !hybrid.isSyncing && composerReadiness.canReview && !composerReadiness.outOfScopeNotice;
+  // Bu niyet yalnızca ilk senkronize görünümde son onayı açabilir.
+  // Taslağa yazılmaz. Eksik bilgi sonradan tamamlanırsa tekrar düğmeye basılır.
+  const previewPending = useRef(Boolean(handoff && previewOnEntry));
+  const openChatPreview = useEffectEvent(() => {
+    if (
+      !publishReadyOnCard || !questionRoutingReady || !hybrid.state || hybrid.composerError ||
+      hybrid.browseDegraded || !handoff || handoff.text.trim() !== requestText.trim() ||
+      publishSuccess || isPublishing || urgencyPromptVersion || publishError || leaveGuard.confirmOpen ||
+      budgetConflict || printingHandoff === null
+    ) return;
+    trackComposerEvent("publish_summary_opened");
+    handlePublishAttempt("chat");
+  });
+  useEffect(() => {
+    if (!previewPending.current || readingPhase !== "quote" || hybrid.isSyncing) return;
+    previewPending.current = false;
+    openChatPreview();
+  }, [readingPhase, hybrid.isSyncing]);
   const showQuestionAboveCta = Boolean(
     questionPanel &&
       !categoryStepShown &&
@@ -4807,31 +4985,6 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     return () => window.clearTimeout(timer);
   }, [requestCard.rows, returnFocusTo]);
 
-  useEffect(() => {
-    if (
-      !introDecided ||
-      !assistantProductQuestions ||
-      !questionRoutingReady ||
-      assistant.current ||
-      assistant.busy ||
-      assistant.error ||
-      composerOutOfScope ||
-      requestText.trim().length < 5
-    ) {
-      return;
-    }
-    assistant.start(categoryLockedByUser ? activeCategoryId : undefined);
-  }, [
-    activeCategoryId,
-    assistant,
-    assistantProductQuestions,
-    categoryLockedByUser,
-    composerOutOfScope,
-    introDecided,
-    questionRoutingReady,
-    requestText,
-  ]);
-
   function startReading() {
     setIntroDecided(true);
     setWizardStep(2);
@@ -4846,9 +4999,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     setOptionalOpen(false);
     setOptionalClosedByUser(false);
     setReadingPhase("reading");
-    if (assistantProductQuestions && !assistant.current) {
-      startAssistant();
-    }
+
   }
 
   /**
@@ -4897,7 +5048,8 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
   const selectedPhoto = requestPhotos.items.find((item) => item.id === requestPhotos.coverId);
   const coverLocation = {
     city: mergedCommonDraft.city,
-    district: isRealEstate ? realEstateLocation.ilce : undefined,
+    district: isRealEstate ? realEstateLocation.ilce :
+      printingHandoff?.job.city === mergedCommonDraft.city ? printingHandoff.district : undefined,
     categorySlug: activeCategoryId,
     title: mergedCommonDraft.title,
     coverImageUrl: selectedPhoto?.src,
@@ -4908,6 +5060,17 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
     <main className="compose-page relative min-h-screen bg-white text-[#102c2a]">
       <ComposeHeader />
       <div className={starting ? "mx-auto w-full px-0" : "compose-work"}>
+        {!publishSuccess && (onReturn || printingHandoff !== undefined) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dce8e5] py-3 text-sm">
+            <span>Talep bilgilerini ve kapağı kontrol edin.</span>
+            {onReturn ? (
+              <button type="button" className="min-h-11 text-[#007869]" onClick={() => {
+                if (requestPhotos.count > 0 && !window.confirm("Sohbete dönerseniz eklediğiniz fotoğrafları yeniden seçmeniz gerekir. Devam edilsin mi?")) return;
+                onReturn();
+              }}>Sohbete dön</button>
+            ) : pilotEnabled ? <Link href="/talep?sohbet=1" className="text-[#007869]">Yeni sohbet</Link> : null}
+          </div>
+        )}
         {publishSuccess && publishOutcome ? (
           /*
             YAYIN SONU — DURUM SUNUCUDAN GELİR (D-0032). İncelemeye düşen
@@ -5008,17 +5171,22 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
             <div className="mt-4 flex flex-wrap gap-3" inert={requestPhotos.upload.status === "uploading"}>
               <Link
                 prefetch={false}
-                href={publishSuccess.viewHref}
+                href={publishOutcome.kind === "unconfirmed" ? "/panel/taleplerim" : publishSuccess.viewHref}
                 className="inline-flex h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#0f766e] px-5 text-sm font-semibold text-white"
               >
-                Talebimi görüntüle
+                {publishOutcome.kind === "unconfirmed" ? "Taleplerime git" : "Talebimi görüntüle"}
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               <button
                 type="button"
                 className="inline-flex h-[52px] items-center justify-center rounded-2xl px-4 text-sm font-medium text-[#0f766e]"
                 onClick={() => {
+                  if (handoff) {
+                    window.location.assign("/talep");
+                    return;
+                  }
                   setPublishSuccess(null);
+                  setPrintingHandoff(undefined);
                   illustrationDraft.current = "";
                   requestPhotos.reset();
                   setPhotoReview(false);
@@ -5069,6 +5237,14 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                 Yeni talep oluştur
               </button>
             </div>
+            {publishOutcome.kind === "published" && (
+              <PostPublishConnect
+                key={publishSuccess.requestId}
+                requestId={publishSuccess.requestId}
+                status={publishStatus?.status}
+                publishedAt={publishStatus?.publishedAt}
+              />
+            )}
           </section>
         ) : !introDecided ? (
           <TalepStartPanel
@@ -5475,16 +5651,17 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                     </div>
                   ) : null}
 
-                  {!requiredQuestionWaiting && !catalogProductQuestions && (assistant.enabled || assistant.error) ? (
+                  {!handoff && !requiredQuestionWaiting && !assistant.current ? <FormAdvisor advisor={formAdvisor}/> : null}
+                  {!handoff && !requiredQuestionWaiting && !catalogProductQuestions && assistant.current ? (
                     <RequestAssistantStatus
                       current={assistant.current}
                       busy={assistant.busy}
                       error={assistant.error}
                       questionsManagedByApp={catalogProductQuestions}
-                      canStart={questionRoutingReady && requestText.trim().length >= 5}
-                      onStart={() => {
+                      canStart={questionRoutingReady && !composerOutOfScope && requestText.trim().length >= 5}
+                      onStart={(trialOnly) => {
                         setIntroDecided(true);
-                        startAssistant();
+                        startAssistant(trialOnly);
                       }}
                       onRetry={assistant.retry}
                       onShowQuestion={() => {
@@ -5739,7 +5916,7 @@ function AvailableCategoryForm({ categories }: { categories: import("@/lib/reque
                             arasında boşluk açacaktı (2026-12-06).
                           */}
                           {/* Sadece soru katlanır. Alan düğmeleri her iki durumda da aynı listeyi kullanır. */}
-                          {hasOptionalQuestions && (showQuestionInDetails || nextExtras.length > 0) ? (
+                          {hasOptionalQuestions && (showQuestionInDetails || nextExtras.length > 0 || chatExtra) ? (
                             <section className="compose-extras" aria-label="İsteğe bağlı detaylar">
                               <details
                                 data-testid="composer-optional-details"

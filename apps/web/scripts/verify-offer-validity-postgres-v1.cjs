@@ -104,6 +104,10 @@ async function check(tx) {
   assert.equal((await tx.offer.findUniqueOrThrow({ where: { id: first.id } })).status, "EXPIRED");
   assert.equal((await quota()).used, 2);
   for (const n of [1, 2, 3]) await send(await payload(n), 201);
+  const afterFree = await quota();
+  assert.deepEqual([afterFree.used, afterFree.bonusCredits, afterFree.remaining], [5, 1, 1]);
+  const next = (await resolveEntitlements("val-seller", { preferUserSubject: true, now: days(35) })).quota;
+  assert.deepEqual([next.used, next.bonusCredits, next.remaining], [0, 1, 6]);
   const bonus = await send(await payload(4), 201);
   const expectQuota = async (used, bonusCredits, remaining) => {
     const q = await quota();

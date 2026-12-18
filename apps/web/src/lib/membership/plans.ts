@@ -1,3 +1,5 @@
+import { PLAN_PRICING } from "./pricing-config";
+
 export type PlanTierId = "STANDARD" | "PREMIUM" | "PROFESSIONAL" | "CORPORATE";
 
 /**
@@ -85,6 +87,7 @@ export type PlanDefinition = {
   hiddenInventory: boolean;
   /** Display mirror of PLAN_PRICING — pricing-config.ts is canonical SoT. */
   priceTry: number | null;
+  priceUsd?: number;
 };
 
 export const PLAN_DEFINITIONS: Record<PlanTierId, PlanDefinition> = {
@@ -139,7 +142,8 @@ export const PLAN_DEFINITIONS: Record<PlanTierId, PlanDefinition> = {
     urgentRequestPriority: true,
     advancedFilters: true,
     hiddenInventory: false,
-    priceTry: 2490,
+    priceTry: PLAN_PRICING.PROFESSIONAL.priceTry,
+    priceUsd: PLAN_PRICING.PROFESSIONAL.priceUsd,
   },
   CORPORATE: {
     id: "CORPORATE",
@@ -161,10 +165,15 @@ export const PLAN_DEFINITIONS: Record<PlanTierId, PlanDefinition> = {
 };
 
 export const OFFER_CREDIT_PACKS = {
-  PACK_5: { credits: 5, priceTry: 149, label: "Ek 5 teklif" },
-  PACK_10: { credits: 10, priceTry: 249, label: "Ek 10 teklif" },
-  PACK_25: { credits: 25, priceTry: 499, label: "Ek 25 teklif" },
+  PACK_5: { credits: 5, priceUsd: 2, label: "Ek 5 teklif" },
+  PACK_10: { credits: 10, priceUsd: 3.5, label: "Ek 10 teklif" },
+  PACK_25: { credits: 25, priceUsd: 7, label: "Ek 25 teklif" },
 } as const;
+
+export type OfferPackId = keyof typeof OFFER_CREDIT_PACKS;
+export function isOfferPackId(value: unknown): value is OfferPackId {
+  return typeof value === "string" && Object.hasOwn(OFFER_CREDIT_PACKS, value);
+}
 
 export const FEATURE_BOOST_OPTIONS = {
   FEATURE_24H: { hours: 24, priceTry: 99, label: "24 saat öne çıkar" },

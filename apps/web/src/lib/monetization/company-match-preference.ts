@@ -1,14 +1,19 @@
 import { resolveCanonicalProvince, TURKEY_IL_NAMES } from "@/lib/geo/turkey-districts";
+import { parsePrintCapabilities } from "@/lib/printing/match";
+import type { PrintCapability } from "@/lib/printing/types";
 
 export type CompanyMatchPreference = {
   minUnits: number | null;
   cities: string[];
   specialties: string[];
   paused: boolean;
+  printing?: PrintCapability[];
 };
 
 export function parseCompanyMatchPreference(value: unknown): CompanyMatchPreference | null {
-  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 4) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const withPrinting = Object.hasOwn(value, "printing");
+  if (Object.keys(value).length !== (withPrinting ? 5 : 4)) return null;
   const { minUnits, cities, specialties, paused } = value as Record<string, unknown>;
   if (typeof paused !== "boolean" ||
       (minUnits !== null && (typeof minUnits !== "number" || !Number.isInteger(minUnits) ||
@@ -23,7 +28,12 @@ export function parseCompanyMatchPreference(value: unknown): CompanyMatchPrefere
     if (!/^[\p{L}\p{N} -]{2,48}$/u.test(term) || !/\p{L}/u.test(term) || /(?:\d[ -]*){10}/.test(term)) return null;
     terms.set(term.toLocaleLowerCase("tr-TR"), term);
   }
-  return { minUnits, paused, cities: [...new Set<string>(cities)], specialties: [...terms.values()] };
+  const printing = withPrinting ? parsePrintCapabilities((value as Record<string, unknown>).printing) : [];
+  if (!printing) return null;
+  return {
+    minUnits, paused, cities: [...new Set<string>(cities)], specialties: [...terms.values()],
+    ...(printing.length ? { printing } : {}),
+  };
 }
 
 export function knownProvince(city: string | null) {

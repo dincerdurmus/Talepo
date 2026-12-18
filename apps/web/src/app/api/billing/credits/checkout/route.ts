@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 
 import { BillingError } from "@/lib/billing/errors";
-import { OFFER_CREDIT_PACKS } from "@/lib/membership/plans";
+import { isOfferPackId } from "@/lib/membership/plans";
+import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
+import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { safeErrorResponse } from "@/lib/observability/errors";
 import {
   assertRateLimit,
@@ -10,7 +12,6 @@ import {
 } from "@/lib/observability/rate-limit";
 import { requireUser } from "@/server/auth/require-user";
 import { createCreditCheckout } from "@/server/billing/create-credit-checkout";
-import { resolveBillingSubjectForUser } from "@/server/billing/resolve-billing-subject";
 
 export async function POST(request: Request) {
   try {
@@ -27,9 +28,9 @@ export async function POST(request: Request) {
       windowMs: 60_000,
     });
 
-    const body = (await request.json()) as { packId?: string };
-    const packId = body.packId as keyof typeof OFFER_CREDIT_PACKS | undefined;
-    if (!packId || !OFFER_CREDIT_PACKS[packId]) {
+    const body = await request.json().catch(() => null);
+    const packId = body?.packId;
+    if (!isOfferPackId(packId)) {
       return NextResponse.json(
         { ok: false, message: "Geçersiz paket." },
         { status: 400 },
@@ -37,11 +38,18 @@ export async function POST(request: Request) {
     }
 
     const origin = new URL(request.url).origin;
-    const subject = await resolveBillingSubjectForUser(user.id);
+    const ctx = await resolveEntitlements(user.id, await getCompanyContextOptions());
+    if (ctx.quota.isUnlimited) {
+      return NextResponse.json({ ok: false, message: "Planınızda teklif hakkı zaten sınırsız." }, { status: 409 });
+    }
+    const subject = ctx.subject.type === "company"
+      ? { type: "COMPANY" as const, id: ctx.subject.id }
+      : { type: "USER" as const, id: user.id };
     const session = await createCreditCheckout({
       actorUserId: user.id,
       subject,
       packId,
+      confirmedKurus: body.confirmedKurus,
       successUrl: `${origin}/panel/plan?billing=pending&credits=1`,
       cancelUrl: `${origin}/panel/plan?billing=cancel`,
     });

@@ -32,4 +32,4 @@ export function isMockCreditPurchaseAllowed(
 }
 
 export const PAYMENT_REQUIRED_MESSAGE =
-  "Bu işlem için ödeme doğrulaması gerekli. Ödeme entegrasyonu tamamlanana kadar production'da plan/credit yükseltme kapalıdır.";
+  "Üyelik ve ek teklif paketleri henüz satışa açılmadı.";

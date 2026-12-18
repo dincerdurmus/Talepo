@@ -1,3 +1,5 @@
+import { PLAN_PRICING } from "@/lib/membership/pricing-config";
+
 export type IyzicoEnvironment = "sandbox" | "production";
 
 export const IYZICO_SANDBOX_BASE_URL = "https://sandbox-api.iyzipay.com";
@@ -110,6 +112,8 @@ export function evaluateIyzicoBillingReadiness(
   if (!professional) reasons.push("missing_plan_professional");
 
   if (nodeEnv === "production") {
+    // Fixed TRY subscriptions cannot settle the USD-based plan at a changing rate.
+    if (PLAN_PRICING.PROFESSIONAL.priceUsd) reasons.push("dynamic_pricing_not_supported");
     try {
       const callback = new URL(config.callbackBaseUrl || "");
       if (callback.protocol !== "https:" || callback.username || callback.password ||

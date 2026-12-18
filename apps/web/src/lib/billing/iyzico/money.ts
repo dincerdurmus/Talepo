@@ -9,7 +9,6 @@ export function formatTryMajorUnits(majorTry: number): string {
   const scaled = Math.round(majorTry * 100);
   if (Math.abs(majorTry * 100 - scaled) > 1e-6) {
     // Reject non-cent amounts that cannot be represented safely from float input.
-    // Prefer integer TRY majors from OFFER_CREDIT_PACKS / plan config.
     const asCents = Number((majorTry * 100).toFixed(0));
     const whole = Math.trunc(asCents / 100);
     const cents = Math.abs(asCents % 100);

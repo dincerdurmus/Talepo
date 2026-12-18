@@ -54,6 +54,7 @@ export type CheckoutSessionResult = {
 };
 
 export type CreditPurchaseRequest = {
+  confirmedKurus?: number;
   subject: BillingSubjectRef;
   packId: string;
   credits: number;

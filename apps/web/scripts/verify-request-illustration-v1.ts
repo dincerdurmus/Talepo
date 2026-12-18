@@ -15,7 +15,8 @@ async function main() {
   const prompt=illustrationPrompt(facts);
   assert.ok(prompt?.includes("Kraft kutu") && prompt.includes("20 × 15 × 8 cm"));
   assert.equal(illustrationPrompt(facts.slice(1)),null);
-  assert.equal(imageLimit(false,0,2,99),null);
+  assert.match(imageLimit(false,0,0,0)!, /Profesyonel/);
+  assert.match(imageLimit(false,0,2,99)!, /Profesyonel/);
   assert.ok(imageLimit(false,1,1,1));
   assert.ok(imageLimit(false,0,3,3));
   assert.equal(imageLimit(true,3,11,99),null);

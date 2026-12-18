@@ -43,7 +43,8 @@ export async function saveCompanyPreference(
   if (preference !== null && !value) return false;
   const link = await tx.companyCategory.findFirst({
     where: {
-      companyId, categoryId, category: { isActive: true },
+      companyId, categoryId,
+      category: { isActive: true, ...(value?.printing ? { slug: "printing" } : {}) },
       company: {
         deletedAt: null, status: { in: ["ACTIVE", "PENDING_VERIFICATION", "DRAFT"] },
         members: { some: { userId, role: "OWNER", status: "ACTIVE",

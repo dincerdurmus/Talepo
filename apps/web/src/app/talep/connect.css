@@ -1,0 +1,170 @@
+.talepo-connect-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  font-size: 14px;
+  color: #12695e;
+}
+.talepo-connect-links > button,
+dialog.talepo-connect button,
+dialog.talepo-connect label {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  color: #006c5d;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  padding: 0;
+}
+.talepo-connect-links button:hover,
+dialog.talepo-connect :is(label, button:not(.connect-primary)):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+dialog.talepo-connect {
+  width: min(500px, calc(100% - 24px));
+  max-height: 90dvh;
+  margin: auto;
+  padding: 15px clamp(18px, 5vw, 30px) 24px;
+  border: 0;
+  border-radius: 24px;
+  box-shadow: 0 16px 90px #0027232e;
+  background: white;
+  color: #103931;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 390;
+  letter-spacing: -.012em;
+  line-height: 1.5;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.talepo-connect::backdrop { background: #01262265; backdrop-filter: blur(3px); }
+.talepo-connect input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.talepo-connect :is(header, footer, .connect-tools) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 14px;
+  color: #006c5d;
+}
+dialog.talepo-connect header button { width: 44px; margin-right: -10px; }
+dialog.talepo-connect h2 {
+  margin: 6px 0 0;
+  font-size: clamp(23px, 5vw, 27px);
+  font-weight: 390;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  outline: none;
+}
+dialog.talepo-connect p:not(:empty) { color: #47655f; margin: 12px 0 0; overflow-wrap: anywhere; }
+dialog.talepo-connect p[role="alert"] { color: #943825; }
+dialog.talepo-connect p[role="status"] { color: #006c5d; font-size: 14px; }
+dialog.talepo-connect :is(textarea, p.connect-preview) {
+  display: block;
+  width: 100%;
+  margin: 16px 0 0;
+  border: 1px solid #c9dcd6;
+  padding: 14px;
+  border-radius: 16px;
+  color: #163e36;
+  background: white;
+  font: inherit;
+  font-size: 16px;
+  white-space: pre-wrap;
+  resize: vertical;
+}
+dialog.talepo-connect p.connect-preview {
+  background: #f1f8f5;
+  border-color: transparent;
+  user-select: text;
+}
+dialog.talepo-connect footer { margin-top: 20px; gap: 10px; font-size: 15px; }
+dialog.talepo-connect button.connect-primary {
+  background: #006c5d;
+  color: white;
+  border-radius: 24px;
+  padding: 8px 20px;
+  margin-left: auto;
+}
+dialog.talepo-connect .connect-primary:hover:not(:disabled) { background: #005048; }
+dialog.talepo-connect .connect-primary:disabled { opacity: .5; cursor: default; }
+.talepo-connect-links button:focus-visible,
+.talepo-connect :is(button, textarea):focus-visible,
+.talepo-connect label:focus-within {
+  outline: 2px solid #08866f;
+  outline-offset: 2px;
+}
+@media (max-width: 375px) {
+  .talepo-connect-links { font-size: 13px; }
+  dialog.talepo-connect footer { font-size: 14px; }
+  dialog.talepo-connect button.connect-primary { padding-inline: 13px; }
+}
+
+.connect-after {
+  box-sizing: border-box;
+  margin: 22px auto 0;
+  border-top: 1px solid #dbe7e2;
+  padding: 24px 0 0;
+  width: min(100%, 540px);
+  min-width: 0;
+  text-align: center;
+  color: #0b332e;
+  font-size: 15px;
+  font-weight: 390;
+  line-height: 1.52;
+  letter-spacing: -.014em;
+  overflow-wrap: anywhere;
+}
+.connect-after > span { font-size: 14px; color: #006c5d }
+.connect-after h2 {
+  font-size: clamp(22px, 3.6vw, 25px);
+  line-height: 1.2;
+  font-weight: 400;
+  margin: 7px 0 10px;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.connect-after p {max-width: 53ch; margin: 0 auto; color: #45675f; text-wrap: pretty}
+.connect-after-actions {display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 18px; margin: 17px 0 2px}
+.connect-after-actions button, .connect-after summary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  gap: 8px;
+  font: inherit;
+  color: #006c5d;
+  letter-spacing: -.015em;
+}
+.connect-after-actions button:first-child {background: #e0f6ed; padding: 10px 19px; border-radius: 28px}
+.connect-after-actions button:first-child:hover {background: #d2f2e5}
+.connect-after-actions button:last-child {padding: 6px; color: #45675f}
+.connect-after [role=status]:not(:empty) {margin-top: 12px; color: #006c5d; font-size: 14px}
+.connect-after summary {list-style: none; font-size: 14px}
+.connect-after summary::-webkit-details-marker {display: none}
+.connect-after details[open] svg {transform: rotate(180deg)}
+.connect-after textarea {
+  box-sizing: border-box; display: block; width: 100%; background: #f1f7f4;
+  font: inherit; font-size: 16px; text-align: left; color: #163e36; border: 1px solid #dce8e3;
+  border-radius: 16px; margin: 4px 0 12px; padding: 14px; resize: vertical; user-select: text;
+}
+.connect-after :is(summary, button, textarea):focus-visible {outline: 2px solid #07846f; outline-offset: 2px}
+@media (max-width: 390px) {
+  .connect-after {margin-top: 14px; padding-top: 18px}
+  .connect-after-actions {gap: 2px 10px; font-size: 14px}
+  .connect-after-actions button:first-child {padding-inline: 12px}
+}

@@ -1,3 +1,4 @@
+import { istanbulMonthStart } from "@/lib/membership/month";
 import { countBillableOffers, trackOfferBonus } from "@/lib/membership/billable-offer";
 import { assertOfferDecision, type OfferDecisionVersion } from "@/server/offer/offer-decision";
 import { formatOfferValidity, offerValidityDay } from "@/lib/offer/validity";
@@ -293,10 +294,6 @@ export async function findSupplierOfferOnRequest(
   });
 }
 
-function startOfMonth(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), 1);
-}
-
 async function lockEntitlementSubject(tx: Tx, ctx: EntitlementContext) {
   if (ctx.subject.type === "company") {
     await tx.$queryRaw`SELECT id FROM "Company" WHERE id = ${ctx.subject.id} FOR UPDATE`;
@@ -465,7 +462,7 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
 
       // Re-check quota under lock (race-safe).
       if (!entitlements.quota.isUnlimited && entitlements.quota.limit !== null) {
-        const monthStart = startOfMonth(now);
+        const monthStart = istanbulMonthStart(now);
         const used = await countUsedOffersInTx(tx, entitlements, monthStart);
         const bonusCredits = await readBonusCreditsInTx(tx, entitlements);
         const remaining =
@@ -528,7 +525,7 @@ export async function createOffer(userId: string, input: CreateOfferInput, autom
        * usedBefore = offers already counted before this create.
        */
       if (!entitlements.quota.isUnlimited && entitlements.quota.limit !== null) {
-        const monthStart = startOfMonth(now);
+        const monthStart = istanbulMonthStart(now);
         const usedAfter = await countUsedOffersInTx(tx, entitlements, monthStart);
         const usedBefore = Math.max(0, usedAfter - 1);
 

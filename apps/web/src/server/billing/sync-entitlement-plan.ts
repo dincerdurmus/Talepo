@@ -1,3 +1,5 @@
+import type { Prisma } from "@/generated/prisma/client";
+import { BillingError, BillingErrorCode } from "@/lib/billing/errors";
 import type { PlanTierId } from "@/lib/membership/plans";
 import { prisma } from "@/lib/prisma";
 
@@ -40,38 +42,32 @@ export async function syncSubjectPlanFromBilling(input: {
   void onProfessionalActivated({ userId: input.subject.id, planTier: input.planTier });
 }
 
-export async function grantBonusCredits(input: {
-  subject: BillingSubjectRef;
-  credits: number;
-}): Promise<void> {
-  if (input.credits <= 0) return;
-  if (input.subject.type === "COMPANY") {
-    await prisma.company.update({
-      where: { id: input.subject.id },
-      data: { bonusOfferCredits: { increment: input.credits } },
-    });
-    return;
-  }
-  await prisma.user.update({
-    where: { id: input.subject.id },
-    data: { bonusOfferCredits: { increment: input.credits } },
-  });
+// The caller must commit the credit receipt and the affected balance together.
+type BonusAdjustment = { subject: BillingSubjectRef; credits: number };
+
+export async function grantBonusCredits(tx: Prisma.TransactionClient, { subject, credits }: BonusAdjustment) {
+  if (!Number.isSafeInteger(credits) || credits <= 0) throw new Error("Invalid offer credit quantity");
+  const args = { where: { id: subject.id }, data: { bonusOfferCredits: { increment: credits } } };
+  if (subject.type === "COMPANY") await tx.company.update(args);
+  else await tx.user.update(args);
 }
 
-export async function reverseBonusCredits(input: {
-  subject: BillingSubjectRef;
-  credits: number;
-}): Promise<void> {
-  if (input.credits <= 0) return;
-  if (input.subject.type === "COMPANY") {
-    await prisma.company.update({
-      where: { id: input.subject.id },
-      data: { bonusOfferCredits: { decrement: input.credits } },
+export async function reverseBonusCredits(tx: Prisma.TransactionClient, { subject, credits }: BonusAdjustment) {
+  if (!Number.isSafeInteger(credits) || credits <= 0) throw new Error("Invalid offer credit quantity");
+  // The predicate and debit run in a single UPDATE, including when a seller
+  // is submitting an offer at the same time as the refund.
+  const args = {
+    where: { id: subject.id, bonusOfferCredits: { gte: credits } },
+    data: { bonusOfferCredits: { decrement: credits } },
+  };
+  const result = subject.type === "COMPANY"
+    ? await tx.company.updateMany(args)
+    : await tx.user.updateMany(args);
+  if (!result.count) {
+    throw new BillingError({
+      code: BillingErrorCode.CREDIT_GRANT_FAILED,
+      status: 409,
+      userMessage: "İade için yeterli kullanılmamış ek teklif hakkı bulunamadı.",
     });
-    return;
   }
-  await prisma.user.update({
-    where: { id: input.subject.id },
-    data: { bonusOfferCredits: { decrement: input.credits } },
-  });
 }

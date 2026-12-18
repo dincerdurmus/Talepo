@@ -8,7 +8,7 @@ import { assertRateLimit } from "@/lib/observability/rate-limit";
 import { assertCompanyMembership, getCompanyWorkspace } from "@/lib/panel/company-workspace";
 import { prisma } from "@/lib/prisma";
 import { UNRESOLVED_CATEGORY_SLUG } from "@/lib/request/raw-input";
-import { AI_MONTHLY_QUOTA, aiQuotaRemaining, recordAiUse } from "@/server/ai/ai-quota";
+import { MairaCreditError, withMairaCredits } from "@/server/ai/maira-credits";
 import { COMPANY_SETUP_MIN_DESCRIPTION, writeCompanySetupWith } from "@/server/ai/company-setup-core";
 import { AiToolUnavailable } from "@/server/ai/openai-json-core";
 import { AuthenticationError, requireUser } from "@/server/auth/require-user";
@@ -25,7 +25,7 @@ const reply = (body: Record<string, unknown>, status = 200) =>
  * Yalnız KAYDEDİLMİŞ ad ile firma tanıtımı ya da Hakkımda metni okunur (istemcinin gönderdiği metne güvenilmez; telefon, e-posta,
  * vergi ve adres bilgisi okunmaz). Uç hiçbir şey kaydetmez: öneri döner, firma
  * kaydet'e basınca kategoriler ve takip kelimeleri mevcut uçlarla yazılır.
- * Pro yetkisi, firma sahipliği, aylık 300 hak ve dakikalık sınır uygulanır;
+ * Pro yetkisi, firma sahipliği, Maira kredisi ve dakikalık sınır uygulanır;
  * hak yalnız öneri yazılınca düşer.
  */
 export async function POST(request: Request) {
@@ -71,30 +71,25 @@ export async function POST(request: Request) {
       }
     }
 
-    const remaining = await aiQuotaRemaining(user.id);
-    if (remaining <= 0) {
-      return reply({ ok: false, remaining: 0, message: `Bu ayki ${AI_MONTHLY_QUOTA} yapay zekâ kullanım hakkınız doldu. Kategorileri elle seçebilirsiniz.` }, 429);
-    }
-
     const categories = await prisma.category.findMany({
       where: { isActive: true, slug: { not: UNRESOLVED_CATEGORY_SLUG } },
       select: { slug: true, name: true, description: true },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     });
-    const suggestion = await writeCompanySetupWith(resolveEngineConfig(), {
+    const { value: suggestion, remaining } = await withMairaCredits(user.id, "company_setup", async () => writeCompanySetupWith(await resolveEngineConfig(), {
       companyName: ownerName,
       description,
       categories,
-    });
-    await recordAiUse(user.id, "company_setup");
+    }));
     const names = new Map(categories.map((category) => [category.slug, category.name]));
     return reply({
       ok: true,
       categories: suggestion.categorySlugs.map((slug) => ({ slug, name: names.get(slug) ?? slug })),
       keywords: suggestion.keywords,
-      remaining: remaining - 1,
+      remaining,
     });
   } catch (error) {
+    if (error instanceof MairaCreditError) return reply({ ok: false, message: error.message }, 429);
     const entitlement = entitlementErrorResponse(error);
     if (entitlement) return entitlement;
     if (error instanceof AuthenticationError) return reply({ ok: false, message: error.message }, 401);

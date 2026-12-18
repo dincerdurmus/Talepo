@@ -101,9 +101,9 @@ async function main() {
   );
   check(
     "quota is checked before the model and spent only after a suggestion",
-    route.includes("if (remaining <= 0)") && route.indexOf("aiQuotaRemaining(user.id)") > 0 &&
-      route.indexOf("aiQuotaRemaining(user.id)") < route.indexOf("writeCompanySetupWith(") &&
-      route.indexOf("writeCompanySetupWith(") < route.indexOf('recordAiUse(user.id, "company_setup")'),
+    route.indexOf('withMairaCredits(user.id, "company_setup"') > 0 &&
+      route.indexOf('withMairaCredits(user.id, "company_setup"') < route.indexOf("writeCompanySetupWith(") &&
+      route.includes("error instanceof MairaCreditError"),
   );
   check(
     "the endpoint saves nothing; categories and keywords are written only when the firm saves",

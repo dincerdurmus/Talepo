@@ -227,3 +227,85 @@
   .tp-plan-comparison th, .tp-plan-comparison thead th, .tp-plan-comparison table { font-size: 13px; }
   .tp-plan-meter { width: 33%; }
 }
+
+.tp-plan-balances {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 405px), 1fr));
+  gap: 16px;
+  margin-top: 20px;
+  align-items: start;
+}
+.tp-maira-wallet {
+  container-type: inline-size;
+  min-width: 0;
+  color: var(--plan-muted);
+  padding: 22px 24px 10px;
+  border-radius: 21px;
+  border: 1px solid var(--plan-line);
+  background: linear-gradient(125deg, #f6fbfa, #fff 65%);
+  font-size: 14px;
+  scroll-margin-top: var(--panel-start, 100px);
+}
+.tp-maira-wallet .tp-plan-heading { margin-bottom: 14px; flex-wrap: wrap; gap: 6px; }
+.tp-maira-wallet .tp-plan-heading > span {
+  color: #066459;
+  background: #dff6ef;
+  font-variant-numeric: tabular-nums;
+  font-weight: 520;
+  border-radius: 18px;
+  padding: 5px 12px;
+}
+.tp-maira-wallet h2 { display: flex; align-items: center; gap: 9px; color: var(--plan-ink); font-size: 23px; font-weight: 410; }
+.tp-maira-wallet h2 svg { color: var(--plan-accent); width: 20px; height: 20px; stroke-width: 1.7; }
+.tp-maira-wallet h3 { color: var(--plan-ink); font-size: 18px; font-weight: 450; }
+.tp-maira-wallet p { margin-top: 6px; line-height: 1.5; }
+.tp-maira-wallet button { min-height: 44px; cursor: pointer; text-decoration: underline; }
+.tp-maira-wallet progress { display: block; width: 100%; height: 7px; margin-top: 8px; accent-color: var(--plan-accent); }
+.tp-maira-wallet details, .tp-plan-pro-link { display: block; margin-top: 17px; border-top: 1px solid var(--plan-line); }
+.tp-maira-wallet summary, .tp-plan-pro-link > span {
+  color: var(--plan-accent); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 4px; min-height: 48px; font-size: 15px; font-weight: 475;
+}
+.tp-plan-pro-link { padding-block: 10px 6px; }
+.tp-plan-pro-link > span { min-height: 24px; }
+.tp-plan-pro-link > small { font-size: 13px; }
+.tp-maira-wallet details[open] summary svg { transform: rotate(180deg); }
+.tp-maira-trials, .tp-maira-amounts, .tp-maira-packs, .tp-offer-wallet ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 14px;
+}
+.tp-maira-trials > div, .tp-maira-amounts > div, .tp-offer-wallet li, .tp-maira-packs li {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+  background: #eef7f4; border-radius: 12px; padding: 12px; gap: 4px; font-size: 13px;
+}
+.tp-maira-amounts > div { justify-content: flex-start; padding: 16px; }
+.tp-maira-amounts p { margin-top: 0; }
+.tp-maira-wallet dd, .tp-maira-wallet strong { color: var(--plan-ink); font-variant-numeric: tabular-nums; }
+.tp-maira-trials dd, .tp-maira-amounts strong { font-size: 22px; font-weight: 440; }
+.tp-maira-trials small, .tp-maira-amounts small { font-size: 14px; color: var(--plan-muted); font-weight: 400; }
+.tp-maira-rates { margin-block: 12px 20px; }
+.tp-maira-rates div { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--plan-line); padding-block: 9px; }
+.tp-maira-rates dd { white-space: nowrap; }
+.tp-maira-rates small { display: inline-block; margin-left: 6px; padding: 1px 7px; color: #086255; background: #e3f5f0; border-radius: 6px; font-size: 12px; }
+.tp-maira-packs li > span:first-child, .tp-offer-wallet li > span:first-child { color: var(--plan-ink); font-weight: 500; font-size: 15px; }
+.tp-maira-packs li > span:nth-child(2), .tp-offer-wallet li > span:nth-child(2) { color: #066459; font-variant-numeric: tabular-nums; }
+.tp-maira-packs li small, .tp-offer-wallet li small { font-size: 11px; margin-left: 0; }
+.tp-plan-comparison h2 { scroll-margin-top: var(--panel-start, 100px); }
+@container (max-width: 425px) {
+  .tp-maira-wallet h2 { font-size: 19px; gap: 6px; }
+  .tp-maira-wallet .tp-plan-heading > span { font-size: 13px; padding: 4px 9px; }
+  .tp-maira-amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tp-maira-amounts > div { padding: 10px; }
+  .tp-maira-amounts > div:first-child { grid-column: 1 / -1; }
+  .tp-maira-trials { gap: 5px; }
+  .tp-maira-trials > div { padding: 9px; }
+  .tp-maira-packs, .tp-offer-wallet ul { grid-template-columns: 1fr; gap: 5px; }
+  .tp-maira-packs li, .tp-offer-wallet li { flex-direction: row; align-items: center; flex-wrap: wrap; padding: 10px 12px; }
+  .tp-maira-wallet summary { font-size: 14px; }
+}
+@media (max-width: 760px) {
+  .tp-maira-wallet { padding: 12px 16px 5px; }
+  .tp-maira-wallet .tp-plan-heading { margin-bottom: 7px; }
+}

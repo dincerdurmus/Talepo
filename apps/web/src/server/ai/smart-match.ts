@@ -163,7 +163,7 @@ export async function computeMissingFits(owner: FitOwner, viewerUserId: string, 
   for (let start = 0; start < missing.length; start += SMART_MATCH_BATCH) {
     const batch = missing.slice(start, start + SMART_MATCH_BATCH);
     const fits = await writeFitsWith(
-      resolveEngineConfig(),
+      await resolveEngineConfig(),
       loaded.profile,
       batch.map((row) => ({
         title: stripContactInfo(row.title),

@@ -1,15 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { MAIRA_COSTS } from "@/lib/maira/credits";
 import { useState } from "react";
-import { Loader2, Lock, WandSparkles } from "lucide-react";
+import { Loader2, WandSparkles } from "lucide-react";
 
 /**
  * "TASLAK YAZ" DÜĞMESİ (kurucu, 2026-12-03). Firma düğmeye basınca yapay
  * zekâ talebi okur ve teklif metnini yazar: talebe madde madde cevap ve
  * eksik olanı soran en fazla iki soru; fiyat yazmaz. Metin kutuya düşer ve
- * düzenlenebilir; teklif firmanın onayı olmadan gönderilmez. Pro olmayan
- * firma düğmeyi kilitli görür.
+ * düzenlenebilir; teklif firmanın onayı olmadan gönderilmez. İlk deneme sonrası kredi kullanılır.
  */
 export function OfferDraftAiButton({
   requestId,
@@ -25,30 +24,6 @@ export function OfferDraftAiButton({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
-  if (!enabled) {
-    return (
-      <div
-        data-testid="offer-draft-ai-locked"
-        className="flex items-center gap-2.5 rounded-[12px] border border-teal-900/[0.07] bg-[#f7faf9]/80 px-3 py-2.5"
-      >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] border border-teal-900/8 bg-white text-teal-800/55">
-          <WandSparkles className="h-3.5 w-3.5" aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium text-[#0f1f1d]/75">Teklif taslağı</p>
-          <p className="text-[11px] text-[#0f1f1d]/45">Talebe özel teklif metnini yapay zekâ yazar. Profesyonel üyelikte.</p>
-        </div>
-        <Link
-          href="/panel/plan"
-          className="inline-flex items-center gap-1 rounded-full border border-teal-900/10 bg-white px-2.5 py-1 text-[11px] font-semibold text-teal-900/70"
-        >
-          <Lock className="h-3 w-3" aria-hidden />
-          Profesyonel
-        </Link>
-      </div>
-    );
-  }
-
   async function write() {
     if (busy) return;
     setBusy(true);
@@ -59,13 +34,13 @@ export function OfferDraftAiButton({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ requestId }),
       });
-      const value = (await response.json().catch(() => ({}))) as { ok?: boolean; draft?: string; remaining?: number; message?: string };
+      const value = (await response.json().catch(() => ({}))) as { ok?: boolean; draft?: string; trial?: boolean; remaining?: number; message?: string };
       if (!response.ok || !value.ok || !value.draft) {
         setNote(value.message ?? "Taslak şu an yazılamadı. Teklifinizi elle yazabilirsiniz.");
         return;
       }
       onDraft(value.draft);
-      setNote(typeof value.remaining === "number" ? `Taslak yazıldı; düzenleyip gönderebilirsiniz. Bu ay kalan hakkınız: ${value.remaining}.` : "Taslak yazıldı; düzenleyip gönderebilirsiniz.");
+      setNote(value.trial ? "Ücretsiz taslağınız hazır. Düzenleyip gönderebilirsiniz." : typeof value.remaining === "number" ? `Taslak yazıldı; düzenleyip gönderebilirsiniz. Kalan Maira kredisi: ${value.remaining}.` : "Taslak yazıldı; düzenleyip gönderebilirsiniz.");
     } catch {
       setNote("Taslak şu an yazılamadı. Teklifinizi elle yazabilirsiniz.");
     } finally {
@@ -81,7 +56,7 @@ export function OfferDraftAiButton({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-medium text-[#0f1f1d]">Teklif taslağı</p>
-          <p className="text-[11px] text-[#0f1f1d]/55">Talebe madde madde cevap ve eksik olanı soran kısa bir metin. Fiyatı siz girersiniz.</p>
+          <p className="text-[11px] text-[#0f1f1d]/55">Talebe madde madde cevap ve eksik olanı soran kısa bir metin. Fiyatı siz girersiniz. {!enabled && "İlk deneme ücretsiz. "}{MAIRA_COSTS.offer_draft} kredi.</p>
         </div>
         <button
           type="button"

@@ -1,5 +1,7 @@
 import type { PlanTierId } from "./plans";
 
+export const PROFESSIONAL_MONTHLY_USD = 10;
+
 /**
  * Canonical pricing SoT — do not hardcode prices in business logic.
  * PLAN_DEFINITIONS.priceTry must stay mirrored (verified by seat/pricing script).
@@ -8,6 +10,7 @@ import type { PlanTierId } from "./plans";
 export type PlanPricing = {
   tier: PlanTierId;
   priceTry: number | null;
+  priceUsd?: number;
   billingPeriod: "month" | "year" | "custom";
   label: string;
   tagline: string;
@@ -23,7 +26,7 @@ export const PLAN_PRICING: Record<PlanTierId, PlanPricing> = {
   },
   /**
    * KALDIRILMIŞ PAKET — yalnız legacy depolama değeri (11-DECISION-LOG →
-   * Karar D). Etiketi "Profesyonel"di ve satılan Profesyonel 2490 TL iken bu
+   * Karar D). Etiketi "Profesyonel"di ve o dönemde satılan Profesyonel 2490 TL iken bu
    * girdi 990 TL taşıyordu: **aynı ad altında iki fiyat**. Bir yüzey yanlış
    * girdiye ulaşsa hangi fiyatı gösterdiği okunamazdı. Etiket artık paketin
    * kaldırıldığını söylüyor; fiyat, mevcut abonelik kayıtlarının okunabilmesi
@@ -39,7 +42,8 @@ export const PLAN_PRICING: Record<PlanTierId, PlanPricing> = {
   },
   PROFESSIONAL: {
     tier: "PROFESSIONAL",
-    priceTry: 2490,
+    priceTry: null,
+    priceUsd: PROFESSIONAL_MONTHLY_USD,
     billingPeriod: "month",
     label: "Profesyonel",
     tagline: "Keşfet, karar ver, ölç",

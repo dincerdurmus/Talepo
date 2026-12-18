@@ -1,0 +1,163 @@
+// In-memory tests of the real scheduler, draft and handoff. Never publish.
+import assert from "node:assert/strict";
+import {
+  begin, chatEditWarning, chatReview, nextTurn, normalizedReply, replyOf, requestFormDraft, saveReply, toDraft,
+  type Conversation, type Turn,
+} from "../src/lib/printing/chat";
+import { planGeneralHandoff } from "../src/lib/printing/general-handoff";
+import { toResolverFieldBag } from "../src/lib/request-composer/build-state";
+import { resolveHybridQuestions } from "../src/lib/request-composer/questions";
+import { scheduleNextQuestions } from "../src/lib/request-composer/v2/question-scheduler";
+
+const cases = {
+  automotive: "Toyota Corolla arıyorum.",
+  appliances: "Buzdolabı arıyorum.",
+  technology: "iPhone 15 Pro 256 GB arıyorum.",
+  furniture: "6 kişilik yemek masası arıyorum.",
+  machinery: "CNC torna makinesi arıyorum.",
+  "home-kitchen": "Döküm tencere arıyorum.",
+  health: "Katlanabilir tekerlekli sandalye arıyorum.",
+  baby: "Bebek arabası arıyorum.",
+  services: "Evimi boyatmak için usta arıyorum.",
+  "real-estate": "Ankara'da 3+1 kiralık daire arıyorum.",
+};
+
+function answer(s:Conversation,t:Turn|undefined|null,value:string) {
+  assert(t,value);
+  const valid=normalizedReply(t,value);
+  assert(valid,t.key+" / "+value);
+  return saveReply(s,t,valid);
+}
+function required(s:Conversation,key:string,value:string) {
+  const review=chatReview(s);
+  assert.equal(review.draft,null,s.text);
+  assert.deepEqual(review.optional,[]);
+  assert.equal(review.required?.key,key,s.text);
+  assert.equal(normalizedReply(review.required!,"Şimdilik geç"),null);
+  return answer(s,review.required,value);
+}
+function detail(s:Conversation,key:string,value:string) {
+  const {optional,required,draft}=chatReview(s);
+  assert(!required && draft,s.text);
+  const t=optional.find(q=>q.key===key);
+  assert(t?.optional && t.choices.includes("Şimdilik geç"),key);
+  assert(!replyOf(s,key));
+  return answer(s,t,value);
+}
+function edit(s:Conversation,key:string,value:string) {
+  return answer(s,s.replies.find(r=>r.prompt.key===key)?.prompt,value);
+}
+const flexible="Teklifleri görmek istiyorum";
+for(const [category,text] of Object.entries(cases)){
+  const initial=begin(text);
+  assert.equal(initial.category,category);
+  const located=required(initial,"location","Ankara / Çankaya");
+  const s=required(located,"budget",flexible);
+  const {required:pending,draft,optional}=chatReview(s);
+  assert.equal(pending,null);
+  assert(draft && !draft.job && !draft.answers?.length,text);
+  assert.equal(draft.categoryId,category);
+  assert(optional.length && optional.every(q=>q.optional && !replyOf(s,q.key)),text);
+  assert.equal(nextTurn(s)?.key,optional[0].key);
+  assert.equal(toDraft(s),null,"full conversation still needs the optional replies");
+  const plan=planGeneralHandoff(draft);
+  assert(plan);
+  assert.deepEqual(plan.skipped,[],"preview must not create skip answers");
+  const {state}=plan;
+  const gate=scheduleNextQuestions({
+    categoryId:category,values:toResolverFieldBag(state),fieldStates:state.fields,
+    rawText:text,hybridCandidates:resolveHybridQuestions(state).candidates,
+    realEstateLocationComplete:Boolean(plan.realEstate),
+  });
+  assert.equal(gate.canEnterReview,true,category+" / "+gate.blockingFieldKeys.join(", "));
+  const skipped=detail(s,optional[0].key,"Şimdilik geç");
+  assert(!chatReview(skipped).optional.some(q=>q.key===optional[0].key));
+  assert(!chatReview(skipped).draft?.details.includes("Şimdilik geç"));
+}
+
+const flat=begin(cases["real-estate"]);
+assert.equal(flat.placePrompt.initialCity,"Ankara");
+assert.equal(normalizedReply(flat.placePrompt,"Ankara"),null);
+assert.equal(normalizedReply(flat.placePrompt,"Ankara / Kadıköy"),null);
+assert.equal(normalizedReply(flat.budgetPrompt,"Rastgele"),null);
+assert.equal(normalizedReply(flat.budgetPrompt,"Bilmiyorum"),null);
+assert.equal(normalizedReply(flat.budgetPrompt,flexible),flexible);
+const ready=chatReview(begin("İstanbul Kadıköy’de 2+1 kiralık daire arıyorum. Bütçem 35.000 TL."));
+assert.equal(ready.draft?.district,"Kadıköy");
+assert(!ready.optional.some(q=>q.key==="g-roomCount"));
+const original=begin("İstanbul Kadıköy’de iPhone 15 Pro arıyorum. Bütçem 35.000 TL.");
+const edited=edit(edit(original,"location","Ankara / Çankaya"),"budget","52500");
+const correctedDraft=chatReview(edited).draft;
+assert.equal(correctedDraft?.text,"Ankara Çankaya’da iPhone 15 Pro arıyorum. Bütçem 52.500 TL.");
+assert.equal(planGeneralHandoff(correctedDraft!)?.common.city,"Ankara / Çankaya");
+assert.equal(chatReview(edit(edited,"location","İstanbul / Beşiktaş")).draft?.text,
+  "İstanbul Beşiktaş’ta iPhone 15 Pro arıyorum. Bütçem 52.500 TL.");
+assert.equal(chatReview(edit(edited,"budget",flexible)).draft?.text,
+  "Ankara Çankaya’da iPhone 15 Pro arıyorum. Teklifleri görmek istiyorum.");
+assert.equal(chatReview(original).draft?.text,original.text);
+const imported=begin("iPhone 15 Pro arıyorum.\nKonum: İstanbul / Kadıköy\nToplam bütçe: 35.000 TL");
+for(const originalText of [imported,edit(edit(imported,"location","Ankara / Çankaya"),"budget","52500")]){
+  const full=chatReview(originalText).draft!;
+  const form=requestFormDraft(full);
+  assert.equal(form.text,"iPhone 15 Pro arıyorum.");
+  assert.equal(form.budget,full.budget);
+  assert.equal(planGeneralHandoff(form)?.common.city,full.city+" / "+full.district);
+  const note=form.text+"\nKonum: Ankara veya İstanbul\nBütçe: nakliye dâhil";
+  assert.equal(requestFormDraft({...form,text:note}).text,note);
+}
+const ambiguous=begin("İstanbul Kadıköy’de iPhone 15 Pro arıyorum. İstanbul Kadıköy’de teslim alacağım.");
+assert(chatEditWarning(ambiguous,ambiguous.placePrompt,"Ankara / Çankaya"));
+const web=required(required(begin("Web sitesi yaptırmak istiyorum."),"location","Uzaktan"),"budget","35000");
+assert.equal(chatReview(web).draft?.city,"Uzaktan");
+assert.equal(normalizedReply(begin(cases.services).placePrompt,"Uzaktan"),null);
+const dyson=required(begin("1 adet Dyson"),"g-productIdentity","Elektrikli süpürge");
+assert.equal(chatReview(dyson).required?.kind,"location");
+const unknown=required(begin("Bir şey arıyorum."),"g-needDescription","Bilmiyorum");
+assert.equal(chatReview(unknown).required?.key,"g-needDescription");
+assert.equal(chatReview(unknown).draft,null);
+const clarified=required(unknown,"g-needDescription","Kiralık daire arıyorum.");
+assert.equal(chatReview(clarified).required?.requireDistrict,true);
+const specified=edit(clarified,"g-needDescription","İstanbul Kadıköy’de 2+1 kiralık daire arıyorum. Bütçem 35.000 TL.");
+assert.equal(chatReview(specified).draft?.district,"Kadıköy");
+const corrected=edit(specified,"g-needDescription","Ankara'da bir kiralık daire arıyorum.");
+assert.equal(chatReview(corrected).required?.initialCity,"Ankara");
+assert.equal(replyOf(corrected,"budget"),undefined);
+const printing=edit(clarified,"g-needDescription","İstanbul'a 7 günde 1.000 adet cepli dosya bastırmak istiyorum.");
+assert.equal(chatReview(required(printing,"product","Cepli dosya")).required?.key,"partner");
+for(const text of ["Arabamı satıyorum","Matbaa makinesi satıyorum"]){
+  assert.deepEqual(chatReview(begin(text)),{required:null,optional:[],draft:null});
+}
+
+const intro=required(begin("Cepli dosya bastıracağım."),"product","Cepli dosya");
+const order=required(required(intro,"amount","1.000 adet"),"location","İstanbul / Zeytinburnu");
+assert.equal(normalizedReply(chatReview(order).required!,"-7 gün"),null);
+const production=required(required(order,"time","7 gün"),"partner","Kendi bünyesinde üretsin");
+let paper=required(production,"budget",flexible);
+const first=chatReview(paper);
+assert.deepEqual(first.draft?.job,{productId:"cepli-dosya",quantity:1000,unit:"adet",city:"İstanbul",
+  days:7,allowPartner:false,operations:["Özel kesim"]});
+assert.equal(first.optional[0].key,"format");
+const alternate=detail(paper,"format","Farklı ölçü");
+assert.equal(chatReview(alternate).optional[0].key,"insert");
+const insert=detail(alternate,"insert","17 × 24 cm");
+const revised=edit(insert,"format","Evet, A4");
+assert.equal(replyOf(revised,"insert"),undefined);
+const finished=detail(revised,"finish","Mat selefon");
+assert.deepEqual(chatReview(finished).draft?.job?.operations,["Mat selefon","Özel kesim"]);
+const switched=edit(finished,"product","Kilitli e-ticaret kutusu");
+assert.equal(replyOf(switched,"finish"),undefined);
+assert.equal(chatReview(switched).required?.key,"partner");
+assert.equal(chatReview(switched).draft,null);
+const moved=edit(edit(finished,"location","Ankara"),"location","Ankara / Çankaya");
+assert.equal(chatReview(moved).draft?.job?.city,"Ankara");
+assert.equal(chatReview(moved).draft?.district,"Çankaya");
+for(const t of first.optional)paper=detail(paper,t.key,"Şimdilik geç");
+assert.deepEqual(chatReview(paper).draft,first.draft);
+assert.deepEqual(toDraft(paper),first.draft);
+const known=required(begin("İstanbul Zeytinburnu’na 7 günde 1.000 adet cepli dosya, cep ayrı yapıştırılacak."),"product","Cepli dosya");
+const confirm=required(required(known,"partner","İş ortağı olabilir"),"budget","30.000 TL");
+assert(!chatReview(confirm).optional.some(t=>t.key==="pocket"));
+assert(chatReview(confirm).draft?.job?.operations.includes("Cep yapıştırma"));
+const revisedPrint=edit(edit(edit(confirm,"location","Ankara / Çankaya"),"amount","2500"),"time","14 gün");
+assert.equal(chatReview(revisedPrint).draft?.text,"Ankara Çankaya’ya 14 günde 2.500 adet cepli dosya, cep ayrı yapıştırılacak.");
+console.log("Maira kısa akışı doğrulandı. 11 kategori, yayın koşulları, önizleme, ayrıntılar, değişiklikler ve kapsam dışı talepler.");

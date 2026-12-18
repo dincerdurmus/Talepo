@@ -148,24 +148,24 @@ export function createEngineClient(config: EngineConfig, fetcher: typeof fetch =
 
     /* Maliyet kaydı (kurucu, 2026-12-03): her aşama ayrı bir çağrıdır. */
     const startedAt = Date.now();
-    let parsed: Record<string, unknown>;
+    let parsed: Record<string, unknown> | undefined;
+    let output: ReturnType<typeof parseModelJson>;
     try {
       parsed = await apiRequest("/chat/completions", requestBody);
+      const choices = Array.isArray(parsed.choices) ? parsed.choices : null;
+      const first = choices && object(choices[0]) ? choices[0] : null;
+      const message = first && object(first.message) ? first.message : null;
+      if (!first || first.finish_reason !== "stop" || !message || typeof message.content !== "string") {
+        throw new EngineError("invalid_response");
+      }
+
+      output = parseModelJson(message.content);
+      validateOutput(output, schemas[stage] as Schema);
     } catch (error) {
-      emitAiUsage({ feature: `luna_${stage}`, model, ...readOpenAiUsage(null), ok: false, durationMs: Date.now() - startedAt });
+      emitAiUsage({ feature: `luna_${stage}`, model, ...readOpenAiUsage(parsed), ok: false, durationMs: Date.now() - startedAt });
       throw error;
     }
     emitAiUsage({ feature: `luna_${stage}`, model, ...readOpenAiUsage(parsed), ok: true, durationMs: Date.now() - startedAt });
-    const choices = Array.isArray(parsed.choices) ? parsed.choices : null;
-    const first = choices && object(choices[0]) ? choices[0] : null;
-    const message = first && object(first.message) ? first.message : null;
-    if (!first || first.finish_reason !== "stop" || !message || typeof message.content !== "string") {
-      throw new EngineError("invalid_response");
-    }
-
-    const output = parseModelJson(message.content);
-    validateOutput(output, schemas[stage] as Schema);
-
     const usage = object(parsed.usage) ? parsed.usage : {};
     return {
       output,

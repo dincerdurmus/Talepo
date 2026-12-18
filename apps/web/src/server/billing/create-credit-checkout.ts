@@ -1,4 +1,4 @@
-import { OFFER_CREDIT_PACKS } from "@/lib/membership/plans";
+import { isOfferPackId, OFFER_CREDIT_PACKS } from "@/lib/membership/plans";
 import { BillingError, BillingErrorCode } from "@/lib/billing/errors";
 import { createSubsystemLogger } from "@/lib/observability/logger";
 import { prisma } from "@/lib/prisma";
@@ -13,6 +13,7 @@ export async function createCreditCheckout(input: {
   actorUserId: string;
   subject: BillingSubjectRef;
   packId: keyof typeof OFFER_CREDIT_PACKS;
+  confirmedKurus?: number;
   successUrl: string;
   cancelUrl: string;
 }) {
@@ -21,20 +22,21 @@ export async function createCreditCheckout(input: {
     subject: input.subject,
   });
 
-  const pack = OFFER_CREDIT_PACKS[input.packId];
-  if (!pack) {
+  if (!isOfferPackId(input.packId)) {
     throw new BillingError({
       code: BillingErrorCode.PLAN_MAPPING_INVALID,
-      userMessage: "Geçersiz kredi paketi.",
+      userMessage: "Geçersiz teklif paketi.",
     });
   }
 
+  const pack = OFFER_CREDIT_PACKS[input.packId];
   assertCheckoutAvailable();
   const provider = getBillingProvider();
   const session = await provider.createCreditPurchase({
     subject: input.subject,
     packId: input.packId,
     credits: pack.credits,
+    confirmedKurus: input.confirmedKurus,
     successUrl: input.successUrl,
     cancelUrl: input.cancelUrl,
     actorUserId: input.actorUserId,

@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describeContactInfo, stripContactInfo } from "../src/lib/membership/contact-filter";
+import { buildPublishDescriptions } from "../src/lib/request/publish-descriptions";
 import { appendUserNote, normalizeUserNote, USER_NOTE_HEADING, USER_NOTE_MAX_LENGTH } from "../src/lib/request/user-note";
 
 let pass = 0;
@@ -89,11 +90,16 @@ check("the note row tells the person that contact details are hidden", noteBlock
 
 /* 5 — sayfa: not karta bağlıdır, yayında açıklamaya eklenir, cümleye karışmaz. */
 const page = read("src/app/talep/page.tsx");
+const posted = buildPublishDescriptions({
+  description, professionalText: "No-frost buzdolabı talebi.", replies: [], userNote: "Fatura şart.",
+});
 check(
   "the page hands the note to the card and appends it to the published description",
-  page.includes("note={userNote}") && page.includes("onNoteChange={setUserNote}") && /const descriptionForPublish = appendUserNote\([\s\S]{0,400}?,\n\s+userNote,\n\s+\);/u.test(page) &&
-    /* 2026-12-05: not düzenlenmiş açıklamaya da girer; tedarikçi sayfası önce onu okur. */
-    page.includes("professionalDescription: appendUserNote(professionalText, userNote),"),
+  page.includes("note={userNote}") && page.includes("onNoteChange={setUserNote}") &&
+    /const descriptions = buildPublishDescriptions\(\{[\s\S]{0,500}\buserNote\b/u.test(page) &&
+    /fetch\("\/api\/requests",[\s\S]{0,500}\.\.\.descriptions,/u.test(page) &&
+    posted?.description === appendUserNote(description, "Fatura şart.") &&
+    posted.professionalDescription === appendUserNote("No-frost buzdolabı talebi.", "Fatura şart."),
 );
 check(
   "the note never enters the person's own sentence",

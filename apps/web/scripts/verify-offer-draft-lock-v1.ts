@@ -5,7 +5,7 @@
  * ölçüyordu. Kurucu o gün taslağı yapay zekâyla açtı ve kuralları verdi:
  * talebe madde madde cevap ve eksik olanı soran en fazla iki soru; resmi ve
  * kısa; firma düğmeye basınca yazılır; fiyat yazılmaz, fiyatı firma girer;
- * Pro dışı firmaya kilitli tanıtım; kullanım Pro'ya dahil, ayda 300.
+ * İlk deneme veya kişisel Maira kredileri.
  * Artık bu kurallar ölçülür. Tek çekirdek kuralı (FD-3) aynen kalır.
  *
  * Model çağrılmaz: sahte `fetch` modelin cevabını taklit eder.
@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { isOfferDraftAssistantLive } from "../src/lib/offer/offer-draft-assistant";
 import { composeOfferDraft, cleanOfferDraftParts, expectationSlots, writeOfferDraftWith } from "../src/server/ai/offer-draft-core";
 import { callOpenAiJson, resetAiToolStateForTests } from "../src/server/ai/openai-json-core";
-import { AI_MONTHLY_QUOTA, istanbulMonthStart } from "../src/server/ai/ai-quota-core";
+import { istanbulMonthStart } from "../src/server/ai/ai-quota-core";
 
 const root = join(process.cwd(), "src");
 
@@ -47,7 +47,7 @@ async function main() {
   const button = read("components/panel/OfferDraftAiButton.tsx");
   const form = read("components/panel/OfferForm.tsx");
   const route = read("app/api/offer-draft/route.ts");
-  const quota = read("server/ai/ai-quota.ts");
+  const quota = read("server/ai/maira-credits.ts");
   /* Talep okuma 2026-12-03'te talep özetiyle ortak dosyaya taşındı. */
   const facts = read("server/ai/request-facts.ts");
 
@@ -60,28 +60,28 @@ async function main() {
     button.includes('fetch("/api/offer-draft"') && button.includes("JSON.stringify({ requestId })") && !/useEffect/u.test(button),
   );
   check(
-    "a non Pro firm sees a locked teaser that links to the plans",
-    button.includes('data-testid="offer-draft-ai-locked"') && button.includes('href="/panel/plan"'),
+    "Standard gets a trial and sees the cost",
+    button.includes("İlk deneme ücretsiz") && button.includes("MAIRA_COSTS.offer_draft"),
   );
   check(
-    "the endpoint checks the Pro entitlement and reads the request on the server with supplier visibility",
-    route.includes('requireEntitledFeature(user.id, "ai_offer_assistant")') && route.includes("readSupplierVisibleRequest(requestId)") &&
+    "the endpoint checks access and trial/credits and reads the request on the server with supplier visibility",
+    route.includes("assertCanAccessRequest(await resolveEntitlements(user.id)") && route.includes("readSupplierVisibleRequest(requestId)") &&
       facts.includes("isModerationHidden: false") && facts.includes("publicRequestExpiryFilter()") &&
       facts.includes('status: { in: ["PUBLISHED"'),
   );
   check(
     "the endpoint refuses the firm's own request and spends quota only after a draft",
-    route.includes("found.createdById === user.id") && route.includes("if (remaining <= 0)") &&
-      route.includes("aiQuotaRemaining(user.id)") &&
-      route.indexOf("aiQuotaRemaining(user.id)") < route.indexOf("writeOfferDraftWith(") &&
-      route.indexOf("writeOfferDraftWith(") < route.indexOf('recordAiUse(user.id, "offer_draft")'),
+    route.includes("found.createdById === user.id") &&
+      route.indexOf('withMairaCredits(user.id, "offer_draft"') > 0 &&
+      route.indexOf('withMairaCredits(user.id, "offer_draft"') < route.indexOf("writeOfferDraftWith(") &&
+      quota.includes("if (!settled) await prisma.aiUsage.deleteMany"),
   );
   check(
     "the buyer's budget and contact details never reach the model",
     /HIDDEN_FIELDS = \/\^\(\?:budget\|budgetMin\|budgetMax/u.test(facts) && !/budgetMin:\s*true|budgetMax:\s*true/u.test(facts) &&
       facts.includes("buyerSentence: stripContactInfo(") && route.includes("text: found.buyerSentence"),
   );
-  check("the monthly quota is 300 and counted per user", AI_MONTHLY_QUOTA === 300 && quota.includes('WHERE "userId" = ${userId}'));
+  check("the monthly allowance is per user", quota.includes("MAIRA_MONTHLY_CREDITS") && quota.includes('WHERE "userId" = ${userId}'));
   check(
     "the month starts at Istanbul midnight",
     istanbulMonthStart(new Date("2026-12-31T22:30:00Z")).toISOString() === "2026-12-31T21:00:00.000Z" &&

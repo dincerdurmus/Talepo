@@ -18,6 +18,7 @@ export type Conversation = {
 };
 type Buyer = { buyer_text: string; history: Json[]; application_context: Record<string, Json> };
 export type AssistantDependencies = {
+  meterStart?: (work: () => Promise<AssistantView>) => Promise<AssistantView>;
   extract: (b: Buyer) => Promise<Result>;
   analyze: (b: Buyer) => Promise<Result>;
   question: (b: Buyer, control: Json) => Promise<Result>;
@@ -136,7 +137,7 @@ export function createConversationService(store: ConversationRepository<Conversa
         const trusted = deps.trustedContext(text, selectedRootCategoryId);
         const c: Conversation = { id, owner, buyerText: text, revision: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), context: trusted.context, history: [], topics: [], analysis: null, extraction: null, extractedAt: -1, pending: null, turns: [], replies: [], receipts: [], calls: [], status: "working", message: "" };
         if (trusted.blocked) { c.status = "done"; c.message = "Bu talep için ürün sorusu açılamıyor. Talebin kapsamını kontrol et."; await save(c); return view(c); }
-        return run(c);
+        return deps.meterStart ? deps.meterStart(() => run(c)) : run(c);
       });
     },
     async answer(owner: string, id: string, revision: number, pendingId: string, actionId: string, text: string, skipped: boolean) {
@@ -148,6 +149,7 @@ export function createConversationService(store: ConversationRepository<Conversa
         const policy = trusted(c);
         if (policy.blocked || policy.context.catalog_questions_managed_by_app === true) return view(c);
         if (c.revision !== revision || c.pending?.id !== pendingId || c.status !== "ready") throw new ConversationError("conflict");
+        if ((c.replies ?? c.turns).length >= 5 && !skipped) throw new ConversationError("invalid");
         let closed = skipped; let extras: Json[] = [];
         if (!skipped) {
           // Do not consume the pending topic on a general refusal or unrelated reply.
@@ -188,7 +190,7 @@ export function createConversationService(store: ConversationRepository<Conversa
         const policy = trusted(c);
         if (policy.blocked || (policy.context.catalog_questions_managed_by_app === true && view(c).status === "done")) return view(c);
         if (c.status !== "error" || revision !== c.revision) throw new ConversationError("conflict");
-        return run(c);
+        return deps.meterStart && !c.replies?.length && !c.turns.length ? deps.meterStart(() => run(c)) : run(c);
       });
     },
   };

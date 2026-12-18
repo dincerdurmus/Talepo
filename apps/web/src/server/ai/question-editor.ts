@@ -19,8 +19,7 @@ const cache = new Map<string, { plan: RuleQuestionPlan; edit: QuestionEdit }>();
 let day = "";
 let callsToday = 0;
 
-export function questionEditorEnabled(): boolean {
-  const config = resolveEngineConfig();
+function questionEditorEnabled(config: Awaited<ReturnType<typeof resolveEngineConfig>>): boolean {
   const switchOn = process.env.TALEPO_AI_QUESTION_EDITOR_ENABLED?.trim().toLowerCase() !== "false";
   return switchOn && config.enabled && config.apiKey.length >= 10;
 }
@@ -45,9 +44,10 @@ export async function editQuestionsForText(
   if (cached) return cached;
   const plan = buildRuleQuestionPlan(text, { categoryId, needType });
   if (!plan.categoryId || plan.required.length + plan.optional.length === 0) return { plan, edit: null };
-  if (!questionEditorEnabled()) return { plan, edit: null };
+  const config = await resolveEngineConfig();
+  if (!questionEditorEnabled(config)) return { plan, edit: null };
   spend();
-  const edit = await editQuestionsWith(resolveEngineConfig(), text, plan);
+  const edit = await editQuestionsWith(config, text, plan);
   if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
   cache.set(key, { plan, edit });
   /*

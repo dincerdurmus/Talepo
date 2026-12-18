@@ -1,4 +1,4 @@
-import { OFFER_CREDIT_PACKS } from "@/lib/membership/plans";
+import { confirmedOfferPackPrice } from "./offer-pack-quote";
 import { BillingError, BillingErrorCode } from "@/lib/billing/errors";
 import type { BillingProvider } from "@/lib/billing/provider";
 import {
@@ -12,7 +12,6 @@ import {
   parseIyzicoConversationId,
 } from "@/lib/billing/iyzico/conversation";
 import { mapIyzicoWebhookToCanonicalEvents } from "@/lib/billing/iyzico/events";
-import { formatTryIntegerMajor } from "@/lib/billing/iyzico/money";
 import { assertIyzicoPlanMapping } from "@/lib/billing/iyzico/plan-mapping";
 import {
   getIyzicoSignatureV3Header,
@@ -160,16 +159,7 @@ export function createIyzicoBillingProvider(): BillingProvider {
 
     async createCreditPurchase(input) {
       const config = requireConfig();
-      const pack =
-        OFFER_CREDIT_PACKS[input.packId as keyof typeof OFFER_CREDIT_PACKS];
-      if (!pack) {
-        throw new BillingError({
-          code: BillingErrorCode.PLAN_MAPPING_INVALID,
-          userMessage: "Geçersiz kredi paketi.",
-        });
-      }
-      // Server amount authority — ignore any client amount
-      const price = formatTryIntegerMajor(pack.priceTry);
+      const { pack, price } = await confirmedOfferPackPrice(input.packId, input.confirmedKurus);
       const customer = await buildIyzicoCheckoutCustomer({
         actorUserId: input.actorUserId,
         subject: input.subject,

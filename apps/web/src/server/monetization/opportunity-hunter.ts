@@ -30,6 +30,7 @@ export type HunterResult = {
  */
 export async function runAutomaticOpportunityHunter(
   requestId: string,
+  allowedCompanies?: ReadonlySet<string>,
 ): Promise<HunterResult[]> {
   const results: HunterResult[] = [];
 
@@ -110,7 +111,8 @@ export async function runAutomaticOpportunityHunter(
     results.push({ ...match, source: "COMPANY_PROFILE" });
   }
 
-  for (const row of results) {
+  const eligible = allowedCompanies ? results.filter(row => allowedCompanies.has(row.companyId)) : results;
+  for (const row of eligible) {
     await prisma.opportunityMatch.upsert({
       where: {
         companyId_requestId_source: {
@@ -134,7 +136,7 @@ export async function runAutomaticOpportunityHunter(
     });
   }
 
-  return results;
+  return eligible;
 }
 
 /**

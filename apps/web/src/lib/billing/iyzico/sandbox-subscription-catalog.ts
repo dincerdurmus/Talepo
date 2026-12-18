@@ -9,7 +9,7 @@ export const TALEPO_IYZICO_SUBSCRIPTION_PRODUCT_NAME = "Talepo Membership";
 export type CanonicalIyzicoPlan = {
   tier: Extract<PlanTierId, "PREMIUM" | "PROFESSIONAL" | "CORPORATE">;
   name: string;
-  priceTry: number;
+  priceTry: number | null;
   currencyCode: "TRY";
   paymentInterval: "MONTHLY";
   paymentIntervalCount: 1;
@@ -31,7 +31,7 @@ export const CANONICAL_IYZICO_MONTHLY_PLANS: readonly CanonicalIyzicoPlan[] = [
   {
     tier: "PROFESSIONAL",
     name: "Talepo Professional Monthly",
-    priceTry: PLAN_PRICING.PROFESSIONAL.priceTry!,
+    priceTry: PLAN_PRICING.PROFESSIONAL.priceTry,
     currencyCode: "TRY",
     paymentInterval: "MONTHLY",
     paymentIntervalCount: 1,
@@ -82,6 +82,7 @@ export function planMatchesCanonical(
 ): boolean {
   return (
     (plan.name ?? "").trim() === canonical.name &&
+    canonical.priceTry !== null &&
     asFiniteNumber(plan.price) === canonical.priceTry &&
     (plan.currencyCode ?? "").toUpperCase() === canonical.currencyCode &&
     (plan.paymentInterval ?? "").toUpperCase() === canonical.paymentInterval &&

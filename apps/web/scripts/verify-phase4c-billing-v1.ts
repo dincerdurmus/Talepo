@@ -84,7 +84,8 @@ check(
  */
 check(
   "2 plan mapping",
-  (getPlanPriceMapping("PROFESSIONAL").displayPriceTry ?? 0) > 0 &&
+  getPlanPriceMapping("PROFESSIONAL").displayPriceUsd === 10 &&
+    getPlanPriceMapping("PROFESSIONAL").displayPriceTry === null &&
     getPlanPriceMapping("PROFESSIONAL").checkoutAllowed &&
     resolvePlanTierFromProviderPriceId("mock_price_PROFESSIONAL") ===
       "PROFESSIONAL" &&

@@ -1,3 +1,4 @@
+import { DollarPrice, ProfessionalPrice } from "@/components/pricing/ProfessionalPrice";
 import { ProfessionalGuide } from "@/components/panel/ProfessionalGuide";
 import Link from "next/link";
 import { HomeRequestLink } from "@/components/home/HomeRequestLink";
@@ -11,6 +12,7 @@ import {
 import {
   getPublicProductLabel,
 } from "@/lib/membership/product-packaging";
+import { MAIRA_PACKS } from "@/lib/maira/credits";
 import { PLAN_FEATURES } from "@/lib/membership/plan-visuals";
 
 export function HomeOnePlans() {
@@ -34,6 +36,9 @@ export function HomeOnePlans() {
             Talep oluşturmak ücretsiz.
             <span className="block text-teal-200/65">Ne sıklıkla teklif veriyorsun?</span>
           </h2>
+          <p className="mx-auto mt-4 max-w-xl text-balance text-sm leading-6 text-white/80">
+            Alırken neye dikkat edeceğinden emin değilsen Maira’ya danış. Fiyatı etkileyen ayrıntıları ve bütçene uygun olabilecek alternatifleri gör. Talebine ne ekleyeceğine sen karar ver.
+          </p>
         </div>
 
         <div className="mx-auto mt-9 grid max-w-4xl gap-5 md:grid-cols-2">
@@ -55,9 +60,9 @@ export function HomeOnePlans() {
                   {getPublicProductLabel(plan.id)}
                 </h3>
                 <div className="mt-6">
-                  {plan.priceTry ? (
+                  {plan.id === "PROFESSIONAL" ? (
                     <p className="text-[2rem] font-semibold tracking-[-0.04em] leading-none">
-                      ₺{plan.priceTry.toLocaleString("tr-TR")}
+                      <ProfessionalPrice />
                       <span className="ml-1 text-base font-normal text-white/70">/ ay</span>
                     </p>
                   ) : (
@@ -105,16 +110,21 @@ export function HomeOnePlans() {
           <details className="rounded-2xl bg-white/5 ring-1 ring-white/10">
             <summary className="cursor-pointer px-5 py-4 font-medium">Ek hizmetler ve fiyatları</summary>
             <div id="ek-hizmetler" className="scroll-mt-40 space-y-5 border-t border-white/10 p-5 text-sm leading-6 text-white/80">
-              <p>Bu seçenekler ayrı ücretlendirilir. Teklif ve öne çıkarma paketleri şu an satışa kapalıdır.</p>
+              <p>Dolar bazlı fiyatlar TCMB döviz satış kuruyla TL’ye çevrilir. Maira, ek teklif ve öne çıkarma paketleri şu an satışa kapalıdır.</p>
               {[
-                { title: "Ek teklif hakkı", intro: "Aylık teklif hakkı biten Bireysel üyeler için tek seferlik ek hak. Profesyonel üyeler zaten sınırsız teklif verebilir.", items: Object.values(OFFER_CREDIT_PACKS) },
+                {
+                  title: "Ek Maira kredisi",
+                  intro: "İki planda da kullanılabilir. Ek kredi, teklif hakkını artırmaz veya görsel üretimini açmaz.",
+                  items: MAIRA_PACKS.map(pack => ({ label: pack.credits.toLocaleString("tr-TR") + " kredi", priceUsd: pack.priceUsd })),
+                },
+                { title: "Ek teklif hakkı", intro: "Ayda 5 ücretsiz tekliften sonra ek haklar kullanılır. Kullanmadığın haklar sonraki aya devreder. Profesyonel üyelikte teklif sayısı sınırsızdır.", items: Object.values(OFFER_CREDIT_PACKS) },
                 { title: "Talebi öne çıkarma", intro: "Alıcı olarak talebinin görünürlüğünü seçtiğin süre boyunca artırır. Teklif geleceğini garanti etmez.", items: Object.values(FEATURE_BOOST_OPTIONS) },
               ].map(({ title, intro, items }) => (
                 <div key={title}>
                   <h4 className="font-semibold text-white">{title}</h4>
                   <p>{intro}</p>
                   <ul className="mt-2 flex flex-wrap gap-2">
-                    {items.map(item => <li key={item.label} className="rounded-lg bg-white/10 px-3 py-1">{item.label} · ₺{item.priceTry.toLocaleString("tr-TR")}</li>)}
+                    {items.map(item => <li key={item.label} className="rounded-lg bg-white/10 px-3 py-1">{item.label} · {"priceUsd" in item ? <DollarPrice amount={item.priceUsd} /> : "₺" + item.priceTry.toLocaleString("tr-TR")}</li>)}
                   </ul>
                 </div>
               ))}

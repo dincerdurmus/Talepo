@@ -1,5 +1,8 @@
 "use client";
 
+import { ProfessionalPrice } from "@/components/pricing/ProfessionalPrice";
+import { OfferPacks } from "./OfferPacks";
+import { MairaCredits } from "./MairaCredits";
 import { PlanSummary, PlanComparison } from "./PlanOverview";
 import { ProfessionalGuide } from "./ProfessionalGuide";
 import Link from "next/link";
@@ -157,6 +160,7 @@ type PlanManagerProps = {
   mockUpgradeEnabled?: boolean;
   billing?: BillingStatusProps;
   /** Company billing mutations: OWNER only. Personal always true. */
+  mockCreditsEnabled?: boolean;
   canMutateBilling?: boolean;
   showPlanChoices?: boolean;
 };
@@ -166,6 +170,7 @@ export function PlanManager({
   companies = [],
   mockUpgradeEnabled = false,
   billing,
+  mockCreditsEnabled = false,
   canMutateBilling = true,
   showPlanChoices = true,
 }: PlanManagerProps) {
@@ -223,10 +228,10 @@ export function PlanManager({
       checkoutAvailable &&
       publicPlanId === "STANDARD"
     ) {
-      return `Ödemeye geç · ₺${plan.priceTry?.toLocaleString("tr-TR")}/ay`;
+      return "Ödemeye geç";
     }
     if (mockUpgradeEnabled && planId === "PROFESSIONAL" && publicPlanId === "STANDARD") {
-      return `Test yükselt · ₺${plan.priceTry?.toLocaleString("tr-TR")}/ay`;
+      return "Test yükselt";
     }
     /* Fiyat kartta zaten yazıyor; düğme ne yapılacağını söyler. */
     return `${plan.label}'e geç`;
@@ -464,6 +469,19 @@ export function PlanManager({
       {(message || error) && (
         <p className="tp-plan-note" role={error ? "alert" : "status"}>{error || message}</p>
       )}
+      <div className="tp-plan-balances">
+        <MairaCredits key={entitlements.subject.id + publicPlanId} />
+        {!pro && showPlanChoices && (
+          <OfferPacks
+            bonus={entitlements.quota.bonusCredits}
+            exhausted={entitlements.quota.remaining === 0}
+            pending={loadingKey !== null}
+            onTest={mockCreditsEnabled && canMutateBilling
+              ? pack => void runAction(pack, { action: "buy-credits", pack, attempt: crypto.randomUUID() })
+              : undefined}
+          />
+        )}
+      </div>
       {showPlanChoices && <PlanComparison company={company} />}
 
       <div className="tp-plan-notes">
@@ -549,7 +567,7 @@ export function PlanManager({
                   <h3>{plan.label}</h3>
                   <p>{PUBLIC_PLAN_TAGLINES[toPublicPlanId(plan.id)]}</p>
                   <p className="tp-plan-price">
-                    {plan.priceTry ? `${plan.priceTry.toLocaleString("tr-TR")} TL / ay` : "Ücretsiz"}
+                    {plan.id === "PROFESSIONAL" ? <><ProfessionalPrice /> / ay</> : "Ücretsiz"}
                   </p>
                   <ul>
                     {PLAN_FEATURES[plan.id].map((feature) => (

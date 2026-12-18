@@ -33,9 +33,12 @@ export function illustrationPrompt(input: unknown) {
     JSON.stringify(facts.map(f=>[labels.get(f.key),f.displayValue]));
 }
 
+export const ILLUSTRATION_PRO_ONLY = "Yeni görsel oluşturmak için Profesyonel üyelik gerekiyor.";
+
 export function imageLimit(pro:boolean, draft:number, today:number, total:number) {
+  if (!pro) return ILLUSTRATION_PRO_ONLY;
   if (total >= 100) return "Bugünkü görsel üretim sınırına ulaşıldı.";
-  if (today >= (pro ? 12 : 3)) return "Bugünkü görsel hakkınızı kullandınız.";
-  if (draft >= (pro ? 4 : 1)) return "Bu talebin görsel hakkını kullandınız.";
+  if (today >= 12) return "Bugünkü görsel hakkınızı kullandınız.";
+  if (draft >= 4) return "Bu talebin görsel hakkını kullandınız.";
   return null;
 }

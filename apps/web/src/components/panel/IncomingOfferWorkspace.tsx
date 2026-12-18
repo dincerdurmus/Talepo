@@ -222,6 +222,7 @@ export function IncomingOfferWorkspace({
         <div id={comparePanelId} hidden={!compareOpen} tabIndex={-1} className="outline-none">
           {compareOpen ? (
             <OfferCompareToggle
+              requestId={request.id}
               offers={rankedForCompare}
               requestedQuantity={request.quantityLabel}
               onSelect={selectOffer}

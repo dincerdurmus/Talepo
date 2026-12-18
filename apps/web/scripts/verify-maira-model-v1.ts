@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { mairaModel } from "../src/server/ai/maira-model";
+import { MAIRA_COSTS, MAIRA_TRIALS, MAIRA_MONTHLY_CREDITS, MAIRA_PACKS } from "../src/lib/maira/credits";
+const base = { model: "gpt-6-luna", enabled: true, apiKey: "", baseUrl: "https://api.openai.com/v1" };
+const complex = "5000 adet çanta için alternatif malzeme fiyatlarını ve teslim tarihini kıyasla.";
+assert.equal(mairaModel(base,complex).model,"gpt-6.1-terra");
+assert.equal(mairaModel(base,"Kırmızı çanta istiyorum, 500 adet.").model,base.model);
+assert.equal(mairaModel({...base,model:"custom"},complex).model,"custom");
+assert.equal(mairaModel({...base,baseUrl:"https://example.org"},complex).model,base.model);
+assert.equal(MAIRA_MONTHLY_CREDITS,1800);
+assert.deepEqual(MAIRA_COSTS,{request:18,offer_draft:3,offer_compare:10,negotiation:1,illustration:33,company_setup:5});
+assert.equal(MAIRA_MONTHLY_CREDITS / MAIRA_COSTS.offer_compare,180);
+assert.equal(MAIRA_MONTHLY_CREDITS / MAIRA_COSTS.request,100);
+assert.deepEqual(MAIRA_TRIALS,{request:2,offer_draft:1,offer_compare:0,negotiation:5,illustration:0,company_setup:0});
+assert.deepEqual(MAIRA_PACKS.map(p=>p.priceUsd),[2,5,10]);
+console.log("PASS Maira routing and credit schedule");

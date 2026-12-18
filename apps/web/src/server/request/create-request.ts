@@ -137,7 +137,12 @@ export async function createRequest(userId: string, input: CreateRequestInput) {
 
   // Build the text projection before reserving a connection and locking the
   // category. A cold parser should not consume the transaction timeout.
-  const discoveryProjection = resolveDiscoveryProjection(input);
+  const projection = resolveDiscoveryProjection(input);
+  if (input.printingJob && !projection) {
+    throw new RequestValidationError(["Matbaa bilgileri kaydedilemedi. Lütfen talebi tekrar kontrol edin."]);
+  }
+  const discoveryProjection = input.printingJob && projection
+    ? { ...projection, printingJob: input.printingJob } : projection;
   return prisma.$transaction(async (tx) => {
     const categoryName = isSystemCategorySlug(input.category.slug)
       ? UNRESOLVED_CATEGORY_NAME

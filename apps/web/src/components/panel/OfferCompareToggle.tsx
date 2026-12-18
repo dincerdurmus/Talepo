@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react";
 import { costComparisonWarning } from "@/lib/offer/offer-cost";
 import { formatOfferValidity } from "@/lib/offer/validity";
 import { OfferCostSummary } from "@/components/panel/OfferCostSummary";
+import { MairaOfferCompare } from "@/components/panel/MairaOfferCompare";
 import { priceLabel } from "@/components/panel/NegotiationTimeline";
 import type { IncomingOfferCardData } from "@/components/panel/IncomingOfferCard";
 import { formatMoneyFromCents, formatOfferMoney } from "@/lib/offer/budget-offer-compare";
@@ -79,10 +80,12 @@ function sellerSummary(trust?: ProviderTrust) {
 }
 
 export function OfferCompareToggle({
+  requestId,
   offers,
   requestedQuantity,
   onSelect,
 }: {
+  requestId?: string;
   offers: CompareOffer[];
   requestedQuantity?: string | null;
   onSelect: (offerId: string) => void;
@@ -201,6 +204,7 @@ export function OfferCompareToggle({
         </table>
       </div>
       {!warning && <p className="oc-note">Tutarlar KDV ve nakliye dâhil toplam maliyeti gösterir.</p>}
+      {requestId && <MairaOfferCompare key={requestId} requestId={requestId} cards={offers.map(({ card }) => card)} displayed={ids} />}
       <details className="oc-more">
         <summary>Fiyat dökümü, satıcı bilgileri ve sıralama</summary>
         <div className="oc-breakdown">

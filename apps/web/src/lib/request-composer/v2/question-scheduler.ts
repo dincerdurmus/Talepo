@@ -328,6 +328,8 @@ function defaultPrompt(fieldKey: string, fallback?: string): string {
  * Schedule application fields and the next optional product topic.
  */
 export function scheduleNextQuestions(input: {
+  /** Conversation may show optional topics before city/budget. Publication gates never change. */
+  previewRecommended?: boolean;
   optionalProductQuestionsManagedExternally?: boolean;
   /** Wait for the external product stage; retain publication blockers. */
   productQuestionsPending?: boolean;
@@ -1003,11 +1005,20 @@ function isLogicallyContradictedQuestion(input: {
     return provenance === "EXPLICIT_BROWSE" || (answered.has(key) && provenance !== "EXPLICIT_TEXT");
   }).length;
   let featureSlots = Math.max(0, MAX_RECOMMENDED_FEATURES - featuresDone);
-  const recommended = canEnterReview
+  const recommended = canEnterReview || input.previewRecommended
     ? withoutRepeatedWhen(
         input.categoryId,
         pending.filter((item) => {
           const productFeature = isProductFeature(item.fieldKey);
+          // Keep the chat's relevant application controls available before asking about budget.
+          if (input.previewRecommended) {
+            if (input.categoryId === "real-estate" && item.fieldKey === "listingType") return true;
+            if (input.categoryId === "automotive" && ["tireSize", "tireSeason", "tireQuantity"].includes(item.fieldKey)) return true;
+            if (input.categoryId === "technology" && (needTypeContext === "service" || needTypeContext === "software") &&
+                ["platform", "userCount", "delivery"].includes(item.fieldKey)) return true;
+            if (item.fieldKey === "quantity" && globalCore.some(p => p.fieldKey === "quantity")) return true;
+            if (item.fieldKey === "diaperSize") return true;
+          }
           if (input.categoryId === "printing" && item.fieldKey === "dimensions" && profileByKey.has("boxType")) return true;
           if (!isRecommendedQuestion({ categoryId: input.categoryId, fieldKey: item.fieldKey, propertyType, productFeature })) return false;
           if (!productFeature || PRODUCT_FEATURE_EXEMPT.has(item.fieldKey) || !isProductRootCategory(input.categoryId)) return true;

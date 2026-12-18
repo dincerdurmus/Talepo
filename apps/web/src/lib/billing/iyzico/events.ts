@@ -1,4 +1,4 @@
-import { OFFER_CREDIT_PACKS } from "@/lib/membership/plans";
+import { isOfferPackId, OFFER_CREDIT_PACKS } from "@/lib/membership/plans";
 import type {
   BillingSubjectRef,
   CanonicalBillingEvent,
@@ -194,8 +194,7 @@ function mapCheckoutFormAuthEvent(input: {
   }
 
   if (parsed?.kind === "crd") {
-    const pack =
-      OFFER_CREDIT_PACKS[parsed.packId as keyof typeof OFFER_CREDIT_PACKS];
+    const pack = isOfferPackId(parsed.packId) ? OFFER_CREDIT_PACKS[parsed.packId] : undefined;
     return {
       provider: "iyzico",
       providerEventId,

@@ -50,6 +50,8 @@ export type UseHybridRequestComposerOptions = {
   categories?: readonly RequestCategory[];
   selectedCategoryId?: string | null;
   initialText?: string;
+  /** A conversation can arrive with answers already applied by the composer. */
+  initialState?: CanonicalRequestState;
   debounceMs?: number;
 };
 
@@ -57,7 +59,7 @@ export type UseHybridRequestComposerResult = {
   text: string;
   setText: (next: string) => void;
   /** Replace text + reset composer (home handoff / example chips). */
-  resetWithText: (next: string) => void;
+  resetWithText: (next: string, prepared?: CanonicalRequestState) => void;
   state: CanonicalRequestState | null;
   browsePath: BrowsePathStep[];
   questions: HybridQuestionResult | null;
@@ -121,6 +123,7 @@ export function useHybridRequestComposer(
     const initial = options.initialText ?? "";
     if (!initial.trim()) return null;
     try {
+      if (options.initialState) return { state: options.initialState, text: initial, typed: null };
       return readSubmittedText(initial);
     } catch {
       return null;
@@ -249,7 +252,7 @@ export function useHybridRequestComposer(
   );
 
   const resetWithText = useCallback(
-    (next: string) => {
+    (next: string, prepared?: CanonicalRequestState) => {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
       pendingTextBaseRef.current = null;
@@ -269,6 +272,12 @@ export function useHybridRequestComposer(
       setIsSyncing(true);
       applyState(null);
       try {
+        if (prepared) {
+          applyState(prepared);
+          setComposerError(false);
+          setBrowseDegraded(false);
+          return;
+        }
         const read = readSubmittedText(next);
         if (token !== seqRef.current) return;
         applyState(read.state);

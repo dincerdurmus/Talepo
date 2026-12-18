@@ -1,3 +1,5 @@
+import { hasAppOrigin } from "@/server/auth/app-origin";
+import { assertRateLimit, userKey } from "@/lib/observability/rate-limit";
 import { NextResponse } from "next/server";
 import { requirePlatformAdmin, PlatformAuthorizationError } from "@/server/auth/require-platform-admin";
 import { AuthenticationError, DatabaseUnavailableError } from "@/server/auth/require-user";
@@ -13,14 +15,15 @@ function failed(error: unknown) {
 }
 export async function GET() {
   try {
-    await requirePlatformAdmin();
-    return NextResponse.json(browserEngineStatus(engineStatus()), { headers: { "Cache-Control": "no-store" } });
+    await requirePlatformAdmin("analytics.view");
+    return NextResponse.json(browserEngineStatus(await engineStatus()), { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return failed(error); }
 }
 export async function POST(request: Request) {
   try {
-    await requirePlatformAdmin();
-    if (request.headers.get("Origin") !== new URL(request.url).origin) return NextResponse.json({ ok: false, code: "invalid_origin" }, { status: 403 });
+    const admin = await requirePlatformAdmin("billing.manage");
+    assertRateLimit({ key: userKey("admin.engine", admin.id), limit: 5, windowMs: 60_000 });
+    if (!hasAppOrigin(request)) return NextResponse.json({ ok: false, code: "invalid_origin" }, { status: 403 });
     const literal = await request.text();
     if (literal.length > 200) return NextResponse.json({ ok: false, code: "invalid_input" }, { status: 400 });
     let body: unknown;

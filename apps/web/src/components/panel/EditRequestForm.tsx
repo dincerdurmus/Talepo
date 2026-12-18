@@ -22,6 +22,7 @@ import {
 import { RealEstateLocationFields } from "@/components/request/RealEstateLocationFields";
 import { TrMoneyInput } from "@/components/ui/TrMoneyInput";
 import { appendUserNote, splitUserNote, USER_NOTE_MAX_LENGTH } from "@/lib/request/user-note";
+import { PUBLISH_DESCRIPTION_LIMIT, rebuildDescriptionsWithReplies } from "@/lib/request/publish-descriptions";
 import { editProductAnswerLines } from "@/lib/request-composer/v2/edit-product-answers";
 import { isBudgetSatisfiedForPublish, isLocationSatisfiedForPublish } from "@/lib/request-composer/v2/global-core-profile";
 import {
@@ -405,11 +406,11 @@ export function EditRequestForm({
     (Object.keys(originalCommon) as (keyof CommonDraft)[]).some((key) => commonDraft[key] !== originalCommon[key]) ||
     visibleDynamicFields.some(({ key }) => (manualValues[key] ?? "") !== (initial.fieldValues[key] ?? "")) ||
     (manualValues.neighborhoods ?? "") !== (initial.fieldValues.neighborhoods ?? "");
-  const summaryToSave = appendUserNote(regenerateText ? professionalText : savedSummary.body || savedDescription.body, userNote);
-  const extraInformation = savedDescription.body.match(/\n\nVerdiğim ek bilgiler:\n[\s\S]*$/u)?.[0] ?? "";
-  const bodyToSave = regenerateText
-    ? professionalText + (professionalText.includes(extraInformation) ? "" : extraInformation)
-    : savedDescription.body;
+  const bodies = regenerateText
+    ? rebuildDescriptionsWithReplies(professionalText, savedDescription.body)
+    : { description: savedDescription.body, professionalDescription: savedSummary.body || savedDescription.body };
+  const summaryToSave = appendUserNote(bodies.professionalDescription, userNote);
+  const bodyToSave = appendUserNote(bodies.description, userNote);
 
   /**
    * "EVET, AYNI KALSIN" — eski cevap YENİ ve açık bir onay kazanır.
@@ -464,6 +465,10 @@ export function EditRequestForm({
 
   async function saveRequest(offerVersion?: string) {
     if (!canSave) return;
+    if (bodyToSave.length > PUBLISH_DESCRIPTION_LIMIT || summaryToSave.length > PUBLISH_DESCRIPTION_LIMIT) {
+      setSaveError("Talep açıklaması 10.000 karakteri aşıyor. Lütfen açıklamayı veya notu kısaltın.");
+      return;
+    }
     setIsSaving(true);
     setSaveError(null);
 
@@ -508,7 +513,7 @@ export function EditRequestForm({
           expectedUpdatedAt: initial.updatedAt,
           offerVersion,
           title: mergedCommonDraft.title,
-          description: appendUserNote(bodyToSave, userNote),
+          description: bodyToSave,
           clearUserNote: !userNote.trim(),
           rawInput: sanitizeRawInput(requestText),
           professionalDescription: summaryToSave,

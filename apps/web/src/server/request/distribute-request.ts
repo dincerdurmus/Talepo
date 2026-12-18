@@ -1,3 +1,5 @@
+import type { PrintJob } from "@/lib/printing/types";
+import { printingAllowed, readPrintingJob } from "@/server/request/printing-job";
 import { explicitQuantity, preferenceConflict, type QuantityField } from "@/lib/monetization/company-match-preference";
 import { preferenceKey, readCompanyPreferences, type PreferenceReader } from "@/server/company/matching-preferences";
 import { declinedMatchIds } from "./decline-feedback";
@@ -126,6 +128,7 @@ export async function distributeRequestToCompanies(
         rawInput: true,
         description: true,
         discoveryProjection: true,
+        deadlineAt: true,
         category: { select: { id: true, slug: true, name: true } },
       },
     });
@@ -174,7 +177,8 @@ export async function distributeRequestToCompanies(
      * firmalarına "olası" etiketiyle yapılır; talep yine kategorisiz kalır.
      * Ayrıntı ve gerekçe: tentative-routing.ts.
      */
-    const tentativeRootSlug = skipCategoryFanout
+    const printingJob = readPrintingJob(request, now);
+    const tentativeRootSlug = printingJob === undefined && skipCategoryFanout
       ? resolveTentativeRoot({
           text: request.rawInput ?? request.description,
           discoveryProjection: request.discoveryProjection,
@@ -222,7 +226,7 @@ export async function distributeRequestToCompanies(
       take: 5000,
     });
 
-    if (scanCategory) {
+    if (scanCategory && printingJob === undefined) {
       void nudgeDormantWorkspaces({
         categoryId: scanCategory.id,
         categoryName: scanCategory.name,
@@ -254,6 +258,7 @@ export async function distributeRequestToCompanies(
      * kendisi seçer.
      */
     const cityRescue =
+      printingJob === undefined &&
       !skipCategoryFanout &&
       categoryLinked.length === 0 &&
       Boolean(normalizeCity(request.city));
@@ -300,10 +305,12 @@ export async function distributeRequestToCompanies(
       declinedMatchIds(prisma, request.id, request.publishedAt,
         candidates.flatMap(c => c.requestMatches?.map(match => match.id) ?? [])),
     ]);
-    const eligible = (company: (typeof candidates)[number]) =>
-      !company.requestMatches?.some(match => declined.has(match.id)) &&
-      !preferenceConflict(scanCategory && preferences.get(preferenceKey(company.id, scanCategory.id)),
-        request.city, explicitQuantity(request.fieldValues));
+    const eligible = (company: (typeof candidates)[number]) => {
+      const preference = scanCategory && preferences.get(preferenceKey(company.id, scanCategory.id));
+      return !company.requestMatches?.some(match => declined.has(match.id)) &&
+        !preferenceConflict(preference, request.city, explicitQuantity(request.fieldValues)) &&
+        printingAllowed(printingJob, preference);
+    };
 
     const scored = new Map<
       string,
@@ -363,6 +370,8 @@ export async function distributeRequestToCompanies(
     }
 
     const matches = [...scored.values()].sort((a, b) => b.score - a.score);
+    // Side channels may narrow this set, never widen it to unrelated companies.
+    const allowedCompanies = printingJob === undefined ? undefined : new Set(scored.keys());
     if (matches.length === 0) {
       const zeroReason = deriveZeroMatchReason({
         categorySkipped: skipCategoryFanout,
@@ -388,7 +397,7 @@ export async function distributeRequestToCompanies(
        * hiç teslim edilmiyordu (canlı alarm E2E'de yakalandı). Teslim
        * non-blocking'dir ve kendi dedupe'unu taşır.
        */
-      void deliverAlertRuleNotifications(request.id).catch((error) => {
+      void deliverAlertRuleNotifications(request.id, allowedCompanies).catch((error) => {
         console.error("[distribute] alert notifications failed:", error);
       });
 
@@ -406,6 +415,7 @@ export async function distributeRequestToCompanies(
         buyerUserId: request.createdById,
         requestTitle: request.title,
         reason: zeroReason,
+        printing: printingJob !== undefined,
       });
 
       return { matchedCompanyCount: 0, notifiedUserCount: 0 };
@@ -478,7 +488,8 @@ export async function distributeRequestToCompanies(
       });
       const remindedIds = new Set(alreadyReminded.map((row) => row.userId));
       recipients = members.filter((member) => !remindedIds.has(member.userId));
-    } else if (members.length > 0 && options.skipAlreadyNotifiedUsers) {
+    } else if (members.length > 0 && (options.skipAlreadyNotifiedUsers ||
+        (printingJob !== undefined && !options.reminderCopy))) {
       const alreadyNotified = await prisma.notification.findMany({
         where: {
           requestId: request.id,
@@ -608,11 +619,11 @@ export async function distributeRequestToCompanies(
     await onPublishedDemand(request.id).catch(() => console.warn("[stock] match unavailable"));
     // V2: background opportunity hunter (alert rules, inventory, profile).
     // Non-blocking — queue-ready service boundary.
-    void runAutomaticOpportunityHunter(request.id).catch((error) => {
+    void runAutomaticOpportunityHunter(request.id, allowedCompanies).catch((error) => {
       console.error("[distribute] opportunity hunter failed:", error);
     });
 
-    void deliverAlertRuleNotifications(request.id).catch((error) => {
+    void deliverAlertRuleNotifications(request.id, allowedCompanies).catch((error) => {
       console.error("[distribute] alert notifications failed:", error);
     });
 
@@ -680,7 +691,9 @@ export type BackfillClient = {
         id: string;
         city: string | null;
         categoryId: string;
-        category: { name: string };
+        category: { name: string; slug?: string };
+        discoveryProjection?: unknown;
+        deadlineAt?: Date | null;
         fieldValues?: QuantityField[];
       }[]
     >;
@@ -794,7 +807,8 @@ export async function backfillMatchesForCompany(
         id: true,
         city: true,
         categoryId: true,
-        category: { select: { name: true } },
+        category: { select: { name: true, slug: true } },
+        deadlineAt: true, discoveryProjection: true,
         fieldValues: quantityFields,
       },
       take: 100,
@@ -822,8 +836,9 @@ export async function backfillMatchesForCompany(
       for (const request of candidates) {
         if (rows.length === 100) break;
         if (!categoryIds.includes(request.categoryId)) continue;
-        if (preferenceConflict(preferences.get(preferenceKey(companyId, request.categoryId)),
-            request.city, explicitQuantity(request.fieldValues))) continue;
+        const preference = preferences.get(preferenceKey(companyId, request.categoryId));
+        if (preferenceConflict(preference, request.city, explicitQuantity(request.fieldValues)) ||
+            !printingAllowed(readPrintingJob(request), preference)) continue;
         const cityHit = citiesMatch(request.city, company.city);
         const score = cityHit ? 100 : 80;
         const matchReason = cityHit
@@ -954,6 +969,7 @@ export async function backfillMatchesForAllCompanies(
  */
 export async function countMatchingCompanies(input: {
   categorySlug: string;
+  printingJob?: PrintJob;
   city?: string | null;
   quantity?: string | null;
   excludeUserId?: string | null;
@@ -1013,15 +1029,17 @@ export async function countMatchingCompanies(input: {
       select: { id: true },
     });
     const preferences = await readCompanyPreferences(prisma, linked.map(c => c.id), [category.id]);
-    const byCategory = linked.filter(company => !preferenceConflict(
-      preferences.get(preferenceKey(company.id, category.id)), input.city ?? null, input.quantity ?? null,
-    )).length;
+    const byCategory = linked.filter(company => {
+      const preference = preferences.get(preferenceKey(company.id, category.id));
+      return !preferenceConflict(preference, input.city ?? null, input.quantity ?? null) &&
+        printingAllowed(input.printingJob, preference);
+    }).length;
 
     let byCity = 0;
     const city = normalizeCity(input.city);
     /* Şehir yalnız kurtarmadır: kategoride firma varsa şehir sayılmaz. */
     // An opt-out is not a trigger for a wider city fallback.
-    if (city && linked.length === 0 && !isSystemCategorySlug(input.categorySlug)) {
+    if (!input.printingJob && city && linked.length === 0 && !isSystemCategorySlug(input.categorySlug)) {
       failureStage = "scan_city";
       const cityCandidates = await prisma.company.findMany({
         where: {

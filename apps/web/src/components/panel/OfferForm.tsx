@@ -3,7 +3,7 @@
 import { useCompanyCanWrite, CompanyReadOnlyNotice } from "@/components/panel/CompanyWriteScope";
 
 import { buildOutgoingOffersPath } from "@/lib/offer/outgoing-offer-inbox";
-import { QuietHint } from "@/components/panel/QuietHint";
+import { OfferQuotaNotice } from "./OfferPacks";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Send, X } from "lucide-react";
@@ -282,7 +282,7 @@ export function OfferForm({
   const canSubmit =
     isRevise ||
     entitlements.quota.isUnlimited ||
-    (entitlements.quota.remaining !== null && entitlements.quota.remaining > 0);
+    (!quotaExceeded && entitlements.quota.remaining !== null && entitlements.quota.remaining > 0);
 
   useEffect(() => {
     if (isRevise) return;
@@ -621,9 +621,7 @@ export function OfferForm({
           </div>
         )}
 
-        {!isRevise && (quotaExceeded || entitlements.quota.remaining === 0) && !entitlements.quota.isUnlimited && (
-          <div><p className="text-sm text-slate-700">Bu dönem için teklif hakkın kalmadı.</p><QuietHint kind="credit"/></div>
-        )}
+        {!canSubmit && <OfferQuotaNotice />}
 
         <div className="flex flex-col gap-2.5">
           <LetterSendButton
@@ -861,9 +859,7 @@ export function OfferForm({
         </div>
       )}
 
-      {!isRevise && (quotaExceeded || entitlements.quota.remaining === 0) && !entitlements.quota.isUnlimited && (
-          <div><p className="text-sm text-slate-700">Bu dönem için teklif hakkın kalmadı.</p><QuietHint kind="credit"/></div>
-        )}
+      {!canSubmit && <OfferQuotaNotice />}
 
       <div className="flex justify-stretch pt-2 sm:justify-end">
         <button

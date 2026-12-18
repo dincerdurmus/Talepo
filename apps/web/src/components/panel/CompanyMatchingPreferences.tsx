@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { guidedComposerEnabled } from "@/lib/printing/enabled";
+import { lazy, Suspense, useState } from "react";
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { CompanyMatchPreference } from "@/lib/monetization/company-match-preference";
+import { parsePrintCapabilities } from "@/lib/printing/match";
+// Defer the product editor and its styles until this category is selected.
+const PrintingCapabilities = lazy(() => import("./PrintingCapabilities").then(m => ({ default: m.PrintingCapabilities })));
 
 type Props = {
   companyId: string;
@@ -17,6 +21,7 @@ function draftFrom(value: CompanyMatchPreference | null) {
     cities: value?.cities ?? [],
     specialties: value?.specialties.join(", ") ?? "",
     paused: value?.paused ?? false,
+    printing: value?.printing ?? [],
     dirty: false,
   };
 }
@@ -34,6 +39,8 @@ function PreferencesForm({ companyId, categories, provinces }: Props) {
   const category = categories.find((entry) => entry.id === selected) ?? categories[0];
   const { id } = category;
   const draft = drafts[id] ?? draftFrom(category.preference);
+  const showPrinting = category.slug === "printing" &&
+    (guidedComposerEnabled() || !!category.preference?.printing?.length);
 
   function edit(change: Partial<typeof draft>) {
     setNotice(null);
@@ -54,8 +61,12 @@ function PreferencesForm({ companyId, categories, provinces }: Props) {
       return setNotice({ error: true, text: "Uzmanlık alanlarına telefon numarası eklemeyin." });
     }
     const { cities, paused } = draft;
-    const preference = reset || !(paused || cities.length || specialties.length || minUnits)
-      ? null : { minUnits, cities, specialties, paused };
+    const printing = category.slug === "printing" ? draft.printing : [];
+    if (!reset && printing.length && !parsePrintCapabilities(printing)) {
+      return setNotice({ error: true, text: "Ürünlerin miktar aralıklarını, birimlerini ve teslim sürelerini kontrol edin." });
+    }
+    const preference = reset || !(paused || cities.length || specialties.length || minUnits || printing.length)
+      ? null : { minUnits, cities, specialties, paused, ...(printing.length ? { printing } : {}) };
     setBusy(true);
     setNotice(null);
     try {
@@ -109,12 +120,23 @@ function PreferencesForm({ companyId, categories, provinces }: Props) {
           <label>En az kaç adet?
             <input type="number" inputMode="numeric" min={1} max={1_000_000_000} step={1} placeholder="Sınır yok"
               value={draft.minUnits} onChange={(e) => edit({ minUnits: e.target.value })} />
+            {showPrinting && <small>Adetle alınan tüm işler için geçerlidir.</small>}
           </label>
         </div>
         <label>Uzmanlık alanları
           <input value={draft.specialties} onChange={(e) => edit({ specialties: e.target.value })} placeholder="Kraft kutu, ofset baskı" />
           <small>En fazla 8 alanı virgülle ayırın. İletişim bilgisi eklemeyin.</small>
         </label>
+        {showPrinting && (
+          <Suspense fallback={<p role="status">Ürünler yükleniyor…</p>}>
+            <PrintingCapabilities
+              value={draft.printing}
+              onChange={(printing) => edit({ printing })}
+              disabled={busy}
+              categoryCities={draft.cities}
+            />
+          </Suspense>
+        )}
         <label className="tp-company-pause">
           <span>Yeni eşleşmeleri duraklat<small>Yalnızca bu kategoride geçerli.</small></span>
           <input type="checkbox" checked={draft.paused} onChange={(e) => edit({ paused: e.target.checked })} />

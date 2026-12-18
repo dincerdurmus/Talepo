@@ -11,12 +11,13 @@ const ready = {
   TALEPO_BILLING_CALLBACK_BASE_URL: "https://test.invalid",
   TALEPO_IYZICO_PLAN_PROFESSIONAL_MONTHLY: "test-plan",
 } as const;
-const check = (change: Record<string, string>) => evaluateIyzicoBillingReadiness({ ...ready, ...change }).ready;
-assert.ok(check({}));
-assert.ok(!check({ TALEPO_IYZICO_ENVIRONMENT: "sandbox" }));
-assert.ok(!check({ TALEPO_BILLING_CALLBACK_BASE_URL: "http://test.invalid" }));
-assert.ok(!check({ TALEPO_IYZICO_PLAN_PROFESSIONAL_MONTHLY: "" }));
-assert.ok(!check({ TALEPO_IYZICO_BASE_URL: "https://test.invalid" }));
+const check = (change: Record<string, string>) => evaluateIyzicoBillingReadiness({ ...ready, ...change }).reasons;
+assert.deepEqual(check({}), ["dynamic_pricing_not_supported"]);
+assert.ok(!evaluateIyzicoBillingReadiness(ready).ready);
+assert.ok(check({ TALEPO_IYZICO_ENVIRONMENT: "sandbox" }).includes("sandbox_credentials_in_production"));
+assert.ok(check({ TALEPO_BILLING_CALLBACK_BASE_URL: "http://test.invalid" }).includes("invalid_callback"));
+assert.ok(check({ TALEPO_IYZICO_PLAN_PROFESSIONAL_MONTHLY: "" }).includes("missing_plan_professional"));
+assert.ok(check({ TALEPO_IYZICO_BASE_URL: "https://test.invalid" }).includes("invalid_production_endpoint"));
 Object.assign(process.env, {
   NODE_ENV: "production", TALEPO_PAYMENT_PROVIDER: "none",
   EMAIL_API_KEY: "fixture", EMAIL_FROM: "admin@test.invalid", EMAIL_PROVIDER: "none",

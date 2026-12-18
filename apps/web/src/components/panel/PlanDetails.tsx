@@ -1,6 +1,7 @@
 import { PlanManager } from "@/components/panel/PlanManager";
 import { canMutateCompanyBilling } from "@/lib/billing/billing-authority";
 import { isBillingMockAllowed } from "@/lib/billing/provider";
+import { isMockCreditPurchaseAllowed } from "@/lib/membership/billing-gates";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
 import { toEntitlementDTO } from "@/lib/membership/serialize";
@@ -56,6 +57,7 @@ export async function PlanDetails({
     <PlanManager
       entitlements={toEntitlementDTO(entitlements)}
       companies={companies}
+      mockCreditsEnabled={isMockCreditPurchaseAllowed()}
       mockUpgradeEnabled={process.env.ALLOW_MOCK_UPGRADE === "true"}
       canMutateBilling={canMutateBilling}
       showPlanChoices={showPlanChoices}

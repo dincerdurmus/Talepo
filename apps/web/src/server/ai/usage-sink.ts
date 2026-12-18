@@ -36,18 +36,18 @@ export function emitAiUsage(event: AiUsageEvent): void {
   }
 }
 
-const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : 0);
+const count = (value: unknown) => (typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value <= 2147483647 ? value : 0);
 
-/** OpenAI chat completions cevabındaki `usage` alanını okur; yoksa sıfır döner. */
+/** OpenAI metin ve görsel cevabındaki `usage` alanını okur; yoksa sıfır döner. */
 export function readOpenAiUsage(json: unknown): Pick<AiUsageEvent, "inputTokens" | "cachedTokens" | "outputTokens" | "reasoningTokens"> {
   const usage = json && typeof json === "object" ? (json as { usage?: Record<string, unknown> }).usage : undefined;
   if (!usage || typeof usage !== "object") return { inputTokens: 0, cachedTokens: 0, outputTokens: 0, reasoningTokens: 0 };
-  const promptDetails = usage.prompt_tokens_details as Record<string, unknown> | undefined;
-  const completionDetails = usage.completion_tokens_details as Record<string, unknown> | undefined;
+  const promptDetails = (usage.prompt_tokens_details ?? usage.input_tokens_details) as Record<string, unknown> | undefined;
+  const completionDetails = (usage.completion_tokens_details ?? usage.output_tokens_details) as Record<string, unknown> | undefined;
   return {
-    inputTokens: count(usage.prompt_tokens),
+    inputTokens: count(usage.prompt_tokens ?? usage.input_tokens),
     cachedTokens: count(promptDetails?.cached_tokens),
-    outputTokens: count(usage.completion_tokens),
+    outputTokens: count(usage.completion_tokens ?? usage.output_tokens),
     reasoningTokens: count(completionDetails?.reasoning_tokens),
   };
 }

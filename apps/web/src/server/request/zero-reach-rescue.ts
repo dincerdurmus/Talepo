@@ -98,9 +98,13 @@ export async function notifyZeroReach(input: {
   buyerUserId: string;
   requestTitle: string;
   reason: ZeroMatchReason;
+  printing?: boolean;
 }): Promise<{ notified: boolean; reason: string }> {
   try {
-    const copy = copyForReason(input.reason, input.requestTitle);
+    const copy = input.printing ? {
+      message: "“" + input.requestTitle + "” talebiniz için üretim ve teslim şartlarının tamamını karşılayan bir firma henüz doğrulanamadı. Şartlarınızı değiştirmedik.",
+      fixable: false,
+    } : copyForReason(input.reason, input.requestTitle);
 
     /**
      * TEKRAR ENGELİ SEBEBE BAĞLIDIR, YALNIZ BAŞLIĞA DEĞİL (2026-09-15).

@@ -7,6 +7,7 @@ import { isUnsupportedRequestScope } from "@/lib/request-understanding/types";
 import { understandRequest } from "@/lib/request-understanding/understand-request";
 import { toMatchingEstimateInput } from "@/lib/request-understanding/consumer-adapters";
 import { resolveJevBundle } from "@/server/request-decisions/resolve-jev-bundle";
+import { incomingPrintJob } from "@/server/request/printing-job";
 import { countMatchingCompanies } from "@/server/request/distribute-request";
 
 /**
@@ -114,10 +115,26 @@ export async function GET(request: Request) {
       );
     }
 
+    const rawPrinting = searchParams.get("printingJob");
+    let printingJob;
+    if (rawPrinting !== null) {
+      const issues: string[] = [];
+      try {
+        if (rawPrinting.length <= 4096) {
+          printingJob = incomingPrintJob(JSON.parse(rawPrinting), categorySlug, cityParam ?? "", issues);
+        }
+      } catch {
+        // A malformed pilot must not fall through to a category-only estimate.
+      }
+      if (!printingJob || issues.length) {
+        return NextResponse.json({ ok: false, message: "Üretim bilgilerini kontrol edin." }, { status: 400 });
+      }
+    }
     const counts = await countMatchingCompanies({
       categorySlug,
       city: cityParam,
-      quantity: searchParams.get("quantity")?.trim() || null,
+      quantity: printingJob ? printingJob.quantity + " " + printingJob.unit : searchParams.get("quantity")?.trim() || null,
+      printingJob,
       excludeUserId,
     });
 
@@ -137,8 +154,9 @@ export async function GET(request: Request) {
       strategy,
       intent,
       categorySlug,
-      explanation:
-        counts.estimatedCompanyCount > 0
+      explanation: printingJob
+        ? "Bildirilen üretim özellikleri, kapasite ve teslim koşulları üzerinden hesaplandı."
+        : counts.estimatedCompanyCount > 0
           ? "Kayıtlı firma kategorileri ve şehir eşleşmesine göre canlı sayı."
           : "Bu kategori/şehir için henüz kayıtlı uygun firma yok. Firmalar kategori seçtikçe sayı artar.",
     });

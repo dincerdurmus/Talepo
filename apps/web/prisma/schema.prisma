@@ -1477,9 +1477,18 @@ model RequestAssistantConversation {
   @@index([owner, updatedAt, id])
 }
 
-/// Pro yapay zekâ araçlarının kullanım kaydı (kurucu, 2026-12-03): ayda 300 kullanım
-/// kotası bu tablodan sayılır. Yalnız ekleme yapılır; içerik (talep metni, taslak)
-/// burada TUTULMAZ.
+/// Tek kayıt ve erişim kısıtları SQL geçişinde tanımlanır.
+/// Şifreli ayarlara yalnızca sunucudaki Maira ayar servisi erişir.
+model MairaSettings {
+  id           Int      @id
+  budgetCents  Int?
+  encryptedKey String?  @db.Text
+  updatedAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@ignore
+}
+
+/// Maira denemeleri ve kredi kullanımı. Talep metni ve taslaklar burada tutulmaz.
 model AiUsage {
   id        String   @id @db.Uuid
   userId    String   @db.Text

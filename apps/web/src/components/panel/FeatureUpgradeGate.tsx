@@ -1,5 +1,6 @@
 "use client";
 
+import { ProfessionalPrice } from "@/components/pricing/ProfessionalPrice";
 import Link from "next/link";
 import { Check, Crown, Lock } from "lucide-react";
 
@@ -100,9 +101,7 @@ export function FeatureUpgradeGate({
         {!isCompanyCapability ? (
           <p className="mt-3 text-sm text-teal-950/40">
             {pricing.tagline}
-            {pricing.priceTry
-              ? ` · ${pricing.priceTry.toLocaleString("tr-TR")} TL/ay`
-              : ""}
+            {pricing.priceUsd ? <> · <ProfessionalPrice /> / ay</> : null}
           </p>
         ) : null}
         <Link

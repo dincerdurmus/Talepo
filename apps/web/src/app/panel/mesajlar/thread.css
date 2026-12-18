@@ -221,3 +221,31 @@
   .tm-compose-field .tm-send { padding: 3px; }
   .tm-attachments img { width: 60px; height: 60px; }
 }
+
+.tm-maira {
+  margin-block: 4px 8px;
+  font-size: 13px;
+  color: var(--tm-muted);
+}
+.tm-maira[open] {
+  padding: 0 12px 9px;
+  background: #f0f8f6;
+  border-radius: 14px;
+  max-height: min(28dvh, 210px);
+  overflow: auto;
+}
+.tm-maira summary,
+.tm-maira button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  color: #006757;
+  font-weight: 500;
+}
+.tm-maira p { overflow-wrap: anywhere; line-height: 1.45; }
+.tm-maira [role="alert"] { margin-top: 6px; color: #91382f; }
+.tm-maira [role="status"] { color: #102c2a; font-size: 15px; white-space: pre-wrap; }
+.tm-maira button { margin-top: 5px; padding: 6px 10px; border-radius: 10px; }
+.tm-maira button:first-of-type { color: white; background: #007869; }
+.tm-maira button:disabled { opacity: .6; }

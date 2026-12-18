@@ -51,7 +51,7 @@ export async function ensureRequestBrief(found: SupplierVisibleRequest): Promise
   const running = inFlight.get(key);
   if (running) return running;
   const job = (async () => {
-    const brief = await writeRequestBriefWith(resolveEngineConfig(), facts);
+    const brief = await writeRequestBriefWith(await resolveEngineConfig(), facts);
     await prisma.$executeRaw`
       INSERT INTO "RequestBrief" ("requestId", "text", "factsHash", "writtenAt")
       VALUES (${found.id}, ${serializeRequestBrief(brief)}, ${factsHash}, now())

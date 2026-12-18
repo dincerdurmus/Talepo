@@ -22,6 +22,7 @@ export type PlanPriceMapping = {
   planTier: PlanTierId;
   providerPriceId: string | null;
   displayPriceTry: number | null;
+  displayPriceUsd: number | null;
   checkoutAllowed: boolean;
 };
 
@@ -37,6 +38,7 @@ export function getPlanPriceMapping(planTier: PlanTierId): PlanPriceMapping {
     planTier,
     providerPriceId,
     displayPriceTry: display ?? null,
+    displayPriceUsd: PLAN_PRICING[planTier]?.priceUsd ?? null,
     /**
      * Checkout YALNIZ satılan bir pakete açılır.
      *
@@ -54,7 +56,7 @@ export function getPlanPriceMapping(planTier: PlanTierId): PlanPriceMapping {
      */
     checkoutAllowed:
       isPaidPlan(planTier) &&
-      display != null &&
+      (display != null || PLAN_PRICING[planTier]?.priceUsd != null) &&
       (AVAILABLE_PLAN_IDS as readonly PlanTierId[]).includes(planTier),
   };
 }
@@ -68,7 +70,14 @@ export function assertCheckoutPlan(planTier: PlanTierId): PlanPriceMapping {
   }
 
   const mapping = getPlanPriceMapping(planTier);
-  if (!mapping.checkoutAllowed || mapping.displayPriceTry == null) {
+  // A fixed TRY subscription reference must never authorize the floating TRY equivalent.
+  if (mapping.displayPriceUsd && process.env.TALEPO_PAYMENT_PROVIDER?.trim().toLowerCase() !== "mock") {
+    throw new BillingError({
+      code: BillingErrorCode.PLAN_MAPPING_INVALID,
+      userMessage: "Döviz kuruna bağlı abonelikler henüz satışa açılmadı.",
+    });
+  }
+  if (!mapping.checkoutAllowed || (mapping.displayPriceTry == null && mapping.displayPriceUsd == null)) {
     throw new BillingError({
       code: BillingErrorCode.PLAN_MAPPING_INVALID,
       userMessage: "Bu plan için checkout yapılandırılmamış.",

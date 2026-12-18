@@ -66,7 +66,7 @@ export async function ensureProductGuide(input: { categoryId: string; categoryNa
   if (running) return running;
   const job = (async () => {
     spendWrite();
-    const guide = await writeProductGuideWith(resolveEngineConfig(), { categoryName: input.categoryName, product: input.product });
+    const guide = await writeProductGuideWith(await resolveEngineConfig(), { categoryName: input.categoryName, product: input.product });
     await prisma.$executeRaw`
       INSERT INTO "ProductGuide" ("id", "categoryId", "productKey", "version", "guide", "createdAt")
       VALUES (${randomUUID()}::uuid, ${input.categoryId}, ${productKey}, ${PRODUCT_GUIDE_VERSION}, ${serializeProductGuide(guide)}::jsonb, now())

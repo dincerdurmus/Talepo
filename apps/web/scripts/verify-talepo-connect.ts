@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { PostPublishConnect } from "../src/components/request/talep/PostPublishConnect";
+import { publishOutcomeFrom } from "../src/lib/request/publish-result-status";
 import { TalepStartPanel } from "../src/components/request/talep/TalepStartPanel";
-import { readConnectFile, reviewDraft } from "../src/lib/request/connect";
+import { assistantInstruction, readConnectFile, reviewDraft } from "../src/lib/request/connect";
+
+assert.ok(assistantInstruction.length <= 1500);
+for (const guard of ["açıkça onaylarsam", "tekrar gönderme", "yalnızca önizleme", "https://talepo.online/talep"]) {
+  assert.ok(assistantInstruction.includes(guard));
+}
 
 const need = "10.000 adet 33 × 48,7 cm kraft kutu";
 const data = { need, details: "Ofset baskı", location: "İstanbul", budget: "120.000 TL" };
@@ -33,8 +40,33 @@ for (const text of ["", "Önceden yazılmış talep"]) {
     onOpenCategories: noop, onOpenCategory: noop,
   }));
   assert.equal(html.includes("Taslak aktar"), !text);
+  for (const action of ["Asistanıma komut ver", "Komutu kopyala", "Talepo Connect", "Asistan komutu"]) {
+    assert.ok(!html.includes(action));
+  }
   assert.ok(html.includes('id="talep-composer"'));
 }
+const receipt = { requestId: "private-request-224", status: "PUBLISHED", publishedAt: "2026-12-17T19:00:00Z" };
+const renderReceipt = (props: Partial<typeof receipt>) =>
+  renderToStaticMarkup(createElement(PostPublishConnect, props));
+for (const incomplete of [
+  {}, { ...receipt, status: "PENDING_REVIEW" }, { ...receipt, status: "DRAFT" },
+  { ...receipt, publishedAt: "" }, { ...receipt, publishedAt: "invalid" },
+  { ...receipt, requestId: "" }, { ...receipt, status: undefined },
+]) {
+  assert.equal(renderReceipt(incomplete), "");
+  assert.notEqual(publishOutcomeFrom(incomplete).kind, "published");
+}
+assert.equal(publishOutcomeFrom(receipt).kind, "published");
+assert.equal(publishOutcomeFrom({ ...receipt, publishedAt: new Date(NaN) }).kind, "unconfirmed");
+assert.equal(publishOutcomeFrom({ ...receipt, requestId: null }).kind, "unconfirmed");
+assert.equal(publishOutcomeFrom({ ...receipt, status: "PENDING_REVIEW" }).kind, "pending_review");
+const prompt = renderReceipt(receipt);
+for (const part of ["Talepo Connect", "Komutu kopyala", "Şimdi değil", "yapay zekâ asistan", "Asistan komutu"]) {
+  assert.ok(prompt.includes(part), part);
+}
+assert.ok(!prompt.includes(receipt.requestId));
+assert.doesNotMatch(prompt, /ChatGPT|Claude|DeepSeek|Gemini|Cursor/i);
+assert.ok(assistantInstruction.includes("Her yanıtımdan sonra"));
 async function checkFiles() {
   assert.deepEqual(await readConnectFile(new Blob([JSON.stringify(preview)])), read(preview));
   for (const input of [need, "{}", "{", "x".repeat(24001), JSON.stringify({ ...preview, canPublish: true })]) {

@@ -1,3 +1,5 @@
+import type { PrintJob } from "@/lib/printing/types";
+import { incomingPrintJob, omitPrintJob } from "./printing-job";
 import { formatBudgetAnswer } from "@/lib/request-composer/v2/answer-apply-plan";
 import { syncFromText } from "@/lib/request-composer/sync";
 import { isBudgetSatisfiedForPublish, isLocationSatisfiedForPublish } from "@/lib/request-composer/v2/global-core-profile";
@@ -105,6 +107,7 @@ export type CreateRequestInput = {
    * May include Phase 1 `understanding` audit snapshot.
    */
   discoveryProjection?: unknown;
+  printingJob?: PrintJob;
   /** Phase 4B — optional client Idempotency-Key (also accepted via header). */
   idempotencyKey?: string | null;
   /**
@@ -576,11 +579,34 @@ export function parseCreateRequestInput(
   /* Kurucu, 2026-12-02: yayını yalnız ne arandığı, bütçe ve yer tutar. Miktar
      burada artık reddetmez; ekrandaki kapıyla aynı karar. */
 
+  let quantity = asCleanString(raw.quantity, 120);
+  let delivery = asCleanString(raw.delivery, 120);
+  const printingJob = incomingPrintJob(raw.printingJob, categorySlug, city, issues);
+  if (printingJob) {
+    const { quantity: amount, unit, days } = printingJob;
+    const amounts = [String(amount), amount.toLocaleString("tr-TR")];
+    const matches = (val: string) => amounts.some(n => val === n + " " + unit);
+    if (quantity && !matches(quantity)) issues.push("Üretim miktarı talepteki miktarla eşleşmiyor.");
+    if (delivery && delivery !== days + " gün") issues.push("Üretim süresi teslim tarihiyle eşleşmiyor.");
+    quantity = amount.toLocaleString("tr-TR") + " " + unit;
+    delivery = days + " gün";
+    for (const key of ["city", "quantity", "delivery", "unit", "quantityUnit"]) {
+      const rows = fields.filter(row => row.key === key);
+      const row = rows[0];
+      if (!row) continue;
+      if (rows.length > 1 || (row.mode && row.mode !== "VALUE") ||
+          ((key === "unit" || key === "quantityUnit") && row.value !== unit)) {
+        issues.push("Matbaa siparişinde çelişen alanları düzeltin.");
+      }
+      if (key === "quantity" && matches(row.value)) row.value = quantity;
+    }
+  }
+
   // Store the same application answer in the editable form and dedicated payload.
   // Otherwise direct API callers could validate one value and persist another.
   for (const [key, label, value] of [
-    ["quantity", "Satın alma miktarı ve birimi", asCleanString(raw.quantity, 120)],
-    ["delivery", "Teslim süresi", asCleanString(raw.delivery, 120)],
+    ["quantity", "Satın alma miktarı ve birimi", quantity],
+    ["delivery", "Teslim süresi", delivery],
     ["budget", "Bütçe", asCleanString(raw.budget, 120)],
     ["city", "Konum", city],
   ]) {
@@ -661,8 +687,9 @@ export function parseCreateRequestInput(
     },
     city: city || undefined,
     district: district || undefined,
-    quantity: asCleanString(raw.quantity, 120) || undefined,
-    delivery: asCleanString(raw.delivery, 120) || undefined,
+    quantity: quantity || undefined,
+    delivery: delivery || undefined,
+    ...(printingJob && { printingJob }),
     budget: asCleanString(raw.budget, 120) || undefined,
     aiScore: Number.isFinite(aiScoreNumber)
       ? Math.max(0, Math.min(100, Math.round(aiScoreNumber)))
@@ -679,7 +706,7 @@ export function parseCreateRequestInput(
     useCoverImage,
     coverImageUrl,
     fields,
-    discoveryProjection: parseDiscoveryProjection(raw.discoveryProjection) ?? undefined,
+    discoveryProjection: omitPrintJob(parseDiscoveryProjection(raw.discoveryProjection)),
     idempotencyKey:
       typeof raw.idempotencyKey === "string" ? raw.idempotencyKey : null,
     publishHold,

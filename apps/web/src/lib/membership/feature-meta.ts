@@ -24,7 +24,7 @@ export const FEATURE_META: Record<
   ),
   ai_offer_assistant: base(
     "Teklif taslağı",
-    "Talep metnine göre kural tabanlı taslak. Contextual teklif formu capability’si; ana navigasyon ürünü değildir. Gerçek AI veya Price Intelligence değildir.",
+    "Maira talebe göre bir teklif metni hazırlar. Fiyatı siz belirlersiniz.",
     "/panel/asistan",
   ),
   smart_matching: base(

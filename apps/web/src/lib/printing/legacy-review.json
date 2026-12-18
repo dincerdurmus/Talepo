@@ -1,0 +1,922 @@
+[
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:mikro-oluklu-kutu",
+    "source": "Karton Kutu",
+    "label": "Mikro oluklu kutu",
+    "group": 5,
+    "decision": "Özellik",
+    "reason": "Mikro oluk, kutunun kesitidir. Kutu tipini ayrıca sorun."
+  },
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:tek-oluklu-kutu",
+    "source": "Karton Kutu",
+    "label": "Tek oluklu kutu",
+    "group": 5,
+    "decision": "Özellik",
+    "reason": "Tek oluklu yapıyı seçin, dalga tipini ayrıca doğrulayın."
+  },
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:cift-oluklu-kutu",
+    "source": "Karton Kutu",
+    "label": "Çift oluklu kutu",
+    "group": 5,
+    "decision": "Özellik",
+    "reason": "Çift oluk, mukavva yapısıdır. Katman bileşimini doğrulayın."
+  },
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:uc-oluklu-kutu",
+    "source": "Karton Kutu",
+    "label": "Üç oluklu kutu",
+    "group": 5,
+    "decision": "Özellik",
+    "reason": "Üç oluklu yapı için yük ve istif koşullarını alın."
+  },
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:kilitli-taban-kutu",
+    "source": "Karton Kutu",
+    "label": "Kilitli taban kutu",
+    "group": 3,
+    "decision": "Ürün",
+    "reason": "Katlanır kutuda geçmeli ve otomatik tabanı ayırın."
+  },
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:teleskopik-kutu",
+    "source": "Karton Kutu",
+    "label": "Teleskopik kutu",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Ayrı kapaklı sert kutu mu, iç içe geçen oluklu koli mi?"
+  },
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:pizza-kutusu",
+    "source": "Karton Kutu",
+    "label": "Pizza kutusu",
+    "group": 5,
+    "decision": "Ürün",
+    "reason": "Pizza kutusunda ölçü, havalandırma ve gıda temasını sorun."
+  },
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:sekerleme-kutusu",
+    "source": "Karton Kutu",
+    "label": "Şekerleme kutusu",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Şekerleme için katlanır karton mu, bölmeli sert kutu mu?"
+  },
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:parfum-kutusu",
+    "source": "Karton Kutu",
+    "label": "Parfüm kutusu",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Parfüm için katlanır kutu mu, sert sunum kutusu mu?"
+  },
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:e-ticaret-kolisi",
+    "source": "Karton Kutu",
+    "label": "E-ticaret kolisi",
+    "group": 5,
+    "decision": "Ürün",
+    "reason": "Kilitli e-ticaret kutusu ile bantlı sevkiyat kolisini ayırın."
+  },
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:display-stand-kutu",
+    "source": "Karton Kutu",
+    "label": "Display / stand kutu",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Teşhir için karton kutu mu, oluklu kutu mu, bağımsız stant mı?"
+  },
+  {
+    "id": "tax:printing:karton-kutu:kutu-tipleri:separatorlu-kutu",
+    "source": "Karton Kutu",
+    "label": "Separatörlü kutu",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Sert veya oluklu kutu mu, yalnızca iç bölme mi isteniyor?"
+  },
+  {
+    "id": "tax:printing:karton-kutu:malzeme:kraft-karton",
+    "source": "Karton Kutu",
+    "label": "Kraft karton",
+    "group": 3,
+    "decision": "Özellik",
+    "reason": "Katlanır kutuda kraft karton seçeneği. Ham tabaka alımı 14."
+  },
+  {
+    "id": "tax:printing:karton-kutu:malzeme:beyaz-kuse",
+    "source": "Karton Kutu",
+    "label": "Beyaz kuşe",
+    "group": 3,
+    "decision": "Özellik",
+    "reason": "Kutu yüzeyinde beyaz kuşe karton. Ham tabaka alımı 14."
+  },
+  {
+    "id": "tax:printing:karton-kutu:malzeme:duplex-karton",
+    "source": "Karton Kutu",
+    "label": "Duplex karton",
+    "group": 3,
+    "decision": "Özellik",
+    "reason": "Dubleks karton için arka yüz ve gramajı alın. Ham alım 14."
+  },
+  {
+    "id": "tax:printing:karton-kutu:malzeme:greyboard",
+    "source": "Karton Kutu",
+    "label": "Greyboard",
+    "group": 4,
+    "decision": "Özellik",
+    "reason": "Sıvama kutuda gri mukavva kalınlığını alın. Ham levha 14."
+  },
+  {
+    "id": "tax:printing:karton-kutu:finishing:mat-selefon",
+    "source": "Karton Kutu",
+    "label": "Mat selefon",
+    "group": 12,
+    "decision": "Özellik",
+    "reason": "Mat selefon ürünle kalır. Yalnız kaplama işçiliği 12."
+  },
+  {
+    "id": "tax:printing:karton-kutu:finishing:parlak-selefon",
+    "source": "Karton Kutu",
+    "label": "Parlak selefon",
+    "group": 12,
+    "decision": "Özellik",
+    "reason": "Parlak selefon ürünle kalır. Yalnız kaplama işçiliği 12."
+  },
+  {
+    "id": "tax:printing:karton-kutu:finishing:soft-touch",
+    "source": "Karton Kutu",
+    "label": "Soft touch",
+    "group": 12,
+    "decision": "Özellik",
+    "reason": "Kadifemsi yüzey ürünle kalır. Yalnız uygulama 12."
+  },
+  {
+    "id": "tax:printing:karton-kutu:finishing:uv-lak",
+    "source": "Karton Kutu",
+    "label": "UV lak",
+    "group": 12,
+    "decision": "Özellik",
+    "reason": "Tam veya bölgesel UV lak ürünle kalır. Yalnız uygulama 12."
+  },
+  {
+    "id": "tax:printing:karton-kutu:finishing:gofre-kabartma",
+    "source": "Karton Kutu",
+    "label": "Gofre / kabartma",
+    "group": 12,
+    "decision": "Özellik",
+    "reason": "Kabartma konumunu ürüne ekleyin. Yalnız gofre işçiliği 12."
+  },
+  {
+    "id": "tax:printing:karton-kutu:finishing:yaldiz-folyo",
+    "source": "Karton Kutu",
+    "label": "Yaldız / folyo",
+    "group": 12,
+    "decision": "Özellik",
+    "reason": "Yaldız rengi ve alanı üründe kalır. Yalnız uygulama 12."
+  },
+  {
+    "id": "tax:printing:etiket-baski:etiket-tipleri:rulo-etiket",
+    "source": "Etiket Baskı",
+    "label": "Rulo etiket",
+    "group": 7,
+    "decision": "Ürün",
+    "reason": "Rulo etiket için sarım yönünü ve göbek çapını alın."
+  },
+  {
+    "id": "tax:printing:etiket-baski:etiket-tipleri:yaprak-etiket",
+    "source": "Etiket Baskı",
+    "label": "Yaprak etiket",
+    "group": 7,
+    "decision": "Ürün",
+    "reason": "Tabaka etiket adıyla sunun, yaprak ölçüsünü alın."
+  },
+  {
+    "id": "tax:printing:etiket-baski:etiket-tipleri:seffaf-etiket",
+    "source": "Etiket Baskı",
+    "label": "Şeffaf etiket",
+    "group": 7,
+    "decision": "Özellik",
+    "reason": "Şeffaflık malzeme özelliğidir. Beyaz baskı ihtiyacını sorun."
+  },
+  {
+    "id": "tax:printing:etiket-baski:etiket-tipleri:barkod-etiketi",
+    "source": "Etiket Baskı",
+    "label": "Barkod etiketi",
+    "group": 7,
+    "decision": "Ürün",
+    "reason": "Barkodun sabit mi, her etikette farklı mı olduğunu sorun."
+  },
+  {
+    "id": "tax:printing:etiket-baski:etiket-tipleri:gida-etiketi",
+    "source": "Etiket Baskı",
+    "label": "Gıda etiketi",
+    "group": 7,
+    "decision": "Özellik",
+    "reason": "Gıda kullanım alanıdır. Yapışma yüzeyi ve ortamı doğrulayın."
+  },
+  {
+    "id": "tax:printing:etiket-baski:etiket-tipleri:ilac-etiketi",
+    "source": "Etiket Baskı",
+    "label": "İlaç etiketi",
+    "group": 7,
+    "decision": "Özellik",
+    "reason": "İlaç kullanım alanıdır. Ambalajı ve alıcının şartlarını alın."
+  },
+  {
+    "id": "tax:printing:etiket-baski:etiket-tipleri:tekstil-etiket-care-label",
+    "source": "Etiket Baskı",
+    "label": "Tekstil etiket / care label",
+    "group": 7,
+    "decision": "Ürün",
+    "reason": "Dikilen bakım etiketini yapışkanlı ve askılı etiketten ayırın."
+  },
+  {
+    "id": "tax:printing:etiket-baski:etiket-tipleri:guvenlik-hologram-etiket",
+    "source": "Etiket Baskı",
+    "label": "Güvenlik / hologram etiket",
+    "group": 7,
+    "decision": "Ürün",
+    "reason": "Güvenlik mühründe açılma izi ve hologramı ayrı sorun."
+  },
+  {
+    "id": "tax:printing:etiket-baski:etiket-tipleri:termal-etiket",
+    "source": "Etiket Baskı",
+    "label": "Termal etiket",
+    "group": 7,
+    "decision": "Özellik",
+    "reason": "Doğrudan termal baskıya uygunluğu yazıcıyla doğrulayın."
+  },
+  {
+    "id": "tax:printing:etiket-baski:etiket-tipleri:transfer-termal-etiket",
+    "source": "Etiket Baskı",
+    "label": "Transfer termal etiket",
+    "group": 7,
+    "decision": "Özellik",
+    "reason": "Termal transferde malzeme ve ribon uyumunu doğrulayın."
+  },
+  {
+    "id": "tax:printing:etiket-baski:malzeme:pp-etiket",
+    "source": "Etiket Baskı",
+    "label": "PP etiket",
+    "group": 7,
+    "decision": "Özellik",
+    "reason": "PP, etiketin yüz malzemesidir. Ham bobin alımı 14."
+  },
+  {
+    "id": "tax:printing:etiket-baski:malzeme:pe-etiket",
+    "source": "Etiket Baskı",
+    "label": "PE etiket",
+    "group": 7,
+    "decision": "Özellik",
+    "reason": "PE, etiketin yüz malzemesidir. Ham bobin alımı 14."
+  },
+  {
+    "id": "tax:printing:etiket-baski:malzeme:kuse-etiket",
+    "source": "Etiket Baskı",
+    "label": "Kuşe etiket",
+    "group": 7,
+    "decision": "Özellik",
+    "reason": "Kuşe kâğıt etiketin yüz malzemesidir. Ham alım 14."
+  },
+  {
+    "id": "tax:printing:etiket-baski:malzeme:metalize-etiket",
+    "source": "Etiket Baskı",
+    "label": "Metalize etiket",
+    "group": 7,
+    "decision": "Özellik",
+    "reason": "Metalize görünüm için yüz malzemesini ve rengi netleştirin."
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:urunler:brosur",
+    "source": "Broşür ve Katalog",
+    "label": "Broşür",
+    "group": 1,
+    "decision": "Ürün",
+    "reason": "Katlamalı broşür ile düz el ilanını ayrı seçenekler yapın."
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:urunler:katalog",
+    "source": "Broşür ve Katalog",
+    "label": "Katalog",
+    "group": 2,
+    "decision": "Ürün",
+    "reason": "Ürün kataloğunda iç sayfa, kapak ve cildi ayrı alın."
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:urunler:kitapcik",
+    "source": "Broşür ve Katalog",
+    "label": "Kitapçık",
+    "group": 2,
+    "decision": "Ürün",
+    "reason": "Kitapçıkta sayfa sayısı, bitmiş boy ve cildi sorun."
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:urunler:dergi",
+    "source": "Broşür ve Katalog",
+    "label": "Dergi",
+    "group": 2,
+    "decision": "Ürün",
+    "reason": "Dergide baskı adedini sayı başına alın."
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:urunler:antetli-kagit",
+    "source": "Broşür ve Katalog",
+    "label": "Antetli kağıt",
+    "group": 1,
+    "decision": "Ürün",
+    "reason": "Antetli kâğıtta sonraki yazıcı kullanımını sorun."
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:urunler:davetiye",
+    "source": "Broşür ve Katalog",
+    "label": "Davetiye",
+    "group": 1,
+    "decision": "Ürün",
+    "reason": "Davetiyeye zarf ve iç kartın dâhil olup olmadığını sorun."
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:urunler:poster-afis",
+    "source": "Broşür ve Katalog",
+    "label": "Poster / afiş",
+    "group": 1,
+    "decision": "Ürün",
+    "reason": "Kâğıt afiş burada kalır. Vinil ve dış mekân montajı 10."
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:urunler:kapak-klasor",
+    "source": "Broşür ve Katalog",
+    "label": "Kapak / klasör",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Yayın kapağı mı, cepli dosya mı, hazır ofis klasörü mü?"
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:cilt-bitis:tel-dikis",
+    "source": "Broşür ve Katalog",
+    "label": "Tel dikiş",
+    "group": 2,
+    "decision": "Özellik",
+    "reason": "Yayında tel dikiş cilt seçeneğidir. Yalnız işçilik 12."
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:cilt-bitis:amerikan-cilt",
+    "source": "Broşür ve Katalog",
+    "label": "Amerikan cilt",
+    "group": 2,
+    "decision": "Özellik",
+    "reason": "Yayında Amerikan cilt seçeneğidir. Yalnız işçilik 12."
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:cilt-bitis:spiral-cilt",
+    "source": "Broşür ve Katalog",
+    "label": "Spiral cilt",
+    "group": 2,
+    "decision": "Özellik",
+    "reason": "Yayında spiral cilt seçeneğidir. Yalnız işçilik 12."
+  },
+  {
+    "id": "tax:printing:brosur-ve-katalog:cilt-bitis:selefonlu-kapak",
+    "source": "Broşür ve Katalog",
+    "label": "Selefonlu kapak",
+    "group": 2,
+    "decision": "Özellik",
+    "reason": "Kapak yüzeyine selefon ekleyin. Yalnız uygulama 12."
+  },
+  {
+    "id": "tax:printing:kartvizit:urunler:kartvizit",
+    "source": "Kartvizit",
+    "label": "Kartvizit",
+    "group": 1,
+    "decision": "Ürün",
+    "reason": "Kartvizitte farklı isim sayısı ile isim başına adedi alın."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:kalem-baski",
+    "source": "Promosyon",
+    "label": "Kalem baskı",
+    "group": 11,
+    "decision": "Ürün",
+    "reason": "Promosyon kaleminde gövde malzemesi ve baskı alanını alın."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:kupa-mug-baski",
+    "source": "Promosyon",
+    "label": "Kupa / mug baskı",
+    "group": 11,
+    "decision": "Ürün",
+    "reason": "Kupa baskısında yüzey, baskı alanı ve kulp yönünü alın."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:tisort-baski",
+    "source": "Promosyon",
+    "label": "Tişört baskı",
+    "group": 11,
+    "decision": "Ürün",
+    "reason": "Tişörtte beden dağılımını, kumaşı ve baskı yerini sorun."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:canta-baski",
+    "source": "Promosyon",
+    "label": "Çanta baskı",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Bez çanta mı, kâğıt çanta mı, plastik poşet mi?"
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:usb-powerbank-baski",
+    "source": "Promosyon",
+    "label": "USB / powerbank baskı",
+    "group": 11,
+    "decision": "Ürün",
+    "reason": "Logolu USB bellek ve güç bankasını ayırın. Baskısız cihaz Teknoloji."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:ajanda-defter-baski",
+    "source": "Promosyon",
+    "label": "Ajanda / defter baskı",
+    "group": 11,
+    "decision": "Ürün",
+    "reason": "Logolu ajanda ve defteri tarihli veya tarihsiz olarak ayırın."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:sapka-tekstil-aksesuar",
+    "source": "Promosyon",
+    "label": "Şapka / tekstil aksesuar",
+    "group": 11,
+    "decision": "Ürün",
+    "reason": "Şapka ile diğer tekstil aksesuarlarını ürün adına göre ayırın."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:magnet-rozet",
+    "source": "Promosyon",
+    "label": "Magnet / rozet",
+    "group": 11,
+    "decision": "Ürün",
+    "reason": "Rozet ve magneti ayırın. İğneli rozet ayrı ürün olarak kalsın."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:poset-torba-baski",
+    "source": "Diğer",
+    "label": "Poşet / torba baskı",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Kâğıt torba mı, plastik taşıma poşeti mi, dolum ambalajı mı?"
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:strec-shrink-etiket",
+    "source": "Diğer",
+    "label": "Streç / shrink etiket",
+    "group": 7,
+    "decision": "Ürün",
+    "reason": "Esneyerek geçen ve ısıyla daralan kılıf etiketleri ayırın."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:karton-aski-hang-tag",
+    "source": "Diğer",
+    "label": "Karton askı / hang tag",
+    "group": 7,
+    "decision": "Ürün",
+    "reason": "Askı etiketinde delik ve ipi sorun. Yapışkan varsaymayın."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:numune-prototip-baski",
+    "source": "Diğer",
+    "label": "Numune / prototip baskı",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Tekil maket mi (9), seri üretimin provası mı, tasarım mı (13)?"
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:buyuk-format-baski",
+    "source": "Diğer",
+    "label": "Büyük format baskı",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Proje çıktısı mı, kâğıt afiş mi, vinil veya tabela mı?"
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:ambalaj-sarf-malzemesi:koli-bandi",
+    "source": "Diğer",
+    "label": "Koli bandı",
+    "group": 14,
+    "decision": "Ürün",
+    "reason": "Hazır bant 14’te, özel logo baskılı bant 8’de."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:ambalaj-sarf-malzemesi:strec-film",
+    "source": "Diğer",
+    "label": "Streç film",
+    "group": 14,
+    "decision": "Ürün",
+    "reason": "Palet strecinde el veya makine kullanımını sorun."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:ambalaj-sarf-malzemesi:balonlu-naylon",
+    "source": "Diğer",
+    "label": "Balonlu naylon",
+    "group": 14,
+    "decision": "Ürün",
+    "reason": "Koruyucu balonlu naylonda rulo eni ve metrajı alın."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:ambalaj-sarf-malzemesi:kosebent-dolgu",
+    "source": "Diğer",
+    "label": "Köşebent / dolgu",
+    "group": 14,
+    "decision": "Ürün",
+    "reason": "Kenar koruyucu köşebent ile boşluk dolgusunu ayrı ele alın."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:magnet",
+    "source": "Promosyon",
+    "label": "Magnet",
+    "group": 11,
+    "decision": "Birleştir",
+    "reason": "Magnet / rozet kaydındaki magnet ile birleşir. Rozet ayrı kalır."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:ajanda",
+    "source": "Promosyon",
+    "label": "Ajanda",
+    "group": 11,
+    "decision": "Birleştir",
+    "reason": "Logolu ajandayı ajanda baskısıyla birleştirin. Hazır ürün kırtasiye."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:takvim",
+    "source": "Promosyon",
+    "label": "Takvim",
+    "group": 11,
+    "decision": "Ürün",
+    "reason": "Masa ve duvar takvimlerini ayak, askı ve ciltle ayırın."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:anahtarlik",
+    "source": "Promosyon",
+    "label": "Anahtarlık",
+    "group": 11,
+    "decision": "Ürün",
+    "reason": "Logolu anahtarlıkta malzeme ve işleme alanını alın."
+  },
+  {
+    "id": "tax:printing:promosyon:promosyon-urunleri:kupa-baski",
+    "source": "Promosyon",
+    "label": "Kupa Baskı",
+    "group": 11,
+    "decision": "Birleştir",
+    "reason": "Kupa ve mug baskısını tek ürün altında toplayın."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:afis",
+    "source": "Diğer",
+    "label": "Afiş",
+    "group": 1,
+    "decision": "Birleştir",
+    "reason": "Kâğıt afişi poster kaydıyla birleştirin. Vinil branda 10."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:branda-baski",
+    "source": "Diğer",
+    "label": "Branda Baskı",
+    "group": 10,
+    "decision": "Ürün",
+    "reason": "Branda için ölçü, kenar bitişi ve montajı alın."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:roll-up-banner",
+    "source": "Diğer",
+    "label": "Roll-up Banner",
+    "group": 10,
+    "decision": "Ürün",
+    "reason": "Roll-up stantta mekanizmanın dâhil olup olmadığını sorun."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:fuar-standi",
+    "source": "Diğer",
+    "label": "Fuar Standı",
+    "group": 10,
+    "decision": "Ürün",
+    "reason": "Fuar standında yalnız görsel baskı ile kurulumu ayırın."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:sertifika",
+    "source": "Diğer",
+    "label": "Sertifika",
+    "group": 9,
+    "decision": "Ürün",
+    "reason": "Sertifika baskısında değişen isim ve numaraları sorun."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:kase",
+    "source": "Diğer",
+    "label": "Kaşe",
+    "group": 1,
+    "decision": "Ürün",
+    "reason": "Kurumsal kaşede baskı izi boyutu ve mekanizmayı sorun."
+  },
+  {
+    "id": "tax:printing:diger:diger-matbaa-isleri:bloknot",
+    "source": "Diğer",
+    "label": "Bloknot",
+    "group": 1,
+    "decision": "Ürün",
+    "reason": "Baskılı bloknotta yaprak sayısı ve tutkallı kenarı sorun."
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:ataslar-ve-kiskaclar",
+    "source": "Promosyon",
+    "label": "Ataşlar ve Kıskaçlar",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında kırtasiye ve evrak tutturucular."
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:daksiller-kalem-silgiler-ve-serit-silgiler",
+    "source": "Promosyon",
+    "label": "Daksiller, Kalem Silgiler ve Şerit Silgiler",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında kırtasiye ve düzelticiler."
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:dugme-raptiyeler-ve-raptiyeler",
+    "source": "Promosyon",
+    "label": "Düğme Raptiyeler ve Raptiyeler",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında pano ve sabitleme gereçleri."
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:etiketler-ve-fisler",
+    "source": "Promosyon",
+    "label": "Etiketler ve Fişler",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Hazır kırtasiye fişi mi, yapışkan etiket mi, baskılı form mu?"
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:hamur-yapistirici",
+    "source": "Promosyon",
+    "label": "Hamur Yapıştırıcı",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında kırtasiye yapıştırıcıları."
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:kaplayici-film-kese-ve-kiliflar",
+    "source": "Promosyon",
+    "label": "Kaplayıcı Film, Kese ve Kılıflar",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Ofis tipi kaplama kılıfı mı, üretimde kullanılan film mi?"
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:kagit-urunleri",
+    "source": "Promosyon",
+    "label": "Kağıt Ürünleri",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Ofis kâğıdı mı, ham baskı kâğıdı mı, basılı ürün mü?"
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:paket-lastikleri",
+    "source": "Promosyon",
+    "label": "Paket Lastikleri",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında paketleme lastikleri."
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:pirinc-kagit-tutturucular",
+    "source": "Promosyon",
+    "label": "Pirinç Kağıt Tutturucular",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında evrak tutturucular."
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:selobant",
+    "source": "Promosyon",
+    "label": "Selobant",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında şeffaf ofis bandı. Koli bandı 14."
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:silgiler",
+    "source": "Promosyon",
+    "label": "Silgiler",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında yazı gereçleri ve silgiler."
+  },
+  {
+    "id": "tax:printing:promosyon:ofis-ve-kirtasiye:zimba-telleri",
+    "source": "Promosyon",
+    "label": "Zımba Telleri",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında zımba sarfları."
+  },
+  {
+    "id": "tax:printing:promosyon:reklam-malzemesi:fuar-stantlari",
+    "source": "Promosyon",
+    "label": "Fuar Stantları",
+    "group": 10,
+    "decision": "Birleştir",
+    "reason": "Fuar Standı ile birleştirin. Baskı ve kurulumu ayrı sorun."
+  },
+  {
+    "id": "tax:printing:promosyon:reklam-malzemesi:fuar-tezgahlari",
+    "source": "Promosyon",
+    "label": "Fuar Tezgahları",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Baskılı tanıtım bankosu mu, baskısız fuar mobilyası mı?"
+  },
+  {
+    "id": "tax:printing:diger:sunum-ve-tanitim:beyaz-yazi-tahtasi",
+    "source": "Diğer",
+    "label": "Beyaz Yazı Tahtası",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında yazı tahtaları."
+  },
+  {
+    "id": "tax:printing:diger:sunum-ve-tanitim:dokuman-kameralari",
+    "source": "Diğer",
+    "label": "Doküman Kameraları",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Teknoloji altında doküman kameraları."
+  },
+  {
+    "id": "tax:printing:diger:sunum-ve-tanitim:kablosuz-sunum-kumandalari",
+    "source": "Diğer",
+    "label": "Kablosuz Sunum Kumandaları",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Teknoloji altında sunum aksesuarları."
+  },
+  {
+    "id": "tax:printing:diger:sunum-ve-tanitim:kara-tahtalar",
+    "source": "Diğer",
+    "label": "Kara Tahtalar",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında sınıf ve eğitim donanımı."
+  },
+  {
+    "id": "tax:printing:diger:sunum-ve-tanitim:kursuler",
+    "source": "Diğer",
+    "label": "Kürsüler",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında konferans mobilyaları."
+  },
+  {
+    "id": "tax:printing:diger:sunum-ve-tanitim:lazer-anahtarliklar",
+    "source": "Diğer",
+    "label": "Lazer Anahtarlıklar",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Lazer işaretçi mi, lazerle logo işlenecek anahtarlık mı?"
+  },
+  {
+    "id": "tax:printing:diger:sunum-ve-tanitim:sergi-panolari",
+    "source": "Diğer",
+    "label": "Sergi Panoları",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Baskılı teşhir panosu mu, boş sergileme ekipmanı mı?"
+  },
+  {
+    "id": "tax:printing:diger:sunum-ve-tanitim:tepegoz-saydamlari",
+    "source": "Diğer",
+    "label": "Tepegöz Saydamları",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Boş saydam yaprak mı, üzerine baskı hizmeti mi?"
+  },
+  {
+    "id": "tax:printing:diger:sunum-ve-tanitim:sovale-tahtalari",
+    "source": "Diğer",
+    "label": "Şövale Tahtaları",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında sunum ve yazı tahtaları."
+  },
+  {
+    "id": "tax:printing:diger:sunum-ve-tanitim:sovaleler",
+    "source": "Diğer",
+    "label": "Şövaleler",
+    "group": null,
+    "decision": "Kapsam dışı",
+    "reason": "Mobilya ve Ofis altında sergileme ayakları."
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:acil-durum-ve-cikis-tabelalari",
+    "source": "Diğer",
+    "label": "Acil Durum ve Çıkış Tabelaları",
+    "group": 10,
+    "decision": "Ürün",
+    "reason": "Çıkış levhasında ışık, yüzey ve montaj koşullarını alın."
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:acik-ve-kapali-levhalari",
+    "source": "Diğer",
+    "label": "Açık ve Kapalı Levhaları",
+    "group": 10,
+    "decision": "Ürün",
+    "reason": "Açık ve kapalı levhasının tek veya çift yüzünü sorun."
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:dijital-tabelalar",
+    "source": "Diğer",
+    "label": "Dijital Tabelalar",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Ekran donanımı mı, dijital tabela imalatı mı, içerik mi?"
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:elektronik-tabelalar",
+    "source": "Diğer",
+    "label": "Elektronik Tabelalar",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Elektronik ekran satışı mı, ışıklı tabela üretimi mi?"
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:emniyet-ve-uyari-tabelalari",
+    "source": "Diğer",
+    "label": "Emniyet ve Uyarı Tabelaları",
+    "group": 10,
+    "decision": "Ürün",
+    "reason": "Uyarı levhasında sembol, yüzey ve montajı alın."
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:guvenlik-tabelalari",
+    "source": "Diğer",
+    "label": "Güvenlik Tabelaları",
+    "group": 10,
+    "decision": "Birleştir",
+    "reason": "Aynı işlevli emniyet ve uyarı levhalarıyla birleştirin."
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:kaldirim-ve-bahce-tabelalari",
+    "source": "Diğer",
+    "label": "Kaldırım ve Bahçe Tabelaları",
+    "group": 10,
+    "decision": "Ürün",
+    "reason": "Kaldırım ve bahçe tabelasında ayak ve sabitlemeyi sorun."
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:park-tabelalari-ve-izinleri",
+    "source": "Diğer",
+    "label": "Park Tabelaları ve İzinleri",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Park levhası mı, araç izin kartı mı, idari işlem mi?"
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:perakende-ve-satis-tabelalari",
+    "source": "Diğer",
+    "label": "Perakende ve Satış Tabelaları",
+    "group": 10,
+    "decision": "Ürün",
+    "reason": "Mağaza tabelasında kullanım alanını ve montajı alın."
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:politika-tabelalari",
+    "source": "Diğer",
+    "label": "Politika Tabelaları",
+    "group": null,
+    "decision": "Netleştir",
+    "reason": "Kural metni basılı bir levha mı, başka bir hizmet mi?"
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:tesis-tabelalari",
+    "source": "Diğer",
+    "label": "Tesis Tabelaları",
+    "group": 10,
+    "decision": "Ürün",
+    "reason": "Tesis levhalarında yönlendirme ve montaj noktalarını alın."
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:yol-ve-trafik-isaretleri",
+    "source": "Diğer",
+    "label": "Yol ve Trafik İşaretleri",
+    "group": 10,
+    "decision": "Ürün",
+    "reason": "Trafik işaretlerinde alıcının teknik şartnamesini doğrulayın."
+  },
+  {
+    "id": "tax:printing:diger:tabela-ve-isaret:is-saati-levhalari",
+    "source": "Diğer",
+    "label": "İş Saati Levhaları",
+    "group": 10,
+    "decision": "Ürün",
+    "reason": "Çalışma saati levhasında ölçü ve uygulama yerini sorun."
+  }
+]

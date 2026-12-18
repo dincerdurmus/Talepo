@@ -1,3 +1,4 @@
+import { printingAllowed, readPrintingJob } from "@/server/request/printing-job";
 import { explicitQuantity, preferenceConflict } from "@/lib/monetization/company-match-preference";
 import { preferenceKey, readCompanyPreferences } from "@/server/company/matching-preferences";
 import {isCandidateCompatibleWithProjection} from "@/lib/discovery/evaluate-filter";
@@ -208,9 +209,10 @@ async function excludedPairs(db: Prisma.TransactionClient, demands: Demand[], se
   const preferences = await readCompanyPreferences(db, sellers, [...new Set(demands.map(d => d.categoryId))]);
   for (const d of demands) {
     const qty = explicitQuantity(d.fieldValues);
+    const printingJob = readPrintingJob(d);
     for (const seller of sellers) {
       const pref = preferences.get(preferenceKey(seller, d.categoryId));
-      if (preferenceConflict(pref, d.city, qty)) excluded.add(JSON.stringify([d.id, seller]));
+      if (preferenceConflict(pref, d.city, qty) || !printingAllowed(printingJob, pref)) excluded.add(JSON.stringify([d.id, seller]));
     }
   }
   const rows = await db.$queryRaw<{requestId:string;companyId:string}[]>`

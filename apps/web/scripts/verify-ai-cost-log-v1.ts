@@ -15,7 +15,8 @@ import { join } from "node:path";
 
 import { estimateAiCost, aiFeatureLabel } from "../src/lib/ai/ai-prices";
 import { callOpenAiJson, resetAiToolStateForTests } from "../src/server/ai/openai-json-core";
-import { setAiUsageSink, type AiUsageEvent } from "../src/server/ai/usage-sink";
+import { aiCostPeriod, summarizeAiCosts } from "../src/server/ai/usage-costs";
+import { readOpenAiUsage, setAiUsageSink, type AiUsageEvent } from "../src/server/ai/usage-sink";
 import { readRequestRouteWith, resetAiRouteStateForTests } from "../src/server/request-understanding/ai-route-core";
 
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
@@ -81,6 +82,31 @@ async function main() {
       aiFeatureLabel("luna_extract") === "Talep asistanı (extract)",
   );
 
+  const period = aiCostPeriod(new Date("2026-12-31T20:59:59Z"));
+  assert.equal(period.since.toISOString(), "2026-11-30T21:00:00.000Z");
+  assert.equal(aiCostPeriod(new Date("2026-12-31T21:00:00Z")).month, "2027-01-01");
+  const row = {
+    day: "2026-12-31", feature: "talepo_negotiation_draft", model: "gpt-6-luna", calls: 1,
+    failed: 0, missing: 0, inputTokens: BigInt(1_000_000), cachedTokens: BigInt(200_000), outputTokens: BigInt(500_000),
+  };
+  const summary = summarizeAiCosts([
+    row,
+    { ...row, day: "2026-12-01" },
+    { ...row, day: "2026-12-15", feature: "talepo_offer_draft", calls: 2, missing: 1, failed: 1 },
+    { ...row, day: "2026-12-02", model: "constructor", missing: 1 },
+  ], period);
+  check("month, last 30 calendar days and 14-day chart use Istanbul midnight",
+    summary.month.calls === 5 && summary.last30.calls === 4 && summary.today.calls === 1 &&
+      summary.byDay.length === 14 && summary.byDay[1].calls === 0 && summary.byDay[13].key === "2026-12-18");
+  check("incomplete receipts cannot silently lower a complete monthly total",
+    summary.month.cost === null && summary.month.unpricedCalls === 2 && summary.month.missingUsageCalls === 2 &&
+      Math.abs(summary.month.knownCost - 0.996) < 1e-9 && summary.unknownModels[0] === "constructor" &&
+      summary.month.failed === 1 && summary.today.cost !== null);
+  const imageReceipt = readOpenAiUsage({ usage: { input_tokens: 100, input_tokens_details: { cached_tokens: 25 }, output_tokens: 250 } });
+  check("image and text receipts use the same cache-aware pricing",
+    imageReceipt.inputTokens === 100 && imageReceipt.cachedTokens === 25 && imageReceipt.outputTokens === 250 &&
+      estimateAiCost("gpt-image-2.6-flare", imageReceipt) === 0.00790625);
+
   const sink = read("src/server/ai/usage-sink.ts");
   const log = read("src/server/ai/usage-log.ts");
   const engine = read("src/server/request-understanding/engine/client.ts");
@@ -96,7 +122,7 @@ async function main() {
     "only the tool, model, counts, result and time are stored; no person, sentence or answer",
     log.includes('INSERT INTO "AiCallLog" ("id", "feature", "model", "inputTokens", "cachedTokens", "outputTokens", "reasoningTokens", "ok", "durationMs", "createdAt")') &&
       !/userId|text|content|prompt/u.test(sink.slice(sink.indexOf("export type AiUsageEvent"), sink.indexOf("};", sink.indexOf("export type AiUsageEvent")))) &&
-      log.includes(".catch(() => {})"),
+      log.includes(".catch(() => {") && log.includes('console.warn("[ai-usage]'),
   );
   check(
     "every place that talks to the model records its calls",
@@ -116,7 +142,7 @@ async function main() {
   );
   check(
     "the admin menu requires the same permission as the cost screen",
-    /href: "\/admin\/yapay-zeka", label: "Yapay zekâ maliyeti"[^}]*permission: "analytics.view"/u.test(nav),
+    /href: "\/admin\/yapay-zeka", label: "Maira ve API bütçesi"[^}]*permission: "analytics.view"/u.test(nav),
   );
   check(
     "the log table adds only a new table and is closed to the data API",

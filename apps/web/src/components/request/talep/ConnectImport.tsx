@@ -1,110 +1,112 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { assistantInstruction, readConnectFile, reviewDraft } from "@/lib/request/connect";
+import { readConnectFile, reviewDraft } from "@/lib/request/connect";
+
+type View = "draft" | "preview";
 
 export function ConnectImport({ onAccept }: { onAccept: (text: string) => void }) {
-  const fileRead = useRef(0);
+  const id = useId();
+  const operation = useRef(0);
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const [view, setView] = useState<View>("draft");
   const [value, setValue] = useState("");
   const [preview, setPreview] = useState("");
   const [error, setError] = useState("");
-  const [copyStatus, setCopyStatus] = useState("");
+
+  function show(next: View) {
+    // Ignore file and clipboard results once the user moves on.
+    operation.current++;
+    setError("");
+    setView(next);
+    requestAnimationFrame(() => {
+      if (!dialog.current?.open) dialog.current?.showModal();
+      if (dialog.current) dialog.current.scrollTop = 0;
+      (next === "draft" ? input : heading).current?.focus({ preventScroll: true });
+    });
+  }
 
   function reset() {
-    fileRead.current++;
+    operation.current++;
     setValue("");
     setPreview("");
     setError("");
-    setCopyStatus("");
   }
 
   return (
     <>
-      <button type="button" aria-haspopup="dialog"
-        className="min-h-11 text-sm font-semibold text-[#0f766e] hover:underline"
-        onClick={() => { dialog.current?.showModal(); input.current?.focus(); }}>
-        Taslak aktar
-      </button>
-      <dialog ref={dialog} onClose={reset} aria-labelledby="connect-heading"
-        className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl bg-white p-5 text-[#0f1f1d] shadow-xl backdrop:bg-black/35 sm:p-7">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold text-[#0f766e]">Talepo Connect</span>
-          <button type="button" className="grid size-11 place-items-center rounded-full hover:bg-[#f4f7f6]"
-            aria-label="Kapat" onClick={() => dialog.current?.close()}><X size={20} /></button>
-        </div>
-        <h2 id="connect-heading" className="text-2xl font-semibold tracking-tight">
-          {preview ? "Talebini kontrol et" : "Taslağını aktar"}
+      <div className="talepo-connect-links">
+        <button type="button" aria-haspopup="dialog" onClick={() => show("draft")}>Taslak aktar</button>
+      </div>
+      <dialog ref={dialog} onClose={reset} aria-labelledby={id} className="talepo-connect">
+        <header>
+          Talep oluştur
+          <button type="button" aria-label="Kapat" onClick={() => dialog.current?.close()}>
+            <X aria-hidden size={20} strokeWidth={1.6} />
+          </button>
+        </header>
+        <h2 ref={heading} tabIndex={-1} id={id}>
+          {view === "preview" ? "Talebinizi kontrol edin" : "Taslağınızı aktarın"}
         </h2>
-        {preview ? (
+        {view === "preview" ? (
           <>
-            <p className="my-4 whitespace-pre-wrap rounded-2xl bg-[#f4f7f6] p-4 [overflow-wrap:anywhere]">{preview}</p>
-            <p className="text-sm">Maira bu metni inceleyecek. Talebin henüz yayınlanmayacak.</p>
+            <p className="connect-preview">{preview}</p>
+            <p>Maira yalnızca bu metni inceleyecek. Talebiniz henüz yayımlanmayacak.</p>
+            <footer>
+              <button type="button" onClick={() => { setValue(preview); show("draft"); }}>Düzenle</button>
+              <button type="button" className="connect-primary" onClick={() => {
+                if (!dialog.current?.open) return;
+                dialog.current.close();
+                onAccept(preview);
+              }}>Maira ile devam et</button>
+            </footer>
           </>
         ) : (
           <>
-            <label htmlFor="connect-input" className="my-3 block text-sm leading-6">
-              Asistanınla hazırladığın talep metnini buraya yapıştır. Sohbet geçmişini ve kişisel bilgilerini ekleme.
-            </label>
-            <textarea ref={input} id="connect-input" rows={5} value={value} autoComplete="off"
-              aria-invalid={Boolean(error)} aria-describedby="connect-error"
-              className="w-full rounded-2xl border border-[#0f1f1d]/20 p-3 text-base focus:outline-[#0f766e]"
-              onChange={event => { fileRead.current++; setValue(event.target.value); setError(""); }} />
+            <p id={id + "-hint"}>Sadece talep metnini yapıştırın. Sohbet geçmişinizi, açık adresinizi ve kişisel bilgilerinizi eklemeyin.</p>
+            <textarea key="draft" ref={input} aria-label="Talep metni" rows={5} value={value} autoComplete="off"
+              placeholder="Talep metni" aria-invalid={Boolean(error)} aria-describedby={id + "-hint " + id + "-error"}
+              onChange={event => { operation.current++; setValue(event.target.value); setError(""); }} />
+            <p id={id + "-error"} role="alert">{error}</p>
             {!value.trim() && (
-              <label className="my-2 inline-flex min-h-11 cursor-pointer items-center rounded-full bg-[#f4f7f6] px-4 text-sm font-semibold text-[#0f766e] focus-within:ring-2">
-                Taslak dosyası seç
-                <input type="file" accept=".json,application/json" className="sr-only"
-                  onChange={async event => {
-                    const file = event.currentTarget.files?.[0];
-                    event.currentTarget.value = "";
-                    if (!file) return;
-                    const attempt = ++fileRead.current;
-                    const result = await readConnectFile(file);
-                    if (attempt !== fileRead.current || !dialog.current?.open) return;
-                    setError(result.error);
-                    if (result.text) {
-                      setValue(result.text);
-                      input.current?.focus();
-                    }
-                  }} />
-              </label>
+              <div className="connect-tools">
+                <label>
+                  Taslak dosyası seç
+                  <input type="file" accept=".json,application/json"
+                    onChange={async event => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = "";
+                      if (!file) return;
+                      const attempt = ++operation.current;
+                      const result = await readConnectFile(file);
+                      if (attempt !== operation.current || !dialog.current?.open) return;
+                      setError(result.error);
+                      if (result.text) {
+                        setValue(result.text);
+                        input.current?.focus();
+                      }
+                    }} />
+                </label>
+              </div>
             )}
-            <p id="connect-error" role="alert" className="text-sm text-red-800">{error}</p>
-            <details className="mt-3 text-sm">
-              <summary className="cursor-pointer font-medium text-[#0f766e]">Asistanımdan nasıl taslak isterim?</summary>
-              <p className="mt-2 select-text leading-6">{assistantInstruction}</p>
-              <button type="button" className="min-h-11 font-semibold text-[#0f766e]" onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(assistantInstruction);
-                  setCopyStatus("Kopyalandı. Asistanının sohbetine yapıştırabilirsin.");
-                } catch { setCopyStatus("Yukarıdaki metni seçip kopyalayabilirsin."); }
-              }}>Yönergeyi kopyala</button>
-              <p role="status">{copyStatus}</p>
-            </details>
+            <footer>
+              <button type="button" onClick={() => dialog.current?.close()}>Vazgeç</button>
+              <button type="button" disabled={!value.trim()} className="connect-primary" onClick={() => {
+                const result = reviewDraft(value);
+                if (result.error) {
+                  setError(result.error);
+                  input.current?.focus();
+                  return;
+                }
+                setPreview(result.text);
+                show("preview");
+              }}>Önizle</button>
+            </footer>
           </>
         )}
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-3 text-sm font-semibold">
-          <button type="button" className="min-h-11 px-2" onClick={() => dialog.current?.close()}>Vazgeç</button>
-          {preview && <button type="button" className="min-h-11 px-2" onClick={() => {
-            setValue(preview);
-            setPreview("");
-            requestAnimationFrame(() => input.current?.focus());
-          }}>Düzenle</button>}
-          <button type="button" disabled={!value.trim()} className="min-h-11 rounded-full bg-[#0f766e] px-5 text-white disabled:opacity-40"
-            onClick={() => {
-              if (!dialog.current?.open) return;
-              if (!preview) {
-                const result = reviewDraft(value);
-                setError(result.error);
-                setPreview(result.text);
-                return;
-              }
-              dialog.current?.close();
-              onAccept(preview);
-            }}>{preview ? "Maira ile devam et" : "Önizle"}</button>
-        </div>
       </dialog>
     </>
   );

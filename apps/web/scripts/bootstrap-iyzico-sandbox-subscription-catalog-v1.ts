@@ -213,10 +213,13 @@ async function main() {
 
   if (
     PLAN_PRICING.PREMIUM.priceTry !== 990 ||
-    PLAN_PRICING.PROFESSIONAL.priceTry !== 2490 ||
+    PLAN_PRICING.PROFESSIONAL.priceUsd !== 10 ||
     PLAN_PRICING.CORPORATE.priceTry !== 5990
   ) {
-    fail("pricing-config SoT drift vs expected 990/2490/5990");
+    fail("pricing-config SoT drift");
+  }
+  if (PLAN_PRICING.PROFESSIONAL.priceTry == null) {
+    fail("Fixed TRY sandbox plans cannot represent a USD-based subscription");
   }
 
   // List first. On PROVIDER_BLOCKED (100001): hard-stop — do not create/retry.
@@ -280,6 +283,7 @@ async function main() {
   const resolved = {} as Record<CanonicalIyzicoPlan["tier"], PlanRow>;
 
   for (const canonical of CANONICAL_IYZICO_MONTHLY_PLANS) {
+    if (canonical.priceTry === null) fail("Missing fixed TRY price");
     const existing = plans.find((p) => planMatchesCanonical(p, canonical));
     if (existing?.referenceCode) {
       console.log(`PLAN ${canonical.tier}: reused ${existing.referenceCode}`);
@@ -318,6 +322,7 @@ async function main() {
 
   plans = await listPricingPlans(config, productReferenceCode);
   for (const canonical of CANONICAL_IYZICO_MONTHLY_PLANS) {
+    if (canonical.priceTry === null) fail("Missing fixed TRY price");
     const found = plans.find(
       (p) => p.referenceCode === resolved[canonical.tier].referenceCode,
     );
@@ -361,6 +366,7 @@ async function main() {
   console.log(`PRODUCT STATUS: ${product.status ?? "ACTIVE"}`);
   console.log(`PRODUCT REFERENCE CODE: ${productReferenceCode}`);
   for (const canonical of CANONICAL_IYZICO_MONTHLY_PLANS) {
+    if (canonical.priceTry === null) fail("Missing fixed TRY price");
     const p = resolved[canonical.tier];
     console.log(`${canonical.tier} PLAN: ${p.name}`);
     console.log(`${canonical.tier} PRICE: ${p.price} ${p.currencyCode}`);

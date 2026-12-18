@@ -25,7 +25,7 @@ const navigation: AdminNavigationItem[] = [
   { href: "/admin/notlar", label: "İç notlar", icon: "notes", group: "Operasyon", permission: "admin.view" },
   { href: "/admin#reports", label: "Dönem karşılaştırması", icon: "reports", group: "Raporlar", permission: "analytics.view" },
   { href: "/admin/health", label: "Platform sağlığı", icon: "health", group: "Raporlar", permission: "analytics.view" },
-  { href: "/admin/yapay-zeka", label: "Yapay zekâ maliyeti", icon: "ai", group: "Raporlar", permission: "analytics.view" },
+  { href: "/admin/yapay-zeka", label: "Maira ve API bütçesi", icon: "ai", group: "Raporlar", permission: "analytics.view" },
 ];
 
 // Visibility follows the existing page gates. The server remains authoritative.
@@ -41,7 +41,7 @@ export const foldAdminSearch = (text: string) => text.toLocaleLowerCase("tr-TR")
 export function filterAdminMenu(role: PlatformRole, query: string) {
   const terms = foldAdminSearch(query.trim()).split(/\s+/);
   return getAdminNavigation(role).filter(item => {
-    const text = foldAdminSearch(item.group + " " + item.label);
+    const text = foldAdminSearch(item.group + " " + item.label + (item.icon === "ai" ? " Yapay zekâ maliyeti OpenAI kredi paketleri" : ""));
     return terms.every(term => text.includes(term));
   });
 }

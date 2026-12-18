@@ -12,6 +12,7 @@ const HIDDEN_FIELDS = /^(?:budget|budgetMin|budgetMax|title|city|district|quanti
 export type SupplierVisibleRequest = {
   id: string;
   createdById: string;
+  visibleToSuppliersAt?: Date | null;
   title: string;
   /** Alıcının kendi cümlesi; yoksa açıklama. İletişim bilgisi çıkarılmış. */
   buyerSentence: string;
@@ -51,6 +52,7 @@ export async function readSupplierVisibleRequest(requestId: string): Promise<Sup
     select: {
       id: true,
       createdById: true,
+      visibleToSuppliersAt: true,
       title: true,
       description: true,
       rawInput: true,
@@ -77,6 +79,7 @@ export async function readSupplierVisibleRequest(requestId: string): Promise<Sup
   return {
     id: found.id,
     createdById: found.createdById,
+    visibleToSuppliersAt: found.visibleToSuppliersAt,
     title: stripContactInfo(found.title),
     buyerSentence: stripContactInfo(found.rawInput?.trim() || found.description),
     description: stripContactInfo([editorial.lead, editorial.body, ...editorial.textCriteria].filter(Boolean).join("\n")),

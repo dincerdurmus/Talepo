@@ -1,3 +1,4 @@
+import { MAIRA_COSTS, MAIRA_MONTHLY_CREDITS, MAIRA_TRIALS } from "@/lib/maira/credits";
 import type { FeatureKey } from "./entitlements";
 import { WORKSPACE_SEAT_DESCRIPTION } from "./seat-policy";
 import {
@@ -43,6 +44,8 @@ export function getPublicProduct(
   tier: PlanTierId,
   _context: ProductContext = "PERSONAL",
 ): PublicProduct {
+  // Workspace and personal accounts use the same public products.
+  void _context;
   return toPublicPlanId(tier);
 }
 
@@ -50,7 +53,7 @@ export function getPublicProductLabel(
   tier: PlanTierId,
   _context: ProductContext = "PERSONAL",
 ) {
-  return PLAN_DEFINITIONS[toPublicPlanId(tier)].label;
+  return PLAN_DEFINITIONS[getPublicProduct(tier, _context)].label;
 }
 
 /** Self-serve checkout is Professional only. Corporate is not a purchasable SKU. */
@@ -71,6 +74,8 @@ export const PUBLIC_PLAN_CARD_FEATURES: Record<PublicPlanId, string[]> = {
   STANDARD: [
     "Talep oluştur",
     "Ayda 5 teklif",
+    `Maira ile ilk ${MAIRA_TRIALS.request} danışmanlık ücretsiz, sonrası ${MAIRA_COSTS.request} kredi`,
+    `Maira ile ayrıntılı teklif karşılaştırma · ${MAIRA_COSTS.offer_compare} kredi`,
     ENABLE_STANDARD_REQUEST_ACCESS_DELAY
       ? "Yeni taleplere 24 saat gecikmeli erişim"
       : "Talepler",
@@ -78,6 +83,10 @@ export const PUBLIC_PLAN_CARD_FEATURES: Record<PublicPlanId, string[]> = {
   ],
   PROFESSIONAL: [
     "Sınırsız teklif",
+    `Ayda ${MAIRA_MONTHLY_CREDITS.toLocaleString("tr-TR")} Maira kredisi`,
+    `Maira · Danışmanlık başına ${MAIRA_COSTS.request} kredi`,
+    `Maira ile ayrıntılı teklif karşılaştırma · ${MAIRA_COSTS.offer_compare} kredi`,
+    `Maira ile görsel üretimi · ${MAIRA_COSTS.illustration} kredi`,
     "Takiplerim",
     "Fırsatlar",
     "Talepo Radar",
@@ -96,6 +105,31 @@ export const PUBLIC_FEATURE_MATRIX = [
     label: "Teklif",
     standard: "Ayda 5",
     professional: "Sınırsız",
+  },
+  {
+    label: "Maira",
+    standard: "Ücretsiz deneme",
+    professional: MAIRA_MONTHLY_CREDITS.toLocaleString("tr-TR") + " kredi / ay",
+  },
+  {
+    label: "Maira danışmanlığı",
+    standard: `İlk ${MAIRA_TRIALS.request} ücretsiz, sonra ${MAIRA_COSTS.request} kredi`,
+    professional: MAIRA_COSTS.request + " kredi / danışmanlık",
+  },
+  {
+    label: "Teklif karşılaştırma",
+    standard: "Ücretsiz",
+    professional: "Ücretsiz",
+  },
+  {
+    label: "Maira ile ayrıntılı karşılaştırma",
+    standard: MAIRA_COSTS.offer_compare + " kredi",
+    professional: MAIRA_COSTS.offer_compare + " kredi",
+  },
+  {
+    label: "Maira ile yeni görsel",
+    standard: "—",
+    professional: MAIRA_COSTS.illustration + " kredi / görsel",
   },
   {
     label: "Analiz",
@@ -139,7 +173,7 @@ export const PRO_VALUE_MESSAGES: Partial<Record<FeatureKey, string>> = {
   saved_searches: "İlgilendiğin talepleri kaydet, yeni eşleşmede haberin olsun.",
   smart_alerts: "İlgilendiğin talepleri kaydet, yeni eşleşmede haberin olsun.",
   ai_offer_assistant:
-    "Kural tabanlı teklif taslağı — gerçek AI fiyat önerisi değildir.",
+    "Maira teklif metnini hazırlasın. Fiyatı sen belirle.",
   hidden_inventory:
     "Gizli Envanter, firma çalışma alanında ücretli eklentidir. Professional üyeliğe dahil değildir.",
 };

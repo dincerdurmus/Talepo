@@ -1,3 +1,6 @@
+import { isDeepStrictEqual } from "node:util";
+import { updatedPrintJob } from "./printing-job";
+import { parseDiscoveryProjection } from "@/lib/discovery";
 import { assertCompanyWriteAccess, assertSelectedCompanyWriteAccess } from "@/server/company/company-write-access";
 import { resolveUpdateProjection } from "@/lib/discovery";
 import { createSubsystemLogger } from "@/lib/observability/logger";
@@ -100,6 +103,7 @@ export async function updateRequest(
         /* Otorite türetimi sunucunun KENDİ metnini okur — payload'da
          * `rawInput` yoksa (D3d) buradan gelir. */
         rawInput: true,
+        discoveryProjection: true,
       },
     });
 
@@ -251,6 +255,18 @@ export async function updateRequest(
     if (categoryChanged) terms.changes.add("Kategori");
     if (locationChanged) terms.changes.add("Konum");
     if (budgetChanged) terms.changes.add("Bütçe");
+    const printingJob = updatedPrintJob(
+      existing.discoveryProjection, input.printingJob, input.category.slug, effectiveCity, terms.changes,
+    );
+    const previousPrint = existing.discoveryProjection && typeof existing.discoveryProjection === "object"
+      ? (existing.discoveryProjection as Record<string, unknown>).printingJob : undefined;
+    if (input.printingJob && !isDeepStrictEqual(printingJob, previousPrint)) terms.changes.add("Üretim koşulları");
+    let nextProjection = serverNormalizedProjection;
+    if (printingJob !== undefined) {
+      const base = serverNormalizedProjection ?? parseDiscoveryProjection(existing.discoveryProjection);
+      if (!base) throw new RequestValidationError(["Matbaa bilgilerini yeniden doğrulayın."]);
+      nextProjection = Object.assign({ ...base }, { printingJob });
+    }
     const scopeChanged = terms.changes.size > 0;
     const notifiedSellers = !publishedNow && scopeChanged
       ? await expirePreviousOffers(tx, requestId, input.title, options.offerVersion, [...terms.changes].sort())
@@ -269,8 +285,8 @@ export async function updateRequest(
         professionalDescription: terms.professionalDescription,
         aiScore: input.aiScore,
         aiSummary: buildAiSummary(input),
-        ...(serverNormalizedProjection
-          ? { discoveryProjection: serverNormalizedProjection }
+        ...(nextProjection
+          ? { discoveryProjection: nextProjection }
           : {}),
         city: nextCity,
         district: nextDistrict,

@@ -11,7 +11,6 @@ import { join } from "node:path";
 import {
   evaluateIyzicoBillingReadiness,
   isIyzicoConfigured,
-  loadIyzicoConfig,
   resolveIyzicoEnvironment,
 } from "../src/lib/billing/iyzico/config";
 import {
@@ -367,7 +366,7 @@ check(
   "26 credit server amount",
   formatTryIntegerMajor(149) === "149.00" &&
     read("src/server/billing/iyzico-provider.ts").includes(
-      "formatTryIntegerMajor(pack.priceTry)",
+      "confirmedOfferPackPrice(input.packId, input.confirmedKurus)",
     ),
 );
 

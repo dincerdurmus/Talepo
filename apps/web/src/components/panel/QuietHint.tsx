@@ -8,7 +8,6 @@ import { X } from "lucide-react";
 const day = 86400000;
 const key = "talepo:quiet-help:v1";
 const hints = {
-  credit: ["Ek teklif seçenekleri", "Yeni dönemi bekleyebilirsin. Ek teklif paketleri şu anda satışa kapalı.", "Paket bilgisi", "/#ek-hizmetler"],
   track: ["Bu aramayı tekrar mı kullanıyorsun?", "Takiplerim ile filtrelerini kaydedebilir, yeni talepler için bildirim açabilirsin.", "Nasıl çalışır?", "/#rehber-saved_searches"],
   radar: ["Başka işler de arıyor musun?", "Radar, takip ettiğin alanların dışında ilgi gören talepleri de gösterir.", "Radar’ı tanı", "/#rehber-talepo_radar"],
   boost: ["Henüz teklif gelmedi", "Önce adet, teslim yeri ve tarihini kontrol et. Talebi öne çıkarma şu anda satışa kapalı.", "Görünürlük seçenekleri", "/#ek-hizmetler"],

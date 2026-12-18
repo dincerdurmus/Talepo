@@ -1,3 +1,5 @@
+@import "./connect.css";
+
 .compose-page {
   --compose-teal: #007869;
   --compose-ink: #102c2a;

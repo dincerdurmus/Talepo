@@ -1,3 +1,4 @@
+import { istanbulMonthStart } from "@/lib/membership/month";
 import { countBillableOffers } from "./billable-offer";
 import { prisma } from "@/lib/prisma";
 
@@ -21,10 +22,6 @@ import type {
   ResolveEntitlementsOptions,
 } from "./types";
 import { resolveWorkspaceEffectivePlan } from "./workspace-effective-plan";
-
-function startOfMonth(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), 1);
-}
 
 function buildQuota(
   limit: number | null,
@@ -71,7 +68,7 @@ export async function resolveEntitlements(
   options: ResolveEntitlementsOptions = {},
 ): Promise<EntitlementContext> {
   const now = options.now ?? new Date();
-  const monthStart = startOfMonth(now);
+  const monthStart = istanbulMonthStart(now);
 
   const user = await prisma.user.findUnique({
     where: { id: userId },

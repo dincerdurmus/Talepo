@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 
 import { entitlementErrorResponse } from "@/lib/api/entitlement-response";
-import { requireEntitledFeature } from "@/lib/membership/require-entitled-feature";
+import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
+import { assertCanAccessRequest } from "@/lib/membership/assert-entitlement";
+import { assertUserCanAct } from "@/server/auth/assert-user-can-act";
 import { DomainError, DomainErrorCode } from "@/lib/observability/errors";
 import { assertRateLimit } from "@/lib/observability/rate-limit";
-import { AI_MONTHLY_QUOTA, aiQuotaRemaining, recordAiUse } from "@/server/ai/ai-quota";
+import { MairaCreditError, withMairaCredits } from "@/server/ai/maira-credits";
 import { AiToolUnavailable } from "@/server/ai/openai-json-core";
 import { writeOfferDraftWith } from "@/server/ai/offer-draft-core";
 import { readSupplierVisibleRequest } from "@/server/ai/request-facts";
@@ -20,8 +22,7 @@ const reply = (body: Record<string, unknown>, status = 200) =>
  * YAPAY ZEKÂ İLE TEKLİF TASLAĞI (kurucu, 2026-12-03). Firma "Taslak yaz"
  * düğmesine basınca çağrılır. Talep `readSupplierVisibleRequest` ile
  * sunucuda, firmanın görebildiği koşulla okunur; bütçe ve iletişim bilgisi
- * modele gitmez. Pro yetkisi, ayda 300
- * kullanım ve dakikalık sınır uygulanır. Kullanım yalnız taslak yazılınca
+ * modele gitmez. Deneme hakkı veya Maira kredisi ve dakikalık sınır uygulanır. Kullanım yalnız taslak yazılınca
  * düşer. Bağlantı düşerse firma teklifini elle yazmaya devam eder.
  */
 export async function POST(request: Request) {
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
       return reply({ ok: false, message: "İstek doğrulanamadı." }, 403);
     }
     const user = await requireUser();
-    await requireEntitledFeature(user.id, "ai_offer_assistant");
+    await assertUserCanAct(user.id);
     assertRateLimit({ key: `offer-draft:${user.id}`, limit: 20, windowMs: 60_000 });
 
     const body = (await request.json().catch(() => ({}))) as { requestId?: unknown };
@@ -42,16 +43,12 @@ export async function POST(request: Request) {
 
     const found = await readSupplierVisibleRequest(requestId);
     if (!found) return reply({ ok: false, message: "Talep bulunamadı ya da artık açık değil." }, 404);
+    assertCanAccessRequest(await resolveEntitlements(user.id), { visibleToSuppliersAt: found.visibleToSuppliersAt });
     if (found.createdById === user.id) {
       return reply({ ok: false, message: "Kendi talebinize teklif taslağı yazılamaz." }, 400);
     }
 
-    const remaining = await aiQuotaRemaining(user.id);
-    if (remaining <= 0) {
-      return reply({ ok: false, remaining: 0, message: `Bu ayki ${AI_MONTHLY_QUOTA} yapay zekâ kullanım hakkınız doldu. Teklifinizi elle yazabilirsiniz.` }, 429);
-    }
-
-    const draft = await writeOfferDraftWith(resolveEngineConfig(), {
+    const { value: draft, remaining, trial } = await withMairaCredits(user.id, "offer_draft", async () => writeOfferDraftWith(await resolveEngineConfig(), {
       title: found.title,
       text: found.buyerSentence,
       categoryName: found.categoryName,
@@ -59,10 +56,10 @@ export async function POST(request: Request) {
       quantity: found.quantity,
       expectations: found.expectations,
       fields: found.fields,
-    });
-    await recordAiUse(user.id, "offer_draft");
-    return reply({ ok: true, draft, remaining: remaining - 1 });
+    }));
+    return reply({ ok: true, draft, remaining, trial });
   } catch (error) {
+    if (error instanceof MairaCreditError) return reply({ ok: false, message: error.message }, 429);
     const entitlement = entitlementErrorResponse(error);
     if (entitlement) return entitlement;
     if (error instanceof AuthenticationError) return reply({ ok: false, message: error.message }, 401);

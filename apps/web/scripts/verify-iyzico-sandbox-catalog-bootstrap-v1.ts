@@ -90,7 +90,9 @@ check("7 product name", TALEPO_IYZICO_SUBSCRIPTION_PRODUCT_NAME === "Talepo Memb
 check(
   "8 canonical prices",
   CANONICAL_IYZICO_MONTHLY_PLANS[0].priceTry === 990 &&
-    CANONICAL_IYZICO_MONTHLY_PLANS[1].priceTry === 2490 &&
+    CANONICAL_IYZICO_MONTHLY_PLANS[1].priceTry === null &&
+    PLAN_PRICING.PROFESSIONAL.priceUsd === 10 &&
+    bootstrap.includes("Fixed TRY sandbox plans cannot represent a USD-based subscription") &&
     CANONICAL_IYZICO_MONTHLY_PLANS[2].priceTry === 5990 &&
     PLAN_PRICING.CORPORATE.priceTry === 5990,
 );

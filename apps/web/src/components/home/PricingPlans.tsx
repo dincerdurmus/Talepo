@@ -1,3 +1,4 @@
+import { DollarPrice, ProfessionalPrice } from "@/components/pricing/ProfessionalPrice";
 import Link from "next/link";
 import { ArrowRight, Check, Layers } from "lucide-react";
 
@@ -101,10 +102,10 @@ export function PricingPlans() {
                   </p>
 
                   <div className="mt-5">
-                    {plan.priceTry ? (
+                    {plan.id === "PROFESSIONAL" ? (
                       <div className="flex items-end gap-1">
                         <span className="text-3xl font-semibold tracking-[-0.04em]">
-                          ₺{plan.priceTry.toLocaleString("tr-TR")}
+                          <ProfessionalPrice />
                         </span>
                         <span className="pb-1 text-sm text-teal-950/35">/ ay</span>
                       </div>
@@ -214,7 +215,7 @@ export function PricingPlans() {
                   key={pack.label}
                   className="rounded-lg border border-teal-900/8 bg-[#f7faf9] px-3 py-1.5 text-xs font-semibold text-teal-950/70"
                 >
-                  {pack.label} · ₺{pack.priceTry}
+                  {pack.label} · <DollarPrice amount={pack.priceUsd} />
                 </span>
               ))}
             </div>

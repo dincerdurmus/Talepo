@@ -4,7 +4,7 @@
  * Kurucu kararları: taslak talebe madde madde cevap verir ve talepte eksik
  * olanı alıcıya kibarca sorar; dil resmi ve kısadır; firma düğmeye basınca
  * yazılır; fiyat YAZILMAZ, fiyatı firma girer; Pro dışı üyeye kilitli
- * tanıtım görünür; kullanım Pro'ya dahil, ayda 300.
+ * tanıtım görünür; deneme hakkı veya Maira kredisi kullanılır.
  *
  * Model alıcının bütçesini GÖRMEZ: taslak bir fiyat ima edemesin diye girdiye
  * hiç konmaz. Model yine de tutar yazarsa o satır taslağa girmez.

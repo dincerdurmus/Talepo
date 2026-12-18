@@ -18,8 +18,7 @@ const cache = new Map<string, MairaAiVerdict>();
 let day = "";
 let callsToday = 0;
 
-export function mairaRouteEnabled(): boolean {
-  const config = resolveEngineConfig();
+function mairaRouteEnabled(config: Awaited<ReturnType<typeof resolveEngineConfig>>): boolean {
   const switchOn = process.env.TALEPO_AI_MAIRA_ROUTE_ENABLED?.trim().toLowerCase() !== "false";
   return switchOn && config.enabled && config.apiKey.length >= 10;
 }
@@ -39,9 +38,10 @@ export async function classifyMairaText(text: string, allowed: readonly string[]
   const cacheKey = `${keys.join(",")}|${text.trim().toLocaleLowerCase("tr-TR").replace(/\s+/gu, " ").slice(0, 300)}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
-  if (!mairaRouteEnabled()) throw new AiToolUnavailable("disabled");
+  const config = await resolveEngineConfig();
+  if (!mairaRouteEnabled(config)) throw new AiToolUnavailable("disabled");
   spend();
-  const verdict = await classifyMairaWith(resolveEngineConfig(), text, keys);
+  const verdict = await classifyMairaWith(config, text, keys);
   if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
   cache.set(cacheKey, verdict);
   /* Öğrenme kaydı: cümle yazılmaz, yalnız sonuç. */

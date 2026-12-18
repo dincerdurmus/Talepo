@@ -1,5 +1,7 @@
+import { ProfessionalPrice } from "@/components/pricing/ProfessionalPrice";
 import { ArrowUpRight, Check } from "lucide-react";
 
+import { MAIRA_COSTS, MAIRA_MONTHLY_CREDITS, MAIRA_TRIALS } from "@/lib/maira/credits";
 import { featuresForPlan } from "@/lib/membership/entitlements";
 import { PLAN_DEFINITIONS, type PlanDefinition } from "@/lib/membership/plans";
 import {
@@ -20,9 +22,7 @@ const tools = [
 ] as const;
 
 function monthlyPrice(plan: PlanDefinition) {
-  return plan.priceTry === null
-    ? "Ücretsiz"
-    : `${plan.priceTry.toLocaleString("tr-TR")} TL`;
+  return plan.id === "PROFESSIONAL" ? <ProfessionalPrice /> : "Ücretsiz";
 }
 
 function monthlyQuota(plan: PlanDefinition) {
@@ -123,12 +123,37 @@ export function PlanComparison({ company }: { company: boolean }) {
           <tr>
             <th scope="row">Aylık ücret</th>
             <td>{monthlyPrice(STANDARD)}</td>
-            <td>{monthlyPrice(PROFESSIONAL)}</td>
+            <td><ProfessionalPrice showSource /></td>
           </tr>
           <tr>
             <th scope="row">Teklif hakkı</th>
             <td>{monthlyQuota(STANDARD)}</td>
             <td>{monthlyQuota(PROFESSIONAL)}</td>
+          </tr>
+          <tr>
+            <th scope="row">Maira</th>
+            <td>Ücretsiz deneme</td>
+            <td>Ayda {MAIRA_MONTHLY_CREDITS.toLocaleString("tr-TR")} kredi</td>
+          </tr>
+          <tr>
+            <th scope="row">Maira danışmanlığı</th>
+            <td>İlk {MAIRA_TRIALS.request} ücretsiz, sonra {MAIRA_COSTS.request} kredi</td>
+            <td>{MAIRA_COSTS.request} kredi / danışmanlık</td>
+          </tr>
+          <tr>
+            <th scope="row">Teklif karşılaştırma</th>
+            <td>Ücretsiz</td>
+            <td>Ücretsiz</td>
+          </tr>
+          <tr>
+            <th scope="row">Maira ile ayrıntılı karşılaştırma</th>
+            <td>{MAIRA_COSTS.offer_compare} kredi</td>
+            <td>{MAIRA_COSTS.offer_compare} kredi</td>
+          </tr>
+          <tr>
+            <th scope="row">Maira ile görsel üretimi</th>
+            <td><Availability enabled={false} /></td>
+            <td>{MAIRA_COSTS.illustration} kredi / görsel</td>
           </tr>
           <tr>
             <th scope="row">Analiz</th>
