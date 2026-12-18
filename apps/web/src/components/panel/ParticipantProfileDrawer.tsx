@@ -2,29 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import {
-  Building2,
-  CheckCircle2,
-  MapPin,
-  MessageSquare,
-  UserRound,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, CalendarDays, CheckCircle2, MapPin, MessageSquare, UserRound, X } from "lucide-react";
 
 import {
-  SignalOrbitDecor,
-  signalHeroSurface,
-  signalSurface,
-} from "@/components/panel/profile/ProfileSignal";
-import {
-  ProfileTrustCompactEmptyState,
   ProfileTrustDrawerFollowUp,
   ProfileTrustHeroMetrics,
   ProfileTrustPublicSections,
 } from "@/components/panel/profile/ProfileTrustSurface";
 import type { PublicProfileDto } from "@/lib/profile/public-profile";
 import { ProviderHistoryDetails } from "@/components/panel/ProviderHistoryDetails";
-import { shouldShowTrustCompactEmpty } from "@/lib/profile/trust-surface";
+
+import styles from "./ParticipantProfile.module.css";
 
 type ParticipantProfileDrawerProps = {
   open: boolean;
@@ -36,39 +24,95 @@ type ParticipantProfileDrawerProps = {
   triggerRef?: React.RefObject<HTMLElement | null>;
 };
 
-function ProfileAvatar({
+function profileTitle(profile: PublicProfileDto) {
+  return profile.kind === "company" ? "Firma profili" : "Kişisel profil";
+}
+
+function PublicIdentity({
   profile,
-  size = "md",
+  children,
 }: {
   profile: PublicProfileDto;
-  size?: "md" | "lg";
+  children?: React.ReactNode;
 }) {
-  const label = profile.displayName;
-  const dim = size === "lg" ? "h-20 w-20 text-xl" : "h-16 w-16 text-lg";
-  if (profile.avatarUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={profile.avatarUrl}
-        alt={label}
-        className={`${dim} rounded-full border border-teal-900/10 object-cover shadow-[0_0_0_3px_rgba(15,118,110,0.08)]`}
-        referrerPolicy="no-referrer"
-      />
-    );
-  }
-
-  const initials = label
+  const initials = profile.displayName
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
+    .map((part) => part[0]?.toLocaleUpperCase("tr-TR") ?? "")
     .join("");
 
   return (
-    <div
-      className={`flex ${dim} items-center justify-center rounded-full bg-[#0f766e] font-semibold text-white shadow-[0_0_0_3px_rgba(15,118,110,0.12)]`}
-    >
-      {initials || "?"}
+    <div className={styles.signalHeroSurface}>
+      <div className={styles.identity}>
+        <div className={styles.avatar} aria-hidden>
+          {profile.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={profile.avatarUrl} alt="" referrerPolicy="no-referrer" />
+          ) : initials || "?"}
+        </div>
+        <div>
+          <h2>{profile.displayName}</h2>
+          {profile.locationLabel && (
+            <p><MapPin size={15} aria-hidden /> {profile.locationLabel}</p>
+          )}
+        </div>
+      </div>
+      <ProfileTrustHeroMetrics trust={profile.trust} />
+      {children}
+    </div>
+  );
+}
+
+function ProfileDetails({ profile, compact = false }: {
+  profile: PublicProfileDto;
+  compact?: boolean;
+}) {
+  const [bioExpanded, setBioExpanded] = useState(false);
+  const bio = profile.biography?.trim() ?? "";
+  return (
+    <div className={styles.details}>
+      <section>
+        <h3>Profil bilgileri</h3>
+        <ul className={styles.facts}>
+          {profile.kind === "company" && profile.representativeName && (
+            <li><UserRound size={17} aria-hidden />Temsilci · {profile.representativeName}</li>
+          )}
+          <li><CalendarDays size={17} aria-hidden />Üyelik başlangıcı · {profile.memberSinceLabel}</li>
+          {profile.verifiedIndicators.map((item) => (
+            <li key={item}><CheckCircle2 size={17} aria-hidden />{item}</li>
+          ))}
+        </ul>
+      </section>
+      {bio && (
+        <section>
+          <h3>Hakkında</h3>
+          <p>{bio.length > 280 && !bioExpanded ? `${bio.slice(0, 280).trim()}…` : bio}</p>
+          {bio.length > 280 && (
+            <button
+              type="button"
+              aria-expanded={bioExpanded}
+              onClick={() => setBioExpanded((value) => !value)}
+            >
+              {bioExpanded ? "Daha az göster" : "Devamını oku"}
+            </button>
+          )}
+        </section>
+      )}
+      {profile.expertiseCategories.length > 0 && (
+        <section>
+          <h3>Uzmanlık alanları</h3>
+          <ul className={styles.expertise}>
+            {profile.expertiseCategories.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        </section>
+      )}
+      <ProviderHistoryDetails history={profile.providerHistory} />
+      {compact ? (
+        <ProfileTrustDrawerFollowUp trust={profile.trust} />
+      ) : (
+        <ProfileTrustPublicSections profile={profile} />
+      )}
     </div>
   );
 }
@@ -149,17 +193,13 @@ export function ParticipantProfileDrawer({
 
   if (!open) return null;
 
-  const profileHref =
-    profile?.kind === "company"
-      ? `/panel/firma-profil/${profile.id}?conversation=${conversationId}`
-      : `/panel/profil/${profile?.id}?conversation=${conversationId}`;
-
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#0f1f1d]/45 p-0 motion-reduce:transition-none sm:items-stretch sm:justify-end sm:bg-transparent">
+    <div className={styles.overlay}>
       <button
         type="button"
         aria-label="Profil panelini kapat"
-        className="absolute inset-0 sm:bg-[#0f1f1d]/35"
+        tabIndex={-1}
+        className="absolute inset-0"
         onClick={onClose}
       />
       <div
@@ -167,119 +207,32 @@ export function ParticipantProfileDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Katılımcı profili"
-        className="relative z-[61] max-h-[88dvh] w-full overflow-y-auto rounded-t-[24px] border border-teal-900/10 bg-[#fafdfc] p-5 shadow-[0_-20px_60px_rgba(15,31,29,0.18)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-reduce:transition-none sm:fixed sm:inset-y-0 sm:right-0 sm:max-h-none sm:w-[min(100%,420px)] sm:rounded-none sm:rounded-l-[24px] sm:border-l sm:p-6"
+        className={styles.drawer}
       >
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-teal-900/10 sm:hidden" />
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-semibold text-teal-950">Profil</p>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            className="min-h-11 min-w-11 rounded-lg p-1.5 text-teal-900/45 hover:bg-teal-900/5"
-            aria-label="Kapat"
-          >
-            <X className="h-4 w-4" />
+        <div className={styles.drawerTitle}>
+          <p>{profile && !loading && !error ? profileTitle(profile) : "Profil"}</p>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Kapat">
+            <X size={20} aria-hidden />
           </button>
         </div>
-
         {loading ? (
           <DrawerSkeleton />
         ) : error ? (
-          <p className="mt-8 text-sm text-rose-700">{error}</p>
+          <p className="mt-8 text-sm text-rose-700" role="alert">{error}</p>
         ) : profile ? (
-          <div className="mt-5 space-y-4">
-            <div className={`${signalHeroSurface} p-4`}>
-              <SignalOrbitDecor />
-              <div className="relative flex items-start gap-4">
-                <ProfileAvatar profile={profile} />
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-xl font-semibold text-[#0f1f1d]">
-                    {profile.displayName}
-                  </h2>
-                  <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-teal-900/55">
-                    {profile.accountType === "company" ? (
-                      <>
-                        <Building2 className="h-3.5 w-3.5" />
-                        Firma hesabı
-                      </>
-                    ) : (
-                      <>
-                        <UserRound className="h-3.5 w-3.5" />
-                        Kişisel profil
-                      </>
-                    )}
-                  </p>
-                  {profile.kind === "company" && profile.representativeName ? (
-                    <p className="mt-1 text-xs text-teal-950/45">
-                      Temsilci: {profile.representativeName}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-
-              {profile.locationLabel ? (
-                <p className="relative mt-3 inline-flex items-center gap-2 text-sm text-teal-950/55">
-                  <MapPin className="h-4 w-4 shrink-0" />
-                  {profile.locationLabel}
-                </p>
-              ) : null}
-
-              <p className="relative mt-1 text-xs text-teal-950/40">
-                Üyelik: {profile.memberSinceLabel}
-              </p>
-
-              <div className="relative mt-3">
-                <ProfileTrustHeroMetrics trust={profile.trust} />
-              </div>
-
-              {profile.verifiedIndicators.length > 0 ? (
-                <ul className="relative mt-3 flex flex-wrap gap-1.5">
-                  {profile.verifiedIndicators.map((item) => (
-                    <li
-                      key={item}
-                      className="inline-flex items-center gap-1 rounded-full border border-teal-900/10 bg-white/70 px-2 py-0.5 text-[11px] font-medium text-teal-800"
-                    >
-                      <CheckCircle2 className="h-3 w-3" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-
-            {profile.expertiseCategories.length > 0 ? (
-              <div className={`${signalSurface} p-4`}>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-teal-950/40">
-                  Uzmanlık alanları
-                </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {profile.expertiseCategories.map((category) => (
-                    <span
-                      key={category}
-                      className="rounded-full bg-teal-950/[0.04] px-2.5 py-1 text-xs font-medium text-teal-900/70"
-                    >
-                      {category}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            <ProviderHistoryDetails history={profile.providerHistory} />
-            <ProfileTrustDrawerFollowUp trust={profile.trust} />
-
-            {profile.biography ? (
-              <p className="text-sm leading-6 text-teal-950/65">{profile.biography}</p>
-            ) : null}
-
-            <Link
-              href={profileHref}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0f1f1d] px-4 text-sm font-semibold text-white transition hover:bg-black"
-            >
-              Tam profili görüntüle
-            </Link>
-          </div>
+          <>
+            <PublicIdentity profile={profile}>
+              <Link
+                href={profile.kind === "company"
+                  ? `/panel/firma-profil/${profile.id}?conversation=${conversationId}`
+                  : `/panel/profil/${profile.id}?conversation=${conversationId}`}
+                className={styles.action}
+              >
+                Tam profili görüntüle <ArrowUpRight size={18} aria-hidden />
+              </Link>
+            </PublicIdentity>
+            <ProfileDetails profile={profile} compact />
+          </>
         ) : null}
       </div>
     </div>
@@ -297,151 +250,23 @@ export function PublicProfileCard({
   backLabel?: string;
   previewMode?: boolean;
 }) {
-  const [bioExpanded, setBioExpanded] = useState(false);
-  const bio = profile.biography?.trim() ?? "";
-  const bioPreview =
-    bio.length > 280 && !bioExpanded ? `${bio.slice(0, 280).trim()}…` : bio;
-  const hasTrustSignal =
-    profile.trust.reviewCount > 0 || profile.trust.completedTransactions > 0;
-  const showTrustSections = !shouldShowTrustCompactEmpty(
-    profile.trust,
-    profile.recentVisibleReviews,
-  );
-
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      <div className={`${signalHeroSurface} p-5 sm:p-6`}>
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3.5">
-            <ProfileAvatar profile={profile} size="lg" />
-            <div className="min-w-0">
-              <h1 className="text-[1.55rem] font-semibold tracking-tight text-[#0f1f1d] sm:text-[1.75rem]">
-                {profile.displayName}
-              </h1>
-              <p className="mt-1 text-[13px] text-[#3d5c58]/85">
-                {profile.accountType === "company"
-                  ? "Firma profili"
-                  : "Kişisel profil"}
-              </p>
-              {profile.kind === "company" && profile.representativeName ? (
-                <p className="mt-0.5 text-[12px] text-[#0f1f1d]/50">
-                  Temsilci: {profile.representativeName}
-                </p>
-              ) : null}
-              {profile.locationLabel ? (
-                <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-[#0f1f1d]/58">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                  {profile.locationLabel}
-                </p>
-              ) : null}
-              <p className="mt-1 text-[12px] text-[#0f1f1d]/48">
-                Üyelik: {profile.memberSinceLabel}
-              </p>
-              {profile.verifiedIndicators.length > 0 ? (
-                <ul className="mt-2.5 flex flex-wrap gap-1.5">
-                  {profile.verifiedIndicators.map((item) => (
-                    <li
-                      key={item}
-                      className="inline-flex items-center gap-1 rounded-full border border-teal-900/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-teal-900/75"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="w-full shrink-0 sm:max-w-[14.5rem]">
-            {hasTrustSignal ? (
-              <div className="rounded-[14px] border border-teal-900/[0.08] bg-white/75 px-3.5 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#3d5c58]/75">
-                  Güven özeti
-                </p>
-                <div className="mt-2">
-                  <ProfileTrustHeroMetrics trust={profile.trust} />
-                </div>
-              </div>
-            ) : (
-              <ProfileTrustCompactEmptyState
-                showCompletedSignal={false}
-                description="İlk tamamlanan ve görünür değerlendirmeden sonra puan ve yorumlar burada gösterilecek."
-              />
-            )}
-          </div>
-        </div>
-
-        {!previewMode && conversationBackHref ? (
-          <>
-            <div className="relative mt-5 hidden lg:block">
-              <Link
-                href={conversationBackHref}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-teal-900/12 bg-white/80 px-4 text-sm font-semibold text-teal-950 transition hover:border-teal-800/20"
-              >
-                <MessageSquare className="h-4 w-4" />
-                {backLabel}
-              </Link>
-              <p className="mt-2 max-w-sm text-[11px] leading-5 text-[#0f1f1d]/45">
-                Doğrudan telefon veya e-posta paylaşımı yapılmaz.
-              </p>
-            </div>
-            <div className="relative mt-5 lg:hidden">
-              <Link
-                href={conversationBackHref}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0f1f1d] px-4 text-sm font-semibold text-white"
-              >
-                <MessageSquare className="h-4 w-4" />
-                {backLabel}
-              </Link>
-              <p className="mt-2 text-center text-[11px] leading-5 text-[#0f1f1d]/45">
-                Doğrudan telefon veya e-posta paylaşımı yapılmaz.
-              </p>
-            </div>
-          </>
-        ) : null}
+    <div className={previewMode ? styles.preview : styles.page}>
+      {previewMode ? <p className="sr-only">{profileTitle(profile)}</p> : <h1>{profileTitle(profile)}</h1>}
+      <div>
+        <PublicIdentity profile={profile}>
+          {!previewMode && conversationBackHref && (
+            <Link href={conversationBackHref} className={styles.action}>
+              <MessageSquare className="lg:hidden" size={18} aria-hidden />
+              {backLabel}
+            </Link>
+          )}
+        </PublicIdentity>
+        {!previewMode && conversationBackHref && (
+          <p className={styles.privacy}>Doğrudan telefon veya e-posta paylaşımı yapılmaz.</p>
+        )}
       </div>
-
-      {bio ? (
-        <section className={`${signalSurface} p-4 sm:p-5`}>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#3d5c58]/75">
-            Hakkında
-          </p>
-          <p className="mt-2 text-[14px] leading-6 text-[#0f1f1d]/78">{bioPreview}</p>
-          {bio.length > 280 ? (
-            <button
-              type="button"
-              onClick={() => setBioExpanded((value) => !value)}
-              className="mt-2 text-[13px] font-semibold text-teal-800"
-            >
-              {bioExpanded ? "Daha az göster" : "Devamını oku"}
-            </button>
-          ) : null}
-        </section>
-      ) : null}
-
-      {profile.expertiseCategories.length > 0 ? (
-        <section className={`${signalSurface} p-4 sm:p-5`}>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#3d5c58]/75">
-            Uzmanlık alanları
-          </p>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {profile.expertiseCategories.map((category) => (
-              <span
-                key={category}
-                className="rounded-full border border-teal-900/8 bg-white px-2.5 py-1 text-[12px] font-medium text-teal-900/75"
-              >
-                {category}
-              </span>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <ProviderHistoryDetails history={profile.providerHistory} />
-      {showTrustSections ? (
-        <ProfileTrustPublicSections profile={profile} />
-      ) : null}
+      <ProfileDetails profile={profile} />
     </div>
   );
 }

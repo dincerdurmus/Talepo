@@ -2,7 +2,7 @@ import { readOfferCost } from "@/lib/offer/offer-cost";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 
 import { OfferExistingStatus } from "@/components/panel/OfferExistingStatus";
 import { ComplaintForm } from "@/components/panel/ComplaintForm";
@@ -106,7 +106,7 @@ export default async function OfferRequestPage({
       <div className="mx-auto w-full max-w-3xl pb-8">
         <Link
           href={`/panel/talepler/${request.id}`}
-          className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white/90 px-3.5 py-2 text-sm font-medium text-black/50 shadow-[0_6px_18px_rgba(0,0,0,0.04)] backdrop-blur-md transition hover:bg-white hover:text-black"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#006b5d] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
           Talebe dön
@@ -134,101 +134,88 @@ export default async function OfferRequestPage({
   const expiresAt = requestPublicationState(request).expiresAt;
 
   return (
-    <div className="mx-auto w-full max-w-6xl pb-8">
-      <Link
-        href={`/panel/talepler/${request.id}`}
-        className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white/90 px-3.5 py-2 text-sm font-medium text-black/50 shadow-[0_6px_18px_rgba(0,0,0,0.04)] backdrop-blur-md transition hover:bg-white hover:text-black"
+    <div className="mx-auto w-full min-w-0 max-w-[560px] pb-8 text-[#0b2a26] lg:max-w-none">
+      <div className="mb-4 flex items-center justify-between gap-4 lg:mb-8">
+        <h1 className="text-[32px] font-[365] leading-tight tracking-[-.06em] lg:text-[44px]">
+          {isRevise ? "Teklif notunu güncelle" : "Teklif ver"}
+        </h1>
+        <Link
+          href={`/panel/talepler/${request.id}`}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-medium text-[#006b5d] hover:underline"
+        >
+          Talebi gör <ArrowUpRight className="size-4" aria-hidden />
+        </Link>
+      </div>
+      <Suspense
+        fallback={
+          <div className="rounded-2xl bg-[#f5f8f7] p-6 text-sm text-black/45">
+            Form yükleniyor…
+          </div>
+        }
       >
-        <ArrowLeft className="h-4 w-4" />
-        Talebe dön
-      </Link>
-
-      <div className="mt-4 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,0.35fr)_minmax(0,0.65fr)] lg:items-start lg:gap-5 xl:gap-6">
-        <div className="order-1 lg:order-1">
-          <OfferRequestPreview
-            categoryName={request.category.name}
-            title={request.title}
-            city={request.city}
-            description={description}
-            requestId={request.id}
-            briefEnabled={entitlements.features.ai_offer_assistant === true}
-            budgetLabel={formatListingBudget(
-              request.budgetMin,
-              request.budgetMax,
-              request.currency,
-            )}
-            fields={request.fieldValues.map((value) => ({
-              id: value.id,
-              label: value.field.label,
-              value: displayRequestFieldValue({
-                ...value,
-                categoryId: categorySlug,
-              }),
-            }))}
+        <OfferForm
+          key={request.id}
+          requestUpdatedAt={request.updatedAt.toISOString()}
+          requestExpiresAt={expiresAt?.toISOString() ?? null}
+          currency={request.currency}
+          requestId={request.id}
+          entitlements={entitlementDto}
+          categorySlug={categorySlug}
+          requestTitle={request.title}
+          attributionTouch={attributionTouch}
+          budgetMin={
+            request.budgetMin ? Number(request.budgetMin) : null
+          }
+          existingOffer={
+            isRevise && existingOffer
+              ? {
+                  id: existingOffer.id,
+                  description: existingOffer.description,
+                  amount: Number(existingOffer.amount),
+                  currency: existingOffer.currency,
+                  cost: readOfferCost(existingOffer),
+                  deliveryDays: existingOffer.deliveryDays,
+                  validUntil: existingOffer.validUntil?.toISOString() ?? null,
+                  updatedAt: existingOffer.updatedAt.toISOString(),
+                  title: existingOffer.title,
+                  media: existingOffer.media,
+                }
+              : null
+          }
+        />
+      </Suspense>
+      <div className="mt-6 max-w-[560px] lg:mt-8">
+        <OfferRequestPreview
+          categoryName={request.category.name}
+          title={request.title}
+          city={request.city}
+          description={description}
+          requestId={request.id}
+          briefEnabled={entitlements.features.ai_offer_assistant === true}
+          budgetLabel={formatListingBudget(
+            request.budgetMin,
+            request.budgetMax,
+            request.currency,
+          )}
+          fields={request.fieldValues.map((value) => ({
+            id: value.id,
+            label: value.field.label,
+            value: displayRequestFieldValue({
+              ...value,
+              categoryId: categorySlug,
+            }),
+          }))}
+        />
+        <div className="opacity-80">
+          <ComplaintForm
+            subjectType="REQUEST"
+            subjectId={request.id}
+            targetUserId={request.createdById}
           />
-          <div className="opacity-80">
-            <ComplaintForm
-              subjectType="REQUEST"
-              subjectId={request.id}
-              targetUserId={request.createdById}
-            />
-            {existingOffer ? (
-              <ComplaintForm subjectType="OFFER" subjectId={existingOffer.id} />
-            ) : null}
-          </div>
+          {existingOffer ? (
+            <ComplaintForm subjectType="OFFER" subjectId={existingOffer.id} />
+          ) : null}
         </div>
-
-        <section className="order-2 rounded-[20px] border border-teal-900/[0.08] bg-[linear-gradient(180deg,#fcfdfc_0%,#f6f9f8_100%)] p-4 shadow-[0_12px_36px_rgba(15,31,29,0.04)] sm:p-6 lg:sticky lg:top-6 lg:p-7">
-          <h1 className="text-[1.65rem] font-semibold tracking-[-0.03em] text-[#0f1f1d] sm:text-[1.85rem]">
-            {isRevise ? "Teklif notunu güncelle" : "Teklifini yaz"}
-          </h1>
-          <p className={`mt-2 max-w-lg text-[14px] leading-6 text-[#536b68] ${isRevise ? "" : "max-sm:sr-only"}`}>
-            {isRevise
-              ? "Açıklama ve geçerlilik tarihini güncelleyebilirsiniz. Değişiklik yaptığınızda açık karşı teklifler iptal edilir."
-              : "Başlık, tutar ve temel bilgileri girin. Teslim süresi, açıklama ve görseller teklifinizi güçlendirir."}
-          </p>
-
-          <div className="mt-3 sm:mt-7">
-            <Suspense
-              fallback={
-                <div className="rounded-2xl bg-[#f5f8f7] p-6 text-sm text-black/45">
-                  Form yükleniyor…
-                </div>
-              }
-            >
-              <OfferForm
-                key={request.id}
-                requestUpdatedAt={request.updatedAt.toISOString()}
-                requestExpiresAt={expiresAt?.toISOString() ?? null}
-                currency={request.currency}
-                requestId={request.id}
-                entitlements={entitlementDto}
-                categorySlug={categorySlug}
-                requestTitle={request.title}
-                attributionTouch={attributionTouch}
-                budgetMin={
-                  request.budgetMin ? Number(request.budgetMin) : null
-                }
-                existingOffer={
-                  isRevise && existingOffer
-                    ? {
-                        id: existingOffer.id,
-                        description: existingOffer.description,
-                        amount: Number(existingOffer.amount),
-                        currency: existingOffer.currency,
-                        cost: readOfferCost(existingOffer),
-                        deliveryDays: existingOffer.deliveryDays,
-                        validUntil: existingOffer.validUntil?.toISOString() ?? null,
-                        updatedAt: existingOffer.updatedAt.toISOString(),
-                        title: existingOffer.title,
-                        media: existingOffer.media,
-                      }
-                    : null
-                }
-              />
-            </Suspense>
-          </div>
-        </section>
       </div>
     </div>
   );

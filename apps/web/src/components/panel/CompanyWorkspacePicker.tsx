@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { toolAction, toolCard, toolField, toolText, toolTitle } from "./WorkspaceTools";
 
 export function CompanyWorkspacePicker({
   companies,
@@ -40,26 +41,27 @@ export function CompanyWorkspacePicker({
   if (!companies.length) return null;
 
   return (
-    <form onSubmit={selectWorkspace} className="mb-5 rounded-2xl border border-teal-800/15 bg-white p-5">
-      <h2 className="font-semibold text-teal-950">Mevcut firmanızla devam edin</h2>
-      <p className="mt-1 text-sm text-[#4b635f]">
-        Şu anda kişisel hesabınızdasınız. Seçtiğiniz firma tüm panelde etkinleşir.
+    <form onSubmit={selectWorkspace} className={toolCard}>
+      <h2 className={toolTitle}>Mevcut firmanızla devam edin</h2>
+      <p className={`mt-2 ${toolText}`}>
+        Kişisel hesabınızdasınız. Seçtiğiniz firma tüm panelde etkinleşir.
       </p>
-      <div className="mt-3 flex flex-wrap items-end gap-3">
-        <label className="min-w-0 grow basis-56 text-sm font-medium text-teal-950">
-          Firma
-          <select name="companyId" required disabled={busy}
-            className="mt-1 block min-h-11 w-full rounded-xl border border-teal-900/20 bg-white px-3 text-base">
-            {companies.map((company) => (
-              <option key={company.id} value={company.id}>{company.name}</option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" disabled={busy}
-          className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white disabled:opacity-60">
-          {busy ? "Geçiliyor…" : "Firma hesabına geç"}
-        </button>
-      </div>
+      <label className="mt-4 block text-sm text-[#355d55]">
+        Firma
+        <select
+          name="companyId"
+          required
+          disabled={busy}
+          className={`mt-1.5 ${toolField}`}
+        >
+          {companies.map((company) => (
+            <option key={company.id} value={company.id}>{company.name}</option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" disabled={busy} className={`mt-4 w-full ${toolAction}`}>
+        {busy ? "Geçiliyor…" : "Firma hesabına geç"}
+      </button>
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     </form>
   );

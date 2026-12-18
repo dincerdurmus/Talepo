@@ -1,3 +1,4 @@
+import styles from "@/components/panel/AnalyticsDashboard.module.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -37,12 +38,10 @@ export default async function AnalyticsPage() {
       insufficientData={marketInsight.insufficientData}
     />
   ) : (
-    <section className="rounded-[1.35rem] border border-[#0f1f1d]/8 bg-white px-5 py-6">
-      <h2 className="text-lg font-semibold text-[#0f1f1d]">Platform özeti</h2>
-      <p className="mt-2 text-sm leading-6 text-[#0f1f1d]/55">
-        Yayınlanan taleplerin anonim sayısı ve ortalama talep bütçesi
-        Profesyonel ile açılır. Kendi talep ve teklif analiziniz yukarıda
-        açıktır.
+    <section className={styles.platform}>
+      <h2 className={styles.sectionTitle}>Platform özeti</h2>
+      <p className="mt-2 text-sm leading-6 text-[#4b6863]">
+        Talepo genelindeki talep sayısı ve ortalama bütçe Profesyonel ile açılır.
       </p>
       <Link
         href="/panel/plan"
@@ -54,16 +53,14 @@ export default async function AnalyticsPage() {
   );
 
   return (
-    <div className="talepo-analysis mx-auto w-full max-w-[64rem] pb-6 pt-1 sm:pb-8 sm:pt-2">
-      <div className="talepo-beacon-shell relative overflow-hidden rounded-[1.75rem] sm:rounded-[2rem]">
-        <h1 className="sr-only">Analiz</h1>
-        <AnalyticsDashboard
-          planLabel={entitlements.planLabel}
-          workspaceKind={entitlements.subject.type}
-        >
-          {platformSummary}
-        </AnalyticsDashboard>
-      </div>
+    <div className={styles.analysis}>
+      <h1>Analiz</h1>
+      <AnalyticsDashboard
+        planLabel={entitlements.planLabel}
+        workspaceKind={entitlements.subject.type}
+      >
+        {platformSummary}
+      </AnalyticsDashboard>
     </div>
   );
 }

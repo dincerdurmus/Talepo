@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Boxes } from "lucide-react";
 
 import { HiddenInventoryOfferCard } from "@/components/panel/CompanyAddonOfferCard";
 import { CompanyWorkspaceOptions } from "@/components/panel/CompanyWorkspaceOptions";
+import { WorkspaceHeading, toolAction, toolCard, toolColumns, toolGlyph, toolText, toolTitle } from "@/components/panel/WorkspaceTools";
 import { InventoryManager } from "@/components/panel/InventoryManager";
 import { hasHiddenInventoryAccess } from "@/lib/membership/hidden-inventory-access";
 import { getCompanyWorkspace } from "@/lib/panel/company-workspace";
@@ -17,13 +18,20 @@ export default async function InventoryPage() {
     return (
       <>
         <PageHeader />
-        <CompanyWorkspaceOptions userId={user.id} destination="/panel/envanter" />
-        <Locked
-          title="Firma çalışma alanı gerekli"
-          body="Gizli Envanter yalnız firma çalışma alanında, ücretli eklenti olarak kullanılır. Bireysel Professional hesapta açılmaz."
-          href="/panel/firma/yeni"
-          cta="Firma oluştur"
-        />
+        <div className={toolColumns}>
+          <CompanyWorkspaceOptions userId={user.id} destination="/panel/envanter" />
+          <section className={toolCard}>
+            <span className={toolGlyph}><Boxes size={22} aria-hidden /></span>
+            <h2 className={`mt-4 ${toolTitle}`}>Firma hesabı gerekli</h2>
+            <p className={`mt-2 max-w-xl ${toolText}`}>
+              Gizli Envanter, firma hesabınıza ekleyebileceğiniz ücretli bir özelliktir.
+              Bireysel Professional hesapta açılmaz.
+            </p>
+            <Link href="/panel/firma/yeni" className={`mt-5 ${toolAction}`}>
+              Firma oluştur <ArrowRight size={17} aria-hidden />
+            </Link>
+          </section>
+        </div>
       </>
     );
   }
@@ -72,43 +80,12 @@ export default async function InventoryPage() {
 
 function PageHeader({ companyName }: { companyName?: string }) {
   return (
-    <section className="px-1 pb-5 pt-1">
-      <h1 className="talepo-page-title text-3xl">Gizli envanter</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b635f]">
-        {companyName ? `${companyName} stokları. ` : ""}Uygun talep gelince eşleşme
-        için kullanılır. Rakipler stok listeni görmez.
-      </p>
-      {companyName && (
-        <Link href="/panel/firma" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-800 hover:underline">
-          Firma profiline dön <ArrowRight className="h-4 w-4" />
-        </Link>
-      )}
-    </section>
-  );
-}
-
-function Locked({
-  title,
-  body,
-  href,
-  cta = "Plana git",
-}: {
-  title: string;
-  body: string;
-  href: string;
-  cta?: string;
-}) {
-  return (
-    <div className="rounded-[28px] border border-teal-800/15 bg-[#e7f7f2] p-8">
-      <h2 className="text-2xl font-semibold text-teal-950">{title}</h2>
-      <p className="mt-3 max-w-xl text-sm leading-6 text-teal-950/70">{body}</p>
-      <Link
-        href={href}
-        className="mt-6 inline-flex items-center gap-2 rounded-full bg-teal-800 px-5 py-3 text-sm font-semibold text-white"
-      >
-        {cta}
-        <ArrowRight className="h-4 w-4" />
-      </Link>
-    </div>
+    <WorkspaceHeading
+      title="Gizli envanter"
+      link={companyName ? { href: "/panel/firma", label: "Firma profili" } : undefined}
+    >
+      {companyName && <>{companyName} · </>}Stoklarınızı yalnızca firmanız görür.
+      Talepo, ürünlerinizi uygun taleplerle eşleştirir.
+    </WorkspaceHeading>
   );
 }

@@ -38,17 +38,15 @@ export default async function PublicUserProfilePage({
     }
 
     return (
-      <section className="py-4 pb-28 sm:py-6 sm:pb-8">
-        <PublicProfileCard
-          profile={profile}
-          conversationBackHref={
-            conversation
-              ? `/panel/mesajlar/${conversation}`
-              : "/panel/mesajlar"
-          }
-          backLabel={conversation ? "Mesajlaşmaya dön" : "Geri"}
-        />
-      </section>
+      <PublicProfileCard
+        profile={profile}
+        conversationBackHref={
+          conversation
+            ? `/panel/mesajlar/${conversation}`
+            : "/panel/mesajlar"
+        }
+        backLabel={conversation ? "Mesajlaşmaya dön" : "Geri"}
+      />
     );
   } catch (error) {
     if (error instanceof PublicProfileAccessError) {

@@ -5,6 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { CircleAlert, CircleCheck, Loader2 } from "lucide-react";
 
+import { StatusAction, StatusSurface } from "@/components/auth/StatusSurface";
+import styles from "@/components/auth/StatusSurface.module.css";
 import { parseRequestDraft, REQUEST_DRAFT_KEY } from "@/lib/request-composer/request-draft";
 
 /** /talep sayfasının yarım talep anahtarı (app/talep/page.tsx PENDING_DRAFT_KEY ile aynı). */
@@ -20,19 +22,9 @@ const PENDING_DRAFT_TTL_MS = 30 * 60 * 1000;
  */
 export default function EpostaDogrulaPage() {
   return (
-    <Suspense fallback={<Shell />}>
+    <Suspense fallback={<StatusSurface title="E-posta doğrulama" />}>
       <EpostaDogrulaContent />
     </Suspense>
-  );
-}
-
-function Shell({ children }: { children?: React.ReactNode }) {
-  return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-5 py-16">
-      <div className="rounded-[24px] border border-[#0f1f1d]/8 bg-white p-7 shadow-[0_12px_35px_rgba(0,0,0,0.035)]">
-        {children}
-      </div>
-    </main>
   );
 }
 
@@ -84,55 +76,34 @@ function EpostaDogrulaContent() {
 
   if (state.kind === "working") {
     return (
-      <Shell>
-        <Loader2 className="h-8 w-8 animate-spin text-teal-600" aria-hidden />
-        <h1 className="mt-4 text-xl font-semibold text-[#0f1f1d]">E-posta adresiniz doğrulanıyor</h1>
-      </Shell>
+      <StatusSurface
+        title="E-posta adresiniz doğrulanıyor"
+        badge={<Loader2 aria-hidden="true" className="motion-safe:animate-spin" />}
+      />
     );
   }
 
   if (state.kind === "done") {
     return (
-      <Shell>
-        <CircleCheck className="h-8 w-8 text-teal-600" aria-hidden />
-        <h1 className="mt-4 text-xl font-semibold text-[#0f1f1d]">{state.message}</h1>
+      <StatusSurface title={state.message} badge={<CircleCheck aria-hidden="true" />}>
         {state.pendingRequest ? (
           <>
-            <p className="mt-2 text-sm leading-relaxed text-[#0f1f1d]/65">
-              Talebinize dönerek kaldığınız yerden devam edebilirsiniz.
-            </p>
-            <Link
-              href="/talep"
-              className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#0f766e] text-sm font-medium text-white transition hover:bg-[#115e59]"
-            >
-              Talebime dön
-            </Link>
+            <p>Talebinize dönerek kaldığınız yerden devam edebilirsiniz.</p>
+            <StatusAction href="/talep">Talebime dön</StatusAction>
+            <Link href="/panel" className={styles.secondary}>Panele git</Link>
           </>
-        ) : null}
-        <Link
-          href="/panel"
-          className={`${state.pendingRequest ? "mt-3 border border-[#0f1f1d]/12 bg-white text-[#0f1f1d] hover:bg-[#f6f8f7]" : "mt-6 bg-[#0f1f1d] text-white hover:bg-[#0f1f1d]/90"} inline-flex h-12 w-full items-center justify-center rounded-2xl text-sm font-medium transition`}
-        >
-          Panele git
-        </Link>
-      </Shell>
+        ) : (
+          <StatusAction href="/panel">Panele git</StatusAction>
+        )}
+      </StatusSurface>
     );
   }
 
   return (
-    <Shell>
-      <CircleAlert className="h-8 w-8 text-rose-600" aria-hidden />
-      <h1 className="mt-4 text-xl font-semibold text-[#0f1f1d]">Doğrulanamadı</h1>
-      <p role="alert" className="mt-2 text-sm leading-relaxed text-[#0f1f1d]/65">{state.message}</p>
-      <p className="mt-3 text-sm leading-relaxed text-[#0f1f1d]/75">
-        Profilinizde Giriş ve güvenlik sekmesini açıp e-posta doğrulama bağlantısını yeniden gönderebilirsiniz.
-      </p>
-      <Link
-        href="/panel/profil?sekme=giris"
-        className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#0f1f1d] text-sm font-medium text-white transition hover:bg-[#0f1f1d]/90"
-      >
-        Giriş ve güvenliği aç
-      </Link>
-    </Shell>
+    <StatusSurface title="E-posta doğrulanamadı" badge={<CircleAlert aria-hidden="true" />}>
+      <p role="alert">{state.message}</p>
+      <p>Profilinizdeki Giriş ve güvenlik bölümünden yeni bir doğrulama bağlantısı isteyebilirsiniz.</p>
+      <StatusAction href="/panel/profil?sekme=giris">Giriş ve güvenliği aç</StatusAction>
+    </StatusSurface>
   );
 }

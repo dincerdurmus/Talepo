@@ -51,10 +51,11 @@ const analysis = read("src/components/panel/AnalyticsDashboard.tsx");
 
 console.log("A) Üst çubuk ve kabuk");
 ok("firma hesabında kök .tp-corp sınıfı alır", shell.includes('${isCorporate ? " tp-corp" : ""}'));
-ok("firma üst çubuğunda logo ya da baş harfler", /companyLogoUrl \? \([\s\S]{0,200}<img src=\{companyLogoUrl\}/.test(shell) && shell.includes("getInitials(companyName, null)"));
-ok("firma üst çubuğunda plan ve 'Firma hesabı'", /Firma hesabı · \{workspace\?\.planLabel[^}]+\} planı/.test(shell));
-ok("kişisel başlık aynen: sayfa adı ve 'Kişisel çalışma alanı'", shell.includes("{pageTitle}") && shell.includes("Kişisel çalışma alanı"));
-ok("firma menü sayfalarında Geri yok, alt sayfalarda var", shell.includes("isCorporate && isCorporateTopLevel(pathname, navItems) ? null") && /function isCorporateTopLevel[\s\S]{0,300}navItems\.some/.test(shell));
+const accountMenu = read("src/components/panel/PanelAccountMenu.tsx");
+ok("firma üst çubuğunda logo ya da baş harfler", shell.includes("companyMark={isCorporate ? { image: companyLogoUrl, initials: getInitials(companyName, null) }") && accountMenu.includes("companyMark?.initials ?? initials") && accountMenu.includes("companyMark.image"));
+ok("firma adı üst çubukta, planı hesap menüsünde", shell.includes("triggerName={isCorporate ? companyName : displayName}") && shell.includes('isCorporate ? "Firma hesabı"') && accountMenu.includes("Plan · {planLabel}"));
+ok("kişisel başlıkta sayfa adı ve hesap türü", shell.includes(": pageTitle}") && shell.includes("Bireysel hesap"));
+ok("firma sayfalarında otomatik ikinci Geri yok", shell.includes("proTools && !isCorporate && <ToolsBackButton />") && !shell.includes("tp-corp-topbar"));
 
 console.log("B) Firma profili");
 const corpNav = filterPanelNavItems(PANEL_NAV_ITEMS, featuresForPlan("PROFESSIONAL"), "corporate").map((i) => i.href);
@@ -92,7 +93,7 @@ const loose = selectors.filter(
   (sel) => sel !== ".tp-display" && sel !== ".tp-dots" && sel.split(/,(?![^(]*\))/).some((part) => !part.trim().startsWith(".tp-corp")),
 );
 ok(`bloktaki her seçici .tp-corp altında (${selectors.length} kural)`, selectors.length >= 8 && loose.length === 0, loose);
-ok("afiş yazıları değişkenle; kişiselde eski renkler", analysis.includes("text-[var(--banner-title,#f4fbf9)]") && analysis.includes("bg-[var(--banner-cta-bg,#f4fbf9)]"));
+ok("Analiz ortak panel görünümünde, firma bağlamı korunur", analysis.includes("styles.period") && analysis.includes("workspaceLabel") && !analysis.includes("talepo-my-requests-banner"));
 /* 2026-12-14: Space Grotesk artık depodaki tam değişken dosyadan yüklenir (alt küme yok, Türkçe harfler
    dosyada). Derleme Google'dan font indirmez: 13 Aralık'ta iki Hostinger derlemesi bu indirmede düştü. */
 ok("başlık yazı tipi Türkçe harfli", /localFont\(\{\s*src:\s*"\.\/fonts\/SpaceGrotesk-Variable\.woff2"/.test(layout));
@@ -143,9 +144,11 @@ const totalAccepted = timeline.reduce((sum, b) => sum + b.accepted, 0);
 ok("30 gün haftalık dilim", timeline.length >= 4 && timeline.length <= 5, timeline.length);
 ok("aralık dışı ve taslak sayılmaz", totalSubmitted === 3 && totalAccepted === 1, [totalSubmitted, totalAccepted]);
 ok("7 gün günlük dilim", bucketOfferTimeline([], new Date("2026-11-30T09:00:00"), to).length === 7);
-ok("grafik yalnız firmada ve ekran okuyucu tablosuyla", analysis.includes("isCompany && metrics?.timeline") && analysis.includes('<table className="sr-only">'));
+ok("grafik Genel ve Satıcı için, erişilebilir tabloyla", analysis.includes("showOffers = !buyer") && analysis.includes("hasTimeline = showOffers") && analysis.includes('<caption className="sr-only">Teklif akışı</caption>'));
 const analyticsServer = read("src/server/monetization/professional-analytics.ts");
-ok("akış yalnız firma kapsamında, dilim başına sayım (satır çekmez)", analyticsServer.includes('owner.scope === "company" ? getOfferTimeline(') && /async function getOfferTimeline[\s\S]{0,600}prisma\.offer\.groupBy/.test(analyticsServer) && !/async function getOfferTimeline[\s\S]{0,900}findMany/.test(analyticsServer));
+const chartSql = analyticsServer.slice(analyticsServer.indexOf("async function getOfferTimeline"), analyticsServer.indexOf("export async function getWorkspacePerformance"));
+ok("akış çalışma alanına göre tek toplu sorguda", chartSql.includes('o."submittedById" = ${owner.userId} AND o."companyId" IS NULL') && chartSql.includes('o."companyId" = ${owner.companyId}') && chartSql.includes("GROUP BY 1") && !chartSql.includes("findMany"));
+ok("grafik tarih aralığı kartlarla aynı", chartSql.includes('o."submittedAt" >= ${from} AND o."submittedAt" <= ${to}') && chartSql.includes("o.status <> 'DRAFT'"));
 const ranges = offerTimelineRanges(from, to);
 ok("dilim sınırları birbirine ekli ve aralığı kaplar", ranges.every((r, i) => i === 0 || ranges[i - 1]!.to === r.from) && new Date(ranges.at(-1)!.to).getTime() > to.getTime());
 

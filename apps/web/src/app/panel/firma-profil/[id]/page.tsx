@@ -24,13 +24,11 @@ export default async function PublicCompanyProfilePage({
     });
 
     return (
-      <section className="py-4 pb-28 sm:py-6 sm:pb-8">
-        <PublicProfileCard
-          profile={profile}
-          conversationBackHref={`/panel/mesajlar/${conversation}`}
-          backLabel="Mesajlaşmaya dön"
-        />
-      </section>
+      <PublicProfileCard
+        profile={profile}
+        conversationBackHref={`/panel/mesajlar/${conversation}`}
+        backLabel="Mesajlaşmaya dön"
+      />
     );
   } catch (error) {
     if (error instanceof PublicProfileAccessError) {

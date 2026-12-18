@@ -6,7 +6,7 @@ import { buildOutgoingOffersPath } from "@/lib/offer/outgoing-offer-inbox";
 import { OfferQuotaNotice } from "./OfferPacks";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Send, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, FilePenLine, Send, X } from "lucide-react";
 
 import { OFFER_DRAFT_STORAGE_KEY } from "@/components/panel/AiAssistantPanel";
 import {
@@ -16,7 +16,8 @@ import {
 import { OfferDraftAiButton } from "@/components/panel/OfferDraftAiButton";
 import { OfferPhotoPicker, type PendingOfferPhoto } from "@/components/panel/OfferPhotoPicker";
 import { OfferMediaThumbStrip } from "@/components/panel/OfferMediaThumbStrip";
-import { OfferCostFields, initialCostFields, parseCostFields } from "@/components/panel/OfferCostFields";
+import { OfferPricePreview } from "@/components/panel/OfferPricePreview";
+import { OfferCostFields, OfferChargeFields, initialCostFields, parseCostFields } from "@/components/panel/OfferCostFields";
 import { OfferCostSummary } from "@/components/panel/OfferCostSummary";
 import { formatOfferMoney } from "@/lib/offer/budget-offer-compare";
 import type { OfferCost } from "@/lib/offer/offer-cost";
@@ -68,15 +69,14 @@ type StoredDraft = {
 };
 
 const fieldClass =
-  "h-12 min-w-0 w-full rounded-[14px] border border-teal-900/[0.11] bg-[#fcfdfc] px-3.5 text-base sm:text-[15px] text-[#0f1f1d] outline-none transition placeholder:text-[#0f1f1d]/60 focus:border-teal-700/35 focus:bg-white focus:ring-2 focus:ring-teal-700/12";
+  "h-[46px] lg:h-12 min-w-0 w-full rounded-xl border border-[#cfded9] bg-white px-3 text-base sm:text-[15px] text-[#0f1f1d] outline-none transition placeholder:text-[#0f1f1d]/60 focus:border-teal-700/35 focus:bg-white focus:ring-2 focus:ring-teal-700/12";
 
 const areaClass =
-  "min-h-[118px] w-full resize-y rounded-[14px] border border-teal-900/[0.11] bg-[#fcfdfc] px-3.5 py-3 text-base sm:text-[15px] leading-6 text-[#0f1f1d] outline-none transition placeholder:text-[#0f1f1d]/60 focus:border-teal-700/35 focus:bg-white focus:ring-2 focus:ring-teal-700/12";
+  "min-h-[118px] w-full resize-y rounded-xl border border-[#cfded9] bg-white px-3 py-3 text-base sm:text-[15px] leading-6 text-[#0f1f1d] outline-none transition placeholder:text-[#0f1f1d]/60 focus:border-teal-700/35 focus:bg-white focus:ring-2 focus:ring-teal-700/12";
 
-const labelClass = "mb-1.5 block text-[13px] font-medium text-[#536b68]";
-const eyebrowClass =
-  "text-[11px] font-semibold uppercase tracking-[0.12em] text-[#3d5c58]/90";
-const helperClass = "text-[13px] leading-5 text-[#0f1f1d]/70";
+const labelClass = "mb-1.5 block text-[13.5px] text-[#4b6863] lg:text-sm";
+const eyebrowClass = "text-sm font-medium text-[#29564e]";
+const helperClass = "text-[13px] leading-5 text-[#4b6863]";
 
 function readPendingDraft(requestId: string): StoredDraft | null {
   if (typeof window === "undefined") return null;
@@ -247,6 +247,7 @@ export function OfferForm({
     [applyDraftFromQuery, existingOffer, requestId, requestUpdatedAt],
   );
 
+  const [conditionsOpen, setConditionsOpen] = useState(isRevise || initialFields.draftApplied);
   const [step, setStep] = useState<"edit" | "preview">("edit");
   const [title, setTitle] = useState(initialFields.title);
   const [description, setDescription] = useState(initialFields.description);
@@ -265,6 +266,7 @@ export function OfferForm({
   const [expectedOfferUpdatedAt] = useState(existingOffer?.updatedAt);
   const [staleDraft] = useState(() => !isRevise && applyDraftFromQuery && !initialFields.draftApplied);
   const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [draftApplied] = useState(initialFields.draftApplied);
@@ -279,6 +281,14 @@ export function OfferForm({
     [categorySlug, budgetMin, requestTitle],
   );
   const remainingLabel = formatQuotaRemaining(entitlements.quota);
+  const priceFields = {
+    fields: costFields,
+    onChange: setCostFields,
+    currency,
+    disabled: Boolean(createdOfferId),
+    fieldClass,
+    labelClass,
+  };
   const canSubmit =
     isRevise ||
     entitlements.quota.isUnlimited ||
@@ -330,16 +340,27 @@ export function OfferForm({
     return null;
   }
 
-  function handlePreview(event: React.FormEvent) {
+  function handlePreview(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSubmitting) return;
+    const form = event.currentTarget;
     const validationError = validateFields();
-    if (validationError) {
-      setError(validationError);
+    if (validationError || !form.checkValidity()) {
+      setFieldError(validationError ?? "Girdiğiniz bilgileri kontrol edin.");
+      // The required description and optional date collapse on small screens.
+      // Reveal them before the browser tries to focus an invalid control.
+      setConditionsOpen(true);
+      requestAnimationFrame(() => {
+        if (form.reportValidity()) {
+          form.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
+        }
+      });
       return;
     }
     setError(null);
+    setFieldError(null);
     setStep("preview");
+    requestAnimationFrame(() => document.getElementById("offer-preview-heading")?.focus());
   }
 
   async function handleConfirmSend() {
@@ -485,15 +506,10 @@ export function OfferForm({
     const effectiveExpiry = selectedExpiry && (!requestExpiresAt || selectedExpiry < new Date(requestExpiresAt))
       ? selectedExpiry : requestExpiresAt;
     return (
-      <div className="space-y-6">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#3d5c58]/70">
-            Önizleme
-          </p>
-          <h3 className="mt-1 text-xl font-semibold tracking-tight text-[#0f1f1d]">
-            Teklifiniz şöyle görünecek
-          </h3>
-        </div>
+      <div className="mx-auto max-w-2xl space-y-5 [overflow-wrap:anywhere]">
+        <h2 id="offer-preview-heading" tabIndex={-1} className="scroll-mt-28 text-2xl font-normal tracking-tight outline-none">
+          Teklifiniz şöyle görünecek
+        </h2>
 
         <article className="overflow-hidden rounded-[18px] border border-teal-900/[0.08] bg-[#fbfcfc]">
           {title.trim() ? (
@@ -652,7 +668,10 @@ export function OfferForm({
 
           <button
             type="button"
-            onClick={() => setStep("edit")}
+            onClick={() => {
+              setStep("edit");
+              requestAnimationFrame(() => document.getElementById("offer-title")?.focus());
+            }}
             disabled={isSubmitting}
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-[14px] px-4 py-2.5 text-sm font-medium text-teal-900/60 transition hover:bg-teal-50 hover:text-teal-950"
           >
@@ -665,7 +684,12 @@ export function OfferForm({
   }
 
   return (
-    <form onSubmit={handlePreview} className="space-y-8">
+    <form
+      noValidate
+      onSubmit={handlePreview}
+      onChange={() => setFieldError(null)}
+      className="min-w-0 space-y-4"
+    >
       {staleDraft && (
         <p role="status" className={helperClass}>
           Talep değişmiş olabileceği için eski taslak aktarılmadı. Güncel koşulları kontrol edin.
@@ -674,201 +698,208 @@ export function OfferForm({
       {(isRevise || draftApplied || createdOfferId) && (
         <p className="rounded-[14px] bg-teal-50/80 px-3.5 py-2.5 text-sm text-teal-950/80">
           {isRevise
-            ? "Teklif tutarı gönderimden sonra değiştirilemez. Açıklamanızı ve geçerlilik tarihini güncelleyebilirsiniz."
+            ? "Teklif tutarı gönderimden sonra değiştirilemez. Açıklama ve geçerlilik tarihini güncelleyebilirsiniz. Değişiklik yaptığınızda açık karşı teklifler iptal edilir."
             : createdOfferId
-              ? "Teklif kaydedildi. Fotoğraf yüklemesini tamamlayın; tutar artık değişmez."
+              ? "Teklif kaydedildi. Fotoğraf yüklemesini tamamlayın. Tutar artık değişmez."
               : "Taslak uygulandı. İstediğiniz alanları düzenleyin."}
         </p>
       )}
 
-      <section className="space-y-4">
-        <p className={eyebrowClass}>Teklif</p>
-
-        <label className="block">
-          <span className={labelClass}>Teklif başlığı</span>
-          <input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder={placeholders.title}
-            maxLength={120}
-            className={fieldClass}
+      <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start lg:gap-11">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+          <OfferPricePreview
+            title={requestTitle}
+            currency={existingOffer?.currency ?? currency}
+            amount={parsedAmount}
+            cost={cost}
+            days={deliveryNum}
+            responseTime={categorySlug === "real-estate"}
+            unitWithoutQuantity={costFields.basis === "UNIT" && !costFields.quantity.trim()}
           />
-        </label>
 
-        {isRevise ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <span className={labelClass}>Tutar</span>
-              <p
-                className={`${fieldClass} flex items-center font-semibold text-[#0f1f1d]`}
-              >
-                {Number.isFinite(parsedAmount) && parsedAmount > 0
-                  ? formatOfferMoney(parsedAmount, existingOffer?.currency ?? currency)
-                  : "—"}
-              </p>
-              <OfferCostSummary cost={cost} />
-              <p className={`mt-1.5 ${helperClass}`}>
-                Teklif tutarı gönderimden sonra değiştirilemez.
-              </p>
+          <section className="order-2 min-w-0">
+            <button
+              type="button"
+              aria-expanded={conditionsOpen}
+              aria-controls="offer-conditions"
+              aria-describedby="offer-conditions-hint"
+              onClick={() => setConditionsOpen(!conditionsOpen)}
+              className="flex min-h-11 w-full items-center gap-2 text-left text-sm font-medium text-[#006b5d] lg:hidden"
+            >
+              <FilePenLine aria-hidden className="size-[17px] shrink-0" />
+              Açıklama ve teslim koşulları
+              <span aria-hidden className="text-[#006b5d]">{description.trim().length >= 10 ? "✓" : "*"}</span>
+              <ChevronDown aria-hidden className={`ml-auto size-[17px] shrink-0 transition-transform ${conditionsOpen ? "rotate-180" : ""}`} />
+            </button>
+            <span className="sr-only" id="offer-conditions-hint">En az 10 karakterlik bir açıklama gereklidir.</span>
+            <div id="offer-conditions" className={`min-w-0 space-y-4 pt-1 lg:block ${conditionsOpen ? "block" : "hidden"}`}>
+              <label className="block">
+                <span className={labelClass}>Kısa açıklama *</span>
+                <textarea
+                  required
+                  minLength={10}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder={placeholders.description}
+                  rows={3}
+                  className={areaClass}
+                />
+              </label>
+              {!isRevise && <OfferChargeFields {...priceFields} />}
+              <label className="block">
+                <span className={labelClass}>Teklifin son geçerlilik tarihi (isteğe bağlı)</span>
+                <input
+                  type="date"
+                  name="validUntil"
+                  min={today}
+                  max={lastDay}
+                  value={validUntil}
+                  onChange={(event) => setValidUntil(event.target.value)}
+                  disabled={Boolean(createdOfferId)}
+                  className={fieldClass}
+                />
+                <span className={`mt-1.5 block ${helperClass}`}>
+                  Teklif seçtiğiniz günün sonunda veya talep daha erken kapanırsa kapanışta sona erer.
+                  Tarihi boş bırakırsanız talep kapanana kadar geçerlidir.
+                  {requestExpiresAt && ` Kapanış zamanı ${formatOfferValidity(requestExpiresAt)}.`}
+                </span>
+              </label>
             </div>
-            <div>
-              <span className={labelClass}>{placeholders.deliveryLabel}</span>
-              <p
-                className={`${fieldClass} flex items-center font-semibold text-[#0f1f1d]`}
-              >
-                {deliveryDays ? `${deliveryDays} gün` : "Belirtilmedi"}
-              </p>
-              <p className={`mt-1.5 ${helperClass}`}>
-                Teslim süresi gönderimden sonra değiştirilemez.
-              </p>
-            </div>
+          </section>
+          <div className="order-4 min-w-0 space-y-4 empty:hidden">
+            {!isRevise ? (
+              <OfferDraftAiButton
+                requestId={requestId}
+                enabled={entitlements.features.ai_offer_assistant === true}
+                hasText={description.trim().length > 0}
+                onDraft={(draft) => {
+                  setFieldError(null);
+                  setConditionsOpen(true);
+                  setDescription(draft);
+                }}
+              />
+            ) : null}
           </div>
-        ) : (
-          <div className="space-y-4">
-            <OfferCostFields
-              fields={costFields}
-              onChange={setCostFields}
-              amount={amount}
-              onAmountChange={setAmount}
-              currency={currency}
-              placeholder={placeholders.amount}
-              cost={parsedCost.cost}
-              disabled={Boolean(createdOfferId)}
-              fieldClass={fieldClass}
-              labelClass={labelClass}
-            />
+        </div>
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+          <section className="order-1 min-w-0 space-y-3 lg:space-y-5">
             <label className="block">
-              <span className={labelClass}>{placeholders.deliveryLabel}</span>
+              <span className={labelClass}>Teklif başlığı</span>
               <input
-                inputMode="numeric"
-                disabled={Boolean(createdOfferId)}
-                value={deliveryDays}
-                onChange={(event) => setDeliveryDays(event.target.value)}
-                placeholder={placeholders.delivery}
+                id="offer-title"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder={placeholders.title}
+                maxLength={120}
                 className={fieldClass}
               />
             </label>
+            {isRevise ? (
+              <div className="rounded-2xl border border-[#d9e6e2] bg-white p-4">
+                <OfferCostSummary cost={cost} />
+                <p className={`mt-2 ${helperClass}`}>
+                  Teslim süresi gönderimden sonra değiştirilemez.
+                </p>
+              </div>
+            ) : (
+              <OfferCostFields
+                {...priceFields}
+                amount={amount}
+                onAmountChange={setAmount}
+                placeholder={placeholders.amount}
+                cost={parsedCost.cost}
+              >
+                <label className="block min-w-0">
+                  <span className={labelClass}>{categorySlug === "real-estate" ? "Yanıt süresi" : "Teslim süresi"}</span>
+                  <span className="relative block">
+                    <input
+                      inputMode="numeric"
+                      disabled={Boolean(createdOfferId)}
+                      value={deliveryDays}
+                      onChange={(event) => setDeliveryDays(event.target.value)}
+                      placeholder={placeholders.delivery}
+                      className={fieldClass + " pr-12"}
+                    />
+                    <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-[#4b6863]">gün</span>
+                  </span>
+                </label>
+              </OfferCostFields>
+            )}
+          </section>
+          <section className="order-3 min-w-0 space-y-3">
+            {fieldError && (
+              <div role="alert" className="rounded-[14px] bg-[#fff1ee] px-3.5 py-2.5 text-sm text-[#8b352b]">
+                {fieldError}
+              </div>
+            )}
+            {!canSubmit && <OfferQuotaNotice />}
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              className="flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full bg-[#006b5d] text-base font-medium text-white transition hover:bg-[#04554b] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Teklifi önizle
+              <ArrowRight aria-hidden className="size-[18px]" />
+            </button>
+            <div className={`space-y-1 ${helperClass}`}>
+              <p>
+                {isRevise
+                  ? "Güncelleme kotadan düşmez."
+                  : entitlements.quota.isUnlimited
+                    ? "Profesyonel üyeliğinizle sınırsız teklif verebilirsiniz."
+                    : `${entitlements.planLabel} · Kalan teklif hakkı ${remainingLabel}`}
+              </p>
+              {!isRevise && <p>İletişim bilgileri teklif aşamasında paylaşılmaz.</p>}
+            </div>
+          </section>
+          <div className="order-5 min-w-0 space-y-5">
+            {isRevise && existingOffer?.media && existingOffer.media.length > 0 ? (
+              <section className="space-y-3">
+                <p className={eyebrowClass}>Görseller</p>
+                <p className={helperClass}>
+                  Fotoğraflar gönderimden sonra değiştirilemez.
+                </p>
+                <OfferMediaThumbStrip
+                  offerId={existingOffer.id}
+                  mediaIds={existingOffer.media.map((item) => item.id)}
+                />
+              </section>
+            ) : null}
+
+            {!isRevise ? (
+              <OfferPhotoPicker
+                photos={photos}
+                onChange={setPhotos}
+                disabled={isSubmitting}
+              />
+            ) : null}
+
+            <section className="rounded-[12px] border border-teal-900/[0.07] bg-[#f6f9f8]/90 px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className={eyebrowClass}>Teklif kalitesi</span>
+                <span className="text-[13px] font-semibold tabular-nums text-teal-900">
+                  %{completeness.score}
+                </span>
+              </div>
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-teal-900/10">
+                <div
+                  className="h-full rounded-full bg-[#0f766e] transition-all"
+                  style={{ width: `${completeness.score}%` }}
+                />
+              </div>
+              <p className={`mt-2 ${helperClass}`}>
+                {strengthenLabels.length > 0
+                  ? `Güçlendirmek için: ${strengthenLabels.join(" · ")}`
+                  : "Temel alanlar dolu."}
+              </p>
+              <p className="sr-only">
+                {completeness.missing.length > 0
+                  ? `Eksik: ${completeness.missing.join(", ")}`
+                  : "Eksik alan yok"}
+              </p>
+            </section>
           </div>
-        )}
-        <label className="block">
-          <span className={labelClass}>Teklifin son geçerlilik tarihi (isteğe bağlı)</span>
-          <input
-            type="date"
-            name="validUntil"
-            min={today}
-            max={lastDay}
-            value={validUntil}
-            onChange={(event) => setValidUntil(event.target.value)}
-            disabled={Boolean(createdOfferId)}
-            className={fieldClass}
-          />
-          <span className={`mt-1.5 block ${helperClass}`}>
-            Seçilen günün sonunda veya talep daha erken kapanırsa kapanışta geçerlilik sona erer.
-            Tarih seçmezseniz teklif talep kapanana kadar geçerlidir.
-            {requestExpiresAt && ` Talep ${formatOfferValidity(requestExpiresAt)} itibarıyla kapanır.`}
-          </span>
-        </label>
-      </section>
-
-      <section className="space-y-3">
-        <p className={eyebrowClass}>Detay</p>
-        <label className="block">
-          <span className={labelClass}>Kısa açıklama</span>
-          <textarea
-            required
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            placeholder={placeholders.description}
-            rows={4}
-            className={areaClass}
-          />
-        </label>
-      </section>
-
-      {isRevise && existingOffer?.media && existingOffer.media.length > 0 ? (
-        <section className="space-y-3">
-          <p className={eyebrowClass}>Görseller</p>
-          <p className={helperClass}>
-            Fotoğraflar gönderimden sonra değiştirilemez.
-          </p>
-          <OfferMediaThumbStrip
-            offerId={existingOffer.id}
-            mediaIds={existingOffer.media.map((item) => item.id)}
-          />
-        </section>
-      ) : null}
-
-      {!isRevise ? (
-        <OfferPhotoPicker
-          photos={photos}
-          onChange={setPhotos}
-          disabled={isSubmitting}
-        />
-      ) : null}
-
-      <section className="rounded-[12px] border border-teal-900/[0.07] bg-[#f6f9f8]/90 px-3.5 py-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className={eyebrowClass}>Teklif kalitesi</span>
-          <span className="text-[13px] font-semibold tabular-nums text-teal-900">
-            %{completeness.score}
-          </span>
         </div>
-        <div className="mt-2 h-1 overflow-hidden rounded-full bg-teal-900/10">
-          <div
-            className="h-full rounded-full bg-[#0f766e] transition-all"
-            style={{ width: `${completeness.score}%` }}
-          />
-        </div>
-        <p className={`mt-2 ${helperClass}`}>
-          {strengthenLabels.length > 0
-            ? `Güçlendirmek için: ${strengthenLabels.join(" · ")}`
-            : "Temel alanlar dolu."}
-        </p>
-        <p className="sr-only">
-          {completeness.missing.length > 0
-            ? `Eksik: ${completeness.missing.join(", ")}`
-            : "Eksik alan yok"}
-        </p>
-      </section>
-
-      {!isRevise ? (
-        <OfferDraftAiButton
-          requestId={requestId}
-          enabled={entitlements.features.ai_offer_assistant === true}
-          hasText={description.trim().length > 0}
-          onDraft={(draft) => setDescription(draft)}
-        />
-      ) : null}
-
-      <div className={`space-y-1 ${helperClass}`}>
-        <p>
-          {isRevise
-            ? "Güncelleme kotadan düşmez."
-            : entitlements.quota.isUnlimited
-              ? "Profesyonel üyeliğinizle sınırsız teklif verebilirsiniz."
-              : `${entitlements.planLabel} · Kalan: ${remainingLabel}`}
-        </p>
-        {!isRevise ? (
-          <p>İletişim bilgileri teklif aşamasında paylaşılmaz.</p>
-        ) : null}
-      </div>
-
-      {error && (
-        <div className="rounded-[14px] bg-[#fff1ee] px-3.5 py-2.5 text-sm text-[#8b352b]">
-          {error}
-        </div>
-      )}
-
-      {!canSubmit && <OfferQuotaNotice />}
-
-      <div className="flex justify-stretch pt-2 sm:justify-end">
-        <button
-          type="submit"
-          disabled={!canSubmit}
-          className="flex h-12 w-full items-center justify-center rounded-[14px] bg-teal-800 text-[15px] font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:min-w-[12rem] sm:px-6"
-        >
-          Önizle ve devam et
-        </button>
       </div>
     </form>
   );

@@ -121,12 +121,9 @@ check("participant page single back via card", userPage.includes("backLabel"));
 
 const panelShell = read("src/components/panel/PanelShell.tsx");
 check(
-  "panel shell hides back on participant profile",
-  panelShell.includes("/^\\/panel\\/profil\\/[^/]+$/.test(pathname)"),
-);
-check(
-  "panel shell hides back on company profile",
-  panelShell.includes("/^\\/panel\\/firma-profil\\/[^/]+$/.test(pathname)"),
+  "only personal tools add a shell back button, participant profiles use their own",
+  panelShell.includes("proTools && !isCorporate && <ToolsBackButton />") &&
+    panelShell.includes('const proTools = pathname === "/panel/firsatlar" || pathname === "/panel/takiplerim"'),
 );
 
 const globals = read("src/app/globals.css");

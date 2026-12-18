@@ -12,6 +12,7 @@ import {
   WandSparkles,
 } from "lucide-react";
 
+import { toolAction, toolCard, toolField, toolGlyph, toolSecondary, toolText, toolTitle } from "./WorkspaceTools";
 import { useCompanyCanWrite } from "@/components/panel/CompanyWriteScope";
 import type { AssistantRequestOption } from "@/lib/ai/list-assistant-requests";
 import type { OfferAssistantResult } from "@/lib/ai/offer-assistant";
@@ -204,291 +205,279 @@ export function AiAssistantPanel({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap gap-2">
-        {hasOfferAssistant && (
+    <div className="space-y-5 [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap gap-x-6 border-b border-[#d9e6e2]">
+        {([
+          ["draft", "Teklif taslağı", hasOfferAssistant],
+          ["pricing", "Fiyat analizi", hasAdvancedPricing],
+        ] as const).map(([mode, label, available]) => available && (
           <button
+            key={mode}
             type="button"
-            aria-pressed={tab === "draft"}
+            aria-pressed={tab === mode}
             disabled={busy}
-            onClick={() => setTab("draft")}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              tab === "draft"
-                ? "bg-[#0f766e] text-white shadow-sm"
-                : "bg-[#eef6f4] text-teal-900 hover:bg-[#e7f0ee]"
-            }`}
+            onClick={() => setTab(mode)}
+            className="min-h-11 border-b-2 border-transparent text-[15px] text-[#4b6863] transition hover:text-[#006b5d] aria-pressed:border-[#006b5d] aria-pressed:font-medium aria-pressed:text-[#006b5d]"
           >
-            Teklif taslağı
+            {label}
           </button>
-        )}
-        {hasAdvancedPricing && (
-          <button
-            type="button"
-            aria-pressed={tab === "pricing"}
-            disabled={busy}
-            onClick={() => setTab("pricing")}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              tab === "pricing"
-                ? "bg-[#0f1f1d] text-white shadow-sm"
-                : "bg-[#f0f4f3] text-[#0f1f1d]/70 hover:bg-[#e8eeec]"
-            }`}
-          >
-            Fiyat analizi
-          </button>
-        )}
+        ))}
       </div>
 
-      <section className="relative overflow-hidden rounded-2xl border border-teal-900/10 bg-white p-6 shadow-[0_12px_36px_rgba(15,31,29,0.04)]">
-        <div className="relative space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0f766e] text-white">
-              {tab === "pricing" ? (
-                <Sparkles className="h-5 w-5" />
-              ) : (
-                <WandSparkles className="h-5 w-5" />
-              )}
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-[#0f1f1d]">
-                {tab === "pricing"
-                  ? "Fiyat bandı analizi"
-                  : lockedToRequest
-                    ? "Bu talep için taslak"
-                    : "Talep seçin"}
-              </h2>
-              <p className="text-sm text-teal-950/45">
-                {lockedToRequest
-                  ? "Yalnızca seçtiğiniz talep için çalışır; diğer talepler listelenmez."
-                  : tab === "pricing"
-                    ? "Kategori ve miktar bazlı tahmini aralık."
-                    : "Keşifteki bir talebi seçin veya metin yapıştırın."}
-              </p>
-            </div>
-          </div>
-
-          {lockedToRequest ? (
-            <div className="rounded-xl border border-teal-900/10 bg-[#eef6f4] px-4 py-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-teal-800/70">
-                Seçili talep
-              </p>
-              <p className="mt-1 text-sm font-semibold leading-snug text-[#0f1f1d]">
-                {lockedRequest?.title?.trim() || "Başlıksız talep"}
-              </p>
-              {(lockedRequest?.city || lockedRequest?.category?.name) && (
-                <p className="mt-0.5 text-xs text-teal-950/55">
-                  {[lockedRequest.city, lockedRequest.category?.name]
-                    .filter(Boolean)
-                    .join(" · ")}
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2 [&>*:only-child]:col-span-full">
+        <section className={toolCard}>
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className={toolGlyph}>
+                {tab === "pricing" ? (
+                  <Sparkles className="h-5 w-5" />
+                ) : (
+                  <WandSparkles className="h-5 w-5" />
+                )}
+              </div>
+              <div>
+                <h2 className={toolTitle}>
+                  {tab === "pricing"
+                    ? "Fiyat bandı analizi"
+                    : lockedToRequest
+                      ? "Bu talep için taslak"
+                      : "Talep seçin"}
+                </h2>
+                <p className={`mt-1 ${toolText}`}>
+                  {lockedToRequest
+                    ? "Bu araç yalnızca seçtiğiniz talep için çalışır."
+                    : tab === "pricing"
+                      ? "Kategori ve miktar bazlı tahmini aralık."
+                      : "Keşifteki bir talebi seçin veya metin yapıştırın."}
                 </p>
-              )}
-              <Link
-                href={`/panel/talepler/${initialRequestId}`}
-                className="mt-2 inline-block text-xs font-semibold text-teal-800 underline-offset-2 hover:underline"
-              >
-                Talep detayına dön →
-              </Link>
+              </div>
             </div>
-          ) : (
-            <>
-              <label className="block">
-                <span className="mb-2 block text-xs font-medium text-teal-950/40">
-                  Açık talepler
-                </span>
-                <select
-                  value={selectedId}
-                  disabled={busy}
-                  onChange={(event) => {
-                    resetResult();
-                    setSelectedId(event.target.value);
-                    setPastedText("");
-                  }}
-                  className="h-12 w-full rounded-xl border border-teal-900/10 bg-[#f7faf9] px-3 text-sm outline-none focus:border-teal-700/30 focus:bg-white"
+
+            {lockedToRequest ? (
+              <div className="rounded-xl border border-teal-900/10 bg-[#eef6f4] px-4 py-3">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-teal-800/70">
+                  Seçili talep
+                </p>
+                <p className="mt-1 text-sm font-semibold leading-snug text-[#0f1f1d]">
+                  {lockedRequest?.title?.trim() || "Başlıksız talep"}
+                </p>
+                {(lockedRequest?.city || lockedRequest?.category?.name) && (
+                  <p className="mt-0.5 text-xs text-teal-950/55">
+                    {[lockedRequest.city, lockedRequest.category?.name]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                <Link
+                  href={`/panel/talepler/${initialRequestId}`}
+                  className="mt-2 inline-block text-xs font-semibold text-teal-800 underline-offset-2 hover:underline"
                 >
-                  <option value="">
-                    {initialRequests.length ? "Talep seçin" : "Henüz erişilebilir talep yok"}
-                  </option>
-                  {initialRequests.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.title}
-                      {item.city ? ` · ${item.city}` : ""}
-                      {item.isUrgent ? " · Acil" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block">
-                <span className="mb-2 block text-xs font-medium text-teal-950/40">
-                  veya talep metni yapıştırın
-                </span>
-                <textarea
-                  value={pastedText}
-                  disabled={busy}
-                  onChange={(event) => {
-                    resetResult();
-                    setPastedText(event.target.value);
-                    setSelectedId("");
-                  }}
-                  placeholder="Örn. İstanbul'da 50 adet ofis sandalyesi..."
-                  className="min-h-[100px] w-full rounded-xl border border-teal-900/10 bg-[#f7faf9] px-4 py-3 text-sm leading-6 outline-none focus:border-teal-700/30 focus:bg-white"
-                />
-              </label>
-            </>
-          )}
-
-          <button
-            type="button"
-            disabled={
-              busy ||
-              (lockedToRequest
-                ? !selectedId
-                : !selectedId && !pastedText.trim())
-            }
-            onClick={() => void handleGenerate()}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0f766e] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            {generating ? (
-              <>
-                <LoaderCircle className="h-4 w-4 animate-spin" />
-                Hesaplanıyor...
-              </>
-            ) : tab === "pricing" ? (
-              "Fiyat bandını hesapla"
+                  Talep detayına dön →
+                </Link>
+              </div>
             ) : (
-              "Taslak oluştur"
+              <>
+                <label className="block">
+                  <span className="mb-1.5 block text-sm text-[#355d55]">
+                    Açık talepler
+                  </span>
+                  <select
+                    value={selectedId}
+                    disabled={busy}
+                    onChange={(event) => {
+                      resetResult();
+                      setSelectedId(event.target.value);
+                      setPastedText("");
+                    }}
+                    className={toolField}
+                  >
+                    <option value="">
+                      {initialRequests.length ? "Talep seçin" : "Henüz erişilebilir talep yok"}
+                    </option>
+                    {initialRequests.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                        {item.city ? ` · ${item.city}` : ""}
+                        {item.isUrgent ? " · Acil" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block">
+                  <span className="mb-1.5 block text-sm text-[#355d55]">
+                    Veya talep metni yapıştırın
+                  </span>
+                  <textarea
+                    value={pastedText}
+                    disabled={busy}
+                    onChange={(event) => {
+                      resetResult();
+                      setPastedText(event.target.value);
+                      setSelectedId("");
+                    }}
+                    placeholder="Örn. İstanbul'da 50 adet ofis sandalyesi..."
+                    rows={4}
+                    className={toolField}
+                  />
+                </label>
+              </>
             )}
-          </button>
 
-          {error && (
-            <div className="rounded-[16px] bg-[#ffe4df] p-3 text-sm font-semibold text-[#8b352b]">
-              {error}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {tab === "pricing" && pricingOnly && (
-        <section className="rounded-2xl border border-teal-900/10 bg-[#eef6f4] p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-teal-800/70">
-            Tahmini fiyat aralığı
-          </p>
-          <p className="mt-3 text-3xl font-semibold tracking-tight text-[#0f1f1d]">
-            {pricingOnly.priceLabel}
-          </p>
-          <p className="mt-2 text-sm text-teal-950/60">
-            Önerilen teklif:{" "}
-            <strong>{formatTry(pricingOnly.suggestedAmount)}</strong>
-          </p>
-          <p className="mt-4 rounded-xl bg-white px-4 py-3 text-sm leading-6 text-teal-950/65">
-            Güven: %{pricingOnly.confidence} · {pricingOnly.pricingExplanation}
-          </p>
-        </section>
-      )}
-
-      {tab === "draft" && draft && (
-        <section className="rounded-2xl border border-teal-900/10 bg-white p-6 shadow-[0_12px_36px_rgba(15,31,29,0.04)]">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-teal-800/70">
-                Teklif taslağı
-              </p>
-              {draft.requestTitle && (
-                <p className="mt-1 text-sm font-medium text-teal-950/70">
-                  {draft.requestTitle}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void copyDraft()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-900/10 bg-[#f7faf9] px-3 py-2 text-xs font-semibold text-teal-900"
-              >
-                <ClipboardCopy className="h-3.5 w-3.5" />
-                {copied ? "Kopyalandı" : "Kopyala"}
-              </button>
-              {canWrite && selectedId && draft.requestId === selectedId && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => void submitOfferFromDraft()}
-                    disabled={!canApplyDraft}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f766e] px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {submittingOffer ? (
-                      <>
-                        <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
-                        Gönderiliyor...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-3.5 w-3.5" />
-                        Teklifi gönder
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!canApplyDraft}
-                    onClick={applyToOfferForm}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-teal-300 bg-white px-3 py-2 text-xs font-semibold text-teal-900"
-                  >
-                    Formda düzenle
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          <pre className="mt-4 whitespace-pre-wrap rounded-[18px] bg-white/80 p-4 text-sm leading-7 text-[#0f172a]">
-            {draft.description}
-          </pre>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <Metric label="Önerilen fiyat" value={formatTry(draft.suggestedAmount)} />
-            <Metric
-              label="Fiyat bandı"
-              value={`${formatTry(draft.priceMin)} – ${formatTry(draft.priceMax)}`}
-            />
-            <Metric label="Teslim" value={draft.deliveryNote} />
-          </div>
-
-          <p className="mt-4 text-xs leading-5 text-teal-900/55">
-            {!selectedId
-              ? "Yapıştırılan metinle hazırlanan taslak yalnızca kopyalanabilir."
-              : !canWrite
-                ? "Analist olarak taslağı inceleyebilir veya kopyalayabilirsiniz."
-                : "Taslağı göndermeden önce tutarı ve teslim süresini kontrol edin."}{" "}
-            Tahmini fiyat güveni %{draft.confidence}.{" "}
-            {draft.pricingExplanation}
-          </p>
-
-          {submitSuccess && (
-            <p className="mt-3 rounded-[14px] bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-              Teklif gönderildi. Alıcı talep detayında görebilir.
-            </p>
-          )}
-
-          {canWrite && selectedId && draft.requestId === selectedId && (
-            <Link
-              href={`/panel/talepler/${selectedId}/teklif`}
-              className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800"
+            <button
+              type="button"
+              disabled={
+                busy ||
+                (lockedToRequest
+                  ? !selectedId
+                  : !selectedId && !pastedText.trim())
+              }
+              onClick={() => void handleGenerate()}
+              className={`w-full sm:w-auto ${toolAction}`}
             >
-              Talep detayında manuel teklif ver
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          )}
+              {generating ? (
+                <>
+                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                  Hesaplanıyor...
+                </>
+              ) : tab === "pricing" ? (
+                "Fiyat bandını hesapla"
+              ) : (
+                "Taslak oluştur"
+              )}
+            </button>
+
+            {error && (
+              <div role="alert" className="rounded-xl bg-[#ffe4df] p-3 text-sm text-[#8b352b]">
+                {error}
+              </div>
+            )}
+          </div>
         </section>
-      )}
+
+        {tab === "pricing" && pricingOnly && (
+          <section className="rounded-2xl border border-teal-900/10 bg-[#eef6f4] p-6">
+            <p className={toolTitle}>
+              Tahmini fiyat aralığı
+            </p>
+            <p className="mt-3 text-3xl font-semibold tracking-tight text-[#0f1f1d]">
+              {pricingOnly.priceLabel}
+            </p>
+            <p className="mt-2 text-sm text-teal-950/60">
+              Önerilen teklif:{" "}
+              <strong>{formatTry(pricingOnly.suggestedAmount)}</strong>
+            </p>
+            <p className="mt-4 rounded-xl bg-white px-4 py-3 text-sm leading-6 text-teal-950/65">
+              Güven: %{pricingOnly.confidence} · {pricingOnly.pricingExplanation}
+            </p>
+          </section>
+        )}
+
+        {tab === "draft" && draft && (
+          <section className={toolCard}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className={toolTitle}>
+                  Teklif taslağı
+                </p>
+                {draft.requestTitle && (
+                  <p className="mt-1 text-sm font-medium text-teal-950/70">
+                    {draft.requestTitle}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void copyDraft()}
+                  className={toolSecondary}
+                >
+                  <ClipboardCopy className="h-3.5 w-3.5" />
+                  {copied ? "Kopyalandı" : "Kopyala"}
+                </button>
+                {canWrite && selectedId && draft.requestId === selectedId && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void submitOfferFromDraft()}
+                      disabled={!canApplyDraft}
+                      className={toolAction}
+                    >
+                      {submittingOffer ? (
+                        <>
+                          <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                          Gönderiliyor...
+                        </>
+                      ) : (
+                        <>
+                          <Send className="h-3.5 w-3.5" />
+                          Teklifi gönder
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canApplyDraft}
+                      onClick={applyToOfferForm}
+                      className={toolSecondary}
+                    >
+                      Formda düzenle
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <pre className="mt-4 whitespace-pre-wrap rounded-2xl bg-[#f4f8f7] p-4 font-sans text-sm leading-6 text-[#102c2a]">
+              {draft.description}
+            </pre>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-2">
+              <Metric label="Önerilen fiyat" value={formatTry(draft.suggestedAmount)} />
+              <Metric
+                label="Fiyat bandı"
+                value={`${formatTry(draft.priceMin)} – ${formatTry(draft.priceMax)}`}
+              />
+              <Metric label="Teslim" value={draft.deliveryNote} />
+            </div>
+
+            <p className={`mt-4 ${toolText}`}>
+              {!selectedId
+                ? "Yapıştırılan metinle hazırlanan taslak yalnızca kopyalanabilir."
+                : !canWrite
+                  ? "Analist olarak taslağı inceleyebilir veya kopyalayabilirsiniz."
+                  : "Taslağı göndermeden önce tutarı ve teslim süresini kontrol edin."}{" "}
+              Tahmini fiyat güveni %{draft.confidence}.{" "}
+              {draft.pricingExplanation}
+            </p>
+
+            {submitSuccess && (
+              <p className="mt-3 rounded-[14px] bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                Teklif gönderildi. Alıcı talep detayında görebilir.
+              </p>
+            )}
+
+            {canWrite && selectedId && draft.requestId === selectedId && (
+              <Link
+                href={`/panel/talepler/${selectedId}/teklif`}
+                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-teal-800"
+              >
+                Kendi teklifimi yaz
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[16px] bg-white/75 px-4 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-black/35">
+    <div className="min-w-0 border-t border-[#d9e6e2] pt-3">
+      <p className="text-sm text-[#4b6863]">
         {label}
       </p>
       <p className="mt-1 text-sm font-semibold text-[#0f172a]">{value}</p>

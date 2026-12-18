@@ -1,4 +1,4 @@
-/* Sayfam ve Keşfet, başlık ve yüzen paneller için aynı ölçüleri kullanır. */
+/* Ortak panel başlığı, yan menü ve içerik ölçüleri. */
 .tp-panel-overview {
   --panel-header-height: 77px;
   --panel-gap: 12px;
@@ -10,7 +10,21 @@
 .tp-panel-overview .tp-fsb-slot { margin-right: 7px; }
 .tp-panel-inner { width: min(93%, 1240px); margin-inline: auto; }
 .tp-panel-body { padding-bottom: 32px; }
-.tp-panel-body :where(a, button, input, select) { scroll-margin-top: var(--panel-start); }
+.tp-panel-inner.tp-panel-page {
+  width: min(100% - 32px, 1120px);
+  padding-top: clamp(24px, 3vw, 40px);
+  color: #102c2a;
+  font-weight: 390;
+  overflow-wrap: anywhere;
+}
+.tp-panel-body :where(a, button, input, select, textarea, summary) {
+  scroll-margin-top: var(--panel-start);
+}
+@media (max-width: 1023px) {
+  .tp-panel-body :where(a, button, input, select, textarea, summary) {
+    scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  }
+}
 .tp-panel-band {
   position: sticky;
   top: 0;

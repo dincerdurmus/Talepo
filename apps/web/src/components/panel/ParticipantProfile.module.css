@@ -1,0 +1,191 @@
+.page, .preview, .drawer {
+  --ink: #102c2a;
+  --muted: #496762;
+  --mint: #8df4d9;
+  --teal: #006b5d;
+  --line: #d5e3e0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font-weight: 390;
+  letter-spacing: -.013em;
+}
+.page {
+  width: min(100%,1050px);
+  margin-inline: auto;
+}
+.page > h1 {
+  font-size: 32px;
+  font-weight: 350;
+  line-height: 44px;
+  letter-spacing: -.05em;
+  margin-bottom: 21px;
+}
+.signalHeroSurface {
+  container-type: inline-size;
+  padding: 22px 20px 19px;
+  color: white;
+  border-radius: 21px;
+  background:
+    radial-gradient(circle at calc(100% - 62px) 67px, #8df4d9d4 0 2px, #8df4d923 2px 6px, transparent 6px),
+    radial-gradient(circle at calc(100% - 22px) 3px,
+      transparent 18px, #8df4d925 19px, transparent 20px,
+      transparent 38px, #8df4d925 39px, transparent 40px,
+      transparent 58px, #8df4d925 59px, transparent 60px,
+      transparent 78px, #8df4d925 79px, transparent 80px,
+      transparent 98px, #8df4d925 99px, transparent 100px),
+    linear-gradient(#08443c, #032a26);
+}
+.signalHeroSurface .identity { display: flex; align-items: center; gap: 17px; }
+.identity > div { min-width: 0; }
+.signalHeroSurface .identity h2 {
+  font-size: 25px;
+  font-weight: 350;
+  letter-spacing: -.035em;
+  line-height: 1.18;
+}
+.identity p {
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #d1eae4;
+  font-size: 14px;
+}
+.identity svg, .facts svg { flex-shrink: 0; }
+.avatar {
+  position: relative;
+  flex-shrink: 0;
+  width: 65px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #174740;
+  color: var(--mint);
+  font-size: 20px;
+  font-weight: 350;
+  border: 1px solid #8df4d988;
+  box-shadow: 0 0 0 4px #8df4d914;
+}
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.signalHeroSurface dl {
+  display: grid;
+  grid-template-columns: 20% 35% 45%;
+  padding-top: 16px;
+  margin-top: 19px;
+  border-top: 1px solid #41645f;
+  font-variant-numeric: tabular-nums;
+}
+.signalHeroSurface dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.signalHeroSurface dl > div + div { border-left: 1px solid #38605b; padding-left: 12px; }
+.signalHeroSurface dt { font-size: 12px; margin-top: 3px; color: #c4e0da; }
+.signalHeroSurface dd { font-size: 22px; font-weight: 350; line-height: 1.2; }
+.signalHeroSurface .action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border-radius: 14px;
+  margin-top: 21px;
+  color: #053e36;
+  background: var(--mint);
+  font-size: 15px;
+  font-weight: 440;
+}
+.action:hover { background: #acfae5; }
+.action:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.privacy { color: var(--muted); font-size: 12px; margin-top: 12px; text-align: center; }
+.details { margin-top: 21px; }
+.details > * { padding-block: 18px; }
+.details > :first-child { padding-top: 0; }
+.details > * + * { border-top: 1px solid var(--line); }
+.details > section h3 {
+  font-weight: 410;
+  font-size: 19px;
+  letter-spacing: -.034em;
+  margin-bottom: 10px;
+}
+.details > section > p { font-size: 15px; color: var(--muted); white-space: pre-line; line-height: 1.55; }
+.details > section > button { color: var(--teal); min-height: 44px; font-size: 15px; cursor: pointer; }
+.details > details { font-size: 14px; }
+.details > details > summary { font-size: 16px; color: var(--teal); font-weight: 430; display: flex; align-items: center; justify-content: space-between; }
+.details > details > summary::after { content: "+"; font-size: 22px; }
+.details > details[open] > summary::after { content: "−"; }
+.facts { display: grid; gap: 9px; font-size: 15px; color: var(--muted); }
+.facts li { display: flex; align-items: center; gap: 9px; }
+.facts svg { color: var(--teal); }
+.expertise { display: flex; gap: 7px; flex-wrap: wrap; }
+.expertise li { border-radius: 18px; background: #e2f1ed; padding: 6px 13px; color: #07594e; font-size: 14px; }
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: end;
+  justify-content: end;
+  background-color: #0118159e;
+}
+.drawer {
+  width: 100%;
+  position: relative;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px 24px 0 0;
+  padding: 0 16px max(22px, env(safe-area-inset-bottom));
+  background: #f4f8f7;
+}
+.drawerTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 69px;
+  background: inherit;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: 23px;
+  letter-spacing: -.04em;
+}
+.drawerTitle button { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+@container (width < 290px) {
+  .signalHeroSurface dl > div + div { padding-left: 7px; }
+  .signalHeroSurface dt { font-size: 11px; }
+  .signalHeroSurface .identity { gap: 12px; }
+  .signalHeroSurface .identity h2 { font-size: 22px; }
+  .avatar { width: 53px; }
+}
+@media (min-width: 640px) {
+  .drawer {
+    width: 430px;
+    max-height: 100dvh;
+    height: 100%;
+    border-radius: 24px 0 0 24px;
+    padding-inline: 24px;
+  }
+  .drawerTitle { min-height: 85px; }
+}
+@media (min-width: 860px) {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(300px,34.4%) minmax(0,1fr);
+    column-gap: 6.65%;
+    align-items: start;
+  }
+  .page > h1 { grid-column: 1 / -1; font-size: 44px; line-height: 52px; margin-bottom: 39px; }
+  .page .signalHeroSurface { border-radius: 25px; padding: 49px 24px 28px; }
+  .page .identity { flex-direction: column; text-align: center; gap: 25px; }
+  .page .avatar { width: 110px; font-size: 35px; }
+  .page .identity h2 { font-size: 34px; }
+  .page .identity p { font-size: 18px; justify-content: center; margin-top: 12px; }
+  .page dl { margin-top: 38px; padding-top: 28px; }
+  .page .action { margin-top: 36px; min-height: 55px; font-size: 16px; }
+  .page .details { margin-top: 6px; }
+  .page .details > * { padding-block: 26px; }
+  .page .details > :first-child { padding-top: 0; }
+  .page .details h3 { font-size: 23px; margin-bottom: 16px; }
+  .page .facts { gap: 13px; }
+  .page .facts, .page .details > section > p { font-size: 16px; }
+}

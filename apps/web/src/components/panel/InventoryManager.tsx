@@ -6,6 +6,7 @@ import { FormEvent, useState } from "react";
 import { Boxes, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { toolAction, toolCard, toolField, toolGlyph, toolSecondary, toolText, toolTitle } from "./WorkspaceTools";
 import { StockTerms,readTerms } from "./StockTerms";
 export type InventoryItemDTO = {
   updatedAt:string;
@@ -189,17 +190,19 @@ export function InventoryManager({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-700">
-          {companyName} stokları
-        </p>
+    <div className="min-w-0 space-y-5 [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[#d9e6e2] py-4">
+        <h2 className={toolTitle}>
+          <span className="sr-only">{companyName} stokları, </span>
+          {items.length.toLocaleString("tr-TR")} ürün
+        </h2>
         <div className="flex flex-wrap gap-2">
           {canWrite && canImport ? (
             <button
               type="button"
               onClick={() => setImportOpen((v) => !v)}
-              className="inline-flex items-center gap-2 rounded-full border border-teal-800/20 bg-white px-4 py-2.5 text-sm font-semibold text-teal-900"
+              aria-expanded={importOpen}
+              className={toolSecondary}
             >
               CSV’den içe aktar
             </button>
@@ -208,7 +211,8 @@ export function InventoryManager({
             type="button"
             disabled={!canWrite}
             onClick={() => setOpen((value) => !value)}
-            className="inline-flex items-center gap-2 rounded-full bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white"
+            aria-expanded={open}
+            className={toolAction}
           >
             <Plus className="h-4 w-4" />
             Stok ekle
@@ -217,32 +221,36 @@ export function InventoryManager({
       </div>
 
       {importMessage ? (
-        <p className="text-xs font-medium text-teal-800">{importMessage}</p>
+        <p role="status" className="text-sm text-[#006b5d]">{importMessage}</p>
       ) : null}
 
       {saved && <p role="status" className="text-sm text-teal-900">{saved}</p>}
-      <p className="text-sm leading-6 text-slate-700">Uygun bir talep bulunduğunda ürünü ekleyen yetkiliye Talepo içinde bildirim gider. Kişi artık yetkili değilse firma sahibi bilgilendirilir.</p>
+      <p className={`max-w-3xl ${toolText}`}>
+        Eşleşme olduğunda Talepo, ürünü ekleyen kişiye bildirim gönderir.
+        Yetkisi sona ermişse bildirim firma sahibine gider.
+      </p>
       {importOpen && canImport ? (
         <form
           onSubmit={onImportCsv}
-          className="rounded-[24px] border border-black/[0.06] bg-white p-5 shadow-sm"
+          className={toolCard}
         >
-          <p className="text-sm font-semibold text-teal-950">CSV içe aktarma</p>
-          <p className="mt-1 text-xs text-teal-950/50">
+          <p className={toolTitle}>CSV içe aktarma</p>
+          <p className={`mt-2 ${toolText}`}>
             Kolonlar: name|title, sku, brand, model, quantity, price, city, category
           </p>
           <textarea
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
             rows={6}
-            className="mt-3 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 font-mono text-xs outline-none"
+            aria-label="CSV verileri"
+            className={`mt-3 font-mono ${toolField}`}
           />
           <p className="my-3 text-sm">CSV ile güncellenen ürünlerde isteğe bağlı yanıtlar ve otomatik teklif izni sıfırlanır. Fotoğraf korunur. Aktarımdan sonra her ürünü ayrı düzenleyebilirsin.</p>
           <p className="mb-2 text-xs leading-5">Bu seçim güncellenen satırlar dahil tüm aktarıma uygulanır.</p>
           <button
             type="submit"
             disabled={busy || !canWrite}
-            className="mt-3 inline-flex rounded-full bg-teal-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            className={`mt-3 ${toolAction}`}
           >
             İçe aktar
           </button>
@@ -252,45 +260,44 @@ export function InventoryManager({
       {open && (
         <form
           onSubmit={onCreate}
-          className="rounded-[24px] border border-black/[0.06] bg-white p-5 shadow-sm"
+          className={toolCard}
         >
-          <div className="mb-6 rounded-2xl bg-[linear-gradient(110deg,#0a3032,#14685e)] p-5 text-white">
-            <p className="text-xs font-medium text-[#a4f1d7]">Gizli Envanter</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight">Yeni ürün</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-teal-50">Stok bilgilerin firmanda kalır. Otomatik teklif için ayrıca izin verebilirsin.</p>
-          </div>
+          <h2 className={toolTitle}>Yeni ürün</h2>
+          <p className={`mt-2 mb-5 max-w-xl ${toolText}`}>
+            Otomatik teklif göndermek isterseniz ürün bilgilerini girdikten sonra izin verebilirsiniz.
+          </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block min-w-0 sm:col-span-2">
-              <span className="text-xs font-medium text-slate-700">Ürün adı</span>
+              <span className="text-sm text-[#355d55]">Ürün adı</span>
               <input
                 required
                 value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                 placeholder="Örn. Mesh ofis sandalyesi"
-                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none focus:border-teal-700/40"
+                className={`mt-1.5 ${toolField}`}
               />
             </label>
             <label className="block min-w-0">
-              <span className="text-xs font-medium text-slate-700">Kategori</span>
+              <span className="text-sm text-[#355d55]">Kategori</span>
               <input
                 value={form.categoryLabel}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, categoryLabel: e.target.value }))
                 }
-                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none"
+                className={`mt-1.5 ${toolField}`}
               />
             </label>
             <label className="block min-w-0">
-              <span className="text-xs font-medium text-slate-700">Şehir</span>
+              <span className="text-sm text-[#355d55]">Şehir</span>
               <input
                 value={form.city}
                 onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
                 placeholder="İstanbul"
-                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none"
+                className={`mt-1.5 ${toolField}`}
               />
             </label>
             <label className="block min-w-0">
-              <span className="text-xs font-medium text-slate-700">Adet</span>
+              <span className="text-sm text-[#355d55]">Adet</span>
               <input
                 required
                 type="number"
@@ -299,26 +306,26 @@ export function InventoryManager({
                 onChange={(e) =>
                   setForm((f) => ({ ...f, quantity: e.target.value }))
                 }
-                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none"
+                className={`mt-1.5 ${toolField}`}
               />
             </label>
             <label className="block min-w-0">
-              <span className="text-xs font-medium text-slate-700">SKU</span>
+              <span className="text-sm text-[#355d55]">SKU</span>
               <input
                 value={form.sku}
                 onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
                 placeholder="İsteğe bağlı stok kodu"
-                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none"
+                className={`mt-1.5 ${toolField}`}
               />
             </label>
             <label className="block min-w-0 sm:col-span-2">
-              <span className="text-xs font-medium text-slate-700">Özel not</span>
+              <span className="text-sm text-[#355d55]">Özel not</span>
               <textarea
                 value={form.notes}
                 onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                 rows={2}
                 placeholder="Renk, ölçü, montaj bilgisi…"
-                className="mt-1.5 min-w-0 w-full rounded-xl border border-black/10 bg-[#f7f8f6] px-3 py-2.5 text-base outline-none"
+                className={`mt-1.5 ${toolField}`}
               />
             </label>
           </div>
@@ -328,14 +335,14 @@ export function InventoryManager({
             <button
               type="submit"
               disabled={busy || !canWrite}
-              className="rounded-full bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+              className={toolAction}
             >
               Kaydet
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-full border border-black/10 px-4 py-2.5 text-sm font-medium"
+              className={toolSecondary}
             >
               Vazgeç
             </button>
@@ -344,14 +351,13 @@ export function InventoryManager({
       )}
 
       {items.length === 0 ? open || importOpen ? null : (
-        <div className="rounded-[28px] border border-black/[0.06] bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e7f7f2] text-teal-800">
+        <div className={`text-center ${toolCard}`}>
+          <div className={`mx-auto ${toolGlyph}`}>
             <Boxes className="h-5 w-5" />
           </div>
-          <h2 className="mt-4 text-xl font-semibold">Henüz stok yok</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-black/45">
-            Elinizdeki ürünleri ekleyin; uygun talepler geldiğinde eşleşme
-            skoru yükselir.
+          <h2 className={`mt-3 ${toolTitle}`}>Henüz stok yok</h2>
+          <p className={`mx-auto mt-2 max-w-md ${toolText}`}>
+            {canWrite ? "İlk ürününüzü eklemek için Stok ekle düğmesini kullanın." : "Firmanızın eklediği ürünler burada görünür."}
           </p>
         </div>
       ) : (
@@ -359,19 +365,19 @@ export function InventoryManager({
           {items.map((item) => (
             <article
               key={item.id}
-              className="rounded-[22px] border border-black/[0.06] bg-white p-5 shadow-sm"
+              className={toolCard}
             >
               <div className="flex flex-wrap items-start justify-between gap-3 [overflow-wrap:anywhere]">
                 <div>
-                  <p className="font-semibold [overflow-wrap:anywhere]">{item.title}</p>
-                  <p className="mt-1 text-xs text-black/45">
+                  <p className={toolTitle}>{item.title}</p>
+                  <p className="mt-1 text-sm text-[#4b6863]">
                     {[item.categoryLabel, item.city, item.sku]
                       .filter(Boolean)
                       .join(" · ") || "Stok kalemi"}
                   </p>
                   <p className="mt-2 text-xs text-teal-800">{item.attributes?.autoTerms?.since ? "Otomatik teklif açık" : "Yalnız firma içi"}</p>
                   {item.notes && (
-                    <p className="mt-2 text-sm text-black/50">{item.notes}</p>
+                    <p className="mt-2 text-sm text-[#4b6863]">{item.notes}</p>
                   )}
                 </div>
                 <div className="text-right">
@@ -382,7 +388,7 @@ export function InventoryManager({
                     type="button"
                     disabled={busy || !canWrite}
                     onClick={() => void onRemove(item.id)}
-                    className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-red-600"
+                    className="inline-flex min-h-11 items-center gap-1 text-sm text-red-700 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Kaldır
@@ -390,10 +396,10 @@ export function InventoryManager({
                 </div>
               </div>
               {canWrite && <details key={item.updatedAt} className="mt-3 border-t border-black/5">
-              <summary className="cursor-pointer py-3 text-sm font-semibold text-teal-900">Fotoğraf ve teklif ayarları</summary>
+              <summary className="cursor-pointer py-3 text-sm font-medium text-[#006b5d]">Fotoğraf ve teklif ayarları</summary>
               <form onSubmit={e=>void changeVisibility(item,e)}>
                 <StockTerms product={item.title} item={{singleScope:item.attributes?.autoTerms?.singleScope,details:item.attributes?.stockDetails,photo:item.attributes?.stockPhoto,autoOffer:!!item.attributes?.autoTerms?.since,days:item.attributes?.autoTerms?.days,price:item.attributes?.autoTerms?String(item.attributes.autoTerms.cents/100):undefined}}/>
-                <button disabled={busy} className="min-h-11 rounded-full bg-teal-800 px-5 text-sm text-white">Değişiklikleri kaydet</button>
+                <button disabled={busy} className={toolAction}>Değişiklikleri kaydet</button>
               </form>
             </details>}
             </article>

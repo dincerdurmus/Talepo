@@ -5,7 +5,7 @@ import { CompanyWorkspaceOptions } from "@/components/panel/CompanyWorkspaceOpti
 import { TeamManager } from "@/components/panel/TeamManager";
 import { getCompanySeatUsage } from "@/server/company/assert-company-seat";
 import { canManageCompany, canViewTeamOffers, normalizeCompanyRole } from "@/lib/membership/company-permissions";
-import { WORKSPACE_SEAT_DESCRIPTION } from "@/lib/membership/seat-policy";
+import { WorkspaceHeading, toolAction, toolCard, toolColumns, toolGlyph, toolSecondary, toolText, toolTitle } from "@/components/panel/WorkspaceTools";
 import {
   assertCompanyMembership,
   getCompanyWorkspace,
@@ -36,32 +36,25 @@ export default async function TeamPage() {
     return (
       <>
         <PageHeader />
-        <CompanyWorkspaceOptions userId={user.id} destination="/panel/ekip" />
-        <div className="rounded-[28px] border border-teal-800/15 bg-[#e7f7f2] p-8">
-          <Users className="h-8 w-8 text-teal-800" />
-          <h2 className="mt-4 text-2xl font-semibold text-teal-950">
-            Ekip için bir firma hesabı gerekir
-          </h2>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-teal-950/70">
-            Davet aldıysanız bildirimlerden kabul edin. Kendi ekibinizi kurmak için yeni bir firma oluşturabilirsiniz.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/panel/firma/yeni"
-              className="inline-flex items-center gap-2 rounded-full bg-teal-800 px-5 py-3 text-sm font-semibold text-white"
-            >
-              Firma oluştur
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            {pendingInvite && (
-              <Link
-                href="/panel/bildirimler"
-                className="inline-flex items-center gap-2 rounded-full border border-teal-800/25 bg-white px-5 py-3 text-sm font-semibold text-teal-900"
-              >
-                Daveti gör ({pendingInvite.company.name})
+        <div className={toolColumns}>
+          <CompanyWorkspaceOptions userId={user.id} destination="/panel/ekip" />
+          <section className={toolCard}>
+            <span className={toolGlyph}><Users size={22} aria-hidden /></span>
+            <h2 className={`mt-4 ${toolTitle}`}>Ekibinizi oluşturun</h2>
+            <p className={`mt-2 max-w-xl ${toolText}`}>
+              Ekip için bir firma hesabı gerekir. Davet aldıysanız bildirimlerden kabul edebilirsiniz.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              {pendingInvite && (
+                <Link href="/panel/bildirimler" className={toolAction}>
+                  Daveti gör ({pendingInvite.company.name})
+                </Link>
+              )}
+              <Link href="/panel/firma/yeni" className={pendingInvite ? toolSecondary : toolAction}>
+                Firma oluştur <ArrowRight size={17} aria-hidden />
               </Link>
-            )}
-          </div>
+            </div>
+          </section>
         </div>
       </>
     );
@@ -72,19 +65,19 @@ export default async function TeamPage() {
     return (
       <>
         <PageHeader companyName={workspace.companyName} />
-        <div className="rounded-[28px] border border-amber-800/15 bg-[#fff8ef] p-8">
-          <Users className="h-8 w-8 text-amber-900" />
-          <h2 className="mt-4 text-2xl font-semibold text-amber-950">
+        <div className={toolCard}>
+          <span className={toolGlyph}><Users size={22} aria-hidden /></span>
+          <h2 className={`mt-4 ${toolTitle}`}>
             Ekip yönetimi Profesyonel çalışma alanında
           </h2>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-amber-950/70">
+          <p className={`mt-2 max-w-xl ${toolText}`}>
             {canManageCompany(workspace.role)
               ? "Ekibinize üye davet etmek için firma çalışma alanınızda Profesyonel üyelik gerekir."
               : "Ekip davetlerini açmak için firma sahibinin Profesyonel üyeliği etkinleştirmesi gerekir."}
           </p>
           <Link
             href="/panel/plan"
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-amber-900 px-5 py-3 text-sm font-semibold text-white"
+            className={`mt-5 ${toolAction}`}
           >
             Planı incele
             <ArrowRight className="h-4 w-4" />
@@ -206,18 +199,11 @@ export default async function TeamPage() {
 
 function PageHeader({ companyName }: { companyName?: string }) {
   return (
-    <section className="px-1 pb-5 pt-1">
-      <h1 className="talepo-page-title text-3xl">Ekip</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b635f]">
-        {companyName ? `${companyName} adına` : "Firma adına"} teklif veren kişiler ve yetkileri.{" "}
-        {WORKSPACE_SEAT_DESCRIPTION} Sahip ve üyeler teklif gönderebilir. Firma profili, ekip ve ödemeleri
-        yalnızca firma sahibi yönetebilir. Analist yalnızca görüntüleyebilir.
-      </p>
-      {companyName && (
-        <Link href="/panel/firma" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-teal-800 hover:underline">
-          Firma profiline dön <ArrowRight className="h-4 w-4" />
-        </Link>
-      )}
-    </section>
+    <WorkspaceHeading
+      title="Ekip"
+      link={companyName ? { href: "/panel/firma", label: "Firma profili" } : undefined}
+    >
+      {companyName && <>{companyName} · Ekip üyeleri, davetler ve yetkiler</>}
+    </WorkspaceHeading>
   );
 }

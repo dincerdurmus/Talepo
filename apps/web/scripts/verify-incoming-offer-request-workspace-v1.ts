@@ -95,9 +95,7 @@ console.log("\n=== ROUTES & SURFACES ===\n");
   check("no separate pazarlik route", !read("src/components/panel/panel-nav.ts").includes("/panel/pazarlik"));
   check(
     "panel Geri hidden on workspace route",
-    read("src/components/panel/PanelShell.tsx").includes(
-      "/^\\/panel\\/gelen-teklifler\\/[^/]+$/",
-    ),
+    read("src/components/panel/PanelShell.tsx").includes("proTools && !isCorporate && <ToolsBackButton />"),
   );
   check(
     "inbox back href built on page",

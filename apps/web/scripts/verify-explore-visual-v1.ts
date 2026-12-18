@@ -78,17 +78,16 @@ check(
   "plan lives in panel chrome, not explore greeting",
   !home.includes("PlanBadge") &&
     !home.includes("Talepo ·") &&
-    shell.includes("<PlanBadge") &&
+    shell.includes("<PanelAccountMenu") && read("src/components/panel/PanelAccountMenu.tsx").includes("Plan · {planLabel}") &&
     !home.includes("STANDART") &&
     !home.includes("Professional"),
 );
 
 check(
-  "CASE 1: /panel/talepler back Link to /panel",
-  /pathname === "\/panel\/talepler"[\s\S]*?href =\s*[\s\S]*?\? "\/panel\/takiplerim"\s*:\s*"\/panel"/.test(
-    shell,
-  ) &&
-    !shell.includes('if (pathname === "/panel/talepler") return null') &&
+  "CASE 1: /panel/talepler brand links to /panel by default",
+  shell.includes('const explore = pathname === "/panel/talepler"') &&
+    shell.includes('<PanelBrand explore={explore} />') &&
+    shell.includes('href={href} className="tp-panel-brand"') &&
     !home.includes("backHref") &&
     !page.includes("backHref="),
 );
@@ -101,14 +100,14 @@ check(
 );
 
 check(
-  "CASE 3: /panel/taleplerim back Link to /panel",
-  /pathname === "\/panel\/taleplerim"[\s\S]*?href="\/panel"/.test(shell) &&
-    !shell.includes('if (pathname === "/panel/taleplerim") return null'),
+  "CASE 3: normal brand destination is /panel, from parameter only applies in explore",
+  shell.includes('const href = explore && searchParams.get("from")') && shell.includes(': "/panel";'),
 );
 
 check(
-  "CASE 4: /panel keeps PanelBackLink null",
-  shell.includes('if (pathname === "/panel") return null'),
+  "CASE 4: /panel has no back button",
+  shell.includes('proTools && !isCorporate && <ToolsBackButton />') &&
+    shell.includes('const proTools = pathname === "/panel/firsatlar" || pathname === "/panel/takiplerim"'),
 );
 
 check(

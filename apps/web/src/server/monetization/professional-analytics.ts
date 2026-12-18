@@ -1,4 +1,5 @@
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
+import { awaitingOffersWhere } from "@/server/request/awaiting-offers";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
 import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
 import { offerTimelineRanges, type OfferTimelineBucket } from "@/lib/monetization/offer-timeline";
@@ -130,6 +131,7 @@ async function getPersonalRequestPerformance(
     published,
     active,
     withOffers,
+    awaitingOffers,
     totalOffersReceived,
     acceptedOutcome,
   ] = await Promise.all([
@@ -146,6 +148,7 @@ async function getPersonalRequestPerformance(
         offers: { some: { status: { not: "DRAFT" } } },
       },
     }),
+    prisma.request.count({ where: awaitingOffersWhere(userId, from, to) }),
     prisma.offer.count({
       where: {
         status: { not: "DRAFT" },
@@ -171,38 +174,36 @@ async function getPersonalRequestPerformance(
     active,
     withOffers,
     withoutOffers,
+    awaitingOffers,
     totalOffersReceived,
     averageOffersPerRequest,
     acceptedOutcome,
   };
 }
 
-/**
- * Firma Analiz grafiği: her dilim kendi groupBy sayımıyla (satır çekilmez).
- * Kabul, dilimde gönderilip şu an kabul edilmiş teklif (gönderim kohortu).
- */
+/** One grouped read for the entire chart, constrained to the same cohort as the cards. */
 async function getOfferTimeline(owner: AnalyticsOwner, from: Date, to: Date): Promise<OfferTimelineBucket[]> {
+  // Don't allocate unbounded buckets for custom API ranges outside the UI.
+  if (to <= from || to.getTime() - from.getTime() > 91 * 86_400_000) return [];
   const ranges = offerTimelineRanges(from, to);
-  return Promise.all(
-    ranges.map(async (range) => {
-      const grouped = await prisma.offer.groupBy({
-        by: ["status"],
-        where: {
-          ...offerOwnerWhere(owner),
-          status: { not: "DRAFT" },
-          submittedAt: { gte: new Date(range.from), lt: new Date(range.to) },
-        },
-        _count: { _all: true },
-      });
-      let submitted = 0;
-      let accepted = 0;
-      for (const row of grouped) {
-        submitted += row._count._all;
-        if (row.status === "ACCEPTED") accepted += row._count._all;
-      }
-      return { label: range.label, from: range.from, submitted, accepted };
-    }),
-  );
+  if (!ranges.length) return [];
+  const scope = owner.scope === "personal"
+    ? Prisma.sql`o."submittedById" = ${owner.userId} AND o."companyId" IS NULL`
+    : Prisma.sql`o."companyId" = ${owner.companyId}`;
+  const starts = Prisma.join(ranges.map((r) => Prisma.sql`${new Date(r.from)}::timestamp`));
+  const rows = await prisma.$queryRaw<{ slot: number; submitted: number; accepted: number }[]>`
+    SELECT width_bucket(o."submittedAt", ARRAY[${starts}]) AS slot,
+      COUNT(*)::int AS submitted,
+      COUNT(*) FILTER (WHERE o.status = 'ACCEPTED')::int AS accepted
+    FROM "Offer" o
+    WHERE ${scope} AND o.status <> 'DRAFT'
+      AND o."submittedAt" >= ${from} AND o."submittedAt" <= ${to}
+    GROUP BY 1
+  `;
+  return ranges.map(({ label, from }, index) => {
+    const row = rows.find((r) => r.slot === index + 1);
+    return { label, from, submitted: row?.submitted ?? 0, accepted: row?.accepted ?? 0 };
+  });
 }
 
 export async function getWorkspacePerformance(
@@ -215,7 +216,7 @@ export async function getWorkspacePerformance(
     owner.scope === "personal"
       ? getPersonalRequestPerformance(owner.userId, from, to)
       : Promise.resolve(null),
-    owner.scope === "company" ? getOfferTimeline(owner, from, to).catch(() => null) : Promise.resolve(null),
+    getOfferTimeline(owner, from, to).catch(() => null),
   ]);
 
   return {

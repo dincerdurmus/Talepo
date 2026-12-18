@@ -26,15 +26,18 @@ import "@/components/panel/my-requests/my-requests.css";
 export default async function MyRequestsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ durum?: string; arsiv?: string }>;
+  searchParams: Promise<{ durum?: string; arsiv?: string; teklif?: string; gun?: string }>;
 }) {
   const user = await requireUser();
   const query = await searchParams;
   const filter = parseMyRequestsFilter(query.durum);
   const { companyId } = await getCompanyContextOptions();
   const archive = query.arsiv === "1";
+  const waitingDays = !archive && filter === "active" && query.teklif === "bekleyen"
+    ? ([7, 30, 90] as const).find((days) => String(days) === query.gun)
+    : undefined;
   const [{ cards: allCards, hasOpenUrgentWithoutNudge }, purchases, ids] = await Promise.all([
-    loadMyRequestsHome(user.id),
+    loadMyRequestsHome(user.id, waitingDays),
     loadSavedPurchases({ userId: user.id, companyId: companyId ?? null }),
     archivedRequestIds(user.id),
   ]);
@@ -48,7 +51,14 @@ export default async function MyRequestsPage({
       <PanelMyRequestsHome
         banner={summarizeMyRequestBanner(cards)}
         filterBar={
-          archive ? (
+          waitingDays ? (
+            <div className="trade-filters flex-wrap gap-2" data-testid="awaiting-offers">
+              <p className="text-[15px] text-[#395c55]">
+                Son {waitingDays} günde yayımlanan ve teklif bekleyen talepler ({visible.length})
+              </p>
+              <Link className="trade-secondary" href="/panel/taleplerim">Tüm talepleri göster</Link>
+            </div>
+          ) : archive ? (
             <div className="trade-filters">
               <Link className="trade-secondary" href="/panel/taleplerim">← Taleplerime dön</Link>
             </div>
@@ -73,11 +83,15 @@ export default async function MyRequestsPage({
               </div>
             )}
           </section>
+        ) : waitingDays && visible.length === 0 ? (
+          <p role="status" className="py-8 text-center text-[#395c55]">
+            Bu dönemde teklif bekleyen talebiniz kalmadı.
+          </p>
         ) : visible.length === 0 ? (
           <MyRequestsEmpty filter={filter} totalCount={counts.all} />
         ) : (
           <PanelSplit
-            key={filter}
+            key={waitingDays ?? filter}
             label="Taleplerim listesi"
             header={
               <span className="my-request-columns">
@@ -97,7 +111,7 @@ export default async function MyRequestsPage({
             }))}
           />
         )}
-        {!archive && purchases.length > 0 && (
+        {!archive && !waitingDays && purchases.length > 0 && (
           <div className="mt-5"><PurchaseMemory purchases={purchases} /></div>
         )}
         {!archive && visible.length > 0 && (

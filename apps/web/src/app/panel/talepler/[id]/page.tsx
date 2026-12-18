@@ -5,7 +5,6 @@ import {
   CalendarDays,
   Crown,
   MapPin,
-  MessageSquareText,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -26,6 +25,7 @@ import { WatchlistToggle } from "@/components/panel/WatchlistToggle";
 import { OfferSendCta } from "@/components/panel/OfferSendCta";
 import { ComplaintForm } from "@/components/panel/ComplaintForm";
 import { CategoryVisualThumb } from "@/components/visuals/CategoryVisualThumb";
+import { RequestGeoCover } from "@/components/visuals/RequestGeoCover";
 import { PlanetCover } from "@/components/visuals/PlanetCover";
 import { planetCoverAccent, resolvePlanetCover } from "@/lib/visuals/planet-cover";
 import { displayRequestFieldValue } from "@/lib/field-display";
@@ -36,10 +36,6 @@ import { assessCompanyProfileReadiness } from "@/lib/monetization/company-profil
 import { resolveEntitlements } from "@/lib/membership/resolve-entitlements";
 import { offerFormHref } from "@/lib/panel/offer-form-href";
 import { splitEditorialRequestDescription } from "@/lib/panel/editorial-request-description";
-import {
-  formatListingBudget,
-  getCategoryVisual,
-} from "@/lib/visuals/category-visuals";
 import { prisma } from "@/lib/prisma";
 import { UnavailableRequestNotice } from "./not-found";
 import { publicRequestExpiryFilter, requestPublicationState } from "@/server/request/public-visibility";
@@ -127,7 +123,6 @@ export default async function ExploreRequestDetailPage({
   const isLocked = !canAccessRequest(entitlements, preview);
 
   if (isLocked) {
-    const lockedLook = getCategoryVisual(preview.category.slug);
     return (
       <>
         <DetailHeader locked />
@@ -141,9 +136,7 @@ export default async function ExploreRequestDetailPage({
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold ${lockedLook.chip}`}
-                >
+                <span className="text-sm text-[#006b5d]">
                   {preview.category.name}
                 </span>
                 {preview.isUrgent && (
@@ -152,10 +145,10 @@ export default async function ExploreRequestDetailPage({
                   </span>
                 )}
               </div>
-              <h1 className="mt-3 max-w-4xl text-[28px] font-semibold tracking-[-0.05em] sm:text-[40px]">
+              <h1 className="mt-2 max-w-4xl text-[28px] leading-tight font-[360] tracking-[-0.045em] [overflow-wrap:anywhere] sm:text-[40px]">
                 {preview.title}
               </h1>
-              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-black/40">
+              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#48645f]">
                 <span className="flex items-center gap-1.5">
                   <CalendarDays className="h-4 w-4" />
                   {formatDate(preview.publishedAt ?? preview.createdAt)}
@@ -188,7 +181,6 @@ export default async function ExploreRequestDetailPage({
   const requestMedia = await listRequestMediaForDisplay(request.id);
 
   const categorySlug = request.category.slug;
-  const categoryLook = getCategoryVisual(categorySlug);
   const existingOffer = await findSupplierOfferOnRequest(user.id, request.id);
   const isRequestOwner = request.createdById === user.id;
   const offerIntelligence = isRequestOwner
@@ -260,11 +252,13 @@ export default async function ExploreRequestDetailPage({
   const description =
     request.professionalDescription || request.description;
   const matchedCompanyCount = request._count.matches;
-  const budgetLabel = formatListingBudget(
-    request.budgetMin,
-    request.budgetMax,
-    request.currency,
-  );
+  const { budgetMin, budgetMax, currency } = request;
+  const budgetTitle = !budgetMin && budgetMax ? "Bütçe üst sınırı"
+    : !budgetMax && budgetMin ? "Bütçe alt sınırı" : "Bütçe";
+  const amount = budgetMax ?? budgetMin;
+  const budgetLabel = budgetMin && budgetMax && Number(budgetMin) !== Number(budgetMax)
+    ? `${money(budgetMin, currency)} – ${money(budgetMax, currency)}`
+    : amount != null ? money(amount, currency) : null;
   const attributeRows: Array<{ id: string; label: string; value: string }> = [];
   if (request.city) {
     attributeRows.push({
@@ -303,282 +297,198 @@ export default async function ExploreRequestDetailPage({
   }
 
   const editorial = splitEditorialRequestDescription(description, attributeRows);
+  // Location and budget are shown in the header, but still participate in description deduplication.
+  const details = attributeRows.filter(({ id }) => id !== "city" && id !== "budget");
+  const cover = resolvePlanetCover({ city: request.city, district: request.district });
+  const location = request.city?.includes("/") || request.city === request.district
+    ? request.city
+    : [request.district, request.city].filter(Boolean).join(", ");
 
   return (
-    <>
+    <article className="min-w-0 text-[#102c2a] [overflow-wrap:anywhere]" data-testid="supplier-request-detail">
       {companyId && !isRequestOwner && requestOpenForOffers && companyId !== request.companyId && (
         <MatchedRequestView requestId={request.id} companyId={companyId} />
       )}
-      <header className="flex items-center justify-between gap-2">
-        <Link
-          href="/panel/talepler"
-          className="talepo-cloud-pill px-3.5 py-2 text-sm font-medium text-teal-950/50 transition hover:text-[#0f1f1d]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Talepler
-        </Link>
-      </header>
-
-      <section className="relative mt-4 overflow-hidden rounded-[26px] border border-black/[0.05] bg-[linear-gradient(135deg,#FAFCFB_0%,#F1F5F7_48%,#E8F1F4_100%)] px-5 py-5 shadow-[0_10px_32px_rgba(15,31,29,0.035)] sm:mt-5 sm:px-6 sm:py-5">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-px rounded-[25px] ring-1 ring-inset ring-white/55"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-16 top-[-35%] h-[140%] w-[48%] bg-[radial-gradient(ellipse_at_center,rgba(56,98,120,0.07),transparent_70%)]"
-        />
-
-        {/* Konum şeridi (kurucu, 2026-12-06): gezegen yalnız burada, tam genişlikte; küçük görsel kategori fotoğrafı. */}
-        <PlanetCover
-          cover={resolvePlanetCover({ city: request.city, district: request.district })}
-          accent={planetCoverAccent(categorySlug)}
-          animated
-          eager
-          className="relative mb-4 h-[9.5rem] rounded-[1.1rem] ring-1 ring-black/[0.06] sm:mb-5 sm:h-[12rem]"
-        />
-        <div className="relative flex items-start gap-3.5 sm:gap-4">
-          <CategoryVisualThumb
-            categorySlug={categorySlug}
-            categoryName={request.category.name}
-            coverImageUrl={request.coverImageUrl}
-            size="lg"
-            className="h-[6.5rem] w-[6.5rem] rounded-[1.25rem] shadow-none ring-1 ring-black/[0.06] sm:h-[7rem] sm:w-[7rem]"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span
-                className={`inline-flex items-center rounded-full border border-teal-900/8 px-2.5 py-1 text-[11px] font-semibold ${categoryLook.chip}`}
-              >
-                {request.category.name}
-              </span>
-              {requestOpenForOffers ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-900/8 bg-[#e4f4df]/90 px-2.5 py-1 text-[11px] font-semibold text-[#356d3a]">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/85" aria-hidden />
-                  Açık talep
-                </span>
-              ) : (
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
-                  Teklife kapalı
-                </span>
-              )}
-              {requestOpenForOffers && request.isUrgent && (
-                <span className="inline-flex items-center rounded-full border border-amber-900/12 bg-amber-50/80 px-2.5 py-1 text-[11px] font-semibold text-amber-900">
-                  Acil alıcı
-                </span>
-              )}
-              {request.isFeatured && (
-                <span className="inline-flex items-center rounded-full border border-amber-900/10 bg-amber-50/70 px-2.5 py-1 text-[11px] font-semibold text-amber-900">
-                  Öne çıkan
-                </span>
-              )}
-            </div>
-
-            <h1 className="mt-2.5 max-w-3xl text-[1.7rem] font-semibold tracking-[-0.04em] text-[#0f1f1d] sm:mt-3 sm:text-[2.25rem] sm:leading-[1.08]">
-              {request.title}
-            </h1>
-
-            <div className="mt-2.5 flex flex-wrap gap-1.5 sm:mt-3">
-              {request.city ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.05] bg-white/60 px-2.5 py-1 text-[12px] text-[#0f1f1d]/55">
-                  <MapPin className="h-3.5 w-3.5" />
-                  {request.city}
-                </span>
-              ) : null}
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.05] bg-white/60 px-2.5 py-1 text-[12px] text-[#0f1f1d]/55">
-                <CalendarDays className="h-3.5 w-3.5" />
-                {formatDate(request.publishedAt ?? request.createdAt)}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.05] bg-white/60 px-2.5 py-1 text-[12px] text-[#0f1f1d]/55">
-                <MessageSquareText className="h-3.5 w-3.5" />
-                {request._count.offers} teklif
-              </span>
-            </div>
-          </div>
+      <DetailHeader locked={false} open={requestOpenForOffers} />
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(340px,1fr)] lg:gap-9">
+        <div className="relative aspect-[1.9] w-full overflow-hidden rounded-[21px]">
+          {request.coverImageUrl || cover.kind === "il" ? (
+            <RequestGeoCover
+              title={request.title}
+              categorySlug={categorySlug}
+              city={request.city}
+              district={request.district}
+              coverImageUrl={request.coverImageUrl}
+              animated
+              eager
+            />
+          ) : (
+            <PlanetCover
+              cover={cover}
+              accent={planetCoverAccent(categorySlug)}
+              animated
+              labelAtSignal
+              eager
+              className="absolute inset-0"
+            />
+          )}
         </div>
-      </section>
 
-      {hasSmartMatching ? (
-        <SmartMatchPanel
-          score={smartMatch?.score ?? 0}
-          reasons={smartMatch?.reasons ?? []}
-          profileIncomplete={Boolean(profileReadiness && !profileReadiness.ready)}
-          missingProfileFields={profileReadiness?.missing ?? []}
-        />
-      ) : null}
-
-      {hasWatchlist && watchlistItem && requestChanges.length > 0 ? (
-        <RequestChangeBanner
-          changes={requestChanges.map((c) => ({
-            field: c.field,
-            oldValue: c.oldValue,
-            newValue: c.newValue,
-          }))}
-        />
-      ) : null}
-
-      {companyId ? (
-        <WatchlistToggle
-          requestId={request.id}
-          initialWatchlisted={Boolean(watchlistItem)}
-          entitled={hasWatchlist}
-        />
-      ) : null}
-
-      <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,320px)] lg:items-start lg:gap-5">
-        <section className="relative min-w-0 overflow-hidden rounded-[18px] border border-teal-900/[0.08] bg-[#fbfcfc] px-4 py-4 sm:px-5 sm:py-5">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-3 left-0 w-[3px] rounded-full bg-teal-700/35"
-          />
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#3d5c58]/85">
-            Talep açıklaması
+        <section className="flex min-w-0 flex-col self-stretch">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#006b5d]">
+            {request.category.name}
+            {requestOpenForOffers && request.isUrgent && (
+              <span className="rounded-full bg-[#fff1d6] px-2.5 py-1 text-xs text-[#8d5015]">Acil alıcı</span>
+            )}
+            {request.isFeatured && (
+              <span className="rounded-full bg-[#d9f1eb] px-2.5 py-1 text-xs">Öne çıkan</span>
+            )}
+          </div>
+          <h1 className="mt-2 text-[clamp(30px,2.8vw,40px)] leading-[1.15] font-[350] tracking-[-0.047em]">
+            {request.title}
+          </h1>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[15px] text-[#48645f]">
+            {location && (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin size={17} strokeWidth={1.6} className="shrink-0" aria-hidden />{location}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays size={16} strokeWidth={1.6} aria-hidden />
+              {formatDate(request.publishedAt ?? request.createdAt)}
+            </span>
           </p>
-          <div className="mt-2 h-px w-11 bg-teal-900/15" aria-hidden />
 
-          {editorial.lead ? (
-            <p className="mt-3 text-[16px] font-semibold leading-7 tracking-[-0.015em] text-[#0f1f1d] sm:text-[17px] sm:leading-[1.55]">
-              {editorial.lead}
-            </p>
-          ) : null}
+          <dl className="my-5 flex flex-wrap gap-x-7 gap-y-3 border-t border-[#d6e4df] pt-4 tabular-nums lg:my-6">
+            {budgetLabel && <SignalStat label={budgetTitle} value={budgetLabel} />}
+            <SignalStat label="Teklif" value={String(request._count.offers)} />
+            <SignalStat label="Eşleşen firma" value={String(matchedCompanyCount)} />
+          </dl>
+          <div className="mt-auto [&>section]:shadow-none [&>section>div]:flex-col [&>section>div]:items-start">
+            {isRequestOwner ? (
+              <p className="rounded-[16px] border border-teal-900/8 bg-white px-4 py-3 text-sm text-teal-950/65">
+                Bu sizin talebiniz.{" "}
+                <Link href={`/panel/taleplerim/${request.id}`} className="font-medium text-teal-800 hover:underline">
+                  Talebimi yönet
+                </Link>
+              </p>
+            ) : !requestOpenForOffers && existingOffer?.status !== "ACCEPTED" ? (
+              <p className="rounded-[16px] border border-teal-900/8 bg-white px-4 py-3 text-sm text-teal-950/75">
+                Alıcı bir teklif seçti. Bu talep artık teklif almıyor.{" "}
+                <Link href="/panel/talepler" className="font-medium text-teal-800 hover:underline">
+                  Açık talepleri gör
+                </Link>
+              </p>
+            ) : existingOffer && !canCreateFreshOffer ? (
+              <OfferExistingStatus
+                status={existingOffer.status}
+                reviseHref={
+                  canWrite && ["SUBMITTED", "VIEWED"].includes(existingOffer.status)
+                    ? teklifHref
+                    : undefined
+                }
+                messagesHref={
+                  existingOffer.conversation?.id &&
+                  existingOffer.status === "ACCEPTED"
+                    ? `/panel/mesajlar/${existingOffer.conversation.id}`
+                    : undefined
+                }
+              />
+            ) : !canWrite ? (
+              <CompanyReadOnlyNotice />
+            ) : existingOffer && canCreateFreshOffer ? (
+              <OfferExistingStatus status={existingOffer.status} newOfferHref={teklifHref} />
+            ) : (
+              <OfferSendCta href={teklifHref} />
+            )}
+            {companyId && decline ? (
+              <DeclineFeedback key={decline.matchId + decline.reason} companyId={companyId}
+                requestId={request.id} initialReason={decline.reason} />
+            ) : null}
+            {!isRequestOwner && existingOffer ? (
+              <Link
+                href={buildOutgoingOffersPath({ filter: "all", teklif: existingOffer.id })}
+                className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-teal-800 hover:underline"
+              >
+                Teklifimi görüntüle
+              </Link>
+            ) : null}
+          </div>
+        </section>
+      </div>
 
-          {editorial.body ? (
-            <p className="mt-3 whitespace-pre-line text-[14px] leading-7 text-[#0f1f1d]/72 sm:text-[15px]">
-              {editorial.body}
-            </p>
-          ) : null}
-
-          {attributeRows.length > 0 ? (
-            <dl className="mt-4 space-y-2.5 border-t border-teal-900/[0.06] pt-4">
-              {attributeRows.map((row) => (
-                <div
-                  key={row.id}
-                  className="grid grid-cols-1 gap-0.5 sm:grid-cols-[minmax(7.5rem,11rem)_minmax(0,1fr)] sm:items-baseline sm:gap-4"
-                >
-                  <dt className="text-[12px] font-medium text-[#536b68]">
-                    {row.label}
-                  </dt>
-                  <dd className="text-[13px] font-semibold text-[#0f1f1d] sm:text-right">
-                    {row.value}
-                  </dd>
+      <div className="mt-7 grid items-start gap-6 border-t border-[#d6e4df] pt-6 lg:mt-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(340px,1fr)] lg:gap-9 lg:pt-9">
+        <section className="min-w-0 text-[16px] leading-relaxed text-[#395651] sm:text-[17px]">
+          <h2 className="mb-3 text-[23px] leading-tight font-[390] tracking-[-0.035em] text-[#102c2a]">
+            Talep açıklaması
+          </h2>
+          {editorial.lead && <p>{editorial.lead}</p>}
+          {editorial.body && <p className="mt-3 whitespace-pre-line">{editorial.body}</p>}
+          {editorial.textCriteria.length > 0 && (
+            <ul className="mt-3 list-disc space-y-1 pl-5 marker:text-[#007462]">
+              {editorial.textCriteria.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          )}
+          {details.length > 0 && (
+            <dl className="mt-5 divide-y divide-[#deebe7] text-[15px] sm:text-base">
+              {details.map((row) => (
+                <div key={row.id} className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="text-[#48645f]">{row.label}</dt>
+                  <dd className="max-w-[65%] text-right text-[#102c2a]">{row.value}</dd>
                 </div>
               ))}
             </dl>
-          ) : null}
-
-          {editorial.textCriteria.length > 0 ? (
-            <ul className="mt-4 space-y-1.5 border-t border-teal-900/[0.06] pt-4 text-[13px] leading-6 text-[#0f1f1d]/72">
-              {editorial.textCriteria.map((item) => (
-                <li key={item} className="flex gap-2">
-                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-teal-800/45" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          {editorial.expectations ? (
-            <div className="mt-4 border-t border-teal-900/[0.06] pt-3.5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#3d5c58]/80">
-                Teklifte beklenenler
-              </p>
-              <p className="mt-1.5 text-[13px] leading-6 text-[#0f1f1d]/62">
-                {editorial.expectations}
-              </p>
+          )}
+          {editorial.expectations && (
+            <div className="mt-5 rounded-2xl bg-[#e3f3ee] p-4">
+              <h3 className="mb-1 font-medium text-[#08594b]">Teklifte beklenenler</h3>
+              <p>{editorial.expectations}</p>
             </div>
-          ) : null}
+          )}
+          <RequestMediaGallery requestId={request.id} items={requestMedia} />
         </section>
-
-        <aside className="relative overflow-hidden rounded-[18px] border border-teal-950/20 bg-[linear-gradient(155deg,#151d1b_0%,#111716_52%,#19302d_100%)] p-4 text-[#f5f7f6] shadow-[0_16px_40px_rgba(15,31,29,0.14)] sm:p-5">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-teal-400/12 blur-[40px]"
-          />
-          <div className="relative">
-            <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-white/10 bg-white/10">
-                <Sparkles className="h-3.5 w-3.5 text-teal-200/85" />
-              </span>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#aebbb7]">
+        <aside className="min-w-0 empty:hidden [&_section]:shadow-none">
+          {!isRequestOwner ? (
+            <section className="rounded-[21px] bg-linear-to-br from-[#0b4940] to-[#032b26] p-5 text-white sm:p-6">
+              <h2 className="mb-3 flex items-center gap-2 text-xl font-[420] tracking-[-0.035em]">
+                <Sparkles size={18} className="text-[#83f4d9]" aria-hidden />
                 Talep özeti
-              </p>
-            </div>
-            {/* Kurucu, 2026-12-03: eski teknik satırlar (AI güveni, tahmini firma) kaldırıldı; alıcı bu kutuyu görmez. */}
-            {!isRequestOwner ? (
-              <div className="mt-3">
-                <RequestBriefCard
-                  requestId={request.id}
-                  enabled={entitlements.features.ai_offer_assistant === true}
-                />
-              </div>
-            ) : null}
-            <dl className="mt-4 grid grid-cols-2 gap-2">
-              <SignalStat label="Kategori" value={request.category.name} />
-              <SignalStat
-                label="Eşleşen firma"
-                value={String(matchedCompanyCount)}
+              </h2>
+              <RequestBriefCard
+                requestId={request.id}
+                enabled={entitlements.features.ai_offer_assistant === true}
               />
-              <SignalStat
-                label="Teklif"
-                value={String(request._count.offers)}
-              />
-            </dl>
-          </div>
+            </section>
+          ) : null}
+
+          {hasSmartMatching ? (
+            <SmartMatchPanel
+              score={smartMatch?.score ?? 0}
+              reasons={smartMatch?.reasons ?? []}
+              profileIncomplete={Boolean(profileReadiness && !profileReadiness.ready)}
+              missingProfileFields={profileReadiness?.missing ?? []}
+            />
+          ) : null}
+
+          {hasWatchlist && watchlistItem && requestChanges.length > 0 ? (
+            <RequestChangeBanner
+              changes={requestChanges.map((c) => ({
+                field: c.field,
+                oldValue: c.oldValue,
+                newValue: c.newValue,
+              }))}
+            />
+          ) : null}
+
+          {companyId ? (
+            <WatchlistToggle
+              requestId={request.id}
+              initialWatchlisted={Boolean(watchlistItem)}
+              entitled={hasWatchlist}
+            />
+          ) : null}
         </aside>
       </div>
-
-      <RequestMediaGallery requestId={request.id} items={requestMedia} />
-
-      <section className="mt-5 sm:mt-6">
-        {isRequestOwner ? (
-          <p className="rounded-[16px] border border-teal-900/8 bg-white px-4 py-3 text-sm text-teal-950/65">
-            Bu sizin talebiniz.{" "}
-            <Link href={`/panel/taleplerim/${request.id}`} className="font-semibold text-teal-800 hover:underline">
-              Talebimi yönet
-            </Link>
-          </p>
-        ) : !requestOpenForOffers && existingOffer?.status !== "ACCEPTED" ? (
-          <p className="rounded-[16px] border border-teal-900/8 bg-white px-4 py-3 text-sm text-teal-950/75">
-            Alıcı bir teklif seçti. Bu talep artık teklif almıyor.{" "}
-            <Link href="/panel/talepler" className="font-semibold text-teal-800 hover:underline">
-              Açık talepleri gör
-            </Link>
-          </p>
-        ) : existingOffer && !canCreateFreshOffer ? (
-          <OfferExistingStatus
-            status={existingOffer.status}
-            reviseHref={
-              canWrite && ["SUBMITTED", "VIEWED"].includes(existingOffer.status)
-                ? teklifHref
-                : undefined
-            }
-            messagesHref={
-              existingOffer.conversation?.id &&
-              existingOffer.status === "ACCEPTED"
-                ? `/panel/mesajlar/${existingOffer.conversation.id}`
-                : undefined
-            }
-          />
-        ) : !canWrite ? (
-          <CompanyReadOnlyNotice />
-        ) : existingOffer && canCreateFreshOffer ? (
-          <OfferExistingStatus status={existingOffer.status} newOfferHref={teklifHref} />
-        ) : (
-          <OfferSendCta href={teklifHref} />
-        )}
-        {companyId && decline ? (
-          <DeclineFeedback key={decline.matchId + decline.reason} companyId={companyId}
-            requestId={request.id} initialReason={decline.reason} />
-        ) : null}
-        {!isRequestOwner && existingOffer ? (
-          <Link
-            href={buildOutgoingOffersPath({ filter: "all", teklif: existingOffer.id })}
-            className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-teal-800 hover:underline"
-          >
-            Teklifimi görüntüle
-          </Link>
-        ) : null}
-      </section>
 
       {offerIntelligence ? (
         <OfferIntelligenceCard
@@ -598,35 +508,30 @@ export default async function ExploreRequestDetailPage({
         />
       ) : null}
 
-      <div className="mt-8 opacity-80">
+      <div className="mt-7">
         <ComplaintForm
           subjectType="REQUEST"
           subjectId={request.id}
           targetUserId={request.createdById}
         />
       </div>
-    </>
+    </article>
   );
 }
 
-function DetailHeader({ locked }: { locked: boolean }) {
+function DetailHeader({ locked, open }: { locked: boolean; open?: boolean }) {
   return (
-    <header className="flex items-center justify-between gap-2">
+    <header className="-mt-3 mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:mb-4">
       <Link
         href="/panel/talepler"
-        className="talepo-cloud-pill px-3.5 py-2 text-sm font-medium text-teal-950/50 transition hover:text-[#0f1f1d]"
+        className="inline-flex min-h-11 items-center gap-2 text-[#006b5d] hover:underline"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft size={18} strokeWidth={1.6} aria-hidden />
         Talepler
       </Link>
-      <span
-        className={`rounded-full border px-3.5 py-2 text-xs font-semibold shadow-[0_6px_18px_rgba(15,31,29,0.04)] ${
-          locked
-            ? "border-teal-900/10 bg-[#eef6f4] text-teal-800"
-            : "border-teal-900/8 bg-[#e4f4df] text-[#356d3a]"
-        }`}
-      >
-        {locked ? "Kilitli önizleme" : "Açık talep"}
+      <span className={`inline-flex items-center gap-2 text-sm ${open ? "text-[#006b5d]" : "text-[#48645f]"}`}>
+        <span className="size-2 rounded-full bg-current" aria-hidden />
+        {locked ? "Kilitli önizleme" : open ? "Açık talep" : "Teklife kapalı"}
       </span>
     </header>
   );
@@ -634,71 +539,46 @@ function DetailHeader({ locked }: { locked: boolean }) {
 
 function SignalStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[10px] border border-white/10 bg-white/[0.06] px-2.5 py-2">
-      <dt className="text-[10px] font-medium uppercase tracking-wide text-[#aebbb7]/80">
-        {label}
-      </dt>
-      <dd className="mt-0.5 truncate text-[12px] font-semibold text-[#f5f7f6]">
-        {value}
-      </dd>
+    <div>
+      <dt className="text-sm text-[#48645f]">{label}</dt>
+      <dd className="mt-1 text-[21px] leading-tight font-[430] tracking-[-0.035em] sm:text-[23px]">{value}</dd>
     </div>
   );
 }
 
-function LockedRequestPreview({
-  visibleAt,
-}: {
-  visibleAt: Date | null;
-}) {
+function LockedRequestPreview({ visibleAt }: { visibleAt: Date | null }) {
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
-      <section className="rounded-2xl border border-teal-900/10 bg-white p-6 shadow-[0_16px_48px_rgba(15,31,29,0.04)] sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-800/45">
-          Sınırlı önizleme
+    <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_360px]">
+      <section className="rounded-[21px] border border-[#d6e4df] bg-white p-5 text-[#102c2a] sm:p-7">
+        <h2 className="text-2xl font-[390] tracking-tight">Sınırlı önizleme</h2>
+        <p className="mt-3 leading-relaxed text-[#48645f]">
+          Bu talep henüz standart erişime açılmadı. Erişim açıldığında açıklamayı,
+          teknik detayları ve bütçeyi görüp teklif verebilirsiniz.
         </p>
-        <p className="mt-5 text-base leading-8 text-teal-950/55">
-          Bu talep henüz standart erişime açılmadı. Tam açıklama, teknik
-          detaylar, bütçe ve teklif formu Profesyonel üyeler için anında
-          görünür.
-        </p>
-        <ul className="mt-6 space-y-2 text-sm text-teal-950/45">
-          <li className="rounded-xl bg-[#f7faf9] px-4 py-3">
-            Talep başlığı ve kategori görüntüleniyor
-          </li>
-          <li className="rounded-xl bg-[#f7faf9] px-4 py-3">
-            Detaylı içerik ve teklif hakkı kilitli
-          </li>
-          {visibleAt && (
-            <li className="rounded-xl bg-[#f7faf9] px-4 py-3">
-              Standart erişim: {formatDateTime(visibleAt)}
-            </li>
-          )}
-        </ul>
+        {visibleAt && (
+          <p className="mt-4 rounded-xl bg-[#eff7f4] p-4">
+            Standart erişim {formatDateTime(visibleAt)} tarihinde açılır.
+          </p>
+        )}
       </section>
-
-      <aside className="rounded-2xl border border-teal-900/12 bg-[#eef6f4] p-6">
-        <div className="flex items-start gap-3">
-          <Crown className="mt-0.5 h-5 w-5 text-teal-800" />
-          <div>
-            <p className="font-semibold text-[#0f1f1d]">
-              Bu talebe hemen erişmek için Profesyonel&apos;e geç.
-            </p>
-            <p className="mt-2 text-sm leading-6 text-teal-950/55">
-              Profesyonel üyeler yeni talepleri anında görür ve sınırsız teklif
-              verir.
-            </p>
-            <Link
-              href="/panel/plan"
-              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0f766e] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#115e59]"
-            >
-              <Zap className="h-3.5 w-3.5" />
-              Profesyonel&apos;e geç
-            </Link>
-          </div>
-        </div>
+      <aside className="rounded-[21px] bg-[#e3f3ee] p-5 text-[#102c2a] sm:p-7">
+        <h2 className="flex items-center gap-2 text-xl font-[430]">
+          <Crown size={19} aria-hidden /> Anında erişim
+        </h2>
+        <p className="mt-3 text-[#395651]">
+          Profesyonel üyeler yeni talepleri hemen görüp teklif verebilir.
+        </p>
+        <Link href="/panel/plan" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#006b5d] px-5 text-white hover:bg-[#00574b]">
+          <Zap size={16} aria-hidden /> Profesyonel&apos;e geç
+        </Link>
       </aside>
     </div>
   );
+}
+
+function money(value: { toString(): string }, currency: string) {
+  const amount = Number(value).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+  return `${amount} ${currency === "TRY" ? "TL" : currency}`;
 }
 
 function formatDateTime(date: Date) {

@@ -9,14 +9,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
+  ArrowUpRight,
   Check,
   ChevronDown,
   CircleAlert,
   LoaderCircle,
   Save,
-  Sparkles,
+  LockKeyhole,
 } from "lucide-react";
 
 import { RealEstateLocationFields } from "@/components/request/RealEstateLocationFields";
@@ -129,6 +128,10 @@ type CommonDraft = {
   delivery: string;
   budget: string;
 };
+
+const fieldClassName =
+  "h-12 min-w-0 w-full rounded-xl border border-[#ceded9] bg-white px-3.5 text-base text-[#102c2a] outline-none transition focus:border-[#007665] focus:ring-2 focus:ring-[#007665]/15";
+const selectClassName = `${fieldClassName} appearance-none pr-10`;
 
 export function EditRequestForm({
   initial,
@@ -614,312 +617,281 @@ export function EditRequestForm({
   if (!canWrite) return <CompanyReadOnlyNotice />;
 
   return (
-    <div className="relative space-y-5 overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[32px]">
-        <div className="absolute -left-20 top-0 h-72 w-72 rounded-full bg-emerald-300/40 blur-[90px]" />
-        <div className="absolute -right-16 top-24 h-80 w-80 rounded-full bg-sky-300/40 blur-[90px]" />
-        <div className="absolute bottom-10 left-1/3 h-64 w-64 rounded-full bg-amber-200/35 blur-[80px]" />
-      </div>
-
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-[26px] border border-white/80 bg-white/85 px-5 py-4 shadow-[0_12px_40px_rgba(13,148,136,0.08)] backdrop-blur-xl">
+    <div className="min-w-0 text-[#102c2a] [overflow-wrap:anywhere]" data-testid="request-editor">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-x-3 sm:mb-7">
+        <h1 className="text-[clamp(27px,3.1vw,43px)] leading-tight font-[360] tracking-[-0.05em]">
+          Talebimi düzelt
+        </h1>
         <Link
           href={`/panel/taleplerim/${initial.id}`}
-          className="flex items-center gap-2 text-sm font-medium text-black/45 transition hover:text-black"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[#006b5d] hover:underline sm:text-base"
         >
-          <ArrowLeft className="h-4 w-4" />
           Talebe dön
+          <ArrowUpRight size={16} strokeWidth={1.7} aria-hidden />
         </Link>
-        <span className="rounded-full bg-[#0f766e] px-3 py-1.5 text-xs font-semibold text-white shadow-sm">
-          Talebi düzenliyorsunuz
-        </span>
       </header>
 
-      {cloneSuccess ? (
-        <p
-          role="status"
-          className="rounded-[20px] border border-teal-900/10 bg-teal-50 px-4 py-3 text-sm font-medium text-teal-900"
-        >
-          Yeni taslağın hazır.
+      {initial.status === "DRAFT" && (
+        <p role="status" className="mb-5 rounded-2xl bg-[#e3f3ee] px-5 py-4 text-[15px] leading-relaxed text-[#0c564c]">
+          {cloneSuccess ? "Yeni taslağınız hazır." : "Talebiniz henüz yayında değil."}{" "}
+          Yayımlamadan önce miktarı, teslim yerini, tarihi ve bütçeyi kontrol edin.
         </p>
-      ) : null}
+      )}
 
-      <section className="relative overflow-hidden rounded-2xl border border-teal-900/10 bg-white p-6 shadow-[0_16px_48px_rgba(15,31,29,0.05)] sm:p-8">
-        <div className="relative flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0f766e] text-white shadow-sm">
-            <Sparkles className="h-5 w-5" />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] lg:gap-9">
+        <section className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d6e4df] pb-4">
+            <h2 className="text-lg font-[450] tracking-[-0.03em] sm:text-xl">{selectedCategory.label}</h2>
+            <span className="inline-flex items-center gap-1.5 text-sm text-[#48645f]">
+              <LockKeyhole size={14} aria-hidden /> Kategori sabit
+            </span>
           </div>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-[#0f1f1d] sm:text-3xl">
-              Talebimi düzelt
-            </h1>
-            <p className="mt-1 text-sm text-teal-950/45">
-              {initial.status === "DRAFT"
-                ? "Henüz yayında değil. Miktarı, teslim yerini, tarihi ve bütçeyi kontrol edin. Yayımladığınızda yeni talebiniz tekliflere açılır."
-                : "Metni veya alanları güncelleyin, sonra kaydedin."}
-            </p>
-          </div>
-        </div>
 
-        <label className="relative mt-8 block">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold text-teal-900">
+          <label className="mt-5 block">
+            <span className="mb-2 flex items-center justify-between gap-2 text-sm text-[#395651]">
               Talep metni
+              <span className="text-xs text-[#48645f]" aria-hidden>{requestText.length} karakter</span>
             </span>
-            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">
-              {requestText.length} karakter
-            </span>
-          </div>
-          <textarea
-            value={requestText}
-            onChange={(event) => setRequestText(event.target.value)}
-            className="min-h-[320px] w-full resize-y rounded-[24px] border-2 border-teal-500/25 bg-white/95 px-5 py-4 text-base leading-8 outline-none transition focus:border-teal-500/55 focus:shadow-[0_16px_45px_rgba(13,148,136,0.14)] sm:min-h-[380px] sm:text-lg sm:leading-9"
-            placeholder="Talebinizi buradan güncelleyin..."
-          />
-        </label>
-
-        <label className="relative mt-5 block">
-          <span className="text-sm font-semibold text-teal-950">Alıcının notu</span>
-          <textarea
-            value={userNote}
-            onChange={(event) => setUserNote(event.target.value)}
-            maxLength={USER_NOTE_MAX_LENGTH}
-            placeholder="Örneğin baskıya geçmeden önce numune onayı istiyorum."
-            className="mt-2 min-h-24 w-full rounded-xl border border-teal-900/20 p-3 text-sm focus:outline-teal-600"
-          />
-        </label>
-
-        <div className="relative mt-6">
-          <p className="mb-2 text-xs font-medium text-black/40">Kategori</p>
-          <div className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-teal-100 to-sky-100 px-3.5 py-2 text-xs font-semibold text-teal-950 shadow-sm">
-            {selectedCategory.label}
-            <span className="rounded-full bg-white/90 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-black/40">
-              Kilitli
-            </span>
-          </div>
-        </div>
-
-        <div id="edit-common-fields" className="relative mt-6 grid gap-4 sm:grid-cols-2">
-          {visibleCommonFields.map((field) => {
-            if (isRealEstate && field.key === "city") {
-              return (
-                <RealEstateLocationFields
-                  key="real-estate-location"
-                  il={realEstateLocation.il}
-                  ilce={realEstateLocation.ilce}
-                    onLocationChange={(location) => updateRealEstateLocation({ ...location, mahalleler: [] })}
-                  mahalleler={realEstateLocation.mahalleler}
-                  onIlChange={(il) =>
-                    updateRealEstateLocation({
-                      il,
-                      ilce: "",
-                      mahalleler: [],
-                    })
-                  }
-                  onIlceChange={(ilce) =>
-                    updateRealEstateLocation({
-                      il: realEstateLocation.il,
-                      ilce,
-                      mahalleler: [],
-                    })
-                  }
-                  onMahallelerChange={(mahalleler) =>
-                    updateRealEstateLocation({
-                      il: realEstateLocation.il,
-                      ilce: realEstateLocation.ilce,
-                      mahalleler,
-                    })
-                  }
-                  selectClassName="h-12 w-full appearance-none rounded-[17px] border border-teal-900/10 bg-[#f7faf9] px-4 pr-10 text-sm font-medium outline-none transition focus:border-teal-500/40 focus:bg-white focus:shadow-[0_0_0_3px_rgba(20,184,166,0.12)]"
-                  labelClassName="text-xs font-medium text-black/40"
-                  neighborhoodControlClassName="min-h-12 w-full rounded-[17px] border border-teal-900/10 bg-[#f7faf9] px-3 py-2 text-sm outline-none transition focus-within:border-teal-500/40 focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(20,184,166,0.12)]"
-                />
-              );
-            }
-
-            const fieldClassName =
-              "h-12 w-full rounded-[17px] border border-teal-900/10 bg-[#f7faf9] px-4 text-sm font-medium outline-none transition focus:border-teal-500/40 focus:bg-white focus:shadow-[0_0_0_3px_rgba(20,184,166,0.12)]";
-
-            const setFieldValue = (next: string) => setCommonValue(field.key, next);
-
-            if (field.key === "quantity") return (
-              <div key={field.key}>
-                <PurchaseQuantityControl key={mergedCommonDraft.quantity} value={mergedCommonDraft.quantity} options={purchaseQuantityOptions(activeCategoryId)} onAnswer={setFieldValue} />
-              </div>
-            );
-
-            return (
-              <label
-                key={field.key}
-                className={field.key === "title" ? "sm:col-span-2" : ""}
-              >
-                <span className="mb-2 block text-xs font-medium text-black/40">
-                  {field.label}
-                </span>
-                {field.key === "budget" ? (
-                  <TrMoneyInput
-                    value={mergedCommonDraft[field.key]}
-                    onValueChange={setFieldValue}
-                    placeholder={field.placeholder}
-                    allowFreeText
-                    className={fieldClassName}
-                  />
-                ) : (
-                  <input
-                    value={mergedCommonDraft[field.key]}
-                    onChange={(event) => setFieldValue(event.target.value)}
-                    placeholder={field.placeholder}
-                    className={fieldClassName}
-                  />
-                )}
-              </label>
-            );
-          })}
-
-          {visibleDynamicFields.map((field) => (
-            <DynamicFieldInput
-              key={field.key}
-              field={{
-                ...field,
-                required: isFieldRequired(field, dynamicValues),
-              }}
-              value={dynamicValues[field.key] ?? ""}
-              onChange={(value) =>
-                setManualValues((current) => ({
-                  ...current,
-                  [field.key]: value,
-                }))
-              }
+            <textarea
+              value={requestText}
+              onChange={(event) => setRequestText(event.target.value)}
+              className="block min-h-32 w-full resize-y rounded-2xl border border-[#ceded9] bg-white px-4 py-3 text-base leading-relaxed outline-none transition focus:border-[#007665] focus:ring-2 focus:ring-[#007665]/15 sm:min-h-40"
+              placeholder="Talebinizi buradan güncelleyin…"
             />
-          ))}
-        </div>
+          </label>
 
-        <label className="relative mt-5 flex items-center gap-3 rounded-[18px] border border-amber-200/70 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-3 text-sm font-medium text-amber-950">
-          <input
-            type="checkbox"
-            checked={isUrgent}
-            onChange={(event) => setIsUrgent(event.target.checked)}
-            className="h-4 w-4 rounded border-black/20"
-          />
-          Acil alıcıyım
-        </label>
+          <label className="mt-5 block">
+            <span className="text-sm text-[#395651]">Alıcının notu <span className="text-[#59736d]">(isteğe bağlı)</span></span>
+            <textarea
+              value={userNote}
+              onChange={(event) => setUserNote(event.target.value)}
+              maxLength={USER_NOTE_MAX_LENGTH}
+              placeholder="Firmaların dikkate almasını istediğiniz bir not ekleyin."
+              className="mt-2 block min-h-24 w-full resize-y rounded-2xl border border-[#ceded9] bg-white px-4 py-3 text-base leading-relaxed outline-none transition focus:border-[#007665] focus:ring-2 focus:ring-[#007665]/15"
+            />
+          </label>
 
-        {/**
-         * ÖNCEKİ CEVABI YENİDEN ONAYLATMA (D3f Dilim 3e, 2026-08-28).
-         *
-         * Geçmiş cevap gösterilir ama SESSİZCE güncel sayılmaz. Bu kanal
-         * `inferredSuggestion` DEĞİLDİR: orası Talepo'nun kendi tahminini
-         * taşır; buradaki kayıt kullanıcının gerçekten verdiği cevaptır ve
-         * yalnız bu bağlamda yeniden onaylanmamıştır.
-         */}
-        {inheritedCommonAnswers.length > 0 && (
-          <div className="rounded-2xl border border-amber-300/60 bg-amber-50/60 p-4">
-            <p className="text-sm font-semibold text-amber-900">
-              Önceki cevaplarınızı doğrulayalım
-            </p>
-            <ul className="mt-3 space-y-3">
-              {inheritedCommonAnswers.map((item) => {
-                const resolved =
-                  reconfirmedKeys.includes(item.key) ||
-                  changingKeys.includes(item.key);
+          <h2 className="mt-7 text-xl font-[410] tracking-[-0.035em] sm:text-[23px]">Talep detayları</h2>
+          <div id="edit-common-fields" className="mt-4 grid scroll-mt-36 gap-5 sm:grid-cols-2">
+            {visibleCommonFields.map((field) => {
+              if (isRealEstate && field.key === "city") {
                 return (
-                  <li key={item.key} className="text-sm text-amber-900">
-                    <p>
-                      {`Daha önce ${item.label.toLocaleLowerCase("tr-TR")} için `}
-                      <strong>
-                        {previousAnswerLabel(item.previous)}
-                      </strong>
-                      {" demiştiniz. Aynı şekilde devam edelim mi?"}
-                    </p>
-                    {resolved ? (
-                      <p className="mt-1 text-xs text-amber-800">
-                        {reconfirmedKeys.includes(item.key)
-                          ? "Aynı kalacak."
-                          : manualValues[item.key]?.trim() ? "Yeni cevabınız kayda hazır." : "Yeni cevabınızı yukarıdan girebilirsiniz."}
-                      </p>
-                    ) : (
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => keepPreviousAnswer(item.key)}
-                          className="rounded-xl border border-amber-400 px-3 py-1.5 text-xs font-semibold text-amber-900"
-                        >
-                          Evet, aynı kalsın
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => changePreviousAnswer(item.key)}
-                          className="rounded-xl border border-black/15 px-3 py-1.5 text-xs text-black/70"
-                        >
-                          Değiştirmek istiyorum
-                        </button>
-                      </div>
-                    )}
-                  </li>
+                  <RealEstateLocationFields
+                    key="real-estate-location"
+                    il={realEstateLocation.il}
+                    ilce={realEstateLocation.ilce}
+                    onLocationChange={(location) => updateRealEstateLocation({ ...location, mahalleler: [] })}
+                    mahalleler={realEstateLocation.mahalleler}
+                    onIlChange={(il) =>
+                      updateRealEstateLocation({
+                        il,
+                        ilce: "",
+                        mahalleler: [],
+                      })
+                    }
+                    onIlceChange={(ilce) =>
+                      updateRealEstateLocation({
+                        il: realEstateLocation.il,
+                        ilce,
+                        mahalleler: [],
+                      })
+                    }
+                    onMahallelerChange={(mahalleler) =>
+                      updateRealEstateLocation({
+                        il: realEstateLocation.il,
+                        ilce: realEstateLocation.ilce,
+                        mahalleler,
+                      })
+                    }
+                    selectClassName={selectClassName}
+                    labelClassName="text-sm text-[#395651]"
+                    neighborhoodControlClassName="min-h-12 w-full rounded-xl border border-[#ceded9] bg-white px-3 py-2 text-base focus-within:border-[#007665] focus-within:ring-2 focus-within:ring-[#007665]/15"
+                  />
                 );
-              })}
-            </ul>
-          </div>
-        )}
+              }
 
-        {unresolvedReconfirmKeys.length > 0 && (
-          <p role="status" className="mt-3 text-sm text-amber-900">
-            Kaydetmeden önce {inheritedCommonAnswers.filter((item) => unresolvedReconfirmKeys.includes(item.key)).map((item) => item.label).join(", ")} için önceki cevabı onaylayın veya yeni bir cevap girin.
-          </p>
-        )}
-        {missingLabels.length > 0 && (
-          <div className="relative mt-4 rounded-[18px] border border-[#efb8b0] bg-[#fff1ee] px-4 py-3 text-sm text-[#8b352b]">
-            Eksik zorunlu alanlar: {missingLabels.join(", ")}
-          </div>
-        )}
+              const setFieldValue = (next: string) => setCommonValue(field.key, next);
 
-        {saveError && (
-          <div className="relative mt-4 flex items-start gap-2 rounded-[18px] border border-[#efb8b0] bg-[#fff1ee] px-4 py-3 text-sm text-[#8b352b]">
-            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-            {saveError}
-            {stale && <button type="button" className="underline" onClick={() => window.location.reload()}>Güncel talebi yükle</button>}
-          </div>
-        )}
+              if (field.key === "quantity") return (
+                <div key={field.key} className="min-w-0 sm:col-span-2">
+                  <p className="mb-2 text-sm text-[#395651]">{field.label}</p>
+                  <PurchaseQuantityControl key={mergedCommonDraft.quantity} value={mergedCommonDraft.quantity} options={purchaseQuantityOptions(activeCategoryId)} onAnswer={setFieldValue} />
+                </div>
+              );
 
-        <div className="relative mt-6 flex flex-wrap gap-3">
-          <button
-            type="button"
-            disabled={!canSave}
-            onClick={() => void saveRequest()}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0f766e] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {isSaving ? (
-              <LoaderCircle className="h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4" />
+              return (
+                <label
+                  key={field.key}
+                  className={field.key === "title" ? "min-w-0 sm:col-span-2" : "min-w-0"}
+                >
+                  <span className="mb-2 block text-sm text-[#395651]">
+                    {field.label}
+                  </span>
+                  {field.key === "budget" ? (
+                    <TrMoneyInput
+                      value={mergedCommonDraft[field.key]}
+                      onValueChange={setFieldValue}
+                      placeholder={field.placeholder}
+                      allowFreeText
+                      className={fieldClassName}
+                    />
+                  ) : (
+                    <input
+                      value={mergedCommonDraft[field.key]}
+                      onChange={(event) => setFieldValue(event.target.value)}
+                      placeholder={field.placeholder}
+                      className={fieldClassName}
+                    />
+                  )}
+                </label>
+              );
+            })}
+
+            {visibleDynamicFields.map((field) => (
+              <DynamicFieldInput
+                key={field.key}
+                field={{
+                  ...field,
+                  required: isFieldRequired(field, dynamicValues),
+                }}
+                value={dynamicValues[field.key] ?? ""}
+                onChange={(value) =>
+                  setManualValues((current) => ({
+                    ...current,
+                    [field.key]: value,
+                  }))
+                }
+              />
+            ))}
+          </div>
+
+          <label className="mt-5 flex min-h-12 cursor-pointer items-center gap-3 border-t border-[#deebe7] pt-4 text-[15px]">
+            <input
+              type="checkbox"
+              checked={isUrgent}
+              onChange={(event) => setIsUrgent(event.target.checked)}
+              className="size-5 accent-[#006b5d]"
+            />
+            Acil alıcıyım
+          </label>
+
+          {/**
+           * ÖNCEKİ CEVABI YENİDEN ONAYLATMA (D3f Dilim 3e, 2026-08-28).
+           *
+           * Geçmiş cevap gösterilir ama SESSİZCE güncel sayılmaz. Bu kanal
+           * `inferredSuggestion` DEĞİLDİR: orası Talepo'nun kendi tahminini
+           * taşır; buradaki kayıt kullanıcının gerçekten verdiği cevaptır ve
+           * yalnız bu bağlamda yeniden onaylanmamıştır.
+           */}
+          {inheritedCommonAnswers.length > 0 && (
+            <div id="edit-previous" className="mt-5 scroll-mt-32 rounded-2xl border border-amber-300/60 bg-amber-50/60 p-4">
+              <p className="text-sm font-semibold text-amber-900">
+                Önceki cevaplarınızı doğrulayalım
+              </p>
+              <ul className="mt-3 space-y-3">
+                {inheritedCommonAnswers.map((item) => {
+                  const resolved =
+                    reconfirmedKeys.includes(item.key) ||
+                    changingKeys.includes(item.key);
+                  return (
+                    <li key={item.key} className="text-sm text-amber-900">
+                      <p>
+                        {`Daha önce ${item.label.toLocaleLowerCase("tr-TR")} için `}
+                        <strong>
+                          {previousAnswerLabel(item.previous)}
+                        </strong>
+                        {" demiştiniz. Aynı şekilde devam edelim mi?"}
+                      </p>
+                      {resolved ? (
+                        <p className="mt-1 text-xs text-amber-800">
+                          {reconfirmedKeys.includes(item.key)
+                            ? "Aynı kalacak."
+                            : manualValues[item.key]?.trim() ? "Yeni cevabınız kayda hazır." : "Yeni cevabınızı yukarıdan girebilirsiniz."}
+                        </p>
+                      ) : (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => keepPreviousAnswer(item.key)}
+                            className="min-h-11 rounded-xl border border-amber-400 px-3 py-2 text-sm font-medium text-amber-900"
+                          >
+                            Evet, aynı kalsın
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => changePreviousAnswer(item.key)}
+                            className="min-h-11 rounded-xl border border-black/15 px-3 py-2 text-sm text-black/70"
+                          >
+                            Değiştirmek istiyorum
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+        </section>
+
+        <aside className="min-w-0 lg:sticky lg:top-[calc(var(--panel-start,80px)+1.5rem)]">
+          <div className="rounded-[21px] border border-[#d6e4df] bg-white p-5 sm:p-6">
+            <h2 className="text-xl font-[410] tracking-[-0.035em] sm:text-[23px]">Talep önizlemesi</h2>
+            <p className="mt-3 max-h-[40svh] overflow-y-auto whitespace-pre-line text-[15px] leading-relaxed text-[#395651]">
+              {summaryToSave}
+            </p>
+            {canSave && (
+              <p className="mt-5 flex items-center gap-2 border-t border-[#deebe7] pt-4 text-sm text-[#006b5d]">
+                <Check size={16} aria-hidden />
+                {initial.status === "DRAFT" ? "Yayımlamaya hazır" : "Kaydetmeye hazır"}
+              </p>
             )}
-            {initial.status === "DRAFT" ? "Talebi yayımla" : "Değişiklikleri kaydet"}
-          </button>
-          <Link
-            href={`/panel/taleplerim/${initial.id}`}
-            className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/90 px-5 py-3 text-sm font-semibold text-black/60"
-          >
-            Vazgeç
-          </Link>
-        </div>
-      </section>
-
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f766e] via-[#0d9488] to-[#115e59] p-6 text-white shadow-[0_20px_56px_rgba(15,118,110,0.22)] sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-teal-300/20 blur-[70px]" />
-        <div className="relative flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-teal-100/70">
-          <Sparkles className="h-4 w-4 text-amber-200" />
-          Güncel AI özeti
-        </div>
-        <p className="relative mt-4 whitespace-pre-line text-sm leading-7 text-white/75">
-          {summaryToSave}
-        </p>
-        {canSave ? (
-          <div className="relative mt-4 flex items-center gap-2 text-sm text-emerald-200">
-            <Check className="h-4 w-4" />
-            Kaydetmeye hazır
-            <ArrowRight className="h-4 w-4" />
           </div>
-        ) : null}
-      </section>
+          {unresolvedReconfirmKeys.length > 0 && (
+            <p role="status" className="mt-3 text-sm text-amber-900">
+              Kaydetmeden önce {inheritedCommonAnswers.filter((item) => unresolvedReconfirmKeys.includes(item.key)).map((item) => item.label).join(", ")} için önceki cevabı onaylayın veya yeni bir cevap girin.
+              <a href="#edit-previous" className="mt-2 block font-medium underline">Önceki cevaplara git</a>
+            </p>
+          )}
+          {missingLabels.length > 0 && (
+            <div className="relative mt-4 rounded-[18px] border border-[#efb8b0] bg-[#fff1ee] px-4 py-3 text-sm text-[#8b352b]">
+              {missingLabels.join(", ")} alanlarını kontrol edin.
+              <a href="#edit-common-fields" className="mt-2 block font-medium underline">Alanlara git</a>
+            </div>
+          )}
+
+          {saveError && (
+            <div role="alert" className="relative mt-4 flex flex-wrap items-start gap-2 rounded-[18px] border border-[#efb8b0] bg-[#fff1ee] px-4 py-3 text-sm text-[#8b352b]">
+              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              {saveError}
+              {stale && <button type="button" className="underline" onClick={() => window.location.reload()}>Güncel talebi yükle</button>}
+            </div>
+          )}
+
+          <div className="mt-5 grid gap-2">
+            <button
+              type="button"
+              disabled={!canSave}
+              onClick={() => void saveRequest()}
+              className="inline-flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#006b5d] px-5 py-3 text-base font-[450] text-white transition hover:bg-[#00574b] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isSaving ? (
+                <LoaderCircle className="size-4 animate-spin" aria-hidden />
+              ) : (
+                <Save className="size-4" aria-hidden />
+              )}
+              {initial.status === "DRAFT" ? "Talebi yayımla" : "Değişiklikleri kaydet"}
+            </button>
+            <Link
+              href={`/panel/taleplerim/${initial.id}`}
+              className="inline-flex min-h-11 items-center justify-center text-[15px] text-[#006b5d] hover:underline"
+            >
+              Vazgeç
+            </Link>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
@@ -934,9 +906,9 @@ function DynamicFieldInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <label>
+    <label className="min-w-0">
       <div className="mb-2 flex items-center gap-2">
-        <span className="text-xs font-medium text-black/40">{field.label}</span>
+        <span className="text-sm text-[#395651]">{field.label}</span>
         {field.required && (
           <span className="rounded-full bg-[#ffe8e3] px-2 py-0.5 text-[10px] font-semibold text-[#a44b3d]">
             Zorunlu
@@ -949,7 +921,7 @@ function DynamicFieldInput({
             <select
               value={value}
               onChange={(event) => onChange(event.target.value)}
-              className="h-12 w-full appearance-none rounded-[17px] border border-teal-900/10 bg-[#f7faf9] px-4 pr-10 text-sm font-medium outline-none transition focus:border-teal-500/40 focus:bg-white focus:shadow-[0_0_0_3px_rgba(20,184,166,0.12)]"
+              className={selectClassName}
             >
               <option value="">Seçiniz</option>
               {field.options?.map((option) => (
@@ -958,7 +930,7 @@ function DynamicFieldInput({
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-black/35" />
+            <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#48645f]" />
           </>
         ) : (
           <input
@@ -966,7 +938,7 @@ function DynamicFieldInput({
             value={value}
             onChange={(event) => onChange(event.target.value)}
             placeholder={field.placeholder}
-            className="h-12 w-full rounded-[17px] border border-teal-900/10 bg-[#f7faf9] px-4 text-sm font-medium outline-none transition focus:border-teal-500/40 focus:bg-white focus:shadow-[0_0_0_3px_rgba(20,184,166,0.12)]"
+            className={fieldClassName}
           />
         )}
       </div>

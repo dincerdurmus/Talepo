@@ -1,14 +1,13 @@
 import { Orbit } from "lucide-react";
 
 import { CompletedTransactionBadge } from "@/components/panel/CompletedTransactionBadge";
-import { TrustSummaryBadge } from "@/components/panel/TrustSummaryBadge";
-import { type TrustSummary } from "@/lib/offer/deal-review";
+import { formatAverageRating, type TrustSummary } from "@/lib/offer/deal-review";
 import type { PublicProfileDto, PublicVisibleReview } from "@/lib/profile/public-profile";
 import {
   shouldShowTrustCompactEmpty,
+  trustMetricSlotsForSurface,
 } from "@/lib/profile/trust-surface";
 
-import { signalSurface } from "./ProfileSignal";
 import { StarRatingDistribution } from "./StarRatingDistribution";
 
 const COMPACT_EMPTY_COPY =
@@ -16,7 +15,28 @@ const COMPACT_EMPTY_COPY =
 
 /** Sole hero authority: one completedTransactions chip + one rating summary at most. */
 export function ProfileTrustHeroMetrics({ trust }: { trust: TrustSummary }) {
-  return <TrustSummaryBadge summary={trust} />;
+  const slots = trustMetricSlotsForSurface("hero", trust);
+  const rating = slots.has("ratingSummary") ? formatAverageRating(trust.averageRating) : null;
+
+  return (
+    <dl aria-label="Güven özeti">
+      <div data-trust-metric={rating ? "ratingSummary" : undefined}>
+        <dt>Puan</dt>
+        <dd aria-label={rating ?? "Henüz puan yok"}>{rating?.replace(" / 5", "") ?? "—"}</dd>
+      </div>
+      <div>
+        <dt>Değerlendirme</dt>
+        <dd>{trust.reviewCount}</dd>
+      </div>
+      <div
+        data-trust-metric={slots.has("completedTransactions") ? "completedTransactions" : undefined}
+        data-trust-value={trust.completedTransactions}
+      >
+        <dt>Tamamlanan işlem</dt>
+        <dd>{trust.completedTransactions}</dd>
+      </div>
+    </dl>
+  );
 }
 
 export function ProfileTrustCompactEmptyState({
@@ -66,36 +86,25 @@ export function ProfileTrustPublicSections({
       return null;
     }
 
-    return (
-      <ProfileTrustCompactEmptyState
-        completedTransactions={profile.trust.completedTransactions}
-        className="sm:max-h-none"
-      />
-    );
+    return <PublicReviewEmpty />;
   }
 
   return (
-    <div className="grid gap-5 md:grid-cols-2">
-      <div className={`${signalSurface} p-5 sm:p-6`}>
-        <h2 className="text-base font-semibold tracking-tight text-[#0f1f1d]">
-          Puan dağılımı
-        </h2>
+    <>
+      <section>
+        <h3>Puan dağılımı</h3>
         <div className="mt-4">
           <StarRatingDistribution
             distribution={profile.ratingDistribution}
             total={profile.trust.reviewCount}
           />
         </div>
-      </div>
+      </section>
 
-      <div className={`${signalSurface} p-5 sm:p-6`}>
-        <h2 className="text-base font-semibold tracking-tight text-[#0f1f1d]">
-          Son değerlendirmeler
-        </h2>
+      <section>
+        <h3>Son değerlendirmeler</h3>
         {profile.recentVisibleReviews.length === 0 ? (
-          <p className="mt-4 text-sm text-teal-950/45">
-            Görünür yorumlar kısa süre içinde burada listelenecek.
-          </p>
+          <p>Henüz yayımlanmış yorum yok.</p>
         ) : (
           <ul className="mt-4 space-y-3">
             {profile.recentVisibleReviews.map((row, index) => (
@@ -103,8 +112,17 @@ export function ProfileTrustPublicSections({
             ))}
           </ul>
         )}
-      </div>
-    </div>
+      </section>
+    </>
+  );
+}
+
+function PublicReviewEmpty() {
+  return (
+    <section>
+      <h3>Değerlendirmeler</h3>
+      <p>Henüz yayımlanmış bir değerlendirme yok.</p>
+    </section>
   );
 }
 
@@ -117,13 +135,7 @@ export function ProfileTrustDrawerFollowUp({
     return null;
   }
 
-  return (
-    <ProfileTrustCompactEmptyState
-      completedTransactions={trust.completedTransactions}
-      description="Tamamlanan işlemlerden sonra değerlendirme sinyalleri burada görünür."
-      className="max-h-[240px]"
-    />
-  );
+  return <PublicReviewEmpty />;
 }
 
 function PublicReviewRow({ row }: { row: PublicVisibleReview }) {

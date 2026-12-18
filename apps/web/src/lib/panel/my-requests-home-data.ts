@@ -7,6 +7,7 @@ import { mapIncomingRequestOfferRow, mapIncomingRequestSummary } from "@/lib/off
 import { filterOffersByArchiveView } from "@/lib/offer/offer-archive";
 import { currentPendingNegotiation } from "@/lib/offer/outgoing-offer-inbox";
 import { formatListingBudget } from "@/lib/visuals/category-visuals";
+import { awaitingOffersWhere } from "@/server/request/awaiting-offers";
 import { prisma } from "@/lib/prisma";
 import { requestExtensionState, requestPublicationState } from "@/server/request/public-visibility";
 import {
@@ -64,13 +65,15 @@ function signalsFromGroup(
 
 export async function loadMyRequestsHome(
   userId: string,
+  waitingDays?: 7 | 30 | 90,
 ): Promise<MyRequestsHomeData> {
+  const now = new Date();
+  const where = waitingDays
+    ? awaitingOffersWhere(userId, new Date(now.getTime() - waitingDays * 86_400_000), now)
+    : { createdById: userId, deletedAt: null };
   const [requests, incoming] = await Promise.all([
     prisma.request.findMany({
-      where: {
-        createdById: userId,
-        deletedAt: null,
-      },
+      where,
       orderBy: { updatedAt: "desc" },
       select: {
         id: true,
@@ -92,7 +95,7 @@ export async function loadMyRequestsHome(
         createdAt: true,
         updatedAt: true,
         category: { select: { name: true, slug: true, isActive: true } },
-        _count: { select: { offers: true } },
+        _count: { select: { offers: { where: { status: { not: "DRAFT" } } } } },
       },
     }),
     loadBuyerIncomingOffers(userId),

@@ -177,10 +177,10 @@ check(
 );
 
 check(
-  "PanelBackLink shows frost Geri to /panel on Taleplerim list",
-  /pathname === "\/panel\/taleplerim"[\s\S]*?href="\/panel"/.test(shell) &&
-    !shell.includes('if (pathname === "/panel/taleplerim") return null') &&
-    !shell.includes('if (pathname.startsWith("/panel/taleplerim")) return null'),
+  "Taleplerim returns to /panel via the shared brand",
+  shell.includes('<PanelBrand explore={explore} />') &&
+    shell.includes('const href = explore && searchParams.get("from")') &&
+    shell.includes(': "/panel";'),
 );
 
 check(
@@ -558,7 +558,7 @@ check(
     !home.includes("PlanBadge") &&
     !home.includes("Professional") &&
     !home.includes("STANDART") &&
-    shell.includes("<PlanBadge"),
+    shell.includes("<PanelAccountMenu") && accountMenu.includes("Plan · {planLabel}"),
 );
 
 check(

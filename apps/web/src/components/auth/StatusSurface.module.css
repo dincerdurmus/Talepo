@@ -1,0 +1,66 @@
+.status h1 {
+  text-wrap: balance;
+  font-size: clamp(32px, 3.1vw, 48px);
+  margin-bottom: 18px;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 17px;
+  color: var(--mint);
+  font-weight: 530;
+}
+
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  color: #d2e6df;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.55;
+  letter-spacing: -.01em;
+}
+
+.content > p {
+  text-wrap: pretty;
+}
+
+.content form {
+  margin-top: 6px;
+}
+
+.content a > svg {
+  flex: none;
+}
+
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mint);
+  font-size: 16px;
+  font-weight: 530;
+  min-height: 44px;
+  text-underline-offset: 3px;
+}
+
+.secondary:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 960px) {
+  .status h1 {
+    font-size: clamp(28px, 7.5vw, 36px);
+    margin-bottom: 15px;
+  }
+  .badge { font-size: 15px; margin-bottom: 12px; }
+  .content { gap: 12px; }
+}
+
+@media (max-height: 720px) {
+  .status h1 { margin-bottom: 12px; }
+  .content { gap: 10px; line-height: 1.46; }
+}

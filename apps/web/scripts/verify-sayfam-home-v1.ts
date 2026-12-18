@@ -505,8 +505,8 @@ check(
   "greeting lives only in the hero",
   sayfamHome.includes("Merhaba") &&
     !shell.includes("Merhaba,") &&
-    shell.includes("Kişisel çalışma alanı") &&
-    shell.includes("showStandard"),
+    accountMenu.includes("Kişisel çalışma alanı") &&
+    accountMenu.includes("Plan · {planLabel}") && shell.includes("<PanelAccountMenu"),
 );
 check(
   "company create banner removed from sayfam page",

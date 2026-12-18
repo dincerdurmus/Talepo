@@ -14,8 +14,8 @@ export const ANALYSIS_ROLE_TABS: {
   label: string;
 }[] = [
   { id: "overview", label: "Genel" },
-  { id: "buyer", label: "Alıcı olarak" },
-  { id: "seller", label: "Satıcı olarak" },
+  { id: "buyer", label: "Alıcı" },
+  { id: "seller", label: "Satıcı" },
 ];
 
 export function analysisWorkspaceCopy(input: {
@@ -28,99 +28,19 @@ export function analysisWorkspaceCopy(input: {
   return "Kişisel çalışma alanı";
 }
 
-export function analysisHeadlineInsight(
-  metrics: WorkspacePerformanceMetrics | null,
-  days: number,
-): string {
-  if (!metrics) {
-    return "Hareketleriniz geldikçe Analiz burada netleşir.";
-  }
-
-  const requests = metrics.requests;
-  const offers = metrics.offers;
-  const published = requests?.published ?? 0;
-  const submitted = offers.submitted;
-  const withoutOffers = requests?.withoutOffers ?? 0;
-  const pending = offers.pending;
-
-  if (published === 0 && submitted === 0) {
-    return "Bu dönemde henüz hareket yok. Talep veya teklif oluşunca özet burada görünür.";
-  }
-  if (withoutOffers > 0) {
-    return `${withoutOffers} talebiniz hâlâ teklif bekliyor.`;
-  }
-  if (pending > 0) {
-    return `${pending} teklifiniz yanıt bekliyor.`;
-  }
-  if (metrics.scope === "company") {
-    return `Son ${days} günde ${submitted} teklif gönderildi.`;
-  }
-  if (published > 0 && submitted > 0) {
-    return `Son ${days} günde ${published} talep yayınlandı ve ${submitted} teklif gönderildi.`;
-  }
-  if (published > 0) {
-    return `Son ${days} günde ${published} talep yayınlandı.`;
-  }
-  return `Son ${days} günde ${submitted} teklif gönderildi.`;
-}
-
+/** Only actionable open requests. Completed, expired or paused requests can also have zero offers. */
 export function resolveAnalysisNextStep(
   metrics: WorkspacePerformanceMetrics | null,
-): AnalysisNextStep {
-  if (!metrics) {
-    return {
-      title: "Analizi doldurmak için başlayın",
-      body: "Bir talep yayınlayın veya açık bir talebe teklif verin. Özet gerçek kayıtlardan oluşur.",
-      href: "/talep",
-      cta: "Talep oluştur",
-    };
-  }
-
-  const requests = metrics.requests;
-  const offers = metrics.offers;
-  const isCompany = metrics.scope === "company";
-
-  if (requests && requests.withoutOffers > 0) {
-    return {
-      title: "Teklif bekleyen talepleriniz var",
-      body: `${requests.withoutOffers} talebiniz henüz teklif almadı. Metni netleştirmek yanıtı hızlandırabilir.`,
-      href: "/panel/taleplerim",
-      cta: "Taleplerim",
-    };
-  }
-
-  if (!isCompany && requests && requests.withOffers > 0) {
-    return {
-      title: "Gelen teklifleri değerlendirin",
-      body: `${requests.totalOffersReceived} teklif bekleyen taleplerinize ulaştı.`,
-      href: "/panel/gelen-teklifler",
-      cta: "Gelen teklifler",
-    };
-  }
-
-  if (offers.pending > 0) {
-    return {
-      title: "Yanıt bekleyen teklifleriniz var",
-      body: `${offers.pending} gönderilmiş teklif hâlâ açık. Durumu tekliflerinizden izleyebilirsiniz.`,
-      href: "/panel/teklifler",
-      cta: "Tekliflerim",
-    };
-  }
-
-  if ((requests?.published ?? 0) === 0 && offers.submitted === 0) {
-    return {
-      title: "İlk hareketinizi kaydedin",
-      body: "Analiz, yayınladığınız talepler ve gönderdiğiniz tekliflerden oluşur.",
-      href: "/talep",
-      cta: "Talep oluştur",
-    };
-  }
-
+  role: AnalysisRoleView,
+  range: 7 | 30 | 90,
+): AnalysisNextStep | null {
+  const waiting = metrics?.requests?.awaitingOffers;
+  if (role === "seller" || metrics?.scope !== "personal" || !waiting) return null;
   return {
-    title: "Açık taleplere bakın",
-    body: "Uygun bir talebe teklif vererek satıcı performansınızı büyütebilirsiniz.",
-    href: "/panel/talepler",
-    cta: "Talepler",
+    title: `${waiting} talebiniz teklif bekliyor.`,
+    body: "Bütçeyi ve teslim tarihini kontrol edin. Gerekirse talebinizi düzenleyin.",
+    href: `/panel/taleplerim?durum=aktif&teklif=bekleyen&gun=${range}`,
+    cta: "Talepleri incele",
   };
 }
 

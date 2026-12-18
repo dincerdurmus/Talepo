@@ -87,7 +87,7 @@ console.log("\n=== PANEL SHELL BOTTOM BAR ===\n");
   check("no Radar bottom item", !shell.includes('label="Radar"') && !shell.includes('label="Talepo Radar"'));
   check("no OI bottom item", !shell.includes('label="Teklif Zekâsı"'));
   check("min-h-11 mobile targets", shell.includes("min-h-11"));
-  check("safe-area padding", shell.includes("safe-area-inset-bottom"));
+  check("safe-area padding", /\.tp-panel-body\s*\{[^}]*padding-bottom:[^}]*env\(safe-area-inset-bottom/.test(read("src/app/panel/panel-shell.css")));
   check("aria-current on MobileLink", shell.includes('aria-current={active ? "page" : undefined}'));
   check("isNavActive strips query", shell.includes("isPanelNavActive") && nav.includes('href.split("?")[0]'));
 }
@@ -182,6 +182,32 @@ for (const mode of ["personal", "corporate"] as const) {
       check(name + " tracking highlights one row", (tracking.match(/aria-current="page"/g) ?? []).length === 1 && /aria-label="Takip"[^>]*aria-current="page"/.test(tracking));
     }
     const rendered = renderPanel("/panel/talepler");
+    const details = [
+      "/panel/analiz", "/panel/talepler/a", "/panel/talepler/a/teklif",
+      "/panel/taleplerim/a/duzenle", "/panel/firma/yeni", "/panel/ekip",
+      "/panel/envanter", "/panel/asistan", "/panel/profil/abc",
+      "/panel/firma-profil/abc", "/panel/plan/odeme", "/panel/bildirimler/r/42",
+    ];
+    for (const url of details) {
+      const html = renderPanel(url);
+      const header = html.match(/<header class="tp-panel-band tp-panel-band-dark">[\s\S]*?<\/header>/g) ?? [];
+      check(name + " shared navigation on " + url,
+        header.length === 1 &&
+        header[0].includes('class="tp-panel-brand"') &&
+        header[0].includes('aria-label="Hesap menüsü"') &&
+        header[0].includes(company ? 'Firma hesabı' : 'Bireysel hesap') &&
+        html.includes('tp-panel-page') && !html.includes('>Geri<') &&
+        !html.includes("tp-corp-topbar"));
+    }
+    for (const path of ["/panel", "/panel/profil", "/panel/taleplerim", "/panel/mesajlar", "/panel/teklifler"]) {
+      const html = renderPanel(path);
+      check(name + " keeps its own layout " + path, html.includes("tp-panel-brand") && !html.includes("tp-panel-page"));
+    }
+    const followed = renderPanel("/panel/talepler", "from=takiplerim");
+    const brandHref = (html: string) => html.match(/<a [^>]*class="tp-panel-brand"[^>]*>/)?.[0];
+    check(name + " marketplace brand returns to its source",
+      !!brandHref(followed)?.includes('href="/panel/takiplerim"') &&
+      !!brandHref(rendered)?.includes('href="/panel"'));
     const bar = rendered.split('aria-label="Panel gezinme"')[1]?.split("</nav>")[0] ?? "";
     const destinations = [...bar.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
     check(name + " has five distinct mobile destinations", destinations.length === 5 && new Set(destinations).size === 5);

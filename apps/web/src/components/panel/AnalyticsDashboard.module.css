@@ -1,0 +1,197 @@
+.analysis {
+  --edge: #d9e6e2;
+  --muted: #4b6863;
+  --accent: #006b5d;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  color: #0b2a26;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.analysis h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 365;
+  letter-spacing: -.064em;
+  line-height: 1.34;
+}
+.analysis :is(button, a, summary, select) { cursor: pointer; }
+.analysis :is(button, a, summary):focus-visible, .period:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.period {
+  position: relative;
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  min-height: 44px;
+  padding: 10px 40px;
+  font-size: .95rem;
+}
+.period svg { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.period svg:first-child { left: 14px; }
+.period svg:last-child { right: 13px; }
+.period select {
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  border: none;
+  outline: none;
+  min-height: 44px;
+  padding: 0 40px;
+  margin: -11px -40px;
+  display: block;
+  font: inherit;
+}
+.tabs {
+  display: flex;
+  gap: 28px;
+  min-height: 46px;
+  align-items: stretch;
+  margin: 14px 0 25px;
+  border-bottom: 1px solid var(--edge);
+  grid-column: 1 / -1;
+}
+.tabs button {
+  min-width: 52px;
+  font-size: 1rem;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  line-height: 1.35;
+}
+.tabs button[aria-selected="true"] { color: var(--accent); border-color: var(--accent); font-weight: 520; }
+.content { min-width: 0; grid-column: 1 / -1; display: grid; gap: 30px; grid-template-columns: minmax(0, 1fr); }
+.stats, .commerceStats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.metric, .platform, .flow, .empty {
+  border: 1px solid var(--edge);
+  background: white;
+  border-radius: 21px;
+  padding: 22px;
+  min-width: 0;
+}
+.metric { display: flex; flex-direction: column; }
+.metric:empty { min-height: 124px; background: #e5efec; }
+.metric p, .metric small, .empty p, .proHead p, .foot { color: var(--muted); }
+.metric p { font-size: .95rem; }
+.metric > div { display: flex; flex-wrap: wrap; margin-top: auto; padding-top: 8px; align-items: center; justify-content: space-between; gap: 4px; }
+.metric strong { font-size: clamp(1.55rem, 3.1vw, 2.5rem); font-weight: 420; line-height: 1.3; letter-spacing: -.06em; }
+.metric span { color: #087c6c; }
+.metric svg { display: block; width: 22px; height: 22px; stroke-width: 1.6; }
+.metric .ring { width: 38px; height: 38px; stroke: currentColor; stroke-width: 3; fill: none; transform: rotate(-90deg); }
+.metric .wait { color: #a66317; width: 38px; height: 38px; background: #fff3df; padding: 8px; border-radius: 50%; }
+.summary { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
+.split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 32px; }
+.split > :only-child { grid-column: 1 / -1; }
+.side { display: grid; gap: 20px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.trend {
+  --mint: #81f5d8;
+  background:
+    repeating-radial-gradient(circle at calc(100% - 10px) -28px, transparent 0 23px, #91ffe12b 24px, transparent 25px) top right / 128px 98px no-repeat,
+    linear-gradient(152deg, #0b4940, #032b26 75%);
+  color: #fff;
+  border-radius: 24px;
+  padding: 29px 31px 17px;
+}
+.totals, .rate, .plot, .axis, .list dl > div { display: flex; justify-content: space-between; }
+.totals { gap: 10px; }
+.totals > div { flex: 1; }
+.totals span { display: flex; align-items: center; gap: 7px; color: #e6f8f5; font-size: .95rem; }
+.totals span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mint); flex-shrink: 0; }
+.totals > div + div span::before { background: #ffcf92; }
+.totals strong { display: block; margin: .12em 0 .25em; font-size: 3.15rem; font-weight: 380; letter-spacing: -.06em; line-height: 1.3; }
+.plot { gap: 9px; height: 195px; color: #b8d3cd; font-size: .75rem; line-height: 1; }
+.plot > div { display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
+.plot svg { flex: 1; min-width: 0; }
+.axis { margin: 8px 0 0 16px; position: relative; font-size: .8rem; color: #b8d3cd; height: 1.3rem; }
+.axis span { position: absolute; white-space: nowrap; }
+.axis span:not(:first-child) { transform: translateX(-50%); }
+.axis span:last-child { transform: translateX(-100%); }
+.rate { border-top: 1px solid #ffffff30; margin-top: 17px; padding-top: 14px; align-items: center; gap: 8px; }
+.rate strong { color: var(--mint); font-size: 1.45rem; font-weight: 490; }
+.intervals { color: #d3ebe5; font-size: .86rem; }
+.intervals summary { display: list-item; padding: 13px 0; color: var(--mint); width: fit-content; }
+.intervals summary:focus-visible { outline-color: var(--mint); }
+.intervals table { width: 100%; text-align: right; }
+.intervals th { font-weight: 450; }
+.intervals tr > :first-child { text-align: left; }
+.intervals :is(th, td) { padding: 7px 0; border-bottom: 1px solid #ffffff30; }
+.sectionTitle, .advice h3 { font-weight: 480; letter-spacing: -.042em; font-size: 1.4rem; line-height: 1.3; }
+.advice {
+  background: linear-gradient(120deg, #e4f6ef, #d0f1e9);
+  padding: 18px 23px 22px;
+  border: 1px solid #c4e6df;
+  border-radius: 21px;
+}
+.advice > div, .proHead > div { color: #065c51; display: flex; align-items: center; gap: 6px; font-size: 1.05rem; font-weight: 510; }
+.advice > div svg { width: 40px; height: 40px; margin-left: -6px; }
+.advice h3 { margin: 6px 0; }
+.advice p { font-size: .95rem; color: #325d55; line-height: 1.45; }
+.advice a, .link, .empty a {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .95rem;
+  font-weight: 480;
+  min-height: 44px;
+}
+.advice a { background: var(--accent); color: white; border-radius: 30px; padding: 10px 17px; margin-top: 14px; }
+.advice a:hover { background: #07574b; }
+.link:hover, .empty a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.list > dl { margin-top: 8px; }
+.list dl > div { border-bottom: 1px solid var(--edge); gap: 14px; align-items: center; padding: 11px 0; }
+.list dt { font-size: .96rem; color: var(--muted); }
+.list dd { font-size: 1.07rem; font-weight: 480; text-align: right; }
+.empty p, .proHead p, .proHead h2 { margin-top: 7px; }
+.pro { padding-top: 1.55rem; border-top: 1px solid var(--edge); }
+.pro > * + * { margin-top: 1.25rem; }
+.pro > .link { margin-top: .25rem; }
+.proHead p, .empty p { line-height: 1.55; font-size: .93rem; }
+.proHead > div { font-size: .92rem; }
+.commerceStats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 229px), 1fr)); }
+.commerceStats .metric > div { margin-top: 0; }
+.commerceStats strong { font-size: 1.5rem; }
+.commerceStats small { font-size: .8rem; margin-top: 4px; line-height: 1.55; }
+.foot { font-size: .83rem; line-height: 1.55; }
+.foot p:first-child { font-weight: 520; margin-bottom: 6px; }
+@media (max-width: 960px) {
+  .split { gap: 20px; }
+  .metric, .flow, .platform, .empty { padding: 16px; }
+  .metric p { font-size: .87rem; }
+  .stats { gap: 10px; }
+}
+@media (max-width: 800px) {
+  .split { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tabs { margin: 7px 0 17px; gap: 25px; }
+  .tabs button { font-size: .96rem; min-width: 48px; }
+  .period { font-size: .86rem; min-height: 42px; }
+  .content { gap: 23px; }
+  .summary { gap: 14px; }
+  .metric { border-radius: 18px; padding: 13px 14px; }
+  .metric > div { padding-top: 5px; }
+  .metric:empty { min-height: 93px; }
+  .stats strong { font-size: clamp(1.6rem, 7.8vw, 2rem); }
+  .metric .ring, .metric .wait { width: 32px; height: 32px; }
+  .metric .wait { padding: 6px; }
+  .trend { padding: 20px 20px 6px; border-radius: 21px; }
+  .totals span { font-size: .82rem; }
+  .totals strong { font-size: 2.65rem; margin: 2px 0 9px; }
+  .plot { height: 143px; }
+  .plot, .axis { font-size: .7rem; }
+  .rate { margin-top: 12px; padding-top: 12px; font-size: .94rem; }
+  .rate strong { font-size: 1.28rem; }
+  .sectionTitle, .advice h3 { font-size: 1.24rem; }
+  .advice { padding: 14px 19px 18px; }
+  .advice p, .advice a { font-size: .91rem; }
+}
+@media (max-width: 364px) {
+  .metric { padding: 12px; }
+  .stats .metric p { font-size: .78rem; }
+  .stats strong { font-size: 1.45rem; }
+  .trend { padding-inline: 15px; }
+  .totals span { font-size: .73rem; gap: 5px; }
+}

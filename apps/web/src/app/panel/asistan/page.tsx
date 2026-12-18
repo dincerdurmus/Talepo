@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, Crown } from "lucide-react";
 
+import { WorkspaceHeading, toolAction, toolCard, toolGlyph, toolText, toolTitle } from "@/components/panel/WorkspaceTools";
 import { AiAssistantPanel } from "@/components/panel/AiAssistantPanel";
 import { listAssistantRequests } from "@/lib/ai/list-assistant-requests";
 import { getCompanyContextOptions } from "@/lib/membership/company-context";
@@ -30,28 +31,18 @@ export default async function AiAssistantPage({
   if (!allowed) {
     return (
       <>
-        <section className="py-4 sm:py-6">
-          <p className="text-sm font-semibold text-teal-800/55">Profesyonel özellik</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">
-            Teklif taslağı
-          </h1>
-        </section>
-
-        <div className="rounded-2xl border border-teal-900/10 bg-white p-8 shadow-[0_12px_36px_rgba(15,31,29,0.04)]">
-          <Crown className="h-8 w-8 text-teal-800" />
-          <h2 className="mt-4 text-2xl font-semibold text-[#0f1f1d]">
-            Bu özellik Profesyonel planda açılır
+        <WorkspaceHeading title="Teklif taslağı" />
+        <div className={toolCard}>
+          <span className={toolGlyph}><Crown size={22} aria-hidden /></span>
+          <h2 className={`mt-4 ${toolTitle}`}>
+            Teklif taslağı Profesyonel üyeliğe dahil
           </h2>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-teal-950/55">
-            Kural tabanlı teklif taslağı için planınızı yükseltmeniz gerekir.
-            Bu araç gerçek AI veya Price Intelligence değildir.
+          <p className={`mt-2 max-w-xl ${toolText}`}>
+            Bir talep seçerek teklif metni hazırlayabilirsiniz.
+            Taslak ve fiyat tahmini önceden tanımlı kurallara dayanır.
           </p>
-          <Link
-            href="/panel/plan"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0f766e] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#115e59]"
-          >
-            Planları gör
-            <ArrowRight className="h-4 w-4" />
+          <Link href="/panel/plan" className={`mt-5 ${toolAction}`}>
+            Planları gör <ArrowRight size={17} aria-hidden />
           </Link>
         </div>
       </>
@@ -62,12 +53,11 @@ export default async function AiAssistantPage({
   const initialRequests = await listAssistantRequests(user.id, initialRequestId);
   if (Array.isArray(params.request) || (initialRequestId && !initialRequests.length)) {
     return (
-      <section className="space-y-3 py-6">
-        <h1 className="text-xl font-semibold text-teal-950">Talep kullanılamıyor</h1>
-        <p className="text-sm text-teal-950/70">
+      <section>
+        <WorkspaceHeading title="Talep kullanılamıyor">
           Talep artık teklif almıyor veya bu hesapla görüntülenemiyor.
-        </p>
-        <Link href="/panel/talepler" className="inline-flex min-h-11 items-center font-semibold text-teal-800 underline">
+        </WorkspaceHeading>
+        <Link href="/panel/talepler" className={toolAction}>
           Açık taleplere dön
         </Link>
       </section>
@@ -76,24 +66,15 @@ export default async function AiAssistantPage({
 
   return (
     <>
-      <section className="py-4 sm:py-6">
-        <p className="text-sm font-semibold text-teal-800/55">Profesyonel özellik</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-[-0.05em] sm:text-5xl">
-          Teklif taslağı
-        </h1>
-        <p className="mt-4 max-w-2xl text-base leading-7 text-black/45">
-          Talep bağlamına göre kural tabanlı teklif taslağı ve kategori
-          katsayılı fiyat bandı. Gerçek AI veya piyasa fiyatı değildir.
-        </p>
-      </section>
-
-      <Suspense
-        fallback={
-          <div className="rounded-[28px] border border-black/[0.06] bg-white p-8 text-sm text-black/45">
-            Asistan yükleniyor...
-          </div>
-        }
+      <WorkspaceHeading
+        title="Teklif taslağı"
+        link={initialRequestId ? undefined : { href: "/panel/talepler", label: "Talepleri gör" }}
       >
+        Fiyat aralığı, kategori ve miktara göre hesaplanan bir tahmindir.
+        Güncel piyasa verisi veya yapay zekâ kullanılmaz.
+      </WorkspaceHeading>
+
+      <Suspense fallback={<p role="status" className={toolText}>Asistan yükleniyor…</p>}>
         <AiAssistantPanel
           key={`${initialRequestId ?? "default"}:${initialTab}`}
           hasOfferAssistant={entitlements.features.ai_offer_assistant}

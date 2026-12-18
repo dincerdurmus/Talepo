@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { Building2, LoaderCircle } from "lucide-react";
 
+import { toolAction, toolCard, toolField, toolGlyph, toolText, toolTitle } from "./WorkspaceTools";
 import { CompanyCategoryPicker } from "@/components/panel/CompanyCategoriesForm";
 
 export const COMPANY_DRAFT_STORAGE_KEY = "talepo_company_draft";
@@ -98,28 +99,19 @@ export function CompanyCreateForm({
   return (
     <form
       onSubmit={onSubmit}
-      className={`border border-black/[0.06] bg-white shadow-sm ${
-        compact
-          ? "rounded-[24px] p-5"
-          : "rounded-[28px] p-4 sm:p-8 shadow-[0_18px_60px_rgba(0,0,0,0.04)]"
-      }`}
+      className={`${toolCard} ${compact ? "space-y-3" : "space-y-5"}`}
     >
-      <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal-800/10 text-teal-800">
-          <Building2 className="h-5 w-5" />
+      <div>
+        <div className="flex items-center gap-3">
+          <span className={toolGlyph}><Building2 size={21} aria-hidden /></span>
+          <h2 className={toolTitle}>Firma oluştur</h2>
         </div>
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight">
-            Firma oluştur
-          </h2>
-          <p className="mt-1 text-sm leading-6 text-black/65">
-            Oluşturduğunuz firma panelde etkinleşir. Ekip sayfasından üye davet edebilirsiniz.
-            Gizli Envanter ayrı ücretli bir eklentidir.
-          </p>
-        </div>
+        <p className={`mt-3 ${toolText}`}>
+          Firma oluşturulduğunda hesabınız bu firmaya geçer. Ekip sayfasından üye davet edebilirsiniz.
+        </p>
       </div>
 
-      <div className="mt-6 space-y-4">
+      <div className="space-y-4 text-[#355d55]">
         <div>
           <label htmlFor="company-name" className="mb-2 block text-sm font-medium">
             Firma adı
@@ -131,7 +123,7 @@ export function CompanyCreateForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Örn. Anadolu Ambalaj"
-            className="h-12 min-w-0 w-full rounded-2xl border border-black/10 bg-[#f8f8f6] px-4 text-base sm:text-sm outline-none transition focus:border-black/35 focus:ring-4 focus:ring-black/5"
+            className={toolField}
           />
         </div>
 
@@ -145,7 +137,7 @@ export function CompanyCreateForm({
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="İstanbul"
-              className="h-12 min-w-0 w-full rounded-2xl border border-black/10 bg-[#f8f8f6] px-4 text-base sm:text-sm outline-none transition focus:border-black/35 focus:ring-4 focus:ring-black/5"
+              className={toolField}
             />
           </div>
           <div>
@@ -154,36 +146,37 @@ export function CompanyCreateForm({
               className="mb-2 block text-sm font-medium"
             >
               Vergi no{" "}
-              <span className="font-normal text-black/35">(isteğe bağlı)</span>
+              <span className="font-normal text-[#4b6863]">(isteğe bağlı)</span>
             </label>
             <input
               id="company-tax"
               value={taxNumber}
               onChange={(e) => setTaxNumber(e.target.value)}
               placeholder="Vergi numarası"
-              className="h-12 min-w-0 w-full rounded-2xl border border-black/10 bg-[#f8f8f6] px-4 text-base sm:text-sm outline-none transition focus:border-black/35 focus:ring-4 focus:ring-black/5"
+              className={toolField}
             />
           </div>
         </div>
 
-        <div>
-          <p className="mb-2 text-sm font-medium">Hizmet kategorileri</p>
-          <p className="mb-3 text-xs leading-5 text-black/65">
+        <fieldset className="min-w-0 [&_button]:min-h-10 [&_button]:text-[13px] [&_button]:font-[450]">
+          <legend className="mb-1 text-sm font-medium">Hizmet kategorileri</legend>
+          <p className="mb-3 text-xs leading-5 text-[#4b6863]">
             İlgili talepleri görmek için en az bir kategori seçin.
           </p>
           <CompanyCategoryPicker
             value={categorySlugs}
             onChange={setCategorySlugs}
           />
-        </div>
+        </fieldset>
       </div>
 
-      {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+      <p className="text-sm text-[#4b6863]">Gizli Envanter ayrı ücretli bir eklentidir.</p>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
       <button
         type="submit"
         disabled={busy}
-        className="mt-6 inline-flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-[#0f1f1d] px-5 text-sm font-semibold text-white transition hover:bg-black disabled:opacity-60"
+        className={`w-full ${toolAction}`}
       >
         {busy ? (
           <>

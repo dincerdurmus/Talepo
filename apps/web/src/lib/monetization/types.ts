@@ -85,6 +85,8 @@ export type RequestPerformanceMetrics = {
   active: number;
   withOffers: number;
   withoutOffers: number;
+  /** Still open, visible and able to receive an offer. */
+  awaitingOffers?: number;
   totalOffersReceived: number;
   averageOffersPerRequest: number | null;
   acceptedOutcome: number;
@@ -95,7 +97,7 @@ export type WorkspacePerformanceMetrics = {
   companyName: string | null;
   requests: RequestPerformanceMetrics | null;
   offers: OfferPerformanceMetrics;
-  /** Firma Analiz grafiği: gönderilen ve kabul edilen teklif dilimleri (yalnız firma). */
+  /** Selected workspace only. Each offer belongs to its submission period. */
   timeline?: OfferTimelineBucket[];
 };
 

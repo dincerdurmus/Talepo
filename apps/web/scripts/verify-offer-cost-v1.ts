@@ -4,6 +4,8 @@ import nextHeaders from "next/headers";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { initialCostFields, parseCostFields } from "../src/components/panel/OfferCostFields";
+import { OfferPricePreview } from "../src/components/panel/OfferPricePreview";
+import { convertedOfferAmount, offerUnitLabel } from "../src/lib/offer/offer-price-preview";
 import { OfferCompareToggle } from "../src/components/panel/OfferCompareToggle";
 import { mapIncomingOfferCardData } from "../src/lib/offer/incoming-offer-mapper";
 import { compareOffersByCompleteness, scoreOfferCompleteness } from "../src/lib/offer/offer-completeness";
@@ -61,6 +63,35 @@ assert.deepEqual(parseCostFields(form, "9,00", "TRY").cost, perUnit);
 assert.equal(parseCostFields({ ...form, quantity: "" }, "9", "TRY").cost, null);
 assert.equal(parseCostFields({ ...form, vatRate: "20x" }, "9", "TRY").cost, null);
 assert.equal(parseCostFields({ ...form, shipping: "EXCLUDED", shippingAmount: "-50" }, "9", "TRY").cost, null);
+// The live price preview uses the same cents and quantity as the submitted quote.
+const liveTotal = parseCostFields({ ...initialCostFields, quantity: "1.000" }, "35.500", "TRY").cost;
+assert.ok(liveTotal);
+assert.equal(offerUnitLabel(liveTotal), "35,50 TL / adet");
+assert.equal(convertedOfferAmount(liveTotal), "35,50");
+const liveUnit = parseCostFields({ ...initialCostFields, quantity: "1.000", basis: "UNIT" }, "35,50", "TRY").cost;
+assert.ok(liveUnit);
+assert.equal(liveUnit.amountCents, liveTotal.amountCents);
+assert.equal(convertedOfferAmount(liveUnit), "35.500");
+const liveCard = renderToStaticMarkup(h(OfferPricePreview, {
+  title: "Kraft çanta", currency: "TRY", cost: liveUnit, amount: liveUnit.amountCents / 100, days: 7, responseTime: false,
+}));
+assert.match(liveCard, /35.500 TL/);
+assert.match(liveCard, /35,50 TL \/ adet · 7 günde teslim/);
+assert.match(liveCard, /Belirsiz ücretler toplama eklenmedi/);
+const measured = quote({ quantity: 2.5, unit: "kg", currency: "EUR", amountCents: 850,
+  shipping: "EXCLUDED", shippingCents: 100 });
+assert.equal(measured.amountCents, 2650);
+assert.equal(convertedOfferAmount(measured), "21,25");
+assert.equal(offerUnitLabel(measured), "8,50 EUR / kg");
+const measuredTotal = quote({ ...measured.terms, basis: "TOTAL", amountCents: measured.subtotalCents });
+assert.equal(convertedOfferAmount(measuredTotal), "8,50");
+assert.equal(offerUnitLabel(measuredTotal), "8,50 EUR / kg");
+const inexact = quote({ basis: "TOTAL", amountCents: 10000, quantity: 3 });
+assert.equal(offerUnitLabel(inexact), "≈ 33,33 TL / adet");
+assert.equal(convertedOfferAmount(inexact), null);
+assert.equal(convertedOfferAmount(quote({ basis: "TOTAL", quantity: null, unit: null })), null);
+assert.equal(convertedOfferAmount(null), null);
+assert.equal(offerUnitLabel(quote({ basis: "TOTAL", amountCents: 1, quantity: 100 })), "< 0,01 TL / adet");
 const stored = {
   currency: "TRY", amount: "108000.00",
   priceObservations: [{ metadata: { offerCostV1: terms } }],

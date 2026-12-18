@@ -35,6 +35,7 @@ test("Unread pages scope every query to the viewer and maintain the filter acros
     "@/lib/prisma": { prisma },
     "next/navigation": navigation,
     "@/components/panel/InviteActions": { InviteActions: noUI },
+    "./notifications.css": {},
   });
   const page = load("src/app/panel/bildirimler/page.tsx").default;
   const get = async (sayfa) => render(await page({ searchParams: Promise.resolve({ filtre: "okunmamis", sayfa }) }));
@@ -117,6 +118,7 @@ test("Corporate suggested, saved and operations links are distinct. Personal tra
     "next/navigation": navigation,
     "@/lib/discovery": { buildCanonicalFilterFromWorkspaceParams: () => null },
     "@/lib/monetization/talepo-radar": {},
+    "./radar.css": {},
     "@/components/panel/OpportunitiesHub": { OpportunitiesHub: noUI },
     "./DiscoveryActiveFilterBar": {}, "./DiscoveryResultCard": {},
     "./DiscoveryWorkspaceActions": {}, "./TaxonomyCascadeBrowse": {}, "./TaxonomySearchBox": {},

@@ -5,11 +5,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { awaitingOffersWhere } from "../src/server/request/awaiting-offers";
 import { featuresForPlan } from "../src/lib/membership/entitlements";
 import { hasAdvancedAnaliz } from "../src/lib/monetization/analiz-access";
 import {
   ANALYSIS_ROLE_TABS,
-  analysisHeadlineInsight,
   analysisWorkspaceCopy,
   buyerFlowSteps,
   displayEmptyMetric,
@@ -42,7 +42,7 @@ function read(rel: string) {
 const page = read("src/app/panel/analiz/page.tsx");
 const dash = read("src/components/panel/AnalyticsDashboard.tsx");
 const route = read("src/app/api/monetization/analytics/route.ts");
-const css = read("src/app/globals.css");
+const css = read("src/components/panel/AnalyticsDashboard.module.css");
 const helper = read("src/lib/panel/analysis-signal.ts");
 const nav = read("src/components/panel/panel-nav.ts");
 const shell = read("src/components/panel/PanelShell.tsx");
@@ -50,10 +50,10 @@ const shell = read("src/components/panel/PanelShell.tsx");
 const forbiddenCopy = /[—–]|--/;
 
 console.log("\n=== SIGNAL SURFACE ===\n");
-check("eyebrow PERFORMANS MERKEZİ", dash.includes("PERFORMANS MERKEZİ"));
+check("compact range selector replaces marketing banner", !dash.includes("PERFORMANS MERKEZİ") && dash.includes('aria-label="Analiz dönemi"'));
 check("page H1 Analiz", page.includes(">Analiz<"));
 check(
-  "plan and workspace chips",
+  "plan and workspace context",
   dash.includes("planLabel") && dash.includes("workspaceLabel"),
 );
 check(
@@ -62,28 +62,27 @@ check(
 );
 check(
   "teal ink frost family",
-  css.includes(".talepo-analysis-banner") &&
-    dash.includes("talepo-analysis") &&
-    page.includes("talepo-beacon-shell"),
+  css.includes(".trend") && css.includes("#81f5d8") &&
+    dash.includes("styles.trend") &&
+    page.includes("styles.analysis"),
 );
 check(
-  "reduced motion for analysis motion",
-  css.includes("prefers-reduced-motion") &&
-    css.includes(".talepo-analysis-metric"),
+  "chart and Maira do not require animation",
+  !css.includes("animation:") && dash.includes("animated={false}"),
 );
 
 console.log("\n=== BUYER SELLER SEPARATION ===\n");
 check(
   "role tabs exist",
   ANALYSIS_ROLE_TABS.map((tab) => tab.label).join("|") ===
-    "Genel|Alıcı olarak|Satıcı olarak" &&
-    dash.includes("Alıcı olarak") &&
-    dash.includes("Satıcı olarak"),
+    "Genel|Alıcı|Satıcı" && dash.includes('role="tab"') &&
+    dash.includes("ArrowRight:") && dash.includes('tab.id !== "buyer" || !isCompany'),
 );
 check(
   "overview does not invent a mixed win rate from requests plus offers",
-  dash.includes("Alıcı olarak, yayın tarihine göre") &&
-    dash.includes("Satıcı olarak, gönderim tarihine göre"),
+  dash.includes('label="Yayımlanan talep" value={requests.published}') &&
+    dash.includes('label="Gönderilen teklif" value={offers.submitted}') &&
+    dash.includes('label="Kazanma oranı" value={formatWinRateValue(offers)}'),
 );
 {
   const personal: WorkspacePerformanceMetrics = {
@@ -135,6 +134,7 @@ console.log("\n=== NEXT STEP / EMPTY ===\n");
       active: 2,
       withOffers: 0,
       withoutOffers: 2,
+      awaitingOffers: 2,
       totalOffersReceived: 0,
       averageOffersPerRequest: null,
       acceptedOutcome: 0,
@@ -151,15 +151,35 @@ console.log("\n=== NEXT STEP / EMPTY ===\n");
       averageOfferLatencyHours: null,
     },
   };
-  const step = resolveAnalysisNextStep(waiting);
+  const from = new Date("2026-11-18T10:00:00.000Z");
+  const to = new Date("2026-12-18T10:00:00.000Z");
+  const query = awaitingOffersWhere("buyer-1", from, to);
+  check("Maira limits requests to their owner and the selected dates",
+    query.createdById === "buyer-1" &&
+      JSON.stringify(query.publishedAt) === JSON.stringify({ gte: from, lte: to }));
+  check("Maira excludes unpublished and paused requests, ignores draft offers",
+    query.deletedAt === null && query.isModerationHidden === false &&
+      query.categoryPausedAt === null &&
+      JSON.stringify(query.status) === JSON.stringify({ in: ["PUBLISHED", "RECEIVING_OFFERS"] }) &&
+      JSON.stringify(query.offers) === JSON.stringify({ none: { status: { not: "DRAFT" } } }));
+  const step = resolveAnalysisNextStep(waiting, "overview", 30);
   check(
     "single next step for waiting requests",
-    step.href === "/panel/taleplerim" && step.cta === "Taleplerim",
+    step?.href === "/panel/taleplerim?durum=aktif&teklif=bekleyen&gun=30" && step.cta === "Talepleri incele",
   );
   check(
     "insight uses waiting requests",
-    analysisHeadlineInsight(waiting, 30).includes("teklif bekliyor"),
+    step?.title.includes("2 talebiniz teklif bekliyor") === true,
   );
+  check("selected period follows the Maira action",
+    resolveAnalysisNextStep(waiting, "buyer", 7)?.href.endsWith("&gun=7") === true &&
+    resolveAnalysisNextStep(waiting, "buyer", 90)?.href.endsWith("&gun=90") === true);
+  check("no buyer advisory in seller or company workspace",
+    resolveAnalysisNextStep(waiting, "seller", 30) === null &&
+    resolveAnalysisNextStep({ ...waiting, scope: "company", requests: null }, "overview", 30) === null);
+  check("no advisory for closed requests or missing data",
+    resolveAnalysisNextStep({ ...waiting, requests: { ...waiting.requests!, awaitingOffers: 0 } }, "overview", 30) === null &&
+    resolveAnalysisNextStep(null, "overview", 30) === null);
   check(
     "empty metric maps em dash without showing it as copy helper default",
     displayEmptyMetric("—") === "Veri yok",
@@ -177,14 +197,10 @@ check(
     !dash.includes("Math.random"),
 );
 check(
-  "Professional chamber presentation restored",
-  dash.includes("talepo-analysis-pro") &&
-    dash.includes("talepo-analysis-pro-banner") &&
-    dash.includes("CommercialIntelligenceMark") &&
-    css.includes(".talepo-analysis-pro-banner") &&
-    css.includes("rgba(251, 191, 36") &&
-    css.includes("rgba(251, 113, 133") &&
-    css.includes("rgba(168, 85, 247"),
+  "Professional details use the shared panel palette without technical copy",
+  dash.includes("styles.proHead") && css.includes(".proHead") &&
+    css.includes(".commerceStats") && !dash.includes("talepo-analysis-pro-banner") &&
+    !/exposure|agreedPrice|eligibility/.test(dash),
 );
 check(
   "Professional advanced remains gated by features not ADMIN",
@@ -232,9 +248,7 @@ check(
 check(
   "user-facing helper copy has no dash glyphs",
   !forbiddenCopy.test(
-    analysisHeadlineInsight(null, 30) +
-      resolveAnalysisNextStep(null).body +
-      ANALYSIS_ROLE_TABS.map((tab) => tab.label).join(""),
+    ANALYSIS_ROLE_TABS.map((tab) => tab.label).join(""),
   ),
 );
 check(

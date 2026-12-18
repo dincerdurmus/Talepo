@@ -77,11 +77,11 @@ console.log("\n=== STANDARD / PROFESSIONAL ACCESS ===\n");
       !hasAdvancedAnaliz(featuresForPlan("PREMIUM")),
   );
   check(
-    "Professional chamber presentation restored",
+    "Professional chamber keeps commercial distinctions and the new panel style",
     dash.includes("ProfessionalChamber") &&
-      dash.includes("talepo-analysis-pro-banner") &&
-      dash.includes("CommercialIntelligenceMark") &&
-      dash.includes("Nerede kazanıyorsunuz, nerede kaybediyorsunuz?") &&
+      dash.includes("styles.proHead") &&
+      dash.includes("styles.commerceStats") &&
+      dash.includes('title="Ticari performans"') &&
       dash.includes("aynı teklif grubunu temel almaz"),
   );
   check(
