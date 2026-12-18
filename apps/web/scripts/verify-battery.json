@@ -179,6 +179,7 @@
     "verify-maira-margin-v1",
     "verify-maira-minimum",
     "verify-maira-chat-budget",
+    "verify-maira-chat-resume",
     "verify-product-question-routing-v1",
     "verify-professional-draft-qa",
     "verify-profile-signal-design-v1",

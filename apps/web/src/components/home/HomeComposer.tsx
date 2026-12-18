@@ -8,9 +8,9 @@ import type { HomeSummary } from "./home-request-summary";
 import styles from "./HomeComposer.module.css";
 
 const examples = [
-  { label: "Kraft kutu", icon: Package, text: "İstanbul’a teslim 10.000 adet kraft kutu arıyorum." },
-  { label: "Mercedes C200", icon: CarFront, text: "Mercedes C200 arıyorum." },
-  { label: "CNC torna", icon: Factory, text: "İstanbul’da ikinci el CNC torna tezgâhı arıyorum." },
+  { label: "Kraft kutu", icon: Package, text: "Kraft kutu arıyorum." },
+  { label: "Otomobil", icon: CarFront, text: "Otomobil arıyorum." },
+  { label: "CNC torna", icon: Factory, text: "CNC torna tezgâhı arıyorum." },
   { label: "Logo tasarımı", icon: PenTool, text: "Logo tasarımı yaptıracağım." },
 ];
 

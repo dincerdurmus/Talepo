@@ -280,7 +280,6 @@ import {
   parseRequestDraft,
   shouldGuardLeave,
   type DraftCanonicalAnswer,
-  type RequestDraftSnapshot as SavedRequestDraft,
 } from "@/lib/request-composer/request-draft";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useQuestionEditor } from "@/hooks/useQuestionEditor";
@@ -288,7 +287,7 @@ import { applyEditToQuestionOptions, editorSkippedKeysFor } from "@/lib/request-
 import { isFieldValueKind } from "@/lib/request-composer/types";
 import { VerifyEmailButton } from "@/components/panel/profile/VerifyEmailButton";
 
-type RequestDraftSnapshot = SavedRequestDraft & { printingHandoff?: PrintingHandoff | null; chatSubcategory?: string | null };
+import type { ChatSnapshot as RequestDraftSnapshot } from "@/lib/request-composer/chat-resume";
 
 const pilotEnabled = guidedComposerEnabled();
 const MairaChat = dynamic(() => import("@/components/request/talep/MairaChat").then((module) => module.MairaChat));
@@ -359,7 +358,7 @@ function TalepOlusturForm() {
   const categories = usePublicCategories();
   const params = useSearchParams();
   if (!categories) return <p className="p-8 text-center" role="status">Kategoriler yükleniyor. Bağlantı kurulunca devam edebilirsiniz.</p>;
-  if (pilotEnabled && params.get("sohbet") !== "0") {
+  if (pilotEnabled) {
     return <ChatPilot key={params.toString()} categories={categories} initialText={params.get("query")?.trim()} initialCategory={params.get("category") ?? undefined} />;
   }
   return <AvailableCategoryForm categories={categories} />;
@@ -371,20 +370,21 @@ function ChatPilot({ categories, initialText, initialCategory }: {
   categories: AvailableCategories; initialText?: string; initialCategory?: string;
 }) {
   // This component mounts after the client has loaded the active categories.
-  // A login return must still let the standard form recover its photo and draft.
+  // The same chat handles new requests, saved drafts and sign-in returns.
   const [entry] = useState(() => {
     try {
       const now = Date.now();
       const pending = parseRequestDraft(window.localStorage.getItem(PENDING_DRAFT_KEY), now, PENDING_DRAFT_TTL_MS);
       const saved = parseRequestDraft(window.localStorage.getItem(REQUEST_DRAFT_KEY), now);
-      return { pending: Boolean(pending), saved: Boolean(saved) };
+      return { pending, saved };
     } catch {
-      return { pending: false, saved: false };
+      return { pending: null, saved: null };
     }
   });
-  const [mode, setMode] = useState<"chat" | "classic" | { draft: ChatDraft; preview: boolean }>(
-    entry.pending ? "classic" : "chat",
-  );
+  const [review, setReview] = useState<{
+    draft: ChatDraft;
+    answers: RequestDraftSnapshot["chatAnswers"];
+  } | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   // A cover belongs to the request, not the currently visible step.
   const photos = usePendingRequestPhotos();
@@ -392,14 +392,25 @@ function ChatPilot({ categories, initialText, initialCategory }: {
   const illustration = useRef("");
   const draftId = useCallback(() => illustration.current ||= crypto.randomUUID(), []);
   function returnToChat(step?: "basics") {
-    setMode("chat");
+    setReview(null);
     window.scrollTo(0, 0);
     if (step === "basics") requestAnimationFrame(() => summaryButton.current?.click());
   }
-  if (mode === "classic") return <AvailableCategoryForm categories={categories} />;
+  function consumeLogin(snapshot: RequestDraftSnapshot, restorePhoto: boolean) {
+    try {
+      const current = parseRequestDraft(window.localStorage.getItem(PENDING_DRAFT_KEY), Date.now(), PENDING_DRAFT_TTL_MS);
+      if (current?.savedAt !== snapshot.savedAt || current.text !== snapshot.text) return false;
+      window.localStorage.removeItem(PENDING_DRAFT_KEY);
+      const photo = takeLoginPhoto(window.sessionStorage, restorePhoto ? snapshot.photoTicket : undefined);
+      if (photo) photos.restore(photo);
+      return Boolean(photo);
+    } catch {
+      return false;
+    }
+  }
   return (
     <>
-      <main hidden={mode !== "chat"} className="compose-page relative min-h-screen bg-white text-[#102c2a]">
+      <main hidden={Boolean(review)} className="compose-page relative min-h-screen bg-white text-[#102c2a]">
         <ComposeHeader />
         {unavailable && <p role="alert" className="p-4 text-center">Bu kategori şu anda talep almıyor. Lütfen ihtiyacınızı gözden geçirin.</p>}
         <MairaChat
@@ -413,31 +424,33 @@ function ChatPilot({ categories, initialText, initialCategory }: {
           initialText={initialText}
           initialCategory={initialCategory}
           activeIds={categories.map(item => item.id)}
-          showSavedDraft={entry.saved && !initialText}
-          onExit={() => setMode("classic")}
-          onContinue={(draft, intent: "review" | "publish" = "review") => {
+          saved={!initialText && !initialCategory ? entry.saved : null}
+          pending={entry.pending}
+          consumeLogin={consumeLogin}
+          onContinue={(draft, answers) => {
             const category = draft.job ? "printing" : draft.categoryId;
             if (category && !categories.some(item => item.id === category)) {
               setUnavailable(true);
               return;
             }
             setUnavailable(false);
-            setMode({ draft, preview: intent === "publish" });
+            setReview({ draft, answers });
             window.scrollTo(0, 0);
           }}
         />
       </main>
-      {mode !== "chat" && (
-        <AvailableCategoryForm categories={categories} handoff={mode.draft} previewOnEntry={mode.preview}
+      {review && (
+        <AvailableCategoryForm categories={categories} handoff={review.draft} chatAnswers={review.answers} previewOnEntry
           chatPhotos={photos} chatIllustrationId={draftId} onReturn={returnToChat} />
       )}
     </>
   );
 }
 
-function AvailableCategoryForm({ categories, handoff, previewOnEntry, chatPhotos, chatIllustrationId, onReturn }: {
+function AvailableCategoryForm({ categories, handoff, chatAnswers, previewOnEntry, chatPhotos, chatIllustrationId, onReturn }: {
   categories: AvailableCategories;
   handoff?: ChatDraft;
+  chatAnswers?: RequestDraftSnapshot["chatAnswers"];
   previewOnEntry?: boolean;
   chatPhotos?: ReturnType<typeof usePendingRequestPhotos>;
   chatIllustrationId?: () => string;
@@ -2514,6 +2527,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, chatPhotos
           budgetTouched,
           questionDisplay,
           supplyAnswer: supplyAnswer === "BUYER" ? "BUYER" : undefined,
+          chatAnswers,
           canonicalAnswers: draftCanonicalAnswers,
           answeredQuestionKeys,
           skippedQuestionKeys,
@@ -2528,7 +2542,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, chatPhotos
   }, [
     publishSuccess, introDecided, requestText, printingHandoff, manualValues, userNote, commonDraft, realEstateDraft, requestPhotos.count, photoReview,
     categoryOverride, categoryLockedByUser, categoryUserChoice, cityTouched, budgetTouched,
-    questionDisplay, supplyAnswer, draftCanonicalAnswers, answeredQuestionKeys, skippedQuestionKeys, chatSubcategory,
+    questionDisplay, supplyAnswer, draftCanonicalAnswers, answeredQuestionKeys, skippedQuestionKeys, chatSubcategory, chatAnswers,
   ]);
   /* Sayfadan çıkarken bekleyen son değişiklik de yazılır. */
   useEffect(() => {
@@ -4095,6 +4109,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, chatPhotos
             budgetTouched,
             questionDisplay,
             supplyAnswer: supplyAnswer === "BUYER" ? "BUYER" : undefined,
+            chatAnswers,
             canonicalAnswers: draftCanonicalAnswers,
             answeredQuestionKeys,
             skippedQuestionKeys,
@@ -4919,8 +4934,10 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, chatPhotos
     readingPhase === "quote" && !hybrid.isSyncing && composerReadiness.canReview && !composerReadiness.outOfScopeNotice;
   // Bu niyet yalnızca ilk senkronize görünümde son onayı açabilir.
   // Taslağa yazılmaz. Eksik bilgi sonradan tamamlanırsa tekrar düğmeye basılır.
-  const previewPending = useRef(Boolean(handoff && previewOnEntry));
+  const [preparingPreview, setPreparingPreview] = useState(Boolean(handoff && previewOnEntry));
+  const previewStarted = useRef(false);
   const openChatPreview = useEffectEvent(() => {
+    setPreparingPreview(false);
     if (
       !publishReadyOnCard || !questionRoutingReady || !hybrid.state || hybrid.composerError ||
       hybrid.browseDegraded || !handoff || handoff.text.trim() !== requestText.trim() ||
@@ -4931,10 +4948,10 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, chatPhotos
     handlePublishAttempt("chat");
   });
   useEffect(() => {
-    if (!previewPending.current || readingPhase !== "quote" || hybrid.isSyncing) return;
-    previewPending.current = false;
+    if (!preparingPreview || previewStarted.current || readingPhase !== "quote" || hybrid.isSyncing) return;
+    previewStarted.current = true;
     openChatPreview();
-  }, [readingPhase, hybrid.isSyncing]);
+  }, [preparingPreview, readingPhase, hybrid.isSyncing]);
   const showQuestionAboveCta = Boolean(
     questionPanel &&
       !categoryStepShown &&
@@ -5079,6 +5096,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, chatPhotos
   };
   const starting = !introDecided && !publishSuccess;
   const chatFinal = Boolean(urgencyPromptVersion && reviewFromChat && onReturn);
+  const chatBusy = preparingPreview || Boolean(handoff && (isPublishing || guestPhotoDraft));
   function editFromReview(step?: "basics") {
     if (!chatFinal || isPublishing) return;
     closeUrgencyPrompt();
@@ -5088,7 +5106,12 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, chatPhotos
   return (
     <main className="compose-page relative min-h-screen bg-white text-[#102c2a]">
       <ComposeHeader />
-      <div hidden={chatFinal} className={starting ? "mx-auto w-full px-0" : "compose-work"}>
+      {chatBusy && !guestPhotoDraft && (
+        <p role="status" className="p-8 text-center text-teal-900">
+          {isPublishing ? "Talebiniz yayımlanıyor…" : "Önizlemeniz hazırlanıyor…"}
+        </p>
+      )}
+      <div hidden={chatFinal || chatBusy} className={starting ? "mx-auto w-full px-0" : "compose-work"}>
         {!publishSuccess && (onReturn || printingHandoff !== undefined) && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dce8e5] py-3 text-sm">
             <span>Talep bilgilerini ve kapağı kontrol edin.</span>
@@ -6209,7 +6232,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, chatPhotos
       ) : null}
 
       {guestPhotoDraft && (
-        <GuestPhotoLogin onContinue={continueGuestLogin} onCancel={() => setGuestPhotoDraft(null)} />
+        <GuestPhotoLogin onContinue={continueGuestLogin} onCancel={() => { setGuestPhotoDraft(null); onReturn?.(); }} />
       )}
 
       {leaveGuard.confirmOpen ? (

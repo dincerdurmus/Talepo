@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, ArrowRight, RotateCcw, ChevronDown, ChevronLeft, X, Pencil, ListFilter, Check, Search } from "lucide-react";
-import { TURKEY_PROVINCES } from "@/lib/geo/turkey-districts";
+import { ArrowUp, ArrowRight, RotateCcw, ChevronDown, ChevronLeft, X, Pencil, ListFilter, Search } from "lucide-react";
+import { MairaQuestion } from "./MairaQuestion";
 import { groups } from "@/lib/printing/catalog";
 import {
-  begin, chatEditWarning, chatReview, chosen, fold, nextTurn, normalizedReply, placeLabel, productTurn, readPlace, replyOf, productHints, requestFormDraft,
+  begin, chatEditWarning, chatReview, chosen, fold, nextTurn, normalizedReply, productTurn, replyOf, productHints, requestFormDraft,
   saveReply, searchProducts, type Conversation, type ChatDraft, type Turn,
 } from "@/lib/printing/chat";
+import { captureChat, restoreChat, type ChatSnapshot } from "@/lib/request-composer/chat-resume";
+import { starters } from "@/lib/request-composer/chat-starters";
+import { normalizeUserNote } from "@/lib/request/user-note";
 import { chatCategory, chatRoots, chooseTile, seedChatWalk } from "@/lib/request-composer/chat-browser";
 import { buildTileFollowUp } from "@/lib/request-composer/v2/tile-follow-up";
 import { createBrowseWalkState, type BrowseWalkState } from "@/lib/request-composer/ui-helpers";
@@ -33,18 +36,12 @@ type Props = {
   initialText?: string;
   activeIds?: string[];
   initialCategory?: string;
-  showSavedDraft?: boolean;
-  onExit: () => void;
-  onContinue: (draft: ChatDraft, intent?: "review" | "publish") => void;
-  preview?: boolean;
-  previewActions?: ReactNode;
+  saved?: ChatSnapshot | null;
+  pending?: ChatSnapshot | null;
+  consumeLogin: (draft: ChatSnapshot, restorePhoto: boolean) => boolean;
+  onContinue: (draft: ChatDraft, answers: ReturnType<typeof captureChat>) => void;
 };
 
-const starters = [
-  {id:"real-estate",label:"Kiralık daire",text:"3+1 kiralık daire arıyorum."},
-  {id:"technology",label:"Telefon",text:"iPhone 15 Pro arıyorum."},
-  {id:"printing",label:"Cepli dosya",text:"1.000 adet cepli dosya bastırmak istiyorum."},
-];
 const hints = {
   amount:"Miktarı 1.000 adet veya 200 tabaka gibi yazabilirsiniz.",
   time:"Süreyi 1 ile 365 gün arasında belirtin. Örneğin 7 gün veya 2 hafta.",
@@ -107,39 +104,14 @@ function CategoryPicker({walk, activeIds, select, back, onType}:{
   </>;
 }
 
-function AllChoices({turn,onPick}:{turn:Turn;onPick:(answer:string)=>void}) {
-  const [filter,setFilter]=useState("");
-  const labels=[...new Set(turn.options?.map(v=>v.label)??[])].filter(v=>fold(v).includes(fold(filter)));
-  return <>
-    <label className={css.search}><Search size={18}/><input aria-label="Seçenek ara" type="search"
-      placeholder="Seçenek ara" value={filter} onChange={e=>setFilter(e.target.value)}/></label>
-    <div className={css.pickList}>
-      {labels.map(label=><button key={label} onClick={()=>onPick(label)}>{label}<ArrowRight size={17}/></button>)}
-      {!labels.length&&<p>Yanıtınızı sohbette yazabilirsiniz.</p>}
-    </div>
-  </>;
-}
-
-function LocationChoice({value,onSave,required}:{value:string;onSave:(v:string)=>void;required?:boolean}){
-  const prev=readPlace(value);
-  const [city,setCity]=useState(prev?.city??"");
-  const [district,setDistrict]=useState(prev?.district??"");
-  const districts=TURKEY_PROVINCES.find(p=>p.il===city)?.ilceler??[];
-  return <div className={css.place}>
-    <label>İl<select aria-label="İl" value={city} onChange={e=>{setCity(e.target.value);setDistrict("")}}>
-      <option value="">İl seçin</option>{TURKEY_PROVINCES.map(p=><option key={p.il}>{p.il}</option>)}</select></label>
-    <label>İlçe<select aria-label="İlçe" value={district} disabled={!city} onChange={e=>setDistrict(e.target.value)}>
-      <option value="">{required?"İlçe seçin":"İsteğe bağlı"}</option>{districts.map(d=><option key={d}>{d}</option>)}</select></label>
-    <button className={css.primary} disabled={!city||(required&&!district)} onClick={()=>onSave(placeLabel(city,district))}>Tamam <Check size={17}/></button>
-  </div>;
-}
-
-export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedia,initialText="",initialCategory,activeIds,showSavedDraft,onContinue,onExit,preview,previewActions}:Props){
+export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedia,initialText="",initialCategory,activeIds,saved,pending,consumeLogin,onContinue}:Props){
   const [s,setState]=useState<Conversation>();
   const [text,setText]=useState(initialText);
   const [error,setError]=useState("");
   const [editing,setEditing]=useState<Turn|"text">();
-  const [panel,setPanel]=useState<"products"|"categories"|"summary"|"reset"|"exit"|"choices"|"details"|"cover">();
+  const [panel,setPanel]=useState<"products"|"categories"|"summary"|"reset"|"details"|"cover">();
+  const [dismissed, setDismissed] = useState<string>();
+  const reopen = useRef<HTMLButtonElement>(null);
   const [path,setPath]=useState<BrowseWalkState[]>([]);
   const walk=path.at(-1)??createBrowseWalkState();
   const canPrint=!activeIds||activeIds.includes("printing");
@@ -152,6 +124,7 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
   const lock=useRef(false);
   const product=s&&chosen(s);
   const [note,setNote]=useState("");
+  const [missingPhoto,setMissingPhoto]=useState(false);
   const review=useMemo(()=>s?chatReview(s):null,[s]);
   // The transcript keeps the original message. A corrected location or budget
   // must also be visible in the editable summary and the text sent to the form.
@@ -167,7 +140,7 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
         .map(r=>({ question:r.prompt.label,answer:r.answer })),
     };
   },[formDraft,product,s]);
-  const extra=useChatExtras(advisorInput,!preview);
+  const extra=useChatExtras(advisorInput);
   const busy=reading||extra.waiting;
   const consulting=extra.step!=="preview";
   const question=review?.required??extra.prompt;
@@ -176,7 +149,7 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
     ? {...formDraft,userNote:note,assistantReplies:extra.answers}
     : null,[formDraft,editing,prompt,consulting,busy,extra.answers,note]);
   const printPrompt=prompt?.kind==="product" && canPrint;
-  const otherOptions=prompt?.options?.some(v=>!prompt.choices.includes(v.label));
+  const asking = prompt && !busy && !panel && dismissed !== prompt.key;
   const placeHint=prompt?.requireDistrict?"İl ve ilçe yazın…":"İl veya ilçe yazın…";
   const replies=s?.replies??[];
   // A skipped question can still be revisited in the transcript, but it
@@ -192,7 +165,7 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
       box.scrollTop=Math.min(bottom,Math.max(0,end.offsetTop-(draft||consulting?10:88)));
     });
     return ()=>cancelAnimationFrame(id);
-  },[s,editing,panel,busy,draft,extra.step,consulting]);
+  },[s,editing,panel,busy,draft,extra.step,consulting,dismissed]);
   useEffect(()=>{
     const el=input.current;
     if(el){el.style.height="auto";el.style.height=Math.min(el.scrollHeight,120)+"px"}
@@ -203,7 +176,7 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
     if(atDetails)window.scrollTo(0,0);
   },[atDetails]);
   function clean(){
-    setEditing(undefined);setError("");setPanel(undefined);setText("");
+    setEditing(undefined);setError("");setPanel(undefined);setText("");setDismissed(undefined);
   }
   function edit(t:Turn|"text"){
     if(!s||busy)return;
@@ -214,7 +187,7 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
       setText(t.optional&&previous==="Şimdilik geç"?"":previous);
     }
     if(t!=="text"&&t.kind==="product")setPanel("products");
-    else if(t==="text"||t.kind!=="location")requestAnimationFrame(()=>input.current?.focus());
+    else if(t==="text")requestAnimationFrame(()=>input.current?.focus());
   }
   const summary=<>
     {!draft&&<div className={css.subhead}>Talep özeti</div>}
@@ -270,18 +243,34 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
           if(exact)next=saveReply(next,productTurn(next.text),hints[0].name);
         }
         if (s && s.category !== next.category) {
-          setNote("");resetMedia();
+          setNote("");setMissingPhoto(false);resetMedia();
         }
         extra.reset();setState(next);setPath([]); setSeeded(next.replies.map(r=>r.prompt.key));clean();
       }catch{
-        setError("Bu mesajı okuyamadım. Lütfen tekrar deneyin veya normal talep ekranına dönün.");
+        setError("Mesajınızı anlayamadım. Ne aradığınızı başka bir şekilde yazar mısınız?");
       }finally{setBusy(false);lock.current=false}
     },40);
   }
-  // A query from the home page has already been submitted. Examples in
-  // the standalone review stay editable until the visitor sends them.
+  function resume(snapshot:ChatSnapshot,login=false) {
+    const restored=restoreChat(snapshot,activeIds);
+    const photoRestored=login && consumeLogin(snapshot,Boolean(restored));
+    if(!restored){
+      setText(snapshot.text);
+      setError("Taslağın tüm bilgilerini geri yükleyemedim. İlk mesajınızı kontrol edip yeniden gönderebilirsiniz.");
+      return;
+    }
+    const needsPhoto=Boolean(snapshot.hadPhoto&&!photoRestored);
+    const userNote=typeof snapshot.userNote==="string"?normalizeUserNote(snapshot.userNote):"";
+    clean();setState(restored);setNote(userNote);setMissingPhoto(needsPhoto);
+    setSeeded(restored.replies.filter(r=>r.seeded).map(r=>r.prompt.key));
+    // Reopen only the confirmation step after sign-in. Never submit from here.
+    const review=chatReview(restored);
+    if(login&&snapshot.pendingPublish&&!needsPhoto&&review.draft){
+      onContinue({...requestFormDraft(review.draft),userNote},captureChat(restored));
+    }
+  }
   const openHomeRequest=useEffectEvent(()=>{
-    if(preview)return;
+    if(pending){resume(pending,true);return}
     if(initialText.trim()){start(initialText);return}
     const root=chatRoots(activeIds).find(n=>n.categoryId===initialCategory);
     if(root)openWalk(chooseTile(createBrowseWalkState(),root));
@@ -347,17 +336,14 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
   const history=replies.filter(r=>!seeded.includes(r.prompt.key)||r.answer==="Şimdilik geç");
   const suggestions=starters.filter(opt=>!activeIds||activeIds.includes(opt.id));
   const closePicker=()=>{setPath([]);setPanel(undefined);if(editing&&editing!=="text"&&editing.kind==="product")clean();};
-  const leave=()=>{if(!preview&&(s||text.trim()))setPanel("exit");else onExit()};
   const alone=!s;
   const reviewVisible=Boolean(s&&draft);
   const openPanel=(name:"details"|"cover"|"summary")=>setPanel(name);
-  const bar=<div className={reviewVisible ? css.bar+" "+ac.foot : css.bar}>
-      <button onClick={leave} disabled={busy}><ChevronLeft size={18}/>{preview?"Örnekler":"Normal görünüme dön"}</button>
-      <div className={css.right}>{previewActions}
-        {!s&&showSavedDraft&&<button onClick={onExit}>Kaydedilen taslak</button>}
-      {s&&<button aria-label="Yeni talep" disabled={busy} onClick={()=>setPanel("reset")}><RotateCcw size={17}/><span>Yeni talep</span></button>}
-      </div>
-    </div>;
+  const bar=s&&<div className={reviewVisible ? css.bar+" "+ac.foot : css.bar}>
+    <button type="button" disabled={busy} onClick={()=>setPanel("reset")}>
+      <RotateCcw size={17} aria-hidden/>Yeni talep
+    </button>
+  </div>;
   return <section className={reviewVisible ? ac.flow : css.root} aria-label="Maira ile talep oluştur">
     {!reviewVisible&&bar}
     {s&&draft ? <>
@@ -366,14 +352,14 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
         openSummary={()=>openPanel("summary")} editBudget={()=>edit(s.budgetPrompt)}
         detail={()=>openPanel("details")} cover={()=>openPanel("cover")}
         advisor={extra.visible ? <AdvisorLaunch advisor={extra} input={advisorInput}/> : null}
-        next={()=>onContinue(draft,"publish")} demo={preview}/>
+        next={()=>onContinue(draft,captureChat(s))} missingPhoto={missingPhoto&&!photos.count}/>
       {panel==="details"&&<Sheet title="Talebi detaylandır" close={()=>setPanel(undefined)}>
         <ChatDetails conversation={s} note={note} onSave={(updated,newNote)=>{
           setState(updated);setNote(newNote);clean();
         }}/>
       </Sheet>}
       {panel==="cover"&&<Sheet title="Kapak fotoğrafı" close={()=>setPanel(undefined)}>
-        <ChatCover draft={draft} photos={photos} getIllustrationDraftId={getIllustrationDraftId} onClose={()=>setPanel(undefined)}/>
+        <ChatCover draft={draft} photos={photos} getIllustrationDraftId={getIllustrationDraftId} onClose={()=>{setMissingPhoto(false);setPanel(undefined)}}/>
       </Sheet>}
       {bar}
     </> : alone?<div className={css.welcome}>
@@ -383,6 +369,9 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
       {form}
       {!text.trim()&&<div className={css.starts}>{suggestions.map(x=><button key={x.id} disabled={busy} onClick={()=>start(x.text)}>{x.label}</button>)}</div>}
       <button className={css.browse} disabled={busy} onClick={()=>openWalk(createBrowseWalkState())}><ListFilter size={17}/>Kategorilere göz at</button>
+      {!text.trim()&&!busy&&saved&&<button type="button" className={css.resume} onClick={()=>resume(saved)}>
+        Kaydedilen taslağı aç <ArrowRight size={16} aria-hidden/>
+      </button>}
       {!text.trim()&&!busy&&<ConnectImport onAccept={value=>{setText(value);start(value)}}/>}
       {error&&<p role="alert" className={css.err}>{error}</p>}
     </div>:<div className={css.grid}>
@@ -400,28 +389,20 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
           <div ref={latest} className={css.active}>
             {editing&&<div className={css.editBar}><span>{editing==="text"?"İlk mesaj":editing.label} düzenleniyor</span><button onClick={clean}>Vazgeç</button></div>}
             {extra.step==="report"?<AdvisorReportView advisor={extra}/>:
-             <p aria-live="polite" className={css.said}>{extra.waiting?"Talebinizi inceliyorum. Benzer işler varsa fiyatlarını da karşılaştıracağım…":busy?"Mesajınızı okuyorum…":current}</p>}
-            {!busy&&prompt&&<div className={css.options}>
-              {prompt.choices.map(v=><button type="button" onClick={()=>answer(v)} key={v}>{v}</button>)}
-              {otherOptions&&<button onClick={()=>setPanel("choices")}>Tüm seçenekler</button>}
-              {printPrompt&&<>
-                <button onClick={()=>setPanel("products")}>Tüm ürünler</button>
-                <button onClick={()=>answer("Başka bir ihtiyaç")}>Başka bir ihtiyaç</button>
-              </>}
-              {prompt.kind==="detail"&&!prompt.choices.includes("Firma önersin")&&
-                <button onClick={()=>answer("Firma önersin")}>Firma önersin</button>}
-            </div>}
-            {prompt?.kind==="location"&&<LocationChoice key={replyOf(s,"location")||prompt.initialCity||"blank"} required={prompt.requireDistrict}
-              value={replyOf(s,"location")||prompt.initialCity||""} onSave={answer}/>}
+             !asking&&<p aria-live="polite" className={css.said}>{extra.waiting?"Talebinizi inceliyorum. Benzer işler varsa fiyatlarını da karşılaştıracağım…":busy?"Mesajınızı okuyorum…":current}</p>}
+            {!busy&&prompt&&dismissed===prompt.key&&<button type="button" className={css.reopen}
+              ref={reopen} aria-haspopup="dialog" onClick={()=>{setDismissed(undefined);setError("")}}>
+              <ListFilter size={18} aria-hidden/>Seçenekleri aç
+            </button>}
             {!consulting&&!busy&&(s.blocked||(!prompt&&!draft))&&!editing&&<button className={css.browse} onClick={()=>edit("text")}>İlk mesajı düzenle</button>}
           </div>
         </div>
         <div className={css.bottom}>
-          {error&&<p className={css.err} role="alert">{error}
+          {error&&!asking&&<p className={css.err} role="alert">{error}
             {editing!=="text"&&error.includes("ilk mesaj")&&<button type="button"
               className={css.fixMessage} onClick={()=>edit("text")}>İlk mesajı düzenle</button>}
           </p>}
-          {extra.step==="report"?<AdvisorActions advisor={extra}/>:(prompt||editing==="text")&&<>
+          {extra.step==="report"?<AdvisorActions advisor={extra}/>:!asking&&(prompt||editing==="text")&&<>
             {extra.prompt&&<p className={css.balance}>{extra.status} · Ek ücret yok</p>}
             {form}
           </>}
@@ -430,24 +411,28 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
       <aside className={css.side}>{summary}</aside>
     </div>}
     {panel==="summary"&&<Sheet title="Talep özeti" close={()=>setPanel(undefined)}><div data-summary>{summary}</div></Sheet>}
-    {panel==="choices"&&prompt&&<Sheet title={prompt.label} close={()=>setPanel(undefined)}>
-      <AllChoices turn={prompt} onPick={answer}/>
-    </Sheet>}
+    {asking&&s&&prompt&&<MairaQuestion key={prompt.key}
+      turn={prompt} previous={text || replyOf(s,prompt.key)}
+      status={extra.prompt ? extra.status+" · Ek ücret yok" : undefined}
+      error={error} clearError={()=>setError("")} editMessage={()=>edit("text")}
+      openProducts={printPrompt ? ()=>setPanel("products") : undefined}
+      close={()=>{
+        if(editing) clean();
+        setError("");
+        setDismissed(question?.key);
+        requestAnimationFrame(()=>reopen.current?.focus({preventScroll:true}));
+      }}
+      answer={answer}/>}
     {panel==="categories"&&<Sheet title={walk.stack.at(-1)?.label||"Kategoriler"} close={closePicker}>
       <CategoryPicker key={walk.parentId??"root"} walk={walk} activeIds={activeIds} back={path.length?goUp:undefined}
         select={pickNode} onType={()=>{closePicker();requestAnimationFrame(()=>input.current?.focus())}}/>
-    </Sheet>}
-    {panel==="exit"&&<Sheet title="Normal görünüme dönülsün mü?" close={()=>setPanel(undefined)}>
-      <p>Bu konuşma kaydedilmeyecek. Yanıtlarınızı korumak için sohbeti tamamlayıp önizlemeye geçebilirsiniz.</p>
-      <div className={css.actions}><button onClick={()=>setPanel(undefined)}>Sohbette kal</button>
-      <button className={css.primary} onClick={onExit}>Normal görünüme dön</button></div>
     </Sheet>}
     {panel==="products"&&canPrint&&<Sheet title="Matbaa ve Ambalaj" close={closePicker}>
       {path.length>0&&<button className={css.up} onClick={goUp}><ChevronLeft size={17}/>Kategoriler</button>}<ProductPicker select={select} initial={prompt?.kind==="product"&&searchProducts(text).length?text:""}/></Sheet>}
     {panel==="reset"&&<Sheet title="Yeni bir talep açılsın mı?" close={()=>setPanel(undefined)}>
       <p>Bu konuşmadaki yanıtlar silinecek.</p>
       <div className={css.actions}><button onClick={()=>setPanel(undefined)}>Vazgeç</button>
-        <button className={css.primary} onClick={()=>{extra.reset();setState(undefined);setPath([]);setSeeded([]);setNote("");resetMedia();clean()}}>Yeni talep</button></div>
+        <button className={css.primary} onClick={()=>{extra.reset();setState(undefined);setPath([]);setSeeded([]);setNote("");setMissingPhoto(false);resetMedia();clean()}}>Yeni talep</button></div>
     </Sheet>}
   </section>;
 }

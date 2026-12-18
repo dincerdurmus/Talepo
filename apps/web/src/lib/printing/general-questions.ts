@@ -1,4 +1,5 @@
 /** Adapt Talepo's existing planner and canonical option values for a one-question conversation. */
+import { starters } from "@/lib/request-composer/chat-starters";
 import { toResolverFieldBag } from "@/lib/request-composer/build-state";
 import { resolveCategoryQuestionContract } from "@/lib/request-category-engine";
 import { resolveHybridQuestions } from "@/lib/request-composer/questions";
@@ -30,6 +31,11 @@ export function optionValue(prompt: Turn, display: string): string {
 
 const subjectKeys = new Set(["needDescription", "productIdentity"]);
 export const isSubject=(t: Turn)=>subjectKeys.has(canonicalKey(t));
+// A model such as “Galaxy S24” is not itself a brand. Let the regular
+// text interpreter split a concrete answer into brand, model and specs.
+function phoneIdentity(prompt: Turn, value: string) {
+  return prompt.opening && prompt.key === "g-brand" && !["skip_optional", "no_preference", "unknown"].includes(value);
+}
 const handoffKeys = new Set(["quantity", "city", "district", "budget", "delivery", "locationMode"]);
 export function generalAnswers(s: Conversation):ChatAnswer[] {
   const answers=new Map<string,ChatAnswer>();
@@ -45,13 +51,18 @@ export function generalAnswers(s: Conversation):ChatAnswer[] {
     if (prompt.kind!=="general") continue;
     const key=canonicalKey(prompt);
     const value=optionValue(prompt,answer);
-    if(!key || subjectKeys.has(key) || (handoffKeys.has(key)&&value!=="skip_optional"))continue;
+    if(!key || subjectKeys.has(key) || phoneIdentity(prompt,value) || (handoffKeys.has(key)&&value!=="skip_optional"))continue;
     answers.set(key,{key,display:answer,value,label:prompt.label});
   }
   return [...answers.values()];
 }
 
 export function clarifiedInput(s: Conversation){
+  const phone = s.replies.find(r => r.prompt.opening && phoneIdentity(r.prompt, optionValue(r.prompt, r.answer)));
+  if (phone) {
+    const name = phone.answer.trim();
+    return name + (/\btelefon(?:u)?\b/.test(normalized(name)) ? " arıyorum." : " telefon arıyorum.");
+  }
   const answers=s.replies.filter(r=>isSubject(r.prompt)).map(r=>r.answer);
   return answers.length ? [s.text.trim(),...answers].join(" ").trim() : s.text;
 }
@@ -66,6 +77,7 @@ function withAnswers(seed: CanonicalRequestState, replies: Reply[]) {
     const value=optionValue(prompt,answer);
     if(value==="skip_optional") {skipped.push(key);continue}
     answered.push(key);
+    if (phoneIdentity(prompt,value)) continue;
     for (const effect of planAnswerApplication({fieldKey:key,rawValue:value}).effects) {
       if(effect.kind!=="canonical")continue;
       state=syncFromBrowse(state,{
@@ -110,6 +122,9 @@ export function generalQuestions(s:Conversation):Turn[] {
   const required=schedule.visible.filter(q=>schedule.blockingFieldKeys.includes(q.fieldKey));
   const seen=new Set([...skipped,...answered,"city","budget","locationMode","title"]);
   const questions: Turn[]=[];
+  const starter = !s.categorySelected && starters.find(x => x.id === categoryId);
+  const preference = starter && [starter.label, starter.text].some(example => normalized(example) === normalized(s.text))
+    ? starter.preference : undefined;
   for (const q of [...required,...schedule.recommended]) {
     const key=q.fieldKey;
     if(seen.has(key))continue;
@@ -118,6 +133,15 @@ export function generalQuestions(s:Conversation):Turn[] {
     if(optional && redundant(key,normalized(text),values)) continue;
     if(optional && categoryId==="technology" && ["service","software"].includes(values.needType) &&
         ["brand","condition"].includes(key)) continue;
+    const opening = optional && preference === "g-" + key;
+    if (opening && key === "brand") {
+      questions.push({
+        kind: "general", key: "g-brand", label: "Marka veya model", optional, opening: true,
+        question: "Belirli bir marka veya model arıyor musunuz?",
+        choices: ["Fark etmez", "Şimdilik geç"],
+      });
+      continue;
+    }
     const focused=scheduledToFocusedQuestion(q,hybrid.candidates.find(c=>c.fieldKey===key),{
       productType, brand:values.brand, needType:values.needType, listingType:values.listingType,
     });
@@ -128,12 +152,14 @@ export function generalQuestions(s:Conversation):Turn[] {
     const shown=options.slice(0,5).map(o=>o.label);
     const soft=control?.softOptions ?? [];
     if (optional) {
-      const any=soft.find(o=>o.value==="no_preference"||o.value==="flexible");
+      const any=soft.find(o=>o.value==="no_preference"||o.value==="flexible") ??
+        (opening ? {label:"Fark etmez",value:"no_preference"} : undefined);
       if(any) {options.push(any);shown.push(any.label)}
       options.push({label:"Şimdilik geç",value:"skip_optional"});
       shown.push("Şimdilik geç");
     }
     questions.push({
+      ...(opening && {opening}),
       kind:"general",key:"g-"+key, label:key==="quantity"?"Miktar":q.summaryLabel, optional,
       question:key==="condition" && categoryId!=="automotive" && q.prompt==="Ürün durumu tercihiniz var mı?"
         ? "Sıfır mı, ikinci el mi düşünüyorsunuz?" : q.prompt,

@@ -1,7 +1,9 @@
 // In-memory tests of the real scheduler, draft and handoff. Never publish.
 import assert from "node:assert/strict";
+import { starters } from "../src/lib/request-composer/chat-starters";
+import { chatCategory } from "../src/lib/request-composer/chat-browser";
 import {
-  begin, chatEditWarning, chatReview, nextTurn, normalizedReply, replyOf, requestFormDraft, saveReply, toDraft,
+  begin, chatEditWarning, chatReview, nextTurn, normalizedReply, productHints, productTurn, replyOf, requestFormDraft, saveReply, toDraft,
   type Conversation, type Turn,
 } from "../src/lib/printing/chat";
 import { planGeneralHandoff } from "../src/lib/printing/general-handoff";
@@ -176,4 +178,50 @@ assert(!chatReview(confirm).optional.some(t=>t.key==="pocket"));
 assert(chatReview(confirm).draft?.job?.operations.includes("Cep yapıştırma"));
 const revisedPrint=edit(edit(edit(confirm,"location","Ankara / Çankaya"),"amount","2500"),"time","14 gün");
 assert.equal(chatReview(revisedPrint).draft?.text,"Ankara Çankaya’ya 14 günde 2.500 adet cepli dosya, cep ayrı yapıştırılacak.");
+// The quick buttons state an intent. Only explicit buyer replies may set
+// model, room count and print run. Check the same path as the chat entry.
+for (const { id, text } of starters) {
+  assert.equal(chatCategory(text), null, text);
+  const initial = begin(text);
+  assert.equal(initial.category, id);
+  assert.equal(initial.replies.length, 0);
+  assert.doesNotMatch(text, /\d/);
+  if (id === "printing") {
+    const matches = productHints(text);
+    assert.deepEqual(matches.map(p => p.name), ["Cepli dosya"]);
+    const selected = saveReply(initial, productTurn(text), matches[0].name);
+    const amount = required(selected, "amount", "750");
+    const delivery = required(required(amount, "location", "İstanbul / Bağcılar"), "time", "7 gün");
+    const complete = required(required(delivery, "partner", "İş ortağı olabilir"), "budget", flexible);
+    assert.equal(requestFormDraft(chatReview(complete).draft!).job?.quantity, 750);
+    continue;
+  }
+  const prompt = chatReview(initial).required;
+  const phone = id === "technology";
+  assert(prompt && prompt.optional && prompt.opening);
+  assert.equal(prompt.key, phone ? "g-brand" : "g-roomCount");
+  assert(prompt.choices.includes("Fark etmez") && prompt.choices.includes("Şimdilik geç"));
+  const located = required(answer(initial, prompt, phone ? "Samsung Galaxy S24" : "2+1"), "location", "İstanbul / Bağcılar");
+  const complete = required(located, "budget", "35000");
+  const fields = planGeneralHandoff(requestFormDraft(chatReview(complete).draft!))!.state.fields;
+  if (phone) {
+    assert.equal(fields.brand.value, "Samsung");
+    assert.equal(fields.model.value, "Galaxy S24");
+    const revised = edit(complete, prompt.key, "iPhone 16");
+    assert.equal(planGeneralHandoff(chatReview(revised).draft!)!.state.fields.model.value, "iPhone 16");
+    assert.doesNotMatch(chatReview(revised).draft!.text, /Samsung|S24/);
+  } else assert.equal(fields.roomCount.value, "2+1");
+  for (const choice of ["Fark etmez", "Şimdilik geç"]) {
+    const open = chatReview(edit(complete, prompt.key, choice)).draft!;
+    assert.equal(open.text, text);
+    const plan = planGeneralHandoff(open)!;
+    const key = phone ? "brand" : "roomCount";
+    if (choice === "Fark etmez") assert.equal(plan.state.fields[key].kind, "ANY");
+    else {
+      assert(plan.skipped.includes(key));
+      assert(!plan.state.fields[key]?.value);
+    }
+    if (phone) assert.equal(plan.state.fields.model.kind, "UNKNOWN");
+  }
+}
 console.log("Maira kısa akışı doğrulandı. 11 kategori, yayın koşulları, önizleme, ayrıntılar, değişiklikler ve kapsam dışı talepler.");

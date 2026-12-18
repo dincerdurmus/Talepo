@@ -82,6 +82,14 @@ console.log("\n=== HERO & COMPOSER ===\n");
   check("composer query handoff", composer.includes("/talep?query="));
   check("composer encodeURIComponent", composer.includes("encodeURIComponent"));
   check("composer suggestions clickable", composer.includes("applySuggestion"));
+  for (const [subject, request] of [
+    ["Kraft kutu", "Kraft kutu arıyorum."],
+    ["Otomobil", "Otomobil arıyorum."],
+    ["CNC torna", "CNC torna tezgâhı arıyorum."],
+  ]) {
+    const suggestion = composer.split("\n").find(line => line.includes(`label: "${subject}"`));
+    check(`${subject} starts without extra preferences`, !!suggestion?.includes(`text: "${request}"`));
+  }
   check("composer enter submits", composer.includes('event.key === "Enter"'));
   check("illustration aria-hidden", illustration.includes("aria-hidden"));
 }

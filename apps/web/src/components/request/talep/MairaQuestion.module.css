@@ -1,0 +1,61 @@
+:global(body):has(.dialog[open]) { overflow:hidden }
+.dialog {
+  --visible-height:100dvh; --visible-top:0px;
+  position:fixed; inset:var(--visible-top) 0 calc(100% - var(--visible-top) - var(--visible-height));
+  margin:auto; width:min(480px,94%); max-width:none; max-height:none; padding:0; border:0; border-radius:26px;
+  color:var(--ink); background:white; box-shadow:0 24px 85px #001f1c32; overflow:hidden;
+}
+.dialog::backdrop { background:rgb(0 27 24 / 40%); backdrop-filter:blur(2px) }
+.content { display:flex; flex-direction:column; max-height:min(820px,calc(var(--visible-height) - 36px)); --gutter:25px }
+.head,.actions,.option,.write { display:flex; align-items:center }
+.head { flex:none; gap:8px; padding:16px var(--gutter) 0; font-size:19px; font-weight:560; letter-spacing:-.04em }
+.portrait { width:42px; height:42px; margin-left:-5px }
+.head .close { margin-left:auto; width:44px; height:44px; border-radius:50%; background:#f1f7f5; color:#365f59 }
+.head .close:hover { background:#e0eeea }
+.body { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:13px var(--gutter) 7px; overflow-wrap:anywhere }
+.dialog .body h2 { font-size:23px; line-height:1.24; letter-spacing:-.035em; font-weight:525; margin:0 0 19px; text-wrap:pretty }
+.body .status { margin:-8px 0 16px; color:var(--muted); font-size:14px }
+.options { display:grid; grid-template-columns:minmax(0,1fr); gap:7px }
+.option,.write { gap:13px; border:1px solid #cfdfdb; border-radius:15px; min-height:51px; padding:11px 15px; cursor:pointer; line-height:1.32 }
+.option { overflow-wrap:anywhere }
+.dialog .option input { appearance:none; width:20px; height:20px; padding:0; margin:0; flex:none; border:1.5px solid #92afa9; border-radius:50%; cursor:pointer }
+.dialog .option input:checked { border:6px solid var(--mc); background:white }
+.option:has(input:checked),.write:focus-within { background:#ecfaf5; border-color:var(--mc); box-shadow:inset 0 0 0 .5px var(--mc) }
+@media(hover:hover) { .option:hover { border-color:#64a496 } }
+.write { padding-block:0; cursor:text; color:#557a73; gap:11px; background:#f8fbfa }
+.write+.options,.options+.write,.place+.options { margin-top:10px }
+.dialog .write :is(textarea,input) { border:0; outline:none; min-width:0; width:100%; font-size:16px; line-height:1.38; color:var(--ink); background:none; padding:13px 0; resize:none; max-height:116px; field-sizing:content }
+.dialog .write :is(textarea,input):focus-visible { outline:none }
+.write :is(textarea,input)::placeholder { color:#55766f; opacity:1 }
+.place { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.place label { font-size:14px; color:var(--muted); min-width:0 }
+.dialog .place select { width:100%; color:var(--ink); font-size:16px; display:block; margin-top:5px; border-radius:13px; min-height:50px; padding-inline:10px; background:white; border:1px solid #bfdbd3 }
+.place select:disabled { opacity:.62 }
+.body .more { color:var(--mc); font-size:15px; min-height:44px; margin-top:5px }
+.foot { padding:12px var(--gutter) max(22px,env(safe-area-inset-bottom)); flex:none }
+.actions { gap:14px; justify-content:space-between }
+.actions button { min-height:50px; border-radius:16px; font-weight:540; text-align:center }
+.actions .next { flex:1; background:var(--mc); color:white; letter-spacing:-.015em }
+.actions .next:not(:disabled):hover { background:#005245 }
+.actions .next:disabled { background:#e2eeea; color:#59756e; opacity:1 }
+.actions .skip { flex:0 0 39%; font-size:15px; color:#315f56 }
+.actions .skip:hover { background:#f2f8f6 }
+.error { margin-bottom:10px; font-size:14px; line-height:1.4; color:#963d21 }
+.error button { text-decoration:underline; margin-inline-start:5px }
+@media(prefers-reduced-motion:no-preference) {
+  .dialog[open] { animation:arrive .17s ease-out }
+  @keyframes arrive { from { opacity:0; transform:translateY(12px) } }
+}
+@media(max-width:600px) {
+  .dialog { margin-bottom:0; width:100%; border-radius:26px 26px 0 0 }
+  .content { --gutter:20px; max-height:calc(var(--visible-height) - max(16px,env(safe-area-inset-top))) }
+  .head { padding-top:14px }
+  .dialog .body h2 { font-size:22px; margin-bottom:17px }
+  .option { min-height:48px }
+}
+@media(max-height:600px) {
+  .head { padding-top:5px }
+  .body { padding-top:5px }
+  .dialog .body h2 { font-size:19px; margin-bottom:12px }
+  .foot { padding-block:6px max(10px,env(safe-area-inset-bottom)) }
+}

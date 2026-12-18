@@ -19,7 +19,7 @@ type Props = {
   detail: () => void;
   cover: () => void;
   next: () => void;
-  demo?: boolean;
+  missingPhoto?: boolean;
 };
 
 function Option({ title, hint, done, icon, onClick }: {
@@ -32,7 +32,7 @@ function Option({ title, hint, done, icon, onClick }: {
   </button>;
 }
 
-export function ChatReview({ conversation, draft, photo, hasAttachment, advisor, summaryButton, openSummary, editBudget, detail, cover, next, demo }: Props) {
+export function ChatReview({ conversation, draft, photo, hasAttachment, advisor, summaryButton, openSummary, editBudget, detail, cover, next, missingPhoto }: Props) {
   const { job, city, district, budget } = draft;
   const product = chosen(conversation);
   const place = [district, city].filter(Boolean).join(", ");
@@ -80,6 +80,7 @@ export function ChatReview({ conversation, draft, photo, hasAttachment, advisor,
         <div className={css.options}>
           <Option title={completed.length ? "Detayları düzenle" : "Talebi detaylandır"}
             hint={hint} done={!!completed.length} icon={<ListPlus size={23}/>} onClick={detail} />
+          {missingPhoto && <p role="status" className={css.missingPhoto}>Fotoğrafınız bu taslakta saklanmadı. İsterseniz yeniden ekleyebilirsiniz.</p>}
           <Option title={photo ? "Kapak fotoğrafını değiştir" : hasAttachment ? "Fotoğrafı veya kapağı düzenle" : "Kapak fotoğrafı ekle"}
             hint={photo ? representative ? "Temsili görsel seçildi" : "Fotoğrafınız seçildi" : hasAttachment ? "Konum kapağı seçildi. Fotoğrafınız talebe eklendi." : "Yükleyin veya kütüphaneden seçin."}
             done={!!photo || hasAttachment} icon={<ImagePlus size={21}/>} onClick={cover} />
@@ -89,7 +90,7 @@ export function ChatReview({ conversation, draft, photo, hasAttachment, advisor,
         {advisor}
         {draft.assistantReplies?.map(t => !t.skipped && <p key={t.question} className={css.accepted}><strong>{t.question}</strong> · {t.answer}</p>)}
         <button type="button" className={css.next} onClick={next}>
-          {demo ? "Talebi incele" : "Önizlemeye geç"}<ArrowRight size={18} aria-hidden/>
+          Önizlemeye geç<ArrowRight size={18} aria-hidden/>
         </button>
         <p className={css.hint}>Bu adımda talebiniz yayımlanmaz.</p>
       </div>

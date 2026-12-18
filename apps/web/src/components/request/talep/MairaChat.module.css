@@ -5,11 +5,11 @@
 .root button:disabled{opacity:.55;cursor:default}
 .root :is(button,input,select,textarea):focus-visible{outline:2px solid #099b82;outline-offset:3px}
 .root svg{flex-shrink:0}
-.bar,.heading,.heading>div,.right,.actions,.editBar,.sheetTitle{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0}
-.bar{height:68px;color:var(--muted);font-size:14px}
+.bar,.heading,.heading>div,.actions,.editBar,.sheetTitle{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0}
+.bar{justify-content:flex-end;height:52px;color:var(--muted);font-size:14px}
 .bar button,.heading button,.editBar button,.actions button,.sheetTitle button{min-height:42px}
 .bar button:hover,.heading button:hover,.root .browse:hover,.editBar button:hover{color:var(--mc)}
-.right{gap:22px}
+.root .resume{min-height:44px;font-size:15px;color:var(--mc);font-weight:520}
 .welcome{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(38px,10vh,130px) 0 55px;min-height:min-content}
 .portrait{width:clamp(104px,16vh,154px);height:auto;margin-bottom:13px}
 .welcome h1{font-size:clamp(30px,3.8vw,51px);font-weight:375;letter-spacing:-.054em;line-height:1.15}
@@ -21,12 +21,10 @@
 .composer textarea::placeholder,.search input::placeholder{color:#6a8581}
 .composer button{width:43px;height:43px;border-radius:100%;color:white;background:var(--mc);align-self:flex-end}
 .composer button:disabled{color:#4a8176;background:#e3f3ed;opacity:1}
-.starts,.options{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.starts{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
 .starts{justify-content:center}
-.options{margin-top:18px}
-.options:empty{display:none}
-.root :is(.options,.starts) button{padding:10px 17px;min-height:42px;font-size:15px;line-height:1.3;border-radius:24px;border:1px solid #c4ddd4;color:#075f52;max-width:100%;overflow-wrap:anywhere}
-.root :is(.options,.starts) button:hover{background:var(--foam);border-color:#92caba}
+.root .starts button{padding:10px 17px;min-height:42px;font-size:15px;line-height:1.3;border-radius:24px;border:1px solid #c4ddd4;color:#075f52;max-width:100%;overflow-wrap:anywhere}
+.root .starts button:hover{background:var(--foam);border-color:#92caba}
 .root .starts button{border:none;background:#f0f7f4;color:#315e56}
 .root .browse{color:var(--muted);font-size:14px;margin-top:20px;min-height:44px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,29%);gap:clamp(32px,5vw,82px);flex:1;min-height:0;width:min(100%,1040px);margin:0 auto;padding:6px 0 32px}
@@ -61,9 +59,6 @@
 .bottom .primary{width:100%;min-height:54px}
 .root :is(.primary,.composer button):hover:not(:disabled){background:#005048}
 .root .err{color:#984628;font-size:14px;line-height:1.4;margin:0 0 10px}
-.place{display:grid;grid-template-columns:1fr 1fr auto;margin:14px 0 0;gap:12px;align-items:end}
-.place label{font-size:14px;min-width:0;color:var(--muted)}
-.place select{display:block;margin-top:5px;border:1px solid #c9dcd6;border-radius:12px;padding:0 10px;background:#fff;width:100%;min-width:0;height:46px;color:var(--ink);font-size:16px}
 .dialog{border:0;background:white;color:var(--ink);border-radius:25px;width:min(500px,92%);max-height:85dvh;padding:0;margin:auto;box-shadow:0 16px 90px #0027232e;overscroll-behavior:contain}
 .dialog::backdrop{background:#01262252;backdrop-filter:blur(3px)}
 .sheet{padding:19px 26px 25px;max-height:85dvh;display:flex;flex-direction:column;overflow:auto}
@@ -87,7 +82,6 @@
   .side{display:none}
   .bar{font-size:13px;height:48px}
   .bar button{gap:5px}
-  .right{gap:14px}
   .welcome{padding-top:clamp(34px,9vh,100px)}
   .welcome h1{font-size:clamp(29px,7vw,38px)}
   .welcome>p{font-size:16px;max-width:340px;line-height:1.5}
@@ -99,19 +93,17 @@
   .active .said{font-size:17px}
   .root .reply{max-width:91%;padding:12px 14px 12px 17px;gap:10px}
   .said{max-width:100%}
-  .starts,.options{gap:8px}
-  .root :is(.options,.starts) button{font-size:14px;padding:10px 13px;min-height:43px}
+  .starts{gap:8px}
+  .root .starts button{font-size:14px;padding:10px 13px;min-height:43px}
   .root .starts button{padding:9px 12px}
   .root .browse{margin-top:12px}
   .sheet{padding:15px 19px 23px}
   .bottom{padding-top:10px}
 }
+.root .reopen{margin-top:14px;min-height:46px;padding:0 17px;border-radius:16px;color:var(--mc);background:#ebf7f3;border:1px solid #cae1d9;font-size:15px;font-weight:500}
+.root .reopen:hover{background:#def2eb}
 @media(max-width:570px){
-  .place{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
-  .place button{grid-column:1/-1}
   .root .starts button{font-size:13px}
-  .right button[aria-label="Yeni talep"] span{display:none}
-  .right button[aria-label="Yeni talep"]{width:38px}
 }
 @media(max-height:660px){.welcome{padding-top:18px}.portrait{width:85px}.bar{height:42px}.heading{height:49px}.active,.exchange{margin-top:13px}.bottom{padding-top:7px}}
 @media(prefers-reduced-motion:reduce){.root *{transition:none!important;animation:none!important}}
@@ -126,12 +118,11 @@
 .actions button{padding-inline:12px;text-align:center}
 .actions{font-size:15px;gap:6px}
 @media(max-width:390px){
-  .bar,.right{gap:5px;font-size:12px}
+  .bar{gap:5px;font-size:12px}
   .heading button{font-size:13px}
   .heading>div{gap:7px}
   .sheetTitle h3{font-size:21px}
   .welcome{padding-bottom:24px}
-  .options button{max-width:100%}
 }
 .root .fixMessage{min-height:40px;text-decoration:underline;margin-inline:5px}
 .balance{font-size:14px;text-align:center;color:var(--muted);padding:0 0 10px}

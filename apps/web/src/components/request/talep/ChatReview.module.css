@@ -29,6 +29,7 @@
 .optHead{display:flex;align-items:center;margin:17px 1px 9px;justify-content:space-between;gap:4px;flex-wrap:wrap}
 .optHead h2{font-size:16.5px;font-weight:585;letter-spacing:-.026em}
 .optHead span{color:#526a65;font-size:12.5px}
+.missingPhoto{margin:0;padding:9px 13px;background:#f4f9f7;color:var(--ink);font-size:13px}
 .options{border:1px solid #c9e0da;border-radius:19px;overflow:hidden}
 .option{display:flex;align-items:center;min-height:68px;gap:12px;padding:11px 13px;width:100%;text-align:left}
 .option+.option{position:relative}

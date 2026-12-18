@@ -24,7 +24,7 @@ export type ChatDraft = {
 };
 type Kind = "product" | "amount" | "location" | "time" | "partner" | "detail" | "general" | "budget";
 export type Turn = DetailPrompt & {
-  kind: Kind; requireDistrict?: boolean; initialCity?: string; optional?: boolean;
+  kind: Kind; requireDistrict?: boolean; initialCity?: string; optional?: boolean; opening?: boolean;
   options?: { label: string; value: string }[];
 };
 export type Reply = { prompt: Turn; answer: string; seeded?: boolean; original?: string };
@@ -286,7 +286,8 @@ function pendingTurns(s:Conversation, review=false):Turn[]{
     const need=(!s.category||s.category==="printing")?[turn("general","İhtiyaç","Aradığınız ürünü veya hizmeti biraz daha anlatır mısınız?",[],"g-needDescription")]:s.general;
     return [...need,s.placePrompt,s.budgetPrompt].filter(missing);
   }
-  if(missing(amount))return [amount];
+  if(missing(amount))return [product.id==="cepli-dosya"
+    ? {...amount,question:"Kaç adet cepli dosya bastırmak istiyorsunuz?"} : amount];
   const basics=[location,time,partner,budget].filter(missing);
   if(review && basics.length)return basics;
   const details=printingDetails(product.id,contextualInput(s,product),technical(s))
@@ -300,7 +301,10 @@ export function nextTurn(s:Conversation):Turn | null{
 /** No optional reply or skip is fabricated when a user accepts the short preview. */
 export function chatReview(s:Conversation):{required:Turn|null;optional:Turn[];draft:ChatDraft|null}{
   const pending=pendingTurns(s,true);
-  const required=pending.find(t=>!t.optional)??null;
+  // For a bare starter, let the buyer name the preference before asking
+  // for location. It remains skippable. A cleared detail must stay cleared.
+  const first = !s.replies.length ? pending.find(t => t.opening) : undefined;
+  const required = first ?? pending.find(t => !t.optional) ?? null;
   const draft=s.blocked||required ? null : buildDraft(s);
   return {required,optional:draft?pending:[],draft};
 }

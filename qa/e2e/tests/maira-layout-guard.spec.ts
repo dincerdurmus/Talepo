@@ -1,8 +1,19 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
+
+async function checkLayout(root:Locator) {
+  expect(await root.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  const collisions=await root.getByRole("button").evaluateAll(buttons=>{
+    const boxes=buttons.map(b=>b.getBoundingClientRect()).filter(r=>r.width&&r.height);
+    return boxes.filter((a,i)=>boxes.some((b,j)=>i!==j&&
+      Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&
+      Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)).length;
+  });
+  expect(collisions).toBe(0);
+}
 
 test.use({launchOptions:{executablePath:process.env.TALEPO_CHROMIUM_PATH,args:["--disable-gpu"]}});
 for(const [width,height] of [[360,800],[390,844],[768,1024],[1440,900]]){
-  test("Kraft kutu, çevrimdışı soru akışı ve etiketler "+width,async({page,baseURL})=>{
+  test("Maira, varsayımsız başlangıçlar ve çevrimdışı soru akışı "+width,async({page,baseURL})=>{
     const base=new URL(baseURL!);
     expect(["127.0.0.1","localhost"]).toContain(base.hostname);
     await page.setViewportSize({width,height});
@@ -18,15 +29,42 @@ for(const [width,height] of [[360,800],[390,844],[768,1024],[1440,900]]){
       }
       return route.continue();
     });
-    await page.goto("/talep",{waitUntil:"domcontentloaded"});
+    await page.goto(width===360 ? "/talep?sohbet=0" : "/talep",{waitUntil:"domcontentloaded"});
     const chat = page.getByRole("region",{name:"Maira ile talep oluştur"});
-    await expect(chat.getByRole("button",{name:"Normal görünüme dön"})).toBeVisible({timeout:30000});
+    await expect(chat.getByRole("heading",{name:"Bugün neye ihtiyacınız var?"})).toBeVisible({timeout:30000});
+    const switchView=page.getByRole("button",{name:/normal görünüme|standart görünüme|normal devam/i});
+    await expect(switchView).toHaveCount(0);
+    const button=(name:string)=>chat.getByRole("button",{name,exact:true});
+    const dialog=page.getByRole("dialog");
+    const question=dialog.and(page.getByTestId("maira-question"));
+    const next=question.getByRole("button",{name:"Devam et",exact:true});
+    const radio=(name:string)=>question.getByRole("radio",{name,exact:true});
+    const reply=question.getByRole("textbox",{name:"Yanıtınız",exact:true});
+    const city=question.getByRole("combobox",{name:"İl",exact:true});
+    const firstMessage=chat.getByRole("button",{name:/^İlk mesajı düzenle/});
+    async function choose(name:string) {
+      await radio(name).click();
+      await expect(radio(name)).toBeChecked();
+      await next.click();
+    }
+    async function dismiss() {
+      await question.getByRole("button",{name:"Kapat",exact:true}).click();
+      await expect(question).toBeHidden();
+      await expect(button("Seçenekleri aç")).toBeVisible();
+    }
+    async function reset(){
+      await button("Yeni talep").click();
+      await page.getByRole("dialog").getByRole("button",{name:"Yeni talep",exact:true}).click();
+      await expect(button("Telefon")).toBeVisible();
+      await expect(switchView).toHaveCount(0);
+    }
     const message=chat.getByRole("textbox",{name:"Maira’ya yaz"});
     await message.fill("Matbaam için kurumsal bir web sitesi yaptırmak istiyorum.");
     await chat.getByRole("button",{name:"Gönder",exact:true}).click();
-    await chat.getByRole("button",{name:"Uzaktan",exact:true}).click();
-    await chat.getByRole("button",{name:"Teklifleri görmek istiyorum",exact:true}).click();
+    await choose("Uzaktan");
+    await choose("Teklifleri görmek istiyorum");
     await expect(chat.getByTestId("maira-request-preview")).toBeVisible();
+    await expect(question).toBeHidden();
     await expect(chat.getByTestId("advisor-open")).toHaveCount(0);
     await expect(chat.getByRole("button",{name:"Talebimi yayımla",exact:true})).toHaveCount(0);
     await expect(chat.getByRole("navigation",{name:"Talep adımları"})).toContainText("Detaylar");
@@ -34,34 +72,79 @@ for(const [width,height] of [[360,800],[390,844],[768,1024],[1440,900]]){
     await expect(chat.getByRole("button",{name:/^Kapak fotoğrafı ekle/})).toBeVisible();
     await expect(chat.getByRole("button",{name:"Önizlemeye geç",exact:true})).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
-    await chat.getByRole("button",{name:"Normal görünüme dön"}).click();
-    await page.getByRole("dialog").getByRole("button",{name:"Normal görünüme dön",exact:true}).click();
-    await expect(chat).toHaveCount(0);
-    const input=page.locator("textarea:visible").first();
-    await input.fill("10.000 adet kraft kutu");
-    await expect(page.getByTestId("talep-start-detected")).toContainText(/kraft kutu/i,{timeout:30000});
+    await expect(switchView).toHaveCount(0);
+    await button("Kapak fotoğrafı ekle Yükleyin veya kütüphaneden seçin.").click();
+    await expect(dialog.getByRole("button",{name:/Kütüphaneden seç.*Ücretsiz/})).toBeVisible();
+    await expect(dialog.getByRole("button",{name:/Fotoğraf yükle/})).toBeVisible();
+    await expect(dialog.getByRole("button",{name:/Maira ile oluştur/})).toHaveCount(0);
+    await dialog.getByRole("button",{name:"Kapat"}).click();
+    await reset();
+
+    await button("Telefon").click();
+    await expect(question).toContainText("Belirli bir marka veya model arıyor musunuz?");
+    await expect(reply).toHaveValue("");
+    await reply.fill("Samsung Galaxy S24");
+    await next.click();
+    await expect(city).toBeVisible();
+    await dismiss();
+    await expect(chat).not.toContainText(/iPhone 15 Pro/i);
+    await expect(chat).toContainText("Samsung Galaxy S24");
+    await reset();
+
+    await button("Kiralık daire").click();
+    await expect(question).toContainText("Oda sayısı tercihiniz nedir?");
+    await expect(dialog).toHaveCount(1);
+    await expect(question.getByRole("radio",{checked:true})).toHaveCount(0);
+    await expect(next).toBeDisabled();
+    await checkLayout(question);
+    await page.keyboard.press("Escape");
+    await expect(question).toBeHidden();
+    await expect(firstMessage).not.toContainText("3+1");
+    await expect(button("2+1")).toHaveCount(0);
+    await button("Seçenekleri aç").click();
+    await radio("1+1").click();
+    await expect(radio("1+1")).toBeChecked();
+    await radio("2+1").click();
+    await expect(radio("1+1")).not.toBeChecked();
+    await expect(radio("2+1")).toBeChecked();
+    await next.click();
+    await city.selectOption({label:"İstanbul"});
+    await expect(next).toBeDisabled();
+    await question.getByRole("combobox",{name:"İlçe",exact:true}).selectOption({label:"Bağcılar"});
+    await next.click();
+    await reply.pressSequentially("35000");
+    await expect(reply).toHaveValue("35.000");
+    await next.click();
+    const preview=chat.getByTestId("maira-request-preview");
+    await expect(preview).toContainText("35.000");
+    await expect(preview).toContainText("Bağcılar");
+    await expect(question).toBeHidden();
+    await reset();
+
+    await button("Cepli dosya").click();
+    await expect(question).toContainText("Kaç adet cepli dosya bastırmak istiyorsunuz?");
+    await expect(question.getByRole("radio",{checked:true})).toHaveCount(0);
+    await reply.fill("750");
+    await next.click();
+    await expect(city).toBeVisible();
+    await dismiss();
+    await expect(firstMessage).not.toContainText(/\d/);
+    await expect(chat).toContainText("750 adet");
+    await expect(switchView).toHaveCount(0);
+    await reset();
+
+    // Explicitly typed amounts stay attached to the buyer's own request.
+    await message.fill("10.000 adet kraft kutu");
+    await button("Gönder").click();
+    await choose("Geçme kapaklı ürün kutusu");
+    await expect(city).toBeVisible();
     await page.evaluate(()=>document.fonts.ready.then(()=>true));
-    await page.getByTestId("composer-intro-continue").click();
-    const label=page.getByTestId("maira-reading-entity").locator("span[aria-hidden]").filter({hasText:"Miktar"}).first();
-    await expect(label).toBeVisible();
-    const problems=await label.evaluate(el=>{
-      const labels=Array.from(document.querySelectorAll('[data-testid="maira-reading-entity"] > span[aria-hidden]'))
-        .filter(x=>x.textContent?.trim()).map(x=>x.getBoundingClientRect());
-      const line=el.closest("p")!.getBoundingClientRect();
-      if(labels.length<2) return -1;
-      return labels.filter((a,i)=>a.left<line.left-1||a.right>line.right+1||labels.some((b,j)=>
-        i!==j && Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 &&
-        Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)).length;
-    });
-    expect(problems).toBe(0);
-    await expect(page.getByTestId("composer-questions")).toBeVisible({timeout:30000});
-    await expect(page.getByTestId("talep-card-header")).toContainText(/Matbaa|Karton Kutu/i);
-    await expect(page.getByTestId("talep-card-change-category")).toHaveCount(0);
-    await expect(page.getByTestId("request-media-count")).toContainText(/0\s*\/\s*1/);
-    await expect(page.getByTestId("composer-question-prompt").first()).not.toContainText(/marka/i);
+    await checkLayout(question);
+    await dismiss();
+    await expect(firstMessage).toContainText("10.000 adet kraft kutu");
+    await expect(chat.getByText(/Ne kadar gerekiyor|marka veya model/i)).toHaveCount(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
-    await expect(page.getByRole("button",{name:"Kütüphanede ara · Ücretsiz",exact:true}).first()).toBeAttached();
-    await expect(page.getByRole("button",{name:/Maira ile oluştur/})).toHaveCount(0);
+    await checkLayout(chat);
     expect(interrupted).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
