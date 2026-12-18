@@ -1,5 +1,6 @@
 /** Adapt Talepo's existing planner and canonical option values for a one-question conversation. */
 import { toResolverFieldBag } from "@/lib/request-composer/build-state";
+import { resolveCategoryQuestionContract } from "@/lib/request-category-engine";
 import { resolveHybridQuestions } from "@/lib/request-composer/questions";
 import { syncFromBrowse } from "@/lib/request-composer/sync";
 import { isAnySentinel, type CanonicalRequestState } from "@/lib/request-composer/types";
@@ -138,6 +139,30 @@ export function generalQuestions(s:Conversation):Turn[] {
         ? "Sıfır mı, ikinci el mi düşünüyorsunuz?" : q.prompt,
       choices:[...new Set(shown)],options,
     });
+  }
+  // The short conversational list normally stops at the neighborhood.
+  // The voluntary details sheet also offers the apartment contract's own
+  // floor/age questions. Keep them here so edits replay the same contract.
+  if (categoryId === "real-estate" && values.propertyType) {
+    const contract = resolveCategoryQuestionContract({ categoryId, productType: values.propertyType });
+    const apartment = contract?.questions.some(q => q.fieldKey === "floor") &&
+      contract.questions.some(q => q.fieldKey === "buildingAge");
+    if (contract && apartment) {
+      const message = normalized(text);
+      for (const q of contract.questions) {
+        const key = q.fieldKey;
+        if ((key !== "floor" && key !== "buildingAge") || q.importance !== "optional" ||
+            seen.has(key) || values[key]) continue;
+        if (key === "floor" && /\b(?:ara|giris|en ust|zemin|[0-9]+\.?)\s*kat(?:ta|i)?\b/.test(message)) continue;
+        if (key === "buildingAge" && (values.newBuildPreference || /\b\d+\s*(?:yas|yillik)/.test(message))) continue;
+        const choices = key === "floor" ? ["Ara kat", "Giriş katı", "En üst kat"] :
+          ["Sıfır", "5 yaşına kadar", "10 yaşına kadar"];
+        questions.push({
+          key: "g-" + key, kind: "general", optional: true, label: q.summaryLabel,
+          question: q.prompt, choices: [...choices, "Fark etmez", "Şimdilik geç"],
+        });
+      }
+    }
   }
   // A change of condition can make the mileage or model year question obsolete.
   // Present the controlling preference before the questions that depend on it.

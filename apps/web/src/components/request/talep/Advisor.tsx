@@ -3,31 +3,41 @@
 import { useId, useState } from "react";
 import { ArrowRight, ChevronDown, Layers3, LockKeyhole, Sparkles } from "lucide-react";
 import { MAIRA_COSTS } from "@/lib/maira/credits";
-import type { HistorySummary } from "@/lib/maira/advisor";
+import { MairaCharacter } from "./MairaCharacter";
+import { advisorInvitation } from "@/lib/maira/advisor-invitation";
+import type { AdvisorInput, HistorySummary } from "@/lib/maira/advisor";
 import type { AdvisorState } from "./useChatExtras";
 import css from "./Advisor.module.css";
 
 type Props = { advisor: AdvisorState };
 const tl = (n: number) => n.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " TL";
 
-export function AdvisorLaunch({advisor: a}: Props) {
+export function AdvisorLaunch({advisor: a, input = a.input}: Props & { input?: AdvisorInput | null }) {
   const terms = useId();
   if (!a.visible) return null;
   if (a.current) return <button type="button" className={css.launch} data-testid="advisor-reopen" onClick={a.choose}>
     <Sparkles size={18} aria-hidden/><span>Maira’nın önerisine dön
       <small>{a.status} · Ek ücret yok</small></span><ArrowRight size={17} aria-hidden/>
   </button>;
+  const message = advisorInvitation(input);
   return <section className={css.consent} data-testid="advisor-consent">
-    <h3><Sparkles size={17} aria-hidden/> Talebinizi birlikte netleştirelim mi?</h3>
-    <p>Bütçenize uygun teklifler için fiyatı etkileyen ayrıntıları inceleyip firmalara iletebileceğiniz bir not hazırlayayım.</p>
+    <span className={css.orbit} aria-hidden />
+    <div className={css.label}>
+      <MairaCharacter mood="hazir" animated={false} shadow={false} className={css.face} />
+      Maira danışmanlığı
+    </div>
+    <h3>{message.question}</h3>
+    <p>{message.note} {message.comparison}</p>
+    {a.failure && <p role="alert">{a.failure}</p>}
+    {a.enough && <button type="button" key={a.consentLabel} data-testid="advisor-open"
+      className={css.start} aria-describedby={terms} onClick={a.accept}>
+      <Sparkles size={17} aria-hidden />{a.consentLabel}
+    </button>}
     <p id={terms} className={css.terms}>
       {!a.enough ? a.status + ". Danışmanlık için " + MAIRA_COSTS.request + " kredi gerekiyor. Ücretsiz devam edebilirsiniz." :
         a.free ? a.status + ". Yayımlamasanız da bir hakkınız kullanılır." :
-        "Başlattığınızda " + MAIRA_COSTS.request + " kredi düşer. Talebi yayımlamasanız da iade edilmez."}
+        "Başladığınızda " + MAIRA_COSTS.request + " kredi düşer. Talebi yayımlamasanız da iade edilmez."}
     </p>
-    {a.failure && <p role="alert">{a.failure}</p>}
-    {a.enough && <button type="button" key={a.consentLabel} data-testid="advisor-open"
-      className={css.start} aria-describedby={terms} onClick={a.accept}>{a.consentLabel}</button>}
   </section>;
 }
 

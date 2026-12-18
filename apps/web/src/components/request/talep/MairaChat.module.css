@@ -57,7 +57,7 @@
 .editBar{color:var(--mc);font-size:14px}
 .editBar button{text-decoration:underline}
 .bottom{padding:15px 0 0;flex-shrink:0}
-.root .primary{padding:12px 22px;background:var(--mc);color:white;min-height:46px;justify-content:center;border-radius:25px;font-size:16px;text-align:center}
+.root .primary,.actions .primary{padding:12px 22px;background:var(--mc);color:white;min-height:46px;justify-content:center;border-radius:25px;font-size:16px;text-align:center}
 .bottom .primary{width:100%;min-height:54px}
 .root :is(.primary,.composer button):hover:not(:disabled){background:#005048}
 .root .err{color:#984628;font-size:14px;line-height:1.4;margin:0 0 10px}
@@ -123,8 +123,8 @@
 .pickList{min-height:0}
 .pickList button{text-wrap:pretty;overflow-wrap:anywhere}
 .root .editBar>button{flex-shrink:0}
-.root .actions button{padding-inline:12px;text-align:center}
-.root .actions{font-size:15px;gap:6px}
+.actions button{padding-inline:12px;text-align:center}
+.actions{font-size:15px;gap:6px}
 @media(max-width:390px){
   .bar,.right{gap:5px;font-size:12px}
   .heading button{font-size:13px}
@@ -132,42 +132,6 @@
   .sheetTitle h3{font-size:21px}
   .welcome{padding-bottom:24px}
   .options button{max-width:100%}
-}
-.proof{margin:16px 0 0;background:white;overflow:hidden;border-radius:22px;box-shadow:inset 0 0 0 1px var(--line)}
-.cover{height:clamp(110px,16vh,164px);background:#041a20}
-.proofBody{padding:18px 23px 21px;font-size:15px;color:#395f58}
-.meta{color:var(--mc);font-size:14px;letter-spacing:-.01em}
-.proof h3{font-weight:410;font-size:clamp(21px,2vw,27px);letter-spacing:-.04em;line-height:1.25;color:var(--ink);margin:5px 0 8px;white-space:pre-line}
-.proofBody p{margin-top:5px;white-space:pre-line}
-.proofBody details{margin-top:7px;font-size:14px}
-.proofBody summary,.more summary{color:var(--mc);cursor:pointer}
-.facts{white-space:pre-wrap;text-wrap:pretty;color:#224d46;font-size:16px}
-.more{margin:20px 0 0;line-height:1.42;font-size:17px;text-wrap:pretty}
-.more summary{display:flex;align-items:center;gap:8px;min-height:42px;font-size:15px;list-style:none}
-.more summary::-webkit-details-marker{display:none}
-.more details[open] svg{transform:rotate(180deg)}
-.more ul{margin:0;padding-inline-start:20px;font-size:15px;color:var(--muted);list-style:disc}
-.more li{margin:5px 0}
-.decision{display:flex;align-items:stretch;gap:12px}
-.root .decision button{flex:1;min-width:0;min-height:52px;padding:11px 12px;border-radius:28px;font-size:16px;text-align:center}
-.root .decision .secondary{color:var(--mc);border:1px solid #90beb1}
-.root .secondary:hover{background:var(--foam)}
-.root .backToProof{color:var(--mc);width:100%;font-size:14px;min-height:44px}
-.root .backToProof:hover,.more summary:hover{color:#004739}
-@media(max-width:855px){
- .proof{border-radius:18px;margin-top:12px}
- .proofBody{padding:13px 16px 16px;font-size:14px}
- .proof h3{font-size:21px;margin-top:4px}
- .cover{height:clamp(94px,14dvh,134px)}
- .facts{font-size:15px}
- .more{margin-top:16px;font-size:16px}
- .more summary{font-size:14px}
- .decision{gap:8px}
- .root .decision button{padding:10px 5px;font-size:15px;gap:5px;min-height:48px}
-}
-@media(max-width:360px){
- .root .decision button{font-size:14px}
- .decision svg{display:none}
 }
 .root .fixMessage{min-height:40px;text-decoration:underline;margin-inline:5px}
 .balance{font-size:14px;text-align:center;color:var(--muted);padding:0 0 10px}
@@ -177,3 +141,7 @@
  .column{overflow-y:auto;overscroll-behavior:contain}
  .transcript{min-height:140px}
 }
+
+.stepName{font-size:13px;font-weight:450;letter-spacing:-.01em;color:var(--muted)}
+@media(max-width:400px){.heading>div{gap:6px}.stepName{font-size:12px}}
+@media(max-width:355px){.stepName{display:none}}

@@ -16,6 +16,7 @@ import { jobUnits, type JobUnit, type PrintJob, type PrintProduct } from "./type
 
 export type ChatAnswer = { key: string; value: string; label: string; display: string };
 export type ChatDraft = {
+  userNote?: string;
   assistantReplies?: import("@/lib/request-assistant-contract").AssistantTurn[];
   text: string; details: string; job?: PrintJob; budget?: string; city?: string; district?: string;
   categoryId?: string; categorySelected?: boolean; subcategorySlug?: string;

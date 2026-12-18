@@ -85,6 +85,22 @@ assert.equal(normalizedReply(flat.budgetPrompt,flexible),flexible);
 const ready=chatReview(begin("İstanbul Kadıköy’de 2+1 kiralık daire arıyorum. Bütçem 35.000 TL."));
 assert.equal(ready.draft?.district,"Kadıköy");
 assert(!ready.optional.some(q=>q.key==="g-roomCount"));
+// Apartment preferences are optional. Changing another reply must not
+// silently discard them or carry the old neighborhood into a new district.
+const rental = required(required(begin("3+1 kiralık daire arıyorum."), "location", "İstanbul / Bağcılar"), "budget", "35000");
+assert.deepEqual(chatReview(rental).draft?.answers, []);
+const preferences = detail(detail(rental, "g-floor", "Ara kat"), "g-buildingAge", "5 yaşına kadar");
+const movedRental = edit(edit(detail(preferences, "g-neighborhoods", "Güneşli"), "budget", "37000"), "location", "Ankara / Çankaya");
+const movedPlan = planGeneralHandoff(chatReview(movedRental).draft!);
+assert.equal(movedPlan?.manualValues.floor, "Ara kat");
+assert.equal(movedPlan?.manualValues.buildingAge, "5 yaşına kadar");
+assert.equal(replyOf(movedRental, "g-neighborhoods"), undefined);
+for (const text of ["Satılık arsa arıyorum.", "Kiralık villa arıyorum."]) {
+  const other = required(required(begin(text), "location", "İstanbul / Bağcılar"), "budget", flexible);
+  assert(!chatReview(other).optional.some(q => q.key === "g-floor"), text);
+}
+const specific = required(required(begin("Ara kat yeni bina şart 3+1 kiralık daire arıyorum."), "location", "İstanbul / Bağcılar"), "budget", flexible);
+assert(!chatReview(specific).optional.some(q => q.key === "g-floor"));
 const original=begin("İstanbul Kadıköy’de iPhone 15 Pro arıyorum. Bütçem 35.000 TL.");
 const edited=edit(edit(original,"location","Ankara / Çankaya"),"budget","52500");
 const correctedDraft=chatReview(edited).draft;

@@ -92,13 +92,13 @@ export function useChatExtras(input: AdvisorInput | null, enabled = true) {
   }
 
   return {
-    step, waiting, prompt, guide, failure, visible, current, stale, enough,
+    step, waiting, prompt, guide, failure, visible, current, stale, enough, input,
     answers: current && !stale ? approved : blank,
     status: !visible ? "" : current ? (current.trial ? "Ücretsiz danışmanlık" : cost + " kredi kullanıldı") +
       " · İşlem sonrası " + current.balance.toLocaleString("tr-TR") + " kredi"
       : free ? balance?.trials.request + " ücretsiz danışmanlık hakkınız var" :
         "Bakiyeniz " + (balance?.remaining ?? 0).toLocaleString("tr-TR") + " kredi",
-    consentLabel: free ? "Ücretsiz danışmanlığı başlat" : "Danışmanlığı başlat · " + cost + " kredi",
+    consentLabel: free ? "Ücretsiz danışmanlığı başlat" : "Maira’ya danış · " + cost + " kredi",
     free, reset, dismiss, apply, accept, reply,
     choose: () => { if (!inFlight.current && current) setStage("report"); },
     askAgain: () => setStage("question"),

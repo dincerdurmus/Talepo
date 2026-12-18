@@ -28,7 +28,11 @@ for(const [width,height] of [[360,800],[390,844],[768,1024],[1440,900]]){
     await chat.getByRole("button",{name:"Teklifleri görmek istiyorum",exact:true}).click();
     await expect(chat.getByTestId("maira-request-preview")).toBeVisible();
     await expect(chat.getByTestId("advisor-open")).toHaveCount(0);
-    await expect(chat.getByRole("button",{name:"Talebimi yayımla",exact:true})).toBeVisible();
+    await expect(chat.getByRole("button",{name:"Talebimi yayımla",exact:true})).toHaveCount(0);
+    await expect(chat.getByRole("navigation",{name:"Talep adımları"})).toContainText("Detaylar");
+    await expect(chat.getByRole("button",{name:/^Talebi detaylandır/})).toBeVisible();
+    await expect(chat.getByRole("button",{name:/^Kapak fotoğrafı ekle/})).toBeVisible();
+    await expect(chat.getByRole("button",{name:"Önizlemeye geç",exact:true})).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
     await chat.getByRole("button",{name:"Normal görünüme dön"}).click();
     await page.getByRole("dialog").getByRole("button",{name:"Normal görünüme dön",exact:true}).click();

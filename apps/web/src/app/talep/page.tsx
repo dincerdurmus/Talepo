@@ -1,5 +1,7 @@
 "use client";
 
+import { RequestSteps } from "@/components/request/talep/RequestSteps";
+import ac from "@/components/request/talep/ChatReview.module.css";
 import { guidedComposerEnabled } from "@/lib/printing/enabled";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -384,6 +386,16 @@ function ChatPilot({ categories, initialText, initialCategory }: {
     entry.pending ? "classic" : "chat",
   );
   const [unavailable, setUnavailable] = useState(false);
+  // A cover belongs to the request, not the currently visible step.
+  const photos = usePendingRequestPhotos();
+  const summaryButton = useRef<HTMLButtonElement>(null);
+  const illustration = useRef("");
+  const draftId = useCallback(() => illustration.current ||= crypto.randomUUID(), []);
+  function returnToChat(step?: "basics") {
+    setMode("chat");
+    window.scrollTo(0, 0);
+    if (step === "basics") requestAnimationFrame(() => summaryButton.current?.click());
+  }
   if (mode === "classic") return <AvailableCategoryForm categories={categories} />;
   return (
     <>
@@ -391,6 +403,13 @@ function ChatPilot({ categories, initialText, initialCategory }: {
         <ComposeHeader />
         {unavailable && <p role="alert" className="p-4 text-center">Bu kategori şu anda talep almıyor. Lütfen ihtiyacınızı gözden geçirin.</p>}
         <MairaChat
+          photos={photos}
+          summaryButton={summaryButton}
+          getIllustrationDraftId={draftId}
+          resetMedia={() => {
+            illustration.current = "";
+            photos.reset();
+          }}
           initialText={initialText}
           initialCategory={initialCategory}
           activeIds={categories.map(item => item.id)}
@@ -409,20 +428,20 @@ function ChatPilot({ categories, initialText, initialCategory }: {
         />
       </main>
       {mode !== "chat" && (
-        <AvailableCategoryForm categories={categories} handoff={mode.draft} previewOnEntry={mode.preview} onReturn={() => {
-          setMode("chat");
-          window.scrollTo(0, 0);
-        }} />
+        <AvailableCategoryForm categories={categories} handoff={mode.draft} previewOnEntry={mode.preview}
+          chatPhotos={photos} chatIllustrationId={draftId} onReturn={returnToChat} />
       )}
     </>
   );
 }
 
-function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }: {
+function AvailableCategoryForm({ categories, handoff, previewOnEntry, chatPhotos, chatIllustrationId, onReturn }: {
   categories: AvailableCategories;
   handoff?: ChatDraft;
   previewOnEntry?: boolean;
-  onReturn?: () => void;
+  chatPhotos?: ReturnType<typeof usePendingRequestPhotos>;
+  chatIllustrationId?: () => string;
+  onReturn?: (step?: "basics") => void;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -445,7 +464,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
   const [manualValues, setManualValues] = useState<Record<string, string>>(conversation?.manualValues ?? {});
   /* Kişinin kendi notu: kartın altında yazılır, yayında açıklamanın sonuna eklenir (user-note.ts). */
   const [userNote, setUserNote] = useState(() =>
-    normalizeUserNote(handoff?.job || conversation ? "" : handoff?.details),
+    normalizeUserNote(handoff?.userNote || (handoff?.job || conversation ? "" : handoff?.details)),
   );
   const [commonDraft, setCommonDraft] = useState<CommonDraft>({
     title: "",
@@ -468,7 +487,8 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
    * ÖRNEK GÖRSEL VE TALEP FOTOSU (kurucu, 2026-12-13). Görseller yayına kadar
    * tarayıcıda bekler; yayın başarılı olunca yüklenir. Yayın kapısı değildir.
    */
-  const requestPhotos = usePendingRequestPhotos();
+  const standalonePhotos = usePendingRequestPhotos();
+  const requestPhotos = chatPhotos ?? standalonePhotos;
   const [guestPhotoDraft, setGuestPhotoDraft] = useState<RequestDraftSnapshot | null>(null);
   const [photoReview, setPhotoReview] = useState(false);
   async function continueGuestLogin(keep: boolean) {
@@ -485,6 +505,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
   }
   const illustrationDraft = useRef("");
   function illustrationDraftId() {
+    if (chatIllustrationId) return chatIllustrationId();
     if (!illustrationDraft.current) illustrationDraft.current = crypto.randomUUID();
     return illustrationDraft.current;
   }
@@ -503,6 +524,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
   const [urgencyPromptVersion, setUrgencyPromptVersion] = useState<
     "manual" | "ai" | null
   >(null);
+  const [reviewFromChat, setReviewFromChat] = useState(false);
   const [publishAsUrgent, setPublishAsUrgent] = useState(false);
   /**
    * YAYIN ÖNCESİ KATEGORİ SORUSU (2026-11-28). Yayın penceresi açılırken bir
@@ -3647,7 +3669,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
     setAiCompanionOpen(true);
   }
 
-  function requestPublish(version: "manual" | "ai") {
+  function requestPublish(version: "manual" | "ai", fromChat = false) {
     if (isPublishing) return;
 
     if (!categories.length || (proposedCategoryId && !activeCategoryId)) {
@@ -3704,6 +3726,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
     };
     setPublishCategoryCheck(buildPublishCategoryCheck(categoryCheckInput));
     setPublishMissingCategory(null);
+    setReviewFromChat(fromChat);
     setUrgencyPromptVersion(version);
     void checkSimilarOpenRequest(mergedCommonDraft.title);
   }
@@ -3762,7 +3785,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
       ? realEstateLocationError(realEstateLocation)
       : null;
     if (locationError || source === "chat") {
-      requestPublish("ai");
+      requestPublish("ai", source === "chat");
       return;
     }
     setPublishReadyAnimation(true);
@@ -5055,19 +5078,22 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
     coverImageUrl: selectedPhoto?.src,
   };
   const starting = !introDecided && !publishSuccess;
+  const chatFinal = Boolean(urgencyPromptVersion && reviewFromChat && onReturn);
+  function editFromReview(step?: "basics") {
+    if (!chatFinal || isPublishing) return;
+    closeUrgencyPrompt();
+    onReturn?.(step);
+  }
 
   return (
     <main className="compose-page relative min-h-screen bg-white text-[#102c2a]">
       <ComposeHeader />
-      <div className={starting ? "mx-auto w-full px-0" : "compose-work"}>
+      <div hidden={chatFinal} className={starting ? "mx-auto w-full px-0" : "compose-work"}>
         {!publishSuccess && (onReturn || printingHandoff !== undefined) && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dce8e5] py-3 text-sm">
             <span>Talep bilgilerini ve kapağı kontrol edin.</span>
             {onReturn ? (
-              <button type="button" className="min-h-11 text-[#007869]" onClick={() => {
-                if (requestPhotos.count > 0 && !window.confirm("Sohbete dönerseniz eklediğiniz fotoğrafları yeniden seçmeniz gerekir. Devam edilsin mi?")) return;
-                onReturn();
-              }}>Sohbete dön</button>
+              <button type="button" className="min-h-11 text-[#007869]" onClick={() => onReturn()}>Sohbete dön</button>
             ) : pilotEnabled ? <Link href="/talep?sohbet=1" className="text-[#007869]">Yeni sohbet</Link> : null}
           </div>
         )}
@@ -6232,37 +6258,41 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
 
       {urgencyPromptVersion ? (
         <div
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-[#0f1f1d]/45 px-4 py-6 sm:items-center"
+          className={chatFinal ? ac.final : "fixed inset-0 z-[70] flex items-end justify-center bg-[#0f1f1d]/45 px-4 py-6 sm:items-center"}
           role="presentation"
-          onClick={closeUrgencyPrompt}
+          onClick={chatFinal ? undefined : closeUrgencyPrompt}
         >
           <div
-            role="dialog"
-            aria-modal="true"
+            role={chatFinal ? "region" : "dialog"}
+            aria-modal={chatFinal ? undefined : true}
             aria-labelledby="urgency-prompt-title"
-            className="flex max-h-[calc(100dvh-48px)] w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-[28px] border border-[#0f1f1d]/10 bg-white shadow-[0_24px_64px_rgba(15,31,29,0.18)]"
+            className={chatFinal ? undefined : "flex max-h-[calc(100dvh-48px)] w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-[28px] border border-[#0f1f1d]/10 bg-white shadow-[0_24px_64px_rgba(15,31,29,0.18)]"}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="min-h-28 overflow-y-auto overscroll-contain p-4 sm:p-6" tabIndex={0}>
-            <div className="hidden h-12 w-12 items-center justify-center rounded-2xl bg-[#f0fdfa] text-[#0f766e] sm:flex">
-              <Send className="h-6 w-6" />
-            </div>
+            <div className={chatFinal ? undefined : "min-h-28 overflow-y-auto overscroll-contain p-4 sm:p-6"} tabIndex={chatFinal ? undefined : 0}>
+            {chatFinal ? (
+              <RequestSteps step={3} basics={() => editFromReview("basics")} details={() => editFromReview()} />
+            ) : (
+              <div className="hidden h-12 w-12 items-center justify-center rounded-2xl bg-[#f0fdfa] text-[#0f766e] sm:flex">
+                <Send className="h-6 w-6" />
+              </div>
+            )}
             <h2
               id="urgency-prompt-title"
               className="text-lg font-semibold tracking-tight text-[#0f1f1d] sm:mt-4 sm:text-xl"
             >
-              Yayınlamadan önce son bir bakış
+              {chatFinal ? "Talebinizi kontrol edin" : "Yayınlamadan önce son bir bakış"}
             </h2>
-            <p className="mt-2 text-sm leading-6 text-[#0f1f1d]/50">
-              Tedarikçiler talebini böyle görecek. Bir şey eksik ya da yanlışsa
-              düzenlemeye dön.
+            <p className="mt-1 text-sm leading-6 text-[#4a635f]">
+              {chatFinal ? "Firmalar talebinizi böyle görecek." : "Tedarikçiler talebini böyle görecek. Bir şey eksik ya da yanlışsa düzenlemeye dön."}
             </p>
 
-            <div className="compose-final">
+            <div className={chatFinal ? ac.finalCard : undefined}>
+            <div className={chatFinal ? undefined : "compose-final"}>
               <div className="compose-cover">
                 <RequestGeoCover {...coverLocation} />
               </div>
-              <div className="p-4">
+              {!chatFinal && <div className="p-4">
                 {photoReview && <p role="status" className="mb-2 text-sm leading-5 text-teal-900">
                   {requestPhotos.count > 0
                     ? "Yayınlamadan önce görseli ve kapak seçimini kontrol et."
@@ -6277,7 +6307,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
                   disabled={isPublishing}
                   compact
                 />
-              </div>
+              </div>}
             </div>
 
             {/*
@@ -6341,6 +6371,13 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
                   </p>
                 </div>
               ) : null}
+              {chatFinal && !selectedPhoto && requestPhotos.items[0] && (
+                <figure className="mt-3 flex items-center gap-3 border-t border-teal-900/10 pt-3">
+                  <span className="h-14 w-16 shrink-0 rounded-lg bg-cover bg-center"
+                    style={{ backgroundImage: "url(" + requestPhotos.items[0].src + ")" }} />
+                  <figcaption className="text-sm text-teal-950">Bu fotoğraf talebinizin ayrıntılarında görünecek.</figcaption>
+                </figure>
+              )}
               {normalizeUserNote(userNote) ? (
                 <div className="mt-3 border-t border-[#0f1f1d]/[0.06] pt-3">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0f1f1d]/40">
@@ -6355,8 +6392,9 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
                 </div>
               ) : null}
             </section>
+            </div>
 
-            <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#0f1f1d]/10 bg-[#f7faf9] px-4 py-3.5 transition hover:border-[#0f1f1d]/15 hover:bg-[#eef6f4]">
+            <label className={chatFinal ? ac.urgent + " flex cursor-pointer items-start gap-3 rounded-2xl" : "mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#0f1f1d]/10 bg-[#f7faf9] px-4 py-3.5 transition hover:border-[#0f1f1d]/15 hover:bg-[#eef6f4]"}>
               <input
                 type="checkbox"
                 checked={publishAsUrgent}
@@ -6374,11 +6412,11 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
               </span>
             </label>
 
-            <p className="mt-3 text-xs leading-5 text-[#0f1f1d]/40">
+            {!chatFinal && <p className="mt-3 text-xs leading-5 text-[#0f1f1d]/40">
               * Acil işaretlemek ücretsizdir. Talebiniz keşif listesinde öne
               çıkar; uygun üyeliklere sahip tedarikçiler acil talepleri öncelikli
               görür.
-            </p>
+            </p>}
 
             {publishCategoryCheck ? (
               <div
@@ -6449,7 +6487,7 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
             ) : null}
 
             </div>
-            <div className="shrink-0 space-y-1 border-t border-teal-900/10 px-4 py-2 sm:px-6 sm:py-3">
+            <div className={chatFinal ? ac.confirm : "shrink-0 space-y-1 border-t border-teal-900/10 px-4 py-2 sm:px-6 sm:py-3"}>
               {publishCategoryCheck ? (
                 <>
                   <button
@@ -6476,16 +6514,16 @@ function AvailableCategoryForm({ categories, handoff, previewOnEntry, onReturn }
                   onClick={() => confirmPublish()}
                   className="flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#0f766e] px-4 text-sm font-semibold text-white transition hover:bg-[#0d6a63]"
                 >
-                  {publishMissingCategory ? publishMissingCategory.publishLabel : "Yayınla"}
+                  {publishMissingCategory ? publishMissingCategory.publishLabel : chatFinal ? <>Talebimi yayımla <ArrowRight size={18} className="ml-2" aria-hidden/></> : "Yayınla"}
                 </button>
               )}
               <button
                 type="button"
-                data-testid="publish-preview-back"
-                onClick={closeUrgencyPrompt}
+                onClick={chatFinal ? () => editFromReview() : closeUrgencyPrompt}
                 className="flex min-h-[44px] w-full items-center justify-center rounded-2xl px-4 text-sm font-medium text-[#0f1f1d]/55 transition hover:text-[#0f1f1d]"
+                data-testid="publish-preview-back"
               >
-                Düzenlemeye dön
+                {chatFinal ? "Talebi düzenle" : "Düzenlemeye dön"}
               </button>
             </div>
           </div>

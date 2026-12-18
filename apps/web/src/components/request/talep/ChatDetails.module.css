@@ -1,0 +1,29 @@
+.details { flex: none; width: 100%; min-width: 0; overflow-wrap: anywhere; color: #082e29; }
+.details .intro { margin: 0; font-size: 14px; line-height: 1.48; color: #4a635f; }
+.question, .note { margin: 19px 0 0; min-width: 0; display: block; border: 0; padding: 0; }
+.question legend, .note { font-size: 15.5px; line-height: 1.38; font-weight: 570; letter-spacing: -.02em; }
+.question legend { padding: 0; margin-bottom: 9px; }
+.choices { display: flex; flex-wrap: wrap; gap: 7px; }
+.details button.pick, .details button.write {
+  font-size: 14px; font-weight: 445; line-height: 1.25; padding: 9px 13px; min-height: 44px;
+  max-width: 100%; text-align: center; border-radius: 13px; color: #1e4740; border: 1px solid #cfdfdb;
+}
+.details button.pick[aria-pressed="true"] {
+  background: #e3f8f1; color: #005b4e; border-color: #008b72; box-shadow: inset 0 0 0 .45px #008b72;
+}
+.details button.write { display: inline-flex; align-items: center; gap: 5px; color: #006b5d; border-color: transparent; padding-inline: 6px; }
+.details .field {
+  font-size: 16px; font-weight: 400; display: block; min-width: 0; width: 100%; min-height: 45px;
+  border: 1px solid #c2d9d2; border-radius: 13px; padding: 10px 12px; background: white; color: #102c2a;
+}
+.details .field::placeholder { font-size: 14px; color: #5e7470; }
+.details .field:focus-visible, .details button:focus-visible { outline: 2px solid #008775; outline-offset: 2px; }
+.choices:not(:empty) + .field, .note textarea { margin-top: 9px; }
+.note textarea { resize: vertical; }
+.details .footer { position: sticky; bottom: -1px; margin-top: 6px; background: white; padding: 12px 0 2px; }
+.footer p[role="alert"] { color: #903f20; margin-bottom: 8px; font-size: 14px; }
+.details button.save {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 15px;
+  font-size: 15px; min-height: 48px; font-weight: 555; color: white; border-radius: 30px; background: #006c5e;
+}
+@media (max-width: 375px) { .details button.pick { padding-inline: 10px; font-size: 13.5px; } }
