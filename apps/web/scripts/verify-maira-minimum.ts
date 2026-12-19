@@ -7,6 +7,7 @@ import {
   type Conversation, type Turn,
 } from "../src/lib/printing/chat";
 import { planGeneralHandoff } from "../src/lib/printing/general-handoff";
+import { buildPublishDescriptions } from "../src/lib/request/publish-descriptions";
 import { toResolverFieldBag } from "../src/lib/request-composer/build-state";
 import { resolveHybridQuestions } from "../src/lib/request-composer/questions";
 import { scheduleNextQuestions } from "../src/lib/request-composer/v2/question-scheduler";
@@ -139,20 +140,70 @@ for(const vague of ["Teklif istiyorum", "Fark etmez", "Başka bir şey", "İstan
   assert.equal(chatReview(edit(unknown,"g-needDescription",vague)).required?.key,"g-needDescription",vague);
 }
 // Naming an item outside the catalogue must not require a category match.
-const dress="Düğünümde giymek için gelinlik";
-for(const s of [begin("Gelinlik arıyorum"), begin("Halı arıyorum"), begin("Kiralık gelinlik arıyorum"),
-  required(begin("Bir şey arıyorum."),"g-needDescription",dress)]){
+for(const s of [begin("Halı arıyorum"),required(begin("Bir şey arıyorum."),"g-needDescription","El dokuması halı")]){
   assert.equal(nextTurn(s)?.key,"location");
   const done=required(required(s,"location","İstanbul / Kadıköy"),"budget","35000");
   const draft=chatReview(done).draft;
   assert(draft && !draft.job && !draft.categoryId);
-  assert.equal(draft.text,replyOf(s,"g-needDescription") ? s.text+" "+dress : s.text);
+  assert.equal(draft.text,replyOf(s,"g-needDescription") ? s.text+" El dokuması halı" : s.text);
   assert.deepEqual(toDraft(done),draft);
   const plan=planGeneralHandoff(draft);
   assert.equal(plan?.common.city,"İstanbul / Kadıköy");
   assert.equal(plan?.common.budget,"35.000 TL");
 }
-assert.equal(chatReview(begin("İstanbul'da gelinlik arıyorum, bütçem 35.000 TL.")).draft?.city,"İstanbul");
+function preference(s:Conversation,key:string,value:string) {
+  const {required:t}=chatReview(s);
+  assert(t?.optional && t.guided && t.choices.includes("Şimdilik geç"),s.text);
+  assert.equal(t.key,"dress:"+key,s.text);
+  return answer(s,t,value);
+}
+const dress="Düğünümde giymek için gelinlik";
+const clarifiedDress=required(begin("Bir şey arıyorum."),"g-needDescription",dress);
+assert.equal(chatReview(clarifiedDress).required?.key,"dress:method");
+const plainDress=begin("Gelinlik arıyorum");
+const rent=preference(plainDress,"method","Kiralamak");
+const sized=preference(preference(rent,"cut","A kesim"),"size","38");
+const dates=preference(sized,"rentalDates","12–15 Haziran 2027");
+const complete=required(required(dates,"location","İstanbul / Kadıköy"),"budget","35000");
+const withVeil=detail(complete,"dress:veil","Dahil olsun");
+const rentalDraft=chatReview(withVeil).draft!;
+assert.equal(rentalDraft.text,"Gelinlik arıyorum");
+assert.deepEqual(rentalDraft.answers,[]);
+assert.equal(rentalDraft.budget,"35.000 TL");
+assert.deepEqual(rentalDraft.assistantReplies?.map(t=>t.answer),["Kiralamak","A kesim","38","12–15 Haziran 2027","Dahil olsun"]);
+const descriptions=buildPublishDescriptions({description:dress,professionalText:dress,replies:rentalDraft.assistantReplies!,userNote:""});
+for(const body of [descriptions?.description,descriptions?.professionalDescription]){
+  assert(body?.includes("Gelinlik modeli A kesim") && body.includes("Kiralama tarihleri 12–15 Haziran 2027"));
+}
+const changedDress=edit(withVeil,"dress:method","Satın almak");
+assert(!replyOf(changedDress,"dress:rentalDates"));
+assert.equal(replyOf(changedDress,"dress:size"),"38");
+assert.equal(replyOf(changedDress,"budget"),"35.000 TL");
+assert.equal(replyOf(changedDress,"location"),"İstanbul / Kadıköy");
+assert(chatReview(changedDress).optional.some(t=>t.key==="dress:condition"));
+assert(!JSON.stringify(chatReview(changedDress).draft).includes("Haziran"));
+const buy=preference(preference(plainDress,"method","Satın almak"),"cut","Prenses");
+assert.equal(chatReview(buy).required?.key,"dress:condition");
+const custom=preference(preference(plainDress,"method","Özel dikim"),"cut","Balık");
+assert.equal(chatReview(custom).required?.key,"dress:fitting");
+assert(!custom.general.some(q=>q.key==="dress:size" || q.key==="dress:condition"));
+assert.equal(chatReview(begin("Özel dikim prenses gelinlik yaptırmak istiyorum")).required?.key,"dress:fitting");
+assert.equal(chatReview(begin("Kiralık 38 beden A kesim gelinlik arıyorum")).required?.key,"dress:rentalDates");
+assert.equal(chatReview(begin("Kiralık 38 beden A kesim gelinlik, 15 Haziran 2027")).required?.key,"location");
+const purchaseOnly=begin("Kiralık gelinlik değil, satın almak istiyorum");
+assert(purchaseOnly.general.some(q=>q.key==="dress:condition"));
+assert(!purchaseOnly.general.some(q=>q.key==="dress:rentalDates" || q.key==="dress:method"));
+assert(!begin("Gelinlik değil, duvak arıyorum").general.some(q=>q.key.startsWith("dress:")));
+assert.equal(chatReview(begin("Askılı gelinlik arıyorum")).required?.key,"dress:method");
+assert.equal(begin("Askılık arıyorum").category,"furniture");
+let skippedDress=begin("İstanbul'da gelinlik arıyorum, bütçem 35.000 TL.");
+for (const key of ["method","cut","size","readyBy"]) skippedDress=preference(skippedDress,key,"Şimdilik geç");
+assert.equal(chatReview(skippedDress).draft?.city,"İstanbul");
+assert.equal(chatReview(skippedDress).draft?.assistantReplies,undefined);
+assert(!chatReview(skippedDress).draft?.details.includes("Şimdilik geç"));
+for(const text of ["Gelinlik fotoğrafçısı arıyorum","Gelinlik tadilatı","Gelinliğim için duvak","Gelinlik kılıfı","Gelinlik dükkânı kiralamak istiyorum"]){
+  assert(!begin(text).general.some(q=>q.key.startsWith("dress:")),text);
+}
 assert.equal(chatReview(begin("Gelinlik için katalog bastırmak istiyorum")).required?.kind,"product");
 assert.equal(begin("Gelinlik satıyorum").blocked,true);
 const clarified=required(unknown,"g-needDescription","Kiralık daire arıyorum.");

@@ -18,7 +18,9 @@ type Props = {
 // Seeded facts are edited in the summary, never as additional preferences.
 export function detailTopics(conversation: Conversation): Turn[] {
   const replies = conversation.replies.filter(r => r.prompt.optional && !r.seeded && !r.original);
-  const prompts = [...replies.map(r => r.prompt), ...chatReview(conversation).optional];
+  const review = chatReview(conversation);
+  const pending = review.required?.guided ? conversation.general : review.optional;
+  const prompts = [...replies.map(r => r.prompt), ...pending];
   // The apartment contract's two short choices go above the text field.
   return prompts.sort((a, b) => Number(a.key === "g-neighborhoods") - Number(b.key === "g-neighborhoods"));
 }
@@ -34,6 +36,7 @@ function changeAnswer(s: Conversation, t: Turn, value: string) {
     return answer ? saveReply(s, t, answer) : null;
   }
   if (!replyOf(s, t.key)) return s;
+  if (t.guided) return saveReply(s, t, "Şimdilik geç");
   // Prune dependent print answers using the same rules as the conversation.
   // Clearing a field must not invent an answer or persist a skip.
   const next = t.kind === "detail" ? saveReply(s, t, "Şimdilik geç") : s;

@@ -26,6 +26,7 @@ type Kind = "product" | "amount" | "location" | "time" | "partner" | "detail" | 
 export type Turn = DetailPrompt & {
   kind: Kind; requireDistrict?: boolean; initialCity?: string; optional?: boolean; opening?: boolean;
   options?: { label: string; value: string }[];
+  guided?: boolean; placeholder?: string;
 };
 export type Reply = { prompt: Turn; answer: string; seeded?: boolean; original?: string };
 export type Conversation = {
@@ -311,7 +312,11 @@ export function chatReview(s:Conversation):{required:Turn|null;optional:Turn[];d
   // For a bare starter, let the buyer name the preference before asking
   // for location. It remains skippable. A cleared detail must stay cleared.
   const first = !s.replies.length ? pending.find(t => t.opening) : undefined;
-  const required = first ?? pending.find(t => !t.optional) ?? null;
+  // Walk through skippable product questions before location. If a buyer
+  // already passed that step (including an older draft), keep new preferences
+  // in Details. A city or price extracted from the first message isn't a step.
+  const pastGuidance = s.replies.some(r => !r.seeded && (r.prompt.kind === "location" || r.prompt.kind === "budget"));
+  const required = first ?? pending.find(t => !t.optional || (t.guided && !pastGuidance)) ?? null;
   const draft=s.blocked||required ? null : buildDraft(s);
   return {required,optional:draft?pending:[],draft};
 }
@@ -401,6 +406,9 @@ function buildDraft(s:Conversation):ChatDraft|null {
     draft.categorySelected=s.categorySelected;
     draft.subcategorySlug=s.source?.subcategorySlug??undefined;
     draft.answers=generalAnswers(s);
+    const preferences=s.replies.filter(r=>r.prompt.key.startsWith("dress:") && included(r))
+      .map(r=>({question:r.prompt.label,answer:r.answer,skipped:false}));
+    if(preferences.length)draft.assistantReplies=preferences;
     const common=(key:string)=>{
       const row=s.replies.find(r=>canonicalKey(r.prompt)===key);
       return row && optionValue(row.prompt,row.answer)!=="skip_optional" ? row.answer : undefined;

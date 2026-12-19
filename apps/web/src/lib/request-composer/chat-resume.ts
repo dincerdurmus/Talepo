@@ -52,7 +52,8 @@ function apply(s: Conversation, prompt: Turn, value: string) {
 
 function available(s: Conversation) {
   const { required, optional } = chatReview(s);
-  return [...(required ? [required] : []), ...(required?.opening ? [s.placePrompt] : []), ...optional, ...s.replies.map(r => r.prompt)];
+  const basics = required?.guided ? [s.placePrompt, s.budgetPrompt] : required?.opening ? [s.placePrompt] : [];
+  return [...(required ? [required] : []), ...basics, ...optional, ...s.replies.map(r => r.prompt)];
 }
 
 // A saved answer may be an edit of a value parsed from the original sentence.

@@ -146,7 +146,7 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
   const question=review?.required??extra.prompt;
   const prompt=editing==="text"?null:editing??question;
   const draft=useMemo(()=>formDraft&&!editing&&!prompt&&!consulting&&!busy
-    ? {...formDraft,userNote:note,assistantReplies:extra.answers}
+    ? {...formDraft,userNote:note,assistantReplies:[...(formDraft.assistantReplies??[]),...extra.answers]}
     : null,[formDraft,editing,prompt,consulting,busy,extra.answers,note]);
   const printPrompt=prompt?.kind==="product" && canPrint;
   const asking = prompt && !busy && !panel && dismissed !== prompt.key;

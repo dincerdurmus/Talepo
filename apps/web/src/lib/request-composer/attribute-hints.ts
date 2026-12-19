@@ -220,6 +220,8 @@ function extractTaxonomyProductHint(raw: string, minWords = 1) {
   const tryAlias = (phrase: string) => {
     const hit = resolveTaxonomyAlias(phrase);
     if (!hit) return null;
+    // In "askılı A kesim gelinlik" the adjective is not an askılık (coat rack).
+    if (hit.node.categoryId === "furniture" && foldTr(phrase) === "askili" && /\bgelinlik\b/.test(foldTr(raw))) return null;
     const typeOk =
       hit.node.nodeType === "PRODUCT_TYPE" ||
       hit.node.nodeType === "SERVICE_TYPE" ||

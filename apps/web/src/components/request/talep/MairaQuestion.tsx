@@ -22,6 +22,7 @@ type Props = {
 
 const skip = "Şimdilik geç";
 function placeholder(turn: Turn) {
+  if (turn.placeholder) return turn.placeholder;
   if (turn.kind === "budget") return "Bütçenizi yazın (TL)";
   if (turn.kind === "amount") return "Farklı bir miktar yazın";
   if (turn.kind === "time") return "Farklı bir süre yazın";

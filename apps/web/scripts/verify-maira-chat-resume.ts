@@ -53,13 +53,22 @@ const description = "Düğünümde giymek için gelinlik";
 const resumed = restoreChat({...empty(item), chatAnswers:{text:item, selection:undefined,
   replies:[["g-needDescription",description]]}});
 assert(resumed);
-assert.equal(chatReview(resumed).required?.key,"location");
-const completed = base(resumed);
+assert.equal(chatReview(resumed).required?.key,"dress:method");
+const rentalDress = answer(answer(resumed,"dress:method","Kiralamak"),"dress:cut","A kesim");
+const partialDress = restoreChat({...empty(item),chatAnswers:captureChat(rentalDress)});
+assert(partialDress);
+assert.equal(chatReview(partialDress).required?.key,"dress:size");
+const completed = base(answer(answer(partialDress,"dress:size","38"),"dress:rentalDates","12–15 Haziran 2027"));
 const dressDraft = chatReview(completed).draft;
 assert.equal(dressDraft?.text,item+" "+description);
 const restoredDress = restoreChat({...empty(dressDraft.text),chatAnswers:captureChat(completed)});
 assert(restoredDress);
 assert.deepEqual(chatReview(restoredDress).draft,dressDraft);
+const oldDress = restoreChat({...empty(item),chatAnswers:{text:item,selection:undefined,
+  replies:[["location","İstanbul / Bağcılar"],["budget","35.000 TL"]]}});
+assert(oldDress);
+assert.equal(chatReview(oldDress).draft?.budget,"35.000 TL");
+assert(chatReview(oldDress).optional.some(q=>q.key==="dress:method"));
 for (const text of [
   "Toyota Corolla arıyorum.", "Buzdolabı arıyorum.", "iPhone 15 Pro 256 GB arıyorum.",
   "6 kişilik yemek masası arıyorum.", "CNC torna makinesi arıyorum.", "Döküm tencere arıyorum.",

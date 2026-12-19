@@ -12,6 +12,7 @@ import { scheduledToFocusedQuestion } from "@/lib/request-composer/v2/focused-qu
 import { scheduleNextQuestions, softStatusFromAnswerValue } from "@/lib/request-composer/v2/question-scheduler";
 import { readRequestSubject } from "@/lib/request-composer/v2/request-subject";
 import type { ChatAnswer, Conversation, Reply, Turn } from "./chat";
+import { weddingDressQuestions } from "./wedding-dress";
 
 function normalized(text: string) {
   return text.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -122,7 +123,12 @@ function redundant(key:string, text:string, values:Record<string,string>) {
 }
 
 export function generalQuestions(s:Conversation):Turn[] {
-  if(!s.source || !s.category || s.blocked || s.category==="printing")return [];
+  if(!s.source || s.blocked || s.category==="printing")return [];
+  if(!s.category || (s.category==="services" && !s.categorySelected)){
+    const dress=weddingDressQuestions(clarifiedInput(s),s.replies,s.category==="services");
+    if(dress)return dress;
+  }
+  if(!s.category)return [];
   const {state,skipped,answered}=withAnswers(s.source,s.replies);
   const values=toResolverFieldBag(state);
   const categoryId=s.category;

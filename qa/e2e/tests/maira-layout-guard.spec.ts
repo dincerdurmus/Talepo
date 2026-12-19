@@ -125,8 +125,20 @@ for(const [width,height] of [[360,800],[390,844],[768,1024],[1440,900]]){
     // start or after a clarification. Don't reopen the description dialog.
     await message.fill("Gelinlik arıyorum");
     await button("Gönder").click();
+    await expect(question).toContainText("Gelinlik için hangisini düşünüyorsunuz?");
+    await expect(question.getByRole("radio",{checked:true})).toHaveCount(0);
+    await choose("Kiralamak");
+    await checkLayout(question);
+    await choose("A kesim");
+    await choose("38");
+    await expect(question).toContainText("hangi tarihler arasında");
+    await reply.fill("12–15 Haziran 2027");
+    await next.click();
     await expect(city).toBeVisible();
-    await dismiss();
+    await city.selectOption({label:"İstanbul"});
+    await next.click();
+    await choose("Teklifleri görmek istiyorum");
+    for(const value of ["Kiralamak","A kesim","38","12–15 Haziran 2027"]) await expect(chat).toContainText(value);
     await reset();
     await message.fill("Bir şey arıyorum.");
     await button("Gönder").click();
@@ -135,6 +147,11 @@ for(const [width,height] of [[360,800],[390,844],[768,1024],[1440,900]]){
     await expect(question.getByRole("alert")).toContainText("Ürün veya hizmet adını");
     await reply.fill("Düğünümde giymek için gelinlik");
     await next.click();
+    await choose("Özel dikim");
+    await choose("Prenses");
+    await choose("Atölyeye gidebilirim");
+    await expect(question).toContainText("en geç ne zaman");
+    await question.getByRole("button",{name:"Şimdilik geç",exact:true}).click();
     await city.selectOption({label:"İstanbul"});
     await next.click();
     await choose("Teklifleri görmek istiyorum");
