@@ -1,6 +1,6 @@
 import { products } from "@/lib/printing/catalog";
 import {
-  begin, chatReview, chosen, normalizedReply, placeLabel, replyOf, requestFormDraft, saveReply,
+  begin, chatReview, chosen, needDescription, normalizedReply, placeLabel, replyOf, requestFormDraft, saveReply,
   type Conversation, type Turn,
 } from "@/lib/printing/chat";
 import { readSelectedCategory } from "@/lib/printing/general-handoff";
@@ -60,6 +60,14 @@ function available(s: Conversation) {
 function replay(initial: Conversation, rows: Pair[]) {
   let s = initial;
   const pending = new Map(rows);
+  // Older chats requested a description even when the first message named
+  // the item. Reinterpret that answer before replaying location and budget.
+  if (!s.category && !chosen(s) && pending.has(needDescription.key) && chatReview(s).required?.kind !== "product") {
+    const next = apply(s, needDescription, pending.get(needDescription.key)!);
+    if (!next || next.blocked) return null;
+    s = next;
+    pending.delete(needDescription.key);
+  }
   while (pending.size) {
     const prompts = available(s);
     const key = [...pending.keys()].find(k => prompts.some(p => p.key === k));

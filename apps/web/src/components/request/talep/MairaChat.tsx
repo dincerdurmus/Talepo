@@ -5,7 +5,7 @@ import { ArrowUp, ArrowRight, RotateCcw, ChevronDown, ChevronLeft, X, Pencil, Li
 import { MairaQuestion } from "./MairaQuestion";
 import { groups } from "@/lib/printing/catalog";
 import {
-  begin, chatEditWarning, chatReview, chosen, fold, nextTurn, normalizedReply, productTurn, replyOf, productHints, requestFormDraft,
+  begin, chatEditWarning, chatReview, chosen, fold, needDescription, nextTurn, normalizedReply, productTurn, replyOf, productHints, requestFormDraft,
   saveReply, searchProducts, type Conversation, type ChatDraft, type Turn,
 } from "@/lib/printing/chat";
 import { captureChat, restoreChat, type ChatSnapshot } from "@/lib/request-composer/chat-resume";
@@ -293,7 +293,11 @@ export function MairaChat({summaryButton,photos,getIllustrationDraftId,resetMedi
     }
     const warning=chatEditWarning(s,prompt,normalized);
     if(warning){setError(warning);return}
-    setState(saveReply(s,prompt,normalized));clean();
+    const next=saveReply(s,prompt,normalized);
+    if(prompt.key===needDescription.key && chatReview(next).required?.key===prompt.key){
+      setError("Ürün veya hizmet adını yazın. Örneğin “gelinlik” ya da “ev temizliği” yazabilirsiniz.");return;
+    }
+    setState(next);clean();
   }
   function send(){
     if(editing==="text"&&s&&text.trim()===currentText){clean();return}

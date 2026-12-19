@@ -8,7 +8,7 @@ import { products } from "./catalog";
 import { printingDetails, requestedOperations, type DetailPrompt } from "./followups";
 import { parsePrintJob } from "./match";
 import { reviseChatText } from "./chat-text";
-import { canonicalKey, clarifiedInput, generalAnswers, isSubject, optionValue, refreshQuestions } from "./general-questions";
+import { canonicalKey, clarifiedInput, generalAnswers, isSubject, namesNeed, optionValue, refreshQuestions } from "./general-questions";
 import { formatBudgetAnswer } from "@/lib/request-composer/v2/answer-apply-plan";
 import { isBudgetSatisfiedForPublish } from "@/lib/request-composer/v2/global-core-profile";
 import { isPurchaseQuantityComplete, normalizePurchaseQuantity } from "@/lib/request-composer/application-fields";
@@ -101,6 +101,7 @@ const amount=turn("amount","Miktar","Ne kadar gerekiyor? Miktarı birimiyle birl
 const time=turn("time","Teslim süresi","En geç kaç gün içinde elinizde olmalı?",["3 gün","7 gün","14 gün","30 gün"]);
 const partner=turn("partner","Üretim","Firmanın bazı işlemler için iş ortağıyla çalışması sizin için uygun mu?",["Kendi bünyesinde üretsin","İş ortağı olabilir"]);
 const budget=turn("budget","Bütçe","Toplam bütçeniz belli mi?",["Teklifleri görmek istiyorum"]);
+export const needDescription=turn("general","İhtiyaç","Hangi ürünü veya hizmeti arıyorsunuz?",[],"g-needDescription");
 function generalPlace(category: string | null, remote: boolean): Turn {
   if (category === "printing") return location;
   if (category === "real-estate") return {...turn("location","Konum","Hangi il ve ilçede arıyorsunuz?"), requireDistrict:true};
@@ -283,8 +284,14 @@ function pendingTurns(s:Conversation, review=false):Turn[]{
   const text=clarifiedInput(s);
   if (!replyOf(s,"product") && offerPrintChoice(text,s.category,s.categorySelected))return [productTurn(text)];
   if(!product){
-    const need=(!s.category||s.category==="printing")?[turn("general","İhtiyaç","Aradığınız ürünü veya hizmeti biraz daha anlatır mısınız?",[],"g-needDescription")]:s.general;
-    return [...need,s.placePrompt,s.budgetPrompt].filter(missing);
+    // A missing catalogue match is not a missing subject. A declined print
+    // suggestion still needs the buyer to name their alternative.
+    if(!s.category || s.category==="printing"){
+      const place=s.source?.fields.city?.value;
+      const named=!replyOf(s,"product") && namesNeed(s.text,place);
+      if(!named && !s.replies.some(r=>isSubject(r.prompt) && namesNeed(r.answer,place)))return [needDescription];
+    }
+    return [...s.general,s.placePrompt,s.budgetPrompt].filter(missing);
   }
   if(missing(amount))return [product.id==="cepli-dosya"
     ? {...amount,question:"Kaç adet cepli dosya bastırmak istiyorsunuz?"} : amount];

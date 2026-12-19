@@ -133,6 +133,28 @@ assert.equal(chatReview(dyson).required?.kind,"location");
 const unknown=required(begin("Bir şey arıyorum."),"g-needDescription","Bilmiyorum");
 assert.equal(chatReview(unknown).required?.key,"g-needDescription");
 assert.equal(chatReview(unknown).draft,null);
+assert.equal(nextTurn(unknown)?.key,"g-needDescription");
+for(const vague of ["Teklif istiyorum", "Fark etmez", "Başka bir şey", "İstanbul / Kadıköy", "Bütçem 35.000 TL", "35000"]){
+  assert.equal(chatReview(begin(vague)).required?.key,"g-needDescription",vague);
+  assert.equal(chatReview(edit(unknown,"g-needDescription",vague)).required?.key,"g-needDescription",vague);
+}
+// Naming an item outside the catalogue must not require a category match.
+const dress="Düğünümde giymek için gelinlik";
+for(const s of [begin("Gelinlik arıyorum"), begin("Halı arıyorum"), begin("Kiralık gelinlik arıyorum"),
+  required(begin("Bir şey arıyorum."),"g-needDescription",dress)]){
+  assert.equal(nextTurn(s)?.key,"location");
+  const done=required(required(s,"location","İstanbul / Kadıköy"),"budget","35000");
+  const draft=chatReview(done).draft;
+  assert(draft && !draft.job && !draft.categoryId);
+  assert.equal(draft.text,replyOf(s,"g-needDescription") ? s.text+" "+dress : s.text);
+  assert.deepEqual(toDraft(done),draft);
+  const plan=planGeneralHandoff(draft);
+  assert.equal(plan?.common.city,"İstanbul / Kadıköy");
+  assert.equal(plan?.common.budget,"35.000 TL");
+}
+assert.equal(chatReview(begin("İstanbul'da gelinlik arıyorum, bütçem 35.000 TL.")).draft?.city,"İstanbul");
+assert.equal(chatReview(begin("Gelinlik için katalog bastırmak istiyorum")).required?.kind,"product");
+assert.equal(begin("Gelinlik satıyorum").blocked,true);
 const clarified=required(unknown,"g-needDescription","Kiralık daire arıyorum.");
 assert.equal(chatReview(clarified).required?.requireDistrict,true);
 const specified=edit(clarified,"g-needDescription","İstanbul Kadıköy’de 2+1 kiralık daire arıyorum. Bütçem 35.000 TL.");

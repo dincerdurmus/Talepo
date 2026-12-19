@@ -47,6 +47,19 @@ function check(s: Conversation) {
   return snapshot;
 }
 const base = (s:Conversation) => answer(answer(s, "location", "İstanbul / Bağcılar"), "budget", "35000");
+// The old planner asked for another description even after "Gelinlik arıyorum".
+const item = "Gelinlik arıyorum";
+const description = "Düğünümde giymek için gelinlik";
+const resumed = restoreChat({...empty(item), chatAnswers:{text:item, selection:undefined,
+  replies:[["g-needDescription",description]]}});
+assert(resumed);
+assert.equal(chatReview(resumed).required?.key,"location");
+const completed = base(resumed);
+const dressDraft = chatReview(completed).draft;
+assert.equal(dressDraft?.text,item+" "+description);
+const restoredDress = restoreChat({...empty(dressDraft.text),chatAnswers:captureChat(completed)});
+assert(restoredDress);
+assert.deepEqual(chatReview(restoredDress).draft,dressDraft);
 for (const text of [
   "Toyota Corolla arıyorum.", "Buzdolabı arıyorum.", "iPhone 15 Pro 256 GB arıyorum.",
   "6 kişilik yemek masası arıyorum.", "CNC torna makinesi arıyorum.", "Döküm tencere arıyorum.",

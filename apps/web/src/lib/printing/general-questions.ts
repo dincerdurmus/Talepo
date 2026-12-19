@@ -1,4 +1,5 @@
 /** Adapt Talepo's existing planner and canonical option values for a one-question conversation. */
+import { statedBudgetText } from "@/lib/request-composer/application-fields";
 import { starters } from "@/lib/request-composer/chat-starters";
 import { toResolverFieldBag } from "@/lib/request-composer/build-state";
 import { resolveCategoryQuestionContract } from "@/lib/request-category-engine";
@@ -9,6 +10,7 @@ import { humanLabel, planAnswerApplication } from "@/lib/request-composer/v2/ans
 import { composerFieldDisplayValue } from "@/lib/request-composer/v2/display-format";
 import { scheduledToFocusedQuestion } from "@/lib/request-composer/v2/focused-questions";
 import { scheduleNextQuestions, softStatusFromAnswerValue } from "@/lib/request-composer/v2/question-scheduler";
+import { readRequestSubject } from "@/lib/request-composer/v2/request-subject";
 import type { ChatAnswer, Conversation, Reply, Turn } from "./chat";
 
 function normalized(text: string) {
@@ -31,6 +33,22 @@ export function optionValue(prompt: Turn, display: string): string {
 
 const subjectKeys = new Set(["needDescription", "productIdentity"]);
 export const isSubject=(t: Turn)=>subjectKeys.has(canonicalKey(t));
+
+// A location or an amount can already be filled in without naming the item.
+// Check each message separately so two vague replies don't become a subject.
+export function namesNeed(message: string, location?: string | null) {
+  const text = message.trim().replace(/[.!?,…]+$/u, "").trim();
+  if (softStatusFromAnswerValue(text)) return false;
+  const words = (value: string) => normalized(value).replace(/[^a-z0-9]+/g, " ").trim();
+  let subject = words(text.replace(statedBudgetText(text), " "));
+  for (const part of location?.split("/") ?? []) {
+    const name = words(part);
+    if (name) subject = subject.replace(new RegExp("\\b" + name + "(?: ?n?[dt][ae]n?)?\\b", "g"), " ");
+  }
+  subject = subject.replace(/\b(?:konum|butcem?|adet|tane|evet|hayir|tamam|bilmiyorum|baska|fark etmiyor)\b/g, " ").trim();
+  return !/^(.)\1+$/.test(subject) && readRequestSubject({text:subject}).named;
+}
+
 // A model such as “Galaxy S24” is not itself a brand. Let the regular
 // text interpreter split a concrete answer into brand, model and specs.
 function phoneIdentity(prompt: Turn, value: string) {

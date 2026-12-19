@@ -121,6 +121,28 @@ for(const [width,height] of [[360,800],[390,844],[768,1024],[1440,900]]){
     await expect(question).toBeHidden();
     await reset();
 
+    // A concrete request can be outside the catalogue, either from the
+    // start or after a clarification. Don't reopen the description dialog.
+    await message.fill("Gelinlik arıyorum");
+    await button("Gönder").click();
+    await expect(city).toBeVisible();
+    await dismiss();
+    await reset();
+    await message.fill("Bir şey arıyorum.");
+    await button("Gönder").click();
+    await reply.fill("Bilmiyorum");
+    await next.click();
+    await expect(question.getByRole("alert")).toContainText("Ürün veya hizmet adını");
+    await reply.fill("Düğünümde giymek için gelinlik");
+    await next.click();
+    await city.selectOption({label:"İstanbul"});
+    await next.click();
+    await choose("Teklifleri görmek istiyorum");
+    await expect(preview).toContainText("Düğünümde giymek için gelinlik");
+    await expect(preview).not.toContainText("Bilmiyorum");
+    await expect(question).toBeHidden();
+    await reset();
+
     await button("Cepli dosya").click();
     await expect(question).toContainText("Kaç adet cepli dosya bastırmak istiyorsunuz?");
     await expect(question.getByRole("radio",{checked:true})).toHaveCount(0);
